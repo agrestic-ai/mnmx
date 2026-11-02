@@ -16,7 +16,7 @@ export default goal({
     "The checked claim must remain protected against replacement through commit. Expiry before authorization rejects the transaction; " +
     "after successful authorization, commit completion may cross expiry. A check before acquiring those locks is insufficient. " +
     "Estimates against outcomes teach the system to size work." +
-    " A submit that names a scope must hold that claim: held by another actor, expired, or absent is a recorded rejection saying which, and check previews the same block. Only the holder of a live claim may checkpoint it. Claim scopes are valid git ref components, refused otherwise before anything is written, and a claim that cannot be won writes nothing to the store.",
+    " A submit that names a scope must hold that claim: held by another actor, expired, or absent is a recorded rejection saying which, and check previews the same block. Only the holder of a live claim may checkpoint it. Claim scopes are single git ref components, with no slash, refused otherwise before anything is written, and a claim that cannot be won writes nothing to the store.",
   owner: "op:kyle",
   serves: ["code.story"],
   ...review,

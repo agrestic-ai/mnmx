@@ -56,13 +56,26 @@ export class GitStore implements Store<Hash> {
     return commit ? recordHash(await this.#readJson<Record>(commit, "record.json")) : null;
   }
 
-  /** The chain in two processes, however long it is: one to list, one to read. */
-  async records(goal: GoalId): Promise<Record[]> {
+  /**
+   * List the chain's commits once, then read records back from the tip in
+   * growing batches until `after` appears: a read costs what is new, not the
+   * whole chain. Without `after`, one batch reads everything.
+   */
+  async records(goal: GoalId, after?: Hash): Promise<Record[]> {
     const tip = await this.#tip(GitStore.recordsRef(goal));
     if (!tip) return [];
-    const commits = (await this.#git(["rev-list", "--reverse", tip])).split("\n").filter(Boolean);
-    const batch = await this.#run(["cat-file", "--batch"], commits.map((c) => `${c}:record.json\n`).join(""));
-    return parseBatch(batch).map((text) => JSON.parse(text) as Record);
+    const commits = (await this.#git(["rev-list", tip])).split("\n").filter(Boolean);
+    const newestFirst: Record[] = [];
+    let checked = 0;
+    for (let n = after === undefined ? commits.length : 8; ; n *= 4) {
+      const batch = commits.slice(newestFirst.length, n);
+      const out = await this.#run(["cat-file", "--batch"], batch.map((c) => `${c}:record.json\n`).join(""));
+      newestFirst.push(...parseBatch(out).map((text) => JSON.parse(text) as Record));
+      for (; after !== undefined && checked < newestFirst.length; checked++) {
+        if (recordHash(newestFirst[checked]!) === after) return newestFirst.slice(0, checked).reverse();
+      }
+      if (newestFirst.length === commits.length) return newestFirst.reverse();
+    }
   }
 
   async input(hash: Hash): Promise<Attestation | null> {
@@ -88,7 +101,12 @@ export class GitStore implements Store<Hash> {
     const tree = await this.#git(["merge-tree", "--write-tree", "--merge-base", base, head, change]).catch((e: Error) => {
       throw new MergeConflict(`${change.slice(0, 12)} conflicts with ${workspace} at ${head.slice(0, 12)}:\n${e.message}`);
     });
-    return this.#git(["commit-tree", tree.trim(), "-p", head, "-p", change, "-m", `agrestic land ${change.slice(0, 12)} on ${workspace}`]);
+    // The candidate is what the runner attests, so it must be a function of head, base and change alone:
+    // the merge commit takes its parents' latest date, never the clock.
+    const at = Math.max(...(await this.#git(["show", "-s", "--format=%ct", head, change])).split("\n").map(Number));
+    const date = `${at} +0000`;
+    const message = `agrestic land ${change.slice(0, 12)} on ${workspace}`;
+    return this.#git(["commit-tree", tree.trim(), "-p", head, "-p", change, "-m", message], undefined, { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
   }
 
   // ---- writes
@@ -155,13 +173,13 @@ export class GitStore implements Store<Hash> {
     return JSON.parse(await this.#git(["show", `${commit}:${file}`])) as T;
   }
 
-  async #git(args: string[], input?: string): Promise<string> {
-    return (await this.#run(args, input)).toString("utf8").trim();
+  async #git(args: string[], input?: string, env?: NodeJS.ProcessEnv): Promise<string> {
+    return (await this.#run(args, input, env)).toString("utf8").trim();
   }
 
-  #run(args: string[], input?: string): Promise<Buffer> {
+  #run(args: string[], input?: string, env?: NodeJS.ProcessEnv): Promise<Buffer> {
     return new Promise((resolve, reject) => {
-      const child = spawn("git", args, { cwd: this.dir, env: this.#env, stdio: ["pipe", "pipe", "pipe"] });
+      const child = spawn("git", args, { cwd: this.dir, env: { ...this.#env, ...env }, stdio: ["pipe", "pipe", "pipe"] });
       const out: Buffer[] = [];
       let err = "";
       child.stdout.on("data", (d: Buffer) => out.push(d));

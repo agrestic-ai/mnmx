@@ -35,6 +35,8 @@ before(async () => {
 after(() => rm(dir, { recursive: true, force: true }));
 
 describe("GitStore", () => {
+  /** One set of keys for every engine over this repository: its chains are verified against them. */
+  const people = actors();
   const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
 
   it("keeps records as a chain of commits with compare-and-swap appends", async () => {
@@ -145,7 +147,7 @@ describe("GitStore", () => {
 
   it("runs the engine end to end over a repository", async () => {
     const store = new GitStore(dir);
-    const who = actors();
+    const who = people;
     const engine = new Engine<string>({ goals: chain({ workspace: "main" }), store, signer: who.engine, trust: who.keys, now: () => new Date("2026-11-01T12:00:00.000Z") });
     const base = (await store.head("main"))!;
     git("checkout", "-q", "-b", "e2e", base);
@@ -159,5 +161,23 @@ describe("GitStore", () => {
     assert.equal((await engine.read("checkout")).certification, "certified");
     assert.equal(git("log", "-1", "--format=%s", "refs/records/checkout"), `agrestic land ${(await store.recordHead("checkout"))!}`);
     for (const hash of out.records[0]!.inputs) assert.ok(await store.input(hash), "every input the verdict read is in the repository");
+  });
+
+  it("lands a change carried onto a moved head with the evidence the runner attested earlier", async () => {
+    const store = new GitStore(dir);
+    const who = people;
+    const engine = new Engine<string>({ goals: chain({ workspace: "main" }), store, signer: who.engine, trust: who.keys, now: () => new Date("2026-11-01T12:00:00.000Z") });
+    const base = (await store.head("main"))!;
+    git("checkout", "-q", "-b", "late", base);
+    const change = await commit("late", "late.ts", "late\n", "add late");
+    const moved = await commit("main", "early.ts", "early\n", "add early");
+
+    // The harness's flow: compute the candidate, have the runner attest it, submit later.
+    const candidate = await store.candidate("main", moved, base, change);
+    await new Promise((r) => setTimeout(r, 1100)); // cross a second, so a clock-dated merge would differ
+    assert.equal(await store.candidate("main", moved, base, change), candidate, "the same head, base and change give the same candidate");
+    const out = (await engine.submit({ requestId: "moved-1", goal: "checkout", base, change, actor: who.ana, why: "late", inputs: evidence(who.runner, candidate, 90) })) as Landed;
+    assert.equal(out.kind, "land");
+    assert.equal(await store.head("main"), candidate);
   });
 });

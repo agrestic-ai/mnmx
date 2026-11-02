@@ -43,8 +43,12 @@ export class MemoryStore implements Store<Patch> {
     return this.#tip(goal);
   }
 
-  async records(goal: GoalId): Promise<Record[]> {
-    return [...(this.#chains.get(goal) ?? [])];
+  async records(goal: GoalId, after?: Hash): Promise<Record[]> {
+    const chain = this.#chains.get(goal) ?? [];
+    if (after !== undefined) {
+      for (let i = chain.length - 1; i >= 0; i--) if (recordHash(chain[i]!) === after) return chain.slice(i + 1);
+    }
+    return [...chain];
   }
 
   async input(hash: Hash): Promise<Attestation | null> {

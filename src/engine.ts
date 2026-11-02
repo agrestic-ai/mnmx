@@ -4,7 +4,7 @@
  * through `read`, `check` and `submit`. Everything else here is what those
  * three need, or what the records make possible afterwards.
  */
-import type { Hash } from "./hash.ts";
+import { short, type Hash } from "./hash.ts";
 import type { Goal, GoalId } from "./goal.ts";
 import { GoalGraph } from "./graph.ts";
 import { lockfile, type Lockfile } from "./lock.ts";
@@ -153,18 +153,23 @@ export class Engine<Change = unknown> {
   /**
    * A goal's own chain, verified: every link, every actor signature and every
    * engine co-signature, against the trust ring. Nothing read from the store
-   * is believed until it passes. Verified chains are kept until their tip moves.
+   * is believed until it passes. A verified chain is kept, and when its tip
+   * moves only the new records are read and verified, as an extension of it.
    */
   async records(goal: GoalId): Promise<Record[]> {
     const { store, trust } = this.#ctx;
     const head = await store.recordHead(goal);
-    const cached = this.#chains.get(goal);
-    if (cached && cached.head === head) return cached.records;
-    const records = await store.records(goal);
-    const result = verifyChain(records, trust.verify);
-    if (!result.ok) throw new ChainError(goal, result.at, result.reason);
-    const last = records.at(-1);
-    this.#chains.set(goal, { head: last ? recordHash(last) : null, records });
+    const known = this.#chains.get(goal) ?? { head: null, records: [] };
+    if (known.head === head) return known.records;
+    const fresh = known.head === null ? await store.records(goal) : await store.records(goal, known.head);
+    if (!fresh.length) {
+      if (known.head !== null) throw new ChainError(goal, known.records.length, `the verified tip ${short(known.head)} is gone`);
+      return known.records;
+    }
+    const result = verifyChain(fresh, trust.verify, known.head);
+    if (!result.ok) throw new ChainError(goal, known.records.length + result.at, result.reason);
+    const records = [...known.records, ...fresh];
+    this.#chains.set(goal, { head: recordHash(fresh.at(-1)!), records });
     return records;
   }
 

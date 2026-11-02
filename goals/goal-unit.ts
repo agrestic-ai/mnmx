@@ -21,7 +21,7 @@ export default goal({
     "Every result and every block is named after the goal whose bound binds: the last goal to tighten it, or the one that imposed it. " +
     "Due and overdue timed reviews are queryable, so a standing goal needs no constantly running agent. " +
     "Whether a goal can block must be obvious at a glance, so wherever a goal is shown, the hold comes first and loudly." +
-    " Goal ids are valid git ref components, since they name refs; an id that is not one is refused when the goal is defined.",
+    " Goal ids are single git ref components, with no slash, since they name refs and one goal's ref must never be a directory of another's; an id that is not one is refused when the goal is defined.",
   owner: "op:kyle",
   serves: ["code.story"],
   ...review,

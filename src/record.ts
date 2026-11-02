@@ -107,9 +107,12 @@ export function verify(record: Record, check: Verify): boolean {
   return check(record.actor, hash, record.signature) && check(record.engine, hash, record.cosign);
 }
 
-/** Walk a chain oldest-first and confirm every link and both signatures on every record. */
-export function verifyChain(records: Record[], check: Verify): { ok: true } | { ok: false; at: number; reason: string } {
-  let prev: Hash | null = null;
+/**
+ * Walk a chain oldest-first and confirm every link and both signatures on every
+ * record. `from` is the tip already verified, when these records extend it.
+ */
+export function verifyChain(records: Record[], check: Verify, from: Hash | null = null): { ok: true } | { ok: false; at: number; reason: string } {
+  let prev = from;
   for (const [i, r] of records.entries()) {
     if (r.prev !== prev) return { ok: false, at: i, reason: `prev ${r.prev} does not link to ${prev}` };
     if (!verify(r, check)) return { ok: false, at: i, reason: `signature not verified for ${r.actor} or ${r.engine}` };

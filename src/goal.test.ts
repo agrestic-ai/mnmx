@@ -50,10 +50,10 @@ describe("goal", () => {
   });
 
   it("requires ids that can be git ref components", () => {
-    for (const id of ["has space", "a..b", ".hidden", "trailing/", "x.lock", "a//b", "tilde~1", "-dash"]) {
+    for (const id of ["has space", "a..b", ".hidden", "trailing.", "x.lock", "team/checkout", "tilde~1", "-dash"]) {
       assert.throws(() => goal({ id, statement: "s", owner: "op:a", ...review }), /not a valid git ref component/);
     }
-    for (const id of ["code.story", "api-surface", "team/checkout_v2"]) goal({ id, statement: "s", owner: "op:a", ...review });
+    for (const id of ["code.story", "api-surface", "team.checkout_v2"]) goal({ id, statement: "s", owner: "op:a", ...review });
   });
 
   it("identifies a measure by definition, version and unit", () => {

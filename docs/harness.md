@@ -35,7 +35,9 @@ await engine.due();  // goals whose timed review has come, a land's expectation 
 
 Before doing the expensive work, the harness asks what would happen. The
 candidate state is the change landed on the current head; evidence must be
-about exactly that state and attested by someone other than the submitter.
+about exactly that state and attested by someone other than the submitter. The
+candidate depends only on head, base and change, so the hash the runner attests
+is the one submit computes, however much later it runs.
 
 ```typescript
 const base = await store.head("main");

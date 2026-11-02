@@ -10,7 +10,7 @@
  * check and benefit in the same landing: the harness reloads goals afterwards.
  */
 import { hashOf, short, type Hash } from "./hash.ts";
-import { goal as defineGoal, type Goal, type GoalId, type Review, type Verdict } from "./goal.ts";
+import { goal as defineGoal, GoalError, type Goal, type GoalId, type Review, type Verdict } from "./goal.ts";
 import { Inputs, type Attestation, type InputProblem } from "./inputs.ts";
 import { evaluateAll, explain, failing, overall, type Result } from "./measure.ts";
 import { landed as isLanded, type Expectation, type Override, type Record } from "./record.ts";
@@ -63,22 +63,17 @@ export type Outcome = Landed | Rejected;
 
 export async function check<C>(ctx: Context<C>, s: Submission<C>): Promise<Preview> {
   const goals = targets(ctx, s);
+  await checkServes(ctx, goals, s);
   const head = await ctx.store.head(workspaceOf(goals));
   const m = await measure(ctx, s, goals, head);
-  const frozen = await frozenFor(ctx, goals, s);
-  const unauthorized = await claimProblems(ctx, goals, s);
+  const { frozen, blocks: gated } = await gates(ctx, goals, s);
   const locks = Object.fromEntries(goals.map((g) => [g.id, ctx.resolve(g.id).lock]));
   if ("conflict" in m) {
-    return { verdict: "fail", head, candidate: null, results: [], blocks: [m.conflict, ...unauthorized], rejectedInputs: [], locks, frozen };
+    return { verdict: "fail", head, candidate: null, results: [], blocks: [m.conflict, ...gated], rejectedInputs: [], locks, frozen };
   }
-  const blocks = failing(m.results).map(explain);
-  for (const g of frozen) blocks.push(frozenBlock(g));
-  blocks.push(...unauthorized);
-  const gated = frozen.length > 0 || unauthorized.length > 0;
-  return { verdict: gated ? "fail" : m.verdict, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen };
+  const blocks = [...failing(m.results).map(explain), ...gated];
+  return { verdict: gated.length ? "fail" : m.verdict, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen };
 }
-
-const frozenBlock = (goal: GoalId): string => `${goal}: accepts only repairs until its expired override is resolved`;
 
 // ----------------------------------------------------------------- submit
 
@@ -91,12 +86,11 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
     const prior = await priorOutcome(ctx, ids, s.requestId);
     if (prior) return prior;
 
-    const frozen = await frozenFor(ctx, goals, s);
-    if (frozen.length) return reject(ctx, s, goals, null, frozen.map(frozenBlock));
+    await checkServes(ctx, goals, s);
 
-    // Authority to land under a claim is decided here, inside the queue, before anything moves.
-    const unauthorized = await claimProblems(ctx, goals, s);
-    if (unauthorized.length) return reject(ctx, s, goals, null, unauthorized);
+    // Eligibility, claim authority included, is decided here, inside the queue, before anything moves.
+    const { blocks } = await gates(ctx, goals, s);
+    if (blocks.length) return reject(ctx, s, goals, null, blocks);
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const head = await ctx.store.head(ws);
@@ -218,15 +212,39 @@ export function openOverrides(records: Record[]): Array<{ record: Record; overri
 export const expiredOverrides = (records: Record[], now: Date) =>
   openOverrides(records).filter((o) => new Date(o.override.expires) <= now);
 
-/** Goals accepting only repairs, given what this submit serves. */
-async function frozenFor<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<GoalId[]> {
-  const out: GoalId[] = [];
+/**
+ * What gates a submit besides its measures, shared by check and submit. A goal
+ * past an override's expiry accepts only repairs; a repair must pass every
+ * hold, so it cannot break glass again; a submit naming a claim must hold it.
+ */
+async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<{ frozen: GoalId[]; blocks: string[] }> {
+  const frozen: GoalId[] = [];
+  const blocks: string[] = [];
   for (const g of goals) {
     const expired = expiredOverrides(await ctx.records(g.id), ctx.now());
-    const repairing = expired.some((o) => s.serves?.includes(o.override.repair));
-    if (expired.length && !repairing) out.push(g.id);
+    if (!expired.length) continue;
+    if (!expired.some((o) => s.serves?.includes(o.override.repair))) {
+      frozen.push(g.id);
+      blocks.push(`${g.id}: accepts only repairs until its expired override is resolved`);
+    } else if (s.override) {
+      blocks.push(`${g.id}: a repair must pass every hold; it cannot break glass again`);
+    }
   }
-  return out;
+  blocks.push(...(await claimProblems(ctx, goals, s)));
+  return { frozen, blocks };
+}
+
+/**
+ * Rationale links point at real goals: one in force, or the repair goal of an
+ * override on a target, which exists before the harness adopts it into the goal files.
+ */
+async function checkServes<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<void> {
+  const unknown = (s.serves ?? []).filter((id) => !ctx.graph.has(id));
+  if (!unknown.length) return;
+  const repairs = new Set<GoalId>();
+  for (const g of goals) for (const r of await ctx.records(g.id)) if (r.override) repairs.add(r.override.repair);
+  const bad = unknown.filter((id) => !repairs.has(id));
+  if (bad.length) throw new GoalError(`submit serves ${bad.map((id) => `"${id}"`).join(", ")}, which is neither a goal in force nor the repair goal of an override on its target`);
 }
 
 /** A submit naming a claim's scope completes that claim, so it must hold it, live, on every target. */

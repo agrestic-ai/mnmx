@@ -181,10 +181,12 @@ export class GoalError extends Error {
 
 /**
  * Goal ids and claim scopes become git ref components (refs/records/<goal>,
- * refs/claims/<goal>/<scope>), so they obey git's rules for one.
+ * refs/claims/<goal>/<scope>), so each is exactly one component, with no
+ * slash: "team" and "team/checkout" would otherwise be a ref and a directory
+ * of the same name, which git cannot hold together.
  */
 export function refSafe(what: string, value: string): string {
-  const bad = /[\s~^:?*[\\\x00-\x1f\x7f]|\.\.|@\{|^[./-]|[./]$|\.lock$|\/[./]|\/\//.test(value);
+  const bad = /[\s~^:?*[\\/\x00-\x1f\x7f]|\.\.|@\{|^[.-]|\.$|\.lock$/.test(value);
   if (!value || bad) throw new GoalError(`${what} "${value}" is not a valid git ref component`);
   return value;
 }

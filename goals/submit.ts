@@ -30,7 +30,7 @@ export default goal({
     "change forward and re-evaluating all evidence and policies. Retries are bounded; exhaustion returns an explicit retryable conflict " +
     "without partial mutation. A failed attempt's passing verdict must never be reused for a different candidate. " +
     "The engine holds the goal set in force; after a change to goal files lands, the harness gives it the new set and that applies to later submits only." +
-    " A land's expectation is the goal's next review, reported by read and counted by due, until an observe follows it; then the goal file's review stands. The head, every target's record, the release of the completed claim and the inputs read are one store write.",
+    " A submit's serves names goals in force, or the repair goal of an override on its target, which exists before the harness adopts it; anything else is refused before anything is written. A land's expectation is the goal's next review, reported by read and counted by due, until an observe follows it; then the goal file's review stands. The head, every target's record, the release of the completed claim and the inputs read are one store write.",
   owner: "op:kyle",
   serves: ["code.story"],
   ...review,

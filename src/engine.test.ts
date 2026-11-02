@@ -97,6 +97,39 @@ describe("submit", () => {
     assert.equal((await fresh().read("checkout")).certification, "certified");
   });
 
+  it("reads and verifies only what is new once a chain is verified, and refuses a chain that no longer extends it", async () => {
+    class Counting extends MemoryStore {
+      read = 0;
+      rewrite = false;
+      /** A rewrite drops the newest record: the tip moves to one the reader never saw lead anywhere new. */
+      override async records(goal: string, after?: string): Promise<Record[]> {
+        const records = this.rewrite ? (await super.records(goal)).slice(0, -1) : await super.records(goal, after);
+        this.read += records.length;
+        return records;
+      }
+      override async recordHead(goal: string): Promise<string | null> {
+        if (!this.rewrite) return super.recordHead(goal);
+        const last = (await super.records(goal)).at(-2);
+        return last ? recordHash(last) : null;
+      }
+    }
+    const who = actors();
+    const store = new Counting();
+    let head = store.seed("checkout", { "src/index.ts": "export const v = 1;\n" });
+    const engine = new Engine<Patch>({ goals: chain(), store, signer: who.engine, trust: who.keys, now: clock().now });
+    for (let i = 0; i < 30; i++) {
+      const change = patch(`n${i}`);
+      const candidate = await store.candidate("checkout", head, head, change);
+      head = ((await engine.submit({ requestId: `n${i}`, goal: "checkout", base: head, change, actor: who.ana, why: "n", inputs: evidence(who.runner, candidate, 90) })) as Landed).head;
+    }
+    assert.equal((await engine.records("checkout")).length, 30);
+    assert.ok(store.read <= 30, `each record is read once, not once per land: read ${store.read}`);
+
+    store.rewrite = true; // history replaced under a reader that already believed it
+    const change = patch("after");
+    await assert.rejects(engine.submit({ requestId: "after", goal: "checkout", base: head, change, actor: who.ana, why: "x" }), (e: Error) => e instanceof ChainError);
+  });
+
   it("rejects a failing change and names the goal whose bound binds", async () => {
     const { who, store, base, engine } = rig();
     const change = patch("b");
@@ -258,6 +291,49 @@ describe("break-glass", () => {
     const view = await engine.read("checkout");
     assert.deepEqual(view.overrides, { open: [], frozen: false });
     assert.equal(view.certification, "certified");
+  });
+});
+
+describe("repairs", () => {
+  async function expiredOverride() {
+    const r = rig();
+    const { who, time, store, base, engine } = r;
+    const change = patch("hotfix");
+    const candidate = await store.candidate("checkout", base, base, change);
+    const out = (await engine.submit({ requestId: "o1", goal: "checkout", base, change, actor: who.ana, why: "outage", inputs: evidence(who.runner, candidate, 60), override: { holds: ["coverage"], reason: "INC-9" } })) as Landed;
+    time.tick(80);
+    return { ...r, head: candidate, repair: out.repair!.id };
+  }
+
+  it("refuses a repair that would break glass again, in check and submit alike", async () => {
+    const { who, store, engine, head, repair } = await expiredOverride();
+    const change = patch("still-uncovered");
+    const candidate = await store.candidate("checkout", head, head, change);
+    const s = { requestId: "o2", goal: "checkout", base: head, change, actor: who.ana, serves: [repair], why: "repair?", inputs: evidence(who.runner, candidate, 60), override: { holds: ["coverage"], reason: "again" } };
+
+    const preview = await engine.check(s);
+    assert.equal(preview.verdict, "fail");
+    assert.ok(preview.blocks.includes("checkout: a repair must pass every hold; it cannot break glass again"));
+    const out = (await engine.submit(s)) as Rejected;
+    assert.equal(out.kind, "reject");
+    assert.deepEqual(out.reasons, preview.blocks.filter((b) => !b.startsWith("coverage:")));
+    assert.equal(await store.head("checkout"), head, "nothing landed");
+    assert.equal((await engine.read("checkout")).overrides.open.length, 1);
+  });
+
+  it("refuses to serve a goal that is neither in force nor an override's repair, writing nothing", async () => {
+    const { who, store, engine, head, repair } = await expiredOverride();
+    const change = patch("fix");
+    const candidate = await store.candidate("checkout", head, head, change);
+    const s = { requestId: "o3", goal: "checkout", base: head, change, actor: who.ana, why: "fix", inputs: evidence(who.runner, candidate, 92) };
+    const before = (await engine.records("checkout")).length;
+
+    await assert.rejects(engine.check({ ...s, serves: ["checkout.repair.made-up"] }), /"checkout.repair.made-up", which is neither a goal in force nor the repair goal/);
+    await assert.rejects(engine.submit({ ...s, serves: ["coverage", "no-such-goal"] }), /"no-such-goal"/);
+    assert.equal((await engine.records("checkout")).length, before, "a malformed request writes nothing");
+
+    assert.equal((await engine.submit({ ...s, serves: [repair] })).kind, "land", "the override's own repair goal is real before it is adopted");
+    assert.equal((await engine.submit({ ...s, serves: [repair] })).kind, "land", "and stays real once resolved, so a retry returns its outcome");
   });
 });
 

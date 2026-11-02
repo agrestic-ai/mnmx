@@ -34,8 +34,13 @@ export type Write =
 export interface Store<Change = unknown> {
   /** Hash of the latest record on a goal's chain, or null for an empty chain. */
   recordHead(goal: GoalId): Promise<Hash | null>;
-  /** The whole chain, oldest first. Unverified: the engine verifies what it reads. */
-  records(goal: GoalId): Promise<Record[]>;
+  /**
+   * The chain oldest first, or only the records after `after`, so a reader pays
+   * for what is new. When `after` is not on the chain, the whole chain: it does
+   * not extend what the reader believed, and verification says so. Unverified:
+   * the engine verifies what it reads.
+   */
+  records(goal: GoalId, after?: Hash): Promise<Record[]>;
   /** An attested input a record read, by content hash: what lets a verdict be re-run. */
   input(hash: Hash): Promise<Attestation | null>;
 
