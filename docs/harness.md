@@ -8,9 +8,18 @@ three calls.
 import { Engine, GitStore, KeyRing, ed25519Signer, attest } from "@agrestic/engine";
 import goals from "./goals/index.ts"; // the goal files in force at the base revision
 
-const trust = new KeyRing().add("runner:ci", RUNNER_PUBLIC_KEY).add("op:ana", ANA_PUBLIC_KEY);
+const trust = new KeyRing()
+  .add("engine:checkout", ENGINE_PUBLIC_KEY) // the engine co-signs every record; its key is verified like any other
+  .add("runner:ci", RUNNER_PUBLIC_KEY)
+  .add("op:ana", ANA_PUBLIC_KEY);
 const engine = new Engine({ goals, store: new GitStore("/srv/checkout.git"), signer: engineSigner, trust });
 ```
+
+The trust ring is the only authority on who exists. The accountable person on
+every record must be in it, so an agent cannot act on behalf of a name it made
+up, and every chain the engine reads is verified against it, both signatures
+on every record, before anything is believed. A chain that does not verify is
+a `ChainError`, not a view.
 
 ## read
 
@@ -19,7 +28,7 @@ const view = await engine.read("checkout");
 view.summary;        // "checkout [active] statement only — The checkout service ships."
 view.obligations;    // every bound in force, with the goal whose bound binds
 view.certification;  // certified | stale | failing | overridden | uncertified
-engine.due();        // goals whose timed review has come
+await engine.due();  // goals whose timed review has come, a land's expectation included
 ```
 
 ## check
@@ -54,9 +63,12 @@ if (outcome.kind === "reject") console.log(outcome.reasons);
 else console.log(outcome.head, outcome.records);
 ```
 
-Repeating a request id returns the recorded result. A change that edits goal
-files is checked against the goals in force before it; after it lands, call
-`engine.reload(newGoals)` and the new rules apply to later changes only.
+A land is one store write: the head moves, every target's record is appended
+and the claim the submit completes is released together, or nothing happens.
+Repeating a request id returns the recorded result, rejections included. A
+change that edits goal files is checked against the goals in force before it;
+after it lands, call `engine.reload(newGoals)` and the new rules apply to later
+changes only.
 
 ## Around the three calls
 
@@ -66,3 +78,40 @@ files is checked against the goals in force before it; after it lands, call
 - `series` and `signals` read trajectories, velocity, gaps, noise bands, ratchet
   proposals, friction, sizing, calibration and follow-ups out of the records.
 - `lockfile` writes `agrestic.lock`; `loosenings` diffs two goal sets.
+- The store keeps every attested input a verdict read, by hash
+  (`store.input(hash)`), so a verdict can be re-run from the repository alone.
+
+## Reusing a judge
+
+Define an `agent({ id, model, prompt })` in its own module and import it into
+multiple goals as `judge`. Each goal supplies `criteria: { prompt, scale }`.
+The judge prompt describes how to evaluate; the criteria prompt is the goal's
+rubric. Prompt paths are resolved by the harness relative to its goal package.
+
+For each evaluation, give the runner the project at the exact subject head,
+the judge prompt, and the selected goal's statement, criteria prompt and scale.
+Record its score and supporting evidence/remaining gaps as `why`:
+
+```typescript
+const selected = engine.graph.get("errors.humane");
+await engine.judge({
+  goal: selected.id,
+  requestId,
+  subject,
+  actor: judgeRunner,
+  onBehalfOf: "op:ana",
+  judge: judgeIdentity(selected.judge!, judgeDefinitionRevision),
+  score,
+  why,
+});
+```
+
+Import `judgeIdentity` from `@agrestic/engine`. The definition revision identifies
+the shared judge, not the goal. The harness supplies this revision; the engine
+checks the judge id and the goal's scale, but does not verify git provenance or
+execute a model. Operators omit `judge` to record their own assessment.
+
+Migration: add an `id` to each judge definition, move its goal-specific `prompt`
+and `scale` into the goal's `criteria`, and give the judge a general evaluation
+prompt. Replace `judgeIdentity(goal, rev)` with `judgeIdentity(goal.judge!, rev)`.
+Historical judgment records remain readable under their original identities.

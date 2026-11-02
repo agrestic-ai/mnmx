@@ -26,6 +26,10 @@ What this replaces:
 - A **policy package** is an ordinary goal, published as a git package, that governs other goals. Policy is an edge, not a shape.
 - A **certificate** is a record; the **ledger** is the chain of records.
 
+## What exists
+
+Version 0.1 is the engine as a library and nothing around it: `goal` files and resolution with a lockfile; attested inputs kept by hash; `read`, `check` and `submit` over a git store and an in-memory one, where a land, its records and the claims it completes are one atomic write; claims, checkpoints, observe and judgment records, every chain verified when read; series, noise bands, ratchet proposals and signals computed from records. It has no CLI, no CI integration, no package fetching and no judge runner, and it has not yet been run against a repository other than its own. The build plan at the end says in what order the rest is earned.
+
 ## Goals
 
 A goal has up to three facets, and one goal can carry all three. Whether a goal can block work must be obvious at a glance, so the CLI and file format always show `hold` first and loudly.
@@ -72,25 +76,36 @@ Measures are pure: same inputs, same result. Expensive or non-deterministic work
 
 **Only mechanical measures gate.** A hold whose measure reads a model judgment is refused at resolution. A named person's approval *is* mechanical (an authorized person's record exists for this exact change), so a required security sign-off can gate. Whether a goal can block is decidable from its file alone.
 
-### Judges live in goals
+### Judges are reusable; criteria belong to goals
 
-An aspire-goal has no numeric measure, so it carries its own judge: an agent defined in the goal file.
+A judge is an independently defined agent with a stable id, pinned model and evaluation prompt. Goals import the same judge and provide their own rubric and scoring scale. A goal may also carry a mechanical measure.
 
 ```typescript
+// judges/reviewer.ts
+export default agent({
+  id: "project-reviewer",
+  model: "<pinned model id>",
+  prompt: "./judges/reviewer.md",
+});
+
 // goals/errors-humane.ts
+import reviewer from "../judges/reviewer.ts";
 export default goal({
   id: "errors.humane",
   statement: "Errors help the user recover and never expose internals.",
   owner: "team:support",
-  judge: agent({
-    model: "<pinned model id>",
-    prompt: "./judges/errors-humane.md",
+  judge: reviewer,
+  criteria: {
+    prompt: "./criteria/errors-humane.md",
     scale: { 1: "Leaks internals", 3: "Accurate but unhelpful", 5: "Says what to do next" },
-  }),
+  },
+  nextReview: { on: "release" },
 });
 ```
 
-The judge is versioned in git with its goal. Its identity is the goal's id and commit, so changing its model, prompt or scale is a submit that starts a new series. A harness or the trusted runner executes the judge, never the actor being scored; Agrestic stores and checks its output.
+The judge's identity is its own id and definition commit, supplied by the harness through `judgeIdentity(reviewer, revision)`. A harness or trusted runner executes it against the project at an exact subject head, using the selected goal's statement and criteria, and returns a score with evidence and remaining gaps in the rationale. Agrestic validates the score against that goal's scale and records it on that goal's chain. Scores and agreement are scoped to the goal and subject, so sharing a judge does not mix evaluations. Whoever landed the subject may not score it. Judgments never gate or ratchet.
+
+Judge definitions and goal criteria are versioned in git. The harness loads the definitions in force before a change and retains their revisions for reproducible evaluation. Changing a judge definition starts a new judge series; changing a goal's criteria changes what that goal asks the judge to evaluate.
 
 **Agreement is the judge's feedback.** Operators reviewing the same change record their own judgments: ordinary records, never edits to the judge's score. Agreement is tracked as an achieve-goal, `judge.agreement`, and low or falling agreement prompts a submit that refines the judge. If operators disagree with each other as much as with the judge, the goal's statement is unclear, and the refinement belongs to the goal.
 
@@ -131,7 +146,7 @@ For a goal with a workspace, the engine follows accepted `governs` edges, transi
 3. **Conflicts fail loudly.** Incompatible choices, or bounds no value can satisfy, stop resolution until an owner settles it.
 4. **Authority follows imposition.** An owner may change their own goal within what governs it. Loosening an inherited bound needs the owner of the goal that imposed it; `open` is that owner delegating in advance.
 
-The result and its hash go in `agrestic.lock`. Adopting a policy is the governed goal's owner adding a `governs` edge to an exact revision. When the policy publishes a new version, the update bot opens an adoption submit showing which recorded changes would now get a different verdict; nothing upgrades silently.
+The result and its hash go in `agrestic.lock`. Adopting a policy is the governed goal's owner adding a `governs` edge to an exact revision, and moving that revision is itself a submit, so nothing upgrades silently. The engine can say what a proposed goal set would loosen; fetching packages and opening adoption submits is a harness's job, and no such bot exists yet.
 
 ## Doing work
 
@@ -167,7 +182,7 @@ Submit is the only write path.
 
 1. **Resolve** the hold-goals governing the target (cached by lock hash).
 2. **Measure** the candidate state (base + change) against each, using only attested inputs.
-3. **Land** through a merge queue: changes are evaluated in order against the head they will actually land on, so busy goals never livelock on retries. Land and record are one step.
+3. **Land** against the head the change will actually land on. Within one engine, submits to the same goals and workspace queue in order; across engines sharing a repository, the land is a compare-and-swap, and a loser re-measures against the new head a bounded number of times. Land and record are one step: one store write moves the head, appends every target's record and releases the claim it completes, or nothing moves.
 
 A rejection is recorded too, so failed work is still feedback. A change spanning several goals is one submit, checked against the union of their holds. Every submit carries a request id: repeating it returns the recorded result, so a retried hook never lands twice.
 
@@ -185,8 +200,8 @@ In an emergency, a named person (never an agent) can land a change that fails a 
 
 Measures are only as honest as what they read, so every input is attested by something other than the submitting actor, using existing supply-chain standards.
 
-- **Artifacts** (test results, coverage, bundle size, SBOMs) are produced by a trusted runner and signed as [in-toto](https://in-toto.io) attestations; build provenance follows [SLSA](https://slsa.dev). An agent cannot hand in its own coverage file.
-- **Inputs are content-addressed.** The record stores each input's hash, so any verdict can be re-run later and must give the same answer.
+- **Artifacts** (test results, coverage, licenses) are produced by a trusted runner, which signs a statement naming the input, the candidate it describes and its content's hash. The engine admits an input only when it is about exactly the candidate, its content matches its hash, its signature verifies against the trust ring, and its signer is neither the submitting actor nor the accountable person (approvals excepted: those are a person's own word). An agent cannot hand in its own coverage file. The statement is in-toto-shaped; adopting the in-toto and SLSA formats outright is a later phase.
+- **Inputs are content-addressed and kept.** The record stores each input's hash and the store keeps the attestation under it, so any verdict can be re-run later from the repository alone and must give the same answer.
 
 ## Records
 
@@ -211,15 +226,15 @@ type Record = {
 ```
 
 - **Certified** means the goal's head has a land record whose `lock` matches today's resolution. Tightening a governing bound makes the head visibly *stale*; re-checking the unchanged head (an `observe` record) can clear it without inventing a change.
-- **Tamper-evident.** Signing uses short-lived, identity-bound keys (Sigstore-style), so agents hold no long-lived secrets. The engine co-signs every land; chain checkpoints go to a transparency log once someone outside the repo needs to verify them.
+- **Tamper-evident.** Every record is signed by its actor and co-signed by the engine that appended it, each against a key the operator put in the trust ring, and the engine verifies every link and both signatures on every chain it reads: nothing in the store is believed until it passes. The accountable person on a record must be in that ring too, so an agent cannot act on behalf of a name it made up. Keys are bound to an identity and an agent generates one per session, so it holds nothing long-lived; issuing and expiring keys, and a transparency log, are the harness's and a later phase's concern.
 - **Audit** is a query over chains: who changed what, for which goal, under which obligations.
 - **Recoverable, not regenerable.** Goals plus records let anyone rebuild and re-justify the work. Users rely on behavior nobody wrote down, so compatibility tests are kept as holds.
 
-**Git is the only source of truth.** Each goal's records live on its own ref, `refs/records/<goal>`, as signed commits, so busy goals never contend with each other. Landing is a compare-and-swap ref update, and `git push --atomic` covers several refs in one repo. Any database is only an index for queries across many goals (due reviews, friction, series), rebuilt from git. A change spanning several repos claims every affected goal first, checks them all, then pushes each; a failure partway leaves claims to release, never half-landed work. Goals that usually change together belong in one repo.
+**Git is the only source of truth.** Each goal's records live on its own ref, `refs/records/<goal>`, as commits, so busy goals never contend with each other; attested inputs live under `refs/inputs/<hash>`. Every write is one `git update-ref` transaction with an expected old value on every ref it touches, so the workspace head, each target's record and the claims a land completes move together or not at all: there is never an unrecorded land or a half-landed change. Any database is only an index for queries across many goals (due reviews, friction, series), rebuilt from git. One submit lands in one repository; goals that change together belong in one repo, and nothing spans two.
 
 ## Measurement over time
 
-Every record carries every quantity, so each goal accumulates a series per measure with no extra storage. Series are keyed by measure **version** and, for judgments, by **judge**. When a measure's version changes, the engine replays the new version over the old attested inputs to produce a labelled *bridge* series, so history stays comparable instead of breaking.
+Every record carries every quantity, so each goal accumulates a series per measure with no extra storage. Series are keyed by measure **version** and, for judgments, by **judge**. When a measure's version changes its series starts over; the old inputs are kept by hash, so a harness can replay the new version over them to bridge the history, but the engine does not do that yet.
 
 ```typescript
 series(goal, measure, { version?, judge?, window? }): { at: Time; value: number; record: Hash }[]

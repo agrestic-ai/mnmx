@@ -1,57 +1,85 @@
 # Agrestic
 
-## Goal Farming
+`@agrestic/engine` is a goal and compliance engine for work done by people and
+agents together. It keeps goals, evidence and history in git, and decides what
+may land: a change lands only when every hold that governs it passes on
+attested evidence, and every land, rejection, claim and judgment is a signed
+record on the goal's own chain. It is headless. A harness, whether a CI job, an
+agent loop or a bot, owns attention and execution and makes three calls:
+`read`, `check` and `submit`.
 
-Building and designing products is a process. Processes run on feedback loops.
+```typescript
+import { Engine, GitStore, KeyRing, goal } from "@agrestic/engine";
 
-Organizations should run on decision-making processes. Feedback is critical for refining the systems thinking.
+const coverage = goal({
+  id: "coverage",
+  statement: "Changed code is covered by tests.",
+  owner: "team:checkout",
+  hold: { min: 85 }, // gates every submit it governs
+  target: 95, // tracked over time; where the ratchet heads
+  measure: { from: "artifact:coverage.changed", version: 2, unit: "%", value: (c: { lines: number }) => c.lines },
+  nextReview: { at: "2026-12-01T00:00:00.000Z" },
+});
+const checkout = goal({ id: "checkout", statement: "The checkout service ships.", owner: "op:ana", workspace: "main", governedBy: ["coverage"], nextReview: { at: "2026-12-01T00:00:00.000Z" } });
 
-## Design for a Goal Loop
+const engine = new Engine({ goals: [coverage, checkout], store: new GitStore("/srv/checkout.git"), signer: engineSigner, trust: keyRing });
+const preview = await engine.check({ requestId, goal: "checkout", base, change, actor, onBehalfOf: "op:ana", why, inputs });
+preview.verdict; // pass | fail | unknown — unknown never passes
+```
 
-- Define Goal, Constraints
-- Decide Action, Collect Feedback
-- Refine Decision Making process and trajectory based on feedback.
+Requires Node 22.18 or later and the `git` binary. No runtime dependencies.
 
-Goals are nested. That is a Goal loop is always subordinate to one or more goal loops, sometimes implicitly or explicitly. The choice of a goal is in itself derived from another goal. A parent goal loop should manage its child's goal and trajectory based on its own feedback. If you keep extrapolating out to find the topmost loop, you might find a divine, natural, or stochastic origin.
+- [Design](docs/design.md): one noun, two edges, one verb, one record and one law, and what exists today.
+- [Driving the engine from a harness](docs/harness.md): the three calls and what surrounds them.
+- [Reconstruction loop](docs/reconstruction/protocol.md): rebuilding the package from its own goals and what that taught the goals.
 
-## Constraint Driven Problem Solving
+## Why
 
-As much as possible, we should be defining Constraints or use decision-making systems. This allows the AI to explore the space while understanding the limits. 
+**Goal loops.** Building and designing products is a process, and processes run
+on feedback loops: define a goal and its constraints, decide and act, collect
+feedback, refine the decision-making and the trajectory. Goals nest. A goal
+loop is always subordinate to one or more others, and the choice of a goal is
+itself derived from another goal; follow that chain far enough and you reach a
+divine, natural or stochastic origin. A parent loop manages its children's
+goals and trajectories from its own feedback.
 
-Imagine that all artifacts related to the goals or project were deleted and regenerated, you should be satisfied with the result. In general software was built by having one prototype and then refining it through feedback. Preserving the rationale and reasoning for the changes is essential for preserving expected behavior for clients through many different changes.
+**Constraints over instructions.** As much as possible, define constraints and
+decision-making systems rather than steps, so an agent can explore the space
+while knowing its limits.
 
-## A Master of Compliance
+**Recoverable, not regenerable.** Goals plus records should let anyone rebuild
+and re-justify the work. Software grows by prototyping and refining through
+feedback, and people come to rely on behavior nobody wrote down, so the
+rationale behind each change is kept, and compatibility tests are kept as
+holds. Regenerating the artifacts from the goals alone is the test of whether
+the goals say enough; it is not a promise that regenerated artifacts behave the
+same.
 
-These Long-Term Goal loops need to be monitored for compliance to their constraints or overall rules and constitutions.
+**Compliance is monitored, not assumed.** Long-lived goals are checked against
+their constraints and constitutions mechanically, with certificates that are
+records, automated checks, and an audit trail that names who did what.
 
-* Compliance Certificates
-* Automated Checks
-* Audibility and Accountability
+**Work is collaborative and attributed.** Some goals are never pursued alone.
+Work is distributed across agents and operators, and every record names the
+actor and the accountable person.
 
-## Collaborative Farming
+**Atomic steps.** Work on a goal lands whole or not at all, as a database
+transaction does. Framers frame the whole house or none of it. A worker starts
+only what it can finish, or rescopes the work until it can; unfinished private
+work is kept for resumption, and nothing partial reaches the workspace.
 
-Some goals are never meant to be pursued alone. Goals can be distributed and worked on by groups of agents and operators. Work should be attributed for audit and compliance.
+**Policy as goals.** Compliance trees and principle trees are one graph of
+goals. A goal inherits constraints by referencing another goal, such as a base
+code style, and the engine resolves every layer: holds only tighten.
+Principles are the qualitative mirror of compliance, qualities you want but
+cannot measure; compliance is quantitative. Both are goals.
 
-## Continuous Goal Seeking in Atomic Steps
+**Data over time.** Compliance and goal-seeking need measurements recorded over
+time, so the trajectory and velocity of improvement are visible and bounds move
+on evidence rather than opinion.
 
-Work on goals should be done in atomic units, in the database sense. Don't allow partial or incomplete work to be checked into the goal's workspace. Imagine if a house was the goal. Either the framers have to frame the whole house or none of it. They shouldn't start framing and stop halfway, for instance. If they stop, they should tear it down and remove the work. So when a worker starts a unit of work, it should have confidence it can finish. Or else the work can be redefined and scoped to something that can be completed.
+## Open questions
 
-## Agrestic Compliance / Principle Trees
-
-Git Repos that you can reference to inherit constraints and push downstream changes. For example, reference a base code style. The compliance engine steps through and resolves all compliance layers.
-
-The compliance engine is built from typescript and compliance rules or workflows can be imported and use the natural dependency resolution to download and keep up to date.
-
-Principles are the qualitative "mirror" of compliance, ideals, attributes or qualities you want but cannot necessarily measure. Compliance is quantitative - outcomes are based on measurement.
-
-Compliance and Principles are in essence goals of their own and can be modeled as such.
-
-## Data Driven
-
-Compliance and goal-seeking require quantitative measurements and recording those measurements over time. We need to be able to understand the trajectory and velocity of improvements.
-
-## Experimental
-
-### Define Goal in latent space
-
-Jed like system for goal behavior? Given a list and a goal, order the list from how far its description is furthest to nearest as the API
+Goals defined in latent space, such as ordering candidates by distance from a
+goal's description, need the data the later phases produce before they are
+more than guesswork.
