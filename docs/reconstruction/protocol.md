@@ -29,3 +29,8 @@ itself and uses the answer to refine the goals.
    clear statement, the goal stays. Then repeat from step 2 with a new agent.
 
 Scores and goal changes per iteration are in `docs/reconstruction/report.md`.
+
+Source archives (`*.tar.gz`) of each original snapshot and reconstruction are
+kept beside their iteration on the machine that ran it, not in git: the
+repository holds the reports, probes, measurements and hashes, and links to an
+archive work only where the archives are present.
