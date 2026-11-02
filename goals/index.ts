@@ -1,0 +1,42 @@
+/**
+ * Agrestic's own goals: what must be true of this package, in its own format.
+ * They are the test of "recoverable, not regenerable": given only these, a
+ * harness should be able to rebuild something we would be satisfied with.
+ */
+import agrestic from "./agrestic.ts";
+import headless from "./headless.ts";
+import goalUnit from "./goal-unit.ts";
+import graph from "./graph.ts";
+import submit from "./submit.ts";
+import records from "./records.ts";
+import inputs from "./inputs.ts";
+import claims from "./claims.ts";
+import series from "./series.ts";
+import judges from "./judges.ts";
+import gitTruth from "./git-truth.ts";
+import apiSurface from "./api-surface.ts";
+import publishable from "./publishable.ts";
+import zeroDeps from "./zero-deps.ts";
+import typecheck from "./typecheck.ts";
+import tests from "./tests.ts";
+import codeStory from "./code-story.ts";
+
+export default [
+  codeStory,
+  headless,
+  goalUnit,
+  graph,
+  submit,
+  records,
+  inputs,
+  claims,
+  series,
+  judges,
+  gitTruth,
+  apiSurface,
+  publishable,
+  zeroDeps,
+  typecheck,
+  tests,
+  agrestic,
+];
