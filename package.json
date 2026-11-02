@@ -1,0 +1,39 @@
+{
+  "name": "@agrestic/engine",
+  "version": "0.1.0",
+  "description": "Goal & compliance engine: goals, evidence, history, and one write path. Headless; harnesses call read, check and submit.",
+  "keywords": [
+    "goals",
+    "compliance",
+    "policy",
+    "attestation",
+    "git",
+    "agents"
+  ],
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec 'src/**/*.test.ts'",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

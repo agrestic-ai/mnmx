@@ -1,0 +1,98 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import type { Record } from "./record.ts";
+import { forecast, gap, noiseBand, ratchet, series, trajectory, velocity } from "./series.ts";
+import { median, theilSen } from "./stats.ts";
+import { chain, COVERAGE } from "./testing/fixture.ts";
+
+const KEY = `${COVERAGE.from}@2 %`;
+const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString();
+
+/** A landed record with one coverage value; the bits series reads. */
+function land(n: number, value: number, kind: Record["kind"] = "land", head = `h${n}`): Record {
+  return {
+    prev: null,
+    kind,
+    requestId: `r${n}-${kind}`,
+    goal: "checkout",
+    head,
+    lock: "lock",
+    actor: "op:ana",
+    onBehalfOf: "op:ana",
+    serves: [],
+    why: "",
+    inputs: [],
+    results: [{ goal: "coverage", measure: KEY, verdict: "pass", value, bound: { min: 85 } }],
+    at: day(n),
+    signature: "",
+  };
+}
+
+describe("series", () => {
+  it("reads landed values in time order and skips rejections", () => {
+    const records = [land(0, 86), land(1, 50, "reject"), land(2, 88), land(3, 90, "override")];
+    assert.deepEqual(series(records, COVERAGE.from).map((p) => p.value), [86, 88, 90]);
+    assert.deepEqual(series(records, COVERAGE.from, { version: 1 }), []);
+    assert.deepEqual(series(records, COVERAGE.from, { window: { since: day(2) } }).map((p) => p.value), [88, 90]);
+  });
+
+  it("smooths, signs velocity by direction, and reports gaps", () => {
+    const points = series([land(0, 86), land(7, 100, "land"), land(14, 88), land(21, 89), land(28, 90), land(35, 91)], COVERAGE.from);
+    const smoothed = trajectory(points, 3);
+    assert.deepEqual(smoothed.map((p) => p.value), [86, 93, 88, 89, 89, 90]);
+    const up = velocity(smoothed, "up")!;
+    assert.ok(up.perWeek > 0);
+    assert.equal(velocity(smoothed, "down")!.perWeek, -up.perWeek);
+    assert.equal(gap(smoothed, 95, "up"), 5);
+    assert.equal(gap(smoothed, 95, "down"), 0);
+  });
+
+  it("calls a noisy slope flat and forecasts a range or nothing", () => {
+    const noisy = trajectory(series([land(0, 86), land(7, 90), land(14, 85), land(21, 91), land(28, 86), land(35, 90)], COVERAGE.from), 1);
+    const v = velocity(noisy, "up")!;
+    assert.ok(v.flat);
+    assert.equal(forecast(5, v, new Date(day(35))), null);
+
+    const steady = trajectory(series([0, 1, 2, 3, 4, 5, 6, 7].map((w) => land(w * 7, 80 + w)), COVERAGE.from), 1);
+    const sv = velocity(steady, "up")!;
+    assert.ok(!sv.flat);
+    const range = forecast(gap(steady, 95, "up"), sv, new Date(day(49)))!;
+    assert.ok(range.from <= range.to);
+    assert.ok(range.from > new Date(day(49)));
+  });
+
+  it("measures noise as the spread of re-measurements on one head", () => {
+    const records = [land(0, 86, "land", "h0"), land(1, 88, "observe", "h0"), land(2, 87, "observe", "h0"), land(3, 90, "land", "h3")];
+    assert.equal(noiseBand(records, COVERAGE.from, 0.5), 2);
+    assert.equal(noiseBand([land(0, 86)], COVERAGE.from, 0.5), 0.5, "declared noise stands until measured");
+  });
+
+  it("proposes a ratchet only when the whole window clears the band", () => {
+    const coverage = chain().find((g) => g.id === "coverage")!;
+    const clear = [86, 90, 91, 91, 92, 92].map((v, i) => land(i, v));
+    const p = ratchet(coverage, clear)!;
+    assert.ok(p);
+    assert.deepEqual(p.from, { min: 85 });
+    assert.deepEqual(p.to, { min: 92 }, "the smoothed value minus the band, toward the target");
+    assert.equal(p.evidence.length, 5);
+
+    const touching = [86, 85, 85, 91, 92, 92].map((v, i) => land(i, v));
+    assert.equal(ratchet(coverage, touching), null, "one smoothed point on the bound stops it");
+
+    const noisy = [...clear, land(6, 95, "observe", "h5"), land(7, 83, "observe", "h5")];
+    assert.equal(ratchet(coverage, noisy), null, "a wide band swallows the margin");
+    assert.equal(ratchet(coverage, clear.slice(0, 2)), null, "too few points");
+  });
+});
+
+describe("stats", () => {
+  it("computes medians and a Theil–Sen fit with an interval", () => {
+    assert.equal(median([3, 1, 2]), 2);
+    assert.equal(median([4, 1, 3, 2]), 2.5);
+    const fit = theilSen([0, 1, 2, 3, 4, 5].map((x) => ({ x, y: 2 * x + 1 })))!;
+    assert.equal(fit.slope, 2);
+    assert.equal(fit.intercept, 1);
+    assert.deepEqual(fit.ci, [2, 2]);
+    assert.equal(theilSen([{ x: 0, y: 0 }, { x: 1, y: 1 }]), null);
+  });
+});

@@ -1,0 +1,81 @@
+/**
+ * Measuring a candidate state against its obligations. Measures are pure: same
+ * attested inputs, same result. Every verdict is pass, fail or unknown, and
+ * unknown never passes.
+ */
+import type { Hash } from "./hash.ts";
+import { isChoice, isThreshold, type Bound, type GoalId, type MeasureKey, type Verdict } from "./goal.ts";
+import type { Inputs } from "./inputs.ts";
+import type { Obligation, Resolution } from "./resolve.ts";
+
+export type Result = {
+  /** The goal whose bound is in effect: the one a block is named after. */
+  goal: GoalId;
+  measure: MeasureKey;
+  verdict: Verdict;
+  value?: number;
+  bound: Bound;
+  reason?: string;
+  /** Hash of the input read, when there was one. */
+  input?: Hash;
+};
+
+export function evaluate(o: Obligation, inputs: Inputs, candidate: Hash): Result {
+  const base: Result = { goal: o.boundBy, measure: o.measure, verdict: "unknown", bound: o.bound };
+  const input = inputs.get(o.definition.from);
+  if (!input) return { ...base, reason: inputs.missing(o.definition.from) };
+  base.input = input.hash;
+
+  try {
+    switch (o.definition.kind) {
+      case "quantity": {
+        const value = o.definition.value(input.content);
+        if (typeof value !== "number" || Number.isNaN(value)) return { ...base, reason: "measure returned no number" };
+        const b = isThreshold(o.bound) ? o.bound : {};
+        const low = b.min !== undefined && value < b.min;
+        const high = b.max !== undefined && value > b.max;
+        const result: Result = { ...base, value, verdict: low || high ? "fail" : "pass" };
+        if (low) result.reason = `${value} is below min ${b.min}`;
+        if (high) result.reason = `${value} is above max ${b.max}`;
+        return result;
+      }
+      case "check": {
+        const choice = isChoice(o.bound) ? o.bound.choice : undefined;
+        const out = o.definition.check(input.content, choice);
+        const pass = typeof out === "boolean" ? out : out.pass;
+        const reason = typeof out === "boolean" ? undefined : out.reason;
+        const result: Result = { ...base, verdict: pass ? "pass" : "fail" };
+        if (reason) result.reason = reason;
+        return result;
+      }
+      case "approval": {
+        if (input.subject !== candidate) return { ...base, reason: "approval is for a different change" };
+        if (!o.definition.by.includes(input.attestedBy)) {
+          return { ...base, verdict: "fail", reason: `${input.attestedBy} is not authorized; needs one of ${o.definition.by.join(", ")}` };
+        }
+        return { ...base, verdict: "pass" };
+      }
+    }
+  } catch (e) {
+    return { ...base, reason: `measure crashed: ${(e as Error).message}` };
+  }
+}
+
+export function evaluateAll(r: Resolution, inputs: Inputs, candidate: Hash): Result[] {
+  return r.obligations.map((o) => evaluate(o, inputs, candidate));
+}
+
+/** One verdict for a set: pass only when everything passes. */
+export function overall(results: Result[]): Verdict {
+  if (results.some((r) => r.verdict === "fail")) return "fail";
+  if (results.some((r) => r.verdict === "unknown")) return "unknown";
+  return "pass";
+}
+
+export const failing = (results: Result[]): Result[] => results.filter((r) => r.verdict !== "pass");
+
+/** A block, named after the goal that imposed it. */
+export function explain(r: Result): string {
+  const value = r.value !== undefined ? ` (${r.value})` : "";
+  return `${r.goal}: ${r.measure} ${r.verdict}${value}${r.reason ? ` — ${r.reason}` : ""}`;
+}
