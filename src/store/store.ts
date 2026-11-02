@@ -1,11 +1,14 @@
 /**
  * Git is the only source of truth; a store is how the engine reaches it. Each
  * goal's records live on their own ref, claims are refs that exist or don't,
- * and landing is a compare-and-swap ref update. Every write here is one of
- * those three, so a database can only ever be an index rebuilt from the store.
+ * a workspace is a ref that moves, and attested inputs are kept by their hash.
+ * Every mutation is one `write`: a set of compare-and-swap updates that all
+ * apply or none do, so landing a change and recording it are one step, and a
+ * database can only ever be an index rebuilt from the store.
  */
 import type { Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
+import type { Attestation } from "../inputs.ts";
 import type { Record } from "../record.ts";
 
 export type ClaimBody = {
@@ -20,25 +23,36 @@ export type ClaimBody = {
 
 export type ClaimLock = { body: ClaimBody; token: string };
 
+export type Write =
+  /** Append iff `record.prev` is the chain's current tip; keep the inputs it read. */
+  | { op: "append"; goal: GoalId; record: Record; inputs?: Attestation[] }
+  /** Move the workspace to `candidate` iff it is still at `expectHead`. */
+  | { op: "land"; workspace: string; candidate: Hash; expectHead: Hash | null }
+  /** Delete the claim ref iff it still carries `token`. */
+  | { op: "release"; goal: GoalId; scope: string; token: string };
+
 export interface Store<Change = unknown> {
   /** Hash of the latest record on a goal's chain, or null for an empty chain. */
   recordHead(goal: GoalId): Promise<Hash | null>;
-  /** Append iff `record.prev` is the current head. Returns the record's hash. */
-  append(goal: GoalId, record: Record): Promise<Hash>;
-  /** The whole chain, oldest first. */
+  /** The whole chain, oldest first. Unverified: the engine verifies what it reads. */
   records(goal: GoalId): Promise<Record[]>;
+  /** An attested input a record read, by content hash: what lets a verdict be re-run. */
+  input(hash: Hash): Promise<Attestation | null>;
 
   /** Create the claim ref; null when someone already holds it. */
   claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null>;
   claimed(goal: GoalId): Promise<ClaimLock[]>;
-  /** Delete the claim ref iff it still carries `token`. */
-  release(goal: GoalId, scope: string, token: string): Promise<boolean>;
 
   head(workspace: string): Promise<Hash | null>;
   /** The state `change` (made on `base`) produces when landed on `head`. */
   candidate(workspace: string, head: Hash | null, base: Hash, change: Change): Promise<Hash>;
-  /** Move the workspace to `candidate` iff it is still at `expectHead`. */
-  land(workspace: string, candidate: Hash, expectHead: Hash | null): Promise<boolean>;
+
+  /**
+   * Apply every write or none. Each comparison is checked before anything
+   * moves; the first that fails is a `Contention` and the store is unchanged.
+   * One append per chain per write: a second would have to extend the first.
+   */
+  write(writes: Write[]): Promise<void>;
 }
 
 export class Contention extends Error {
@@ -48,4 +62,14 @@ export class Contention extends Error {
 /** A change cannot be carried onto the head it would land on. */
 export class MergeConflict extends Error {
   override name = "MergeConflict";
+}
+
+/** The same chain twice in one write. */
+export function oneAppendPerChain(writes: Write[]): void {
+  const seen = new Set<GoalId>();
+  for (const w of writes) {
+    if (w.op !== "append") continue;
+    if (seen.has(w.goal)) throw new Error(`one append per chain per write: ${w.goal} appears twice`);
+    seen.add(w.goal);
+  }
 }

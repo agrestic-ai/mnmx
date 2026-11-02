@@ -20,7 +20,8 @@ export type Result = {
   input?: Hash;
 };
 
-export function evaluate(o: Obligation, inputs: Inputs, candidate: Hash): Result {
+/** Inputs were admitted for exactly this candidate, so a measure only reads; it never re-checks the subject. */
+export function evaluate(o: Obligation, inputs: Inputs): Result {
   const base: Result = { goal: o.boundBy, measure: o.measure, verdict: "unknown", bound: o.bound };
   const input = inputs.get(o.definition.from);
   if (!input) return { ...base, reason: inputs.missing(o.definition.from) };
@@ -49,7 +50,6 @@ export function evaluate(o: Obligation, inputs: Inputs, candidate: Hash): Result
         return result;
       }
       case "approval": {
-        if (input.subject !== candidate) return { ...base, reason: "approval is for a different change" };
         if (!o.definition.by.includes(input.attestedBy)) {
           return { ...base, verdict: "fail", reason: `${input.attestedBy} is not authorized; needs one of ${o.definition.by.join(", ")}` };
         }
@@ -61,8 +61,8 @@ export function evaluate(o: Obligation, inputs: Inputs, candidate: Hash): Result
   }
 }
 
-export function evaluateAll(r: Resolution, inputs: Inputs, candidate: Hash): Result[] {
-  return r.obligations.map((o) => evaluate(o, inputs, candidate));
+export function evaluateAll(r: Resolution, inputs: Inputs): Result[] {
+  return r.obligations.map((o) => evaluate(o, inputs));
 }
 
 /** One verdict for a set: pass only when everything passes. */

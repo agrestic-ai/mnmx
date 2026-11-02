@@ -55,7 +55,8 @@ export function chain(overrides: { coverageMin?: number; workspace?: string } = 
       id: "tests.trustworthy",
       statement: "A passing test run means the change works.",
       owner: "team:quality",
-      judge: agent({ model: "judge-model-2026-10", prompt: "./judges/tests-trustworthy.md", scale: { 1: "Theatre", 3: "Covers the happy path", 5: "Would catch the regression" } }),
+      judge: agent({ id: "test-reviewer", model: "judge-model-2026-10", prompt: "./judges/review.md" }),
+      criteria: { prompt: "./judges/tests-trustworthy.md", scale: { 1: "Theatre", 3: "Covers the happy path", 5: "Would catch the regression" } },
       ...review,
     }),
     goal({

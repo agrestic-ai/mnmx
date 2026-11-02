@@ -10,7 +10,10 @@ export default goal({
     "and that result is the candidate; evidence is bound to the candidate, so evidence about a stale candidate makes the verdict unknown rather than " +
     "rejecting the base outright, and a genuine merge conflict is a recorded rejection. Land and record are one step; a rejection is recorded too. " +
     "Every submit carries a request id and repeating it returns the recorded result, so a retried hook never lands twice. " +
-    "A change spanning several goals is one submit checked against the union of their holds. Claims, checkpoints, observations and judgments are " +
+    "A change spanning several goals is one submit checked against the union of their holds. Each named target receives its own signed outcome " +
+    "record on its own chain, with the shared request id and candidate head, so read, certification, audit and self-scoring checks work from every " +
+    "target. Landing, all target records, and completion of named claims commit atomically: a conflict or write failure leaves all of them " +
+    "unchanged. A retry returns the complete prior outcome for every target, without duplicate lands or records. Claims, checkpoints, observations and judgments are " +
     "records written through the same signed, queued path; they are their own calls beside submit, not kinds of it. Landing is not success: " +
     "a submit may carry an expected outcome and when it should be observable; a land records that and it becomes the goal's next review, " +
     "which read reports. When no expectation is given none is invented. No self-grading: a change is measured with the goals, " +
@@ -20,7 +23,14 @@ export default goal({
     "Past expiry the goal accepts only repair submits: a repair is a submit that serves the repair goal, and it is checked under every hold like any " +
     "other, including the bypassed ones; the override is resolved when a later land or observe shows the bypassed holds passing. " +
     "Repairs are never blocked by the problem they fix because only holds gate, never targets or health findings. " +
-    "The engine holds the goal set in force; after a change to goal files lands, the harness gives it the new set and that applies to later submits only.",
+    "A repair clearing an expired override must pass every hold; attaching another break-glass override cannot re-bypass the failing holds. " +
+    "For the same request and unchanged snapshot, check previews submit eligibility, including override expiry, repair-only freeze, and " +
+    "claim authority, without writing records or refs; a passing measure verdict alone is not a claim that landing is permitted. " +
+    "When a concurrent writer moves a head or record tip after evaluation, submit retries internally from a fresh snapshot, carrying the " +
+    "change forward and re-evaluating all evidence and policies. Retries are bounded; exhaustion returns an explicit retryable conflict " +
+    "without partial mutation. A failed attempt's passing verdict must never be reused for a different candidate. " +
+    "The engine holds the goal set in force; after a change to goal files lands, the harness gives it the new set and that applies to later submits only." +
+    " A land's expectation is the goal's next review, reported by read and counted by due, until an observe follows it; then the goal file's review stands. The head, every target's record, the release of the completed claim and the inputs read are one store write.",
   owner: "op:kyle",
   serves: ["code.story"],
   ...review,

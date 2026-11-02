@@ -72,7 +72,7 @@ export function resolve(graph: GoalGraph, goalId: GoalId): Resolution {
   for (const g of chain) {
     if (!g.hold || !g.measure) continue;
     const key = measureKey(g.measure);
-    if (g.measure.from.startsWith("judgment:")) {
+    if (/^(judgment|judge):/.test(g.measure.from)) {
       conflicts.push({ measure: key, between: [g.id, g.id], reason: "only mechanical measures gate; a judgment cannot" });
       continue;
     }

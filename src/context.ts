@@ -1,31 +1,41 @@
 /**
  * What every operation needs: the goals in force, the store, the engine's own
- * identity, whom to trust, the clock, and one way to write a record.
+ * identity, whom to trust, the clock, verified reads, and the one way to write.
  */
 import type { Hash } from "./hash.ts";
 import type { GoalId } from "./goal.ts";
 import type { GoalGraph } from "./graph.ts";
+import type { Attestation } from "./inputs.ts";
 import type { Record, Unsigned } from "./record.ts";
 import type { Resolution } from "./resolve.ts";
-import type { Signer, Verify } from "./signing.ts";
-import type { Store } from "./store/store.ts";
+import type { Signer, Trust } from "./signing.ts";
+import type { Store, Write } from "./store/store.ts";
 
-export type RecordBody = Omit<Unsigned, "prev" | "at" | "lock"> & { lock?: Hash };
+/** A record as an operation states it; the engine adds prev, at, engine and the lock. */
+export type RecordBody = Omit<Unsigned, "prev" | "at" | "lock" | "engine"> & { lock?: Hash };
+
+/** One record to append, who signs it, and the inputs it read. */
+export type Entry = { body: RecordBody; actor: Signer; inputs?: Attestation[] };
 
 export type Context<Change = unknown> = {
   graph: GoalGraph;
   store: Store<Change>;
   signer: Signer;
-  verify: Verify;
+  trust: Trust;
   now: () => Date;
   resolve(goal: GoalId): Resolution;
-  /**
-   * A goal's history for measurement: its own chain, plus the chains of the
-   * workspaces it governs, where its bound was actually measured.
-   */
+  /** A goal's chain, every link and signature verified. */
+  records(goal: GoalId): Promise<Record[]>;
+  /** A goal's chain plus those of every workspace it governs, where its bound was measured. */
   recordsFor(goal: GoalId): Promise<Record[]>;
-  /** Sign, co-sign and append a record to a goal's chain. */
-  record(body: RecordBody, actor: Signer): Promise<{ record: Record; hash: Hash }>;
+  /** Sign, co-sign and append one record; retries if the chain moves. */
+  record(entry: Entry): Promise<Record>;
+  /**
+   * Several records and store writes as one transaction: all land or none.
+   * Chain movement is retried only when nothing else could have moved; with
+   * a land among the writes it throws Contention for the caller to re-measure.
+   */
+  commit(entries: Entry[], writes?: Write[]): Promise<Record[]>;
 };
 
 export const hours = (n: number, from: Date): string => new Date(from.getTime() + n * 3_600_000).toISOString();

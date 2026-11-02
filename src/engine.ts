@@ -8,15 +8,15 @@ import type { Hash } from "./hash.ts";
 import type { Goal, GoalId } from "./goal.ts";
 import { GoalGraph } from "./graph.ts";
 import { lockfile, type Lockfile } from "./lock.ts";
-import { recordHash, sign, type Record, type Unsigned } from "./record.ts";
+import { recordHash, sign, verify, verifyChain, type Record, type Unsigned } from "./record.ts";
 import { loosenings, resolve, type Resolution } from "./resolve.ts";
-import { KeyRing, type Signer, type Verify } from "./signing.ts";
-import { Contention, type Store } from "./store/store.ts";
+import type { Signer, Trust } from "./signing.ts";
+import { Contention, type Store, type Write } from "./store/store.ts";
 import { Queue } from "./queue.ts";
-import type { Context, RecordBody } from "./context.ts";
+import type { Context, Entry } from "./context.ts";
 import { checkpoint, claim, release, type CheckpointRequest, type ClaimRequest, type Claimed, type Held, type ReleaseRequest } from "./claim.ts";
 import { check, observe, submit, type Observation, type Outcome, type Preview, type Submission } from "./submit.ts";
-import { due, read, type View } from "./read.ts";
+import { due, read, type Due, type View } from "./read.ts";
 import { series, type Point, type SeriesOptions } from "./series.ts";
 import { signals, type Signals } from "./signals.ts";
 import { judge, type JudgmentRequest } from "./judge.ts";
@@ -25,15 +25,28 @@ export type EngineOptions<Change> = {
   /** The goals in force. A change to goal files applies only after `reload`. */
   goals: Iterable<Goal>;
   store: Store<Change>;
-  /** The engine's own identity; it co-signs every record it appends. */
+  /** The engine's own identity; it co-signs every record it appends. Its key is in the trust ring too. */
   signer: Signer;
-  /** Whom to trust: actors' and runners' public keys. */
-  trust: KeyRing | Verify;
+  /** Whom to trust: the people, agents, runners and engines whose keys the operator holds. */
+  trust: Trust;
   now?: () => Date;
 };
 
+/** A chain read from the store does not verify: a link or a signature is wrong. */
+export class ChainError extends Error {
+  override name = "ChainError";
+  readonly goal: GoalId;
+  readonly at: number;
+  constructor(goal: GoalId, at: number, reason: string) {
+    super(`record chain for ${goal} is broken at ${at}: ${reason}`);
+    this.goal = goal;
+    this.at = at;
+  }
+}
+
 export class Engine<Change = unknown> {
   readonly #resolved = new Map<GoalId, Resolution>();
+  readonly #chains = new Map<GoalId, { head: Hash | null; records: Record[] }>();
   readonly #queue = new Queue();
   readonly #ctx: Context<Change>;
 
@@ -42,11 +55,13 @@ export class Engine<Change = unknown> {
       graph: new GoalGraph(options.goals),
       store: options.store,
       signer: options.signer,
-      verify: options.trust instanceof KeyRing ? options.trust.verify : options.trust,
+      trust: options.trust,
       now: options.now ?? (() => new Date()),
       resolve: (id) => this.resolve(id),
+      records: (id) => this.records(id),
       recordsFor: (id) => this.recordsFor(id),
-      record: (body, actor) => this.#record(body, actor),
+      record: (entry) => this.#record(entry),
+      commit: (entries, writes) => this.#commit(entries, writes ?? []),
     };
   }
 
@@ -109,7 +124,7 @@ export class Engine<Change = unknown> {
 
   // ---- around them
 
-  due(): ReturnType<typeof due> {
+  due(): Promise<Due> {
     return due(this.#ctx);
   }
 
@@ -135,9 +150,22 @@ export class Engine<Change = unknown> {
 
   // ---- what the records make possible
 
-  /** A goal's own chain. */
-  records(goal: GoalId): Promise<Record[]> {
-    return this.#ctx.store.records(goal);
+  /**
+   * A goal's own chain, verified: every link, every actor signature and every
+   * engine co-signature, against the trust ring. Nothing read from the store
+   * is believed until it passes. Verified chains are kept until their tip moves.
+   */
+  async records(goal: GoalId): Promise<Record[]> {
+    const { store, trust } = this.#ctx;
+    const head = await store.recordHead(goal);
+    const cached = this.#chains.get(goal);
+    if (cached && cached.head === head) return cached.records;
+    const records = await store.records(goal);
+    const result = verifyChain(records, trust.verify);
+    if (!result.ok) throw new ChainError(goal, result.at, result.reason);
+    const last = records.at(-1);
+    this.#chains.set(goal, { head: last ? recordHash(last) : null, records });
+    return records;
   }
 
   /** A goal's chain plus those of every workspace it governs, in time order. */
@@ -146,7 +174,7 @@ export class Engine<Change = unknown> {
     const ids = new Set<GoalId>([goal]);
     const stack = [goal];
     while (stack.length) for (const g of graph.governs(stack.pop()!)) if (!ids.has(g.id)) (ids.add(g.id), stack.push(g.id));
-    const chains = await Promise.all([...ids].map((id) => this.#ctx.store.records(id)));
+    const chains = await Promise.all([...ids].map((id) => this.records(id)));
     return chains.flat().sort((a, b) => a.at.localeCompare(b.at));
   }
 
@@ -160,21 +188,38 @@ export class Engine<Change = unknown> {
 
   // ---- the one way to write
 
-  async #record(body: RecordBody, actor: Signer): Promise<{ record: Record; hash: Hash }> {
-    const { store, signer, verify, now } = this.#ctx;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const prev = await store.recordHead(body.goal);
-      const unsigned: Unsigned = { ...body, prev, at: now().toISOString(), lock: body.lock ?? this.resolve(body.goal).lock };
-      const record = sign(unsigned, actor, signer);
-      const hash = recordHash(record);
-      if (!verify(actor.id, hash, record.signature)) throw new Error(`no trusted key for ${actor.id}`);
+  async #record(entry: Entry): Promise<Record> {
+    return (await this.#commit([entry], []))[0]!;
+  }
+
+  /**
+   * Sign and co-sign every record against the chain tips of this moment, then
+   * hand the store one write holding them and every other update. The store
+   * applies all or none. If only chains could have moved, try again from the
+   * new tips; if a workspace head is among the writes, the caller must
+   * re-measure against it, so the Contention is theirs.
+   */
+  async #commit(entries: Entry[], writes: Write[]): Promise<Record[]> {
+    const { store, signer, trust, now } = this.#ctx;
+    const attempts = writes.some((w) => w.op === "land") ? 1 : 3;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const records: Record[] = [];
+      const appends: Write[] = [];
+      for (const { body, actor, inputs } of entries) {
+        const prev = await store.recordHead(body.goal);
+        const unsigned: Unsigned = { ...body, prev, at: now().toISOString(), engine: signer.id, lock: body.lock ?? this.resolve(body.goal).lock };
+        const record = sign(unsigned, actor, signer);
+        if (!verify(record, trust.verify)) throw new Error(`no trusted key for ${actor.id} or ${signer.id}`);
+        records.push(record);
+        appends.push({ op: "append", goal: body.goal, record, ...(inputs ? { inputs } : {}) });
+      }
       try {
-        await store.append(body.goal, record);
-        return { record, hash };
+        await store.write([...appends, ...writes]);
+        return records;
       } catch (e) {
-        if (!(e instanceof Contention)) throw e;
+        if (!(e instanceof Contention) || attempt === attempts - 1) throw e;
       }
     }
-    throw new Contention(`record chain for ${body.goal} kept moving`);
+    throw new Contention("unreachable");
   }
 }

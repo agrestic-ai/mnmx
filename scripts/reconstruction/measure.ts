@@ -44,7 +44,9 @@ const exportsFound = build.ok ? await listExports(sandbox, pkg) : { names: [], m
 const { signer: runner, publicKey } = ed25519Signer("runner:reconstruction");
 const { signer: engineSigner, publicKey: enginePk } = ed25519Signer("engine:reconstruction");
 const { signer: actor, publicKey: actorPk } = ed25519Signer("agent:reconstructor@fresh-context");
-const trust = new KeyRing().add(runner.id, publicKey).add(engineSigner.id, enginePk).add(actor.id, actorPk);
+// The accountable person must be in the ring too: an agent cannot act for a name nobody vouches for.
+const { publicKey: kylePk } = ed25519Signer("op:kyle");
+const trust = new KeyRing().add(runner.id, publicKey).add(engineSigner.id, enginePk).add(actor.id, actorPk).add("op:kyle", kylePk);
 
 const store = new MemoryStore();
 const base = store.seed("main", manifest(sandbox));

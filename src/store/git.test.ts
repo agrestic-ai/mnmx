@@ -4,10 +4,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GitStore } from "./git.ts";
+import { GitError, GitStore } from "./git.ts";
 import { Contention, MergeConflict } from "./store.ts";
 import { Engine } from "../engine.ts";
-import { sign, type Unsigned } from "../record.ts";
+import { attest } from "../inputs.ts";
+import { recordHash, sign, type Unsigned } from "../record.ts";
 import { actors, chain, evidence } from "../testing/fixture.ts";
 import type { Landed } from "../submit.ts";
 
@@ -34,20 +35,54 @@ before(async () => {
 after(() => rm(dir, { recursive: true, force: true }));
 
 describe("GitStore", () => {
+  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
+
   it("keeps records as a chain of commits with compare-and-swap appends", async () => {
     const store = new GitStore(dir);
     const { ana, engine } = actors();
     assert.equal(await store.recordHead("g"), null);
-    const body = (prev: string | null, requestId: string): Unsigned => ({ prev, kind: "observe", requestId, goal: "g", lock: "l", actor: "op:ana", onBehalfOf: "op:ana", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
 
     const first = sign(body(null, "a"), ana, engine);
-    const h1 = await store.append("g", first);
+    await store.write([{ op: "append", goal: "g", record: first }]);
+    const h1 = recordHash(first);
     assert.equal(await store.recordHead("g"), h1);
-    await assert.rejects(store.append("g", sign(body(null, "b"), ana, engine)), Contention);
-    const h2 = await store.append("g", sign(body(h1, "b"), ana, engine));
+    await assert.rejects(store.write([{ op: "append", goal: "g", record: sign(body(null, "b"), ana, engine) }]), Contention);
+    const second = sign(body(h1, "b"), ana, engine);
+    await store.write([{ op: "append", goal: "g", record: second }]);
     assert.deepEqual((await store.records("g")).map((r) => r.requestId), ["a", "b"]);
-    assert.equal(await store.recordHead("g"), h2);
+    assert.equal(await store.recordHead("g"), recordHash(second));
     assert.equal(git("rev-list", "--count", "refs/records/g"), "2");
+    await assert.rejects(store.write([{ op: "append", goal: "g", record: first }, { op: "append", goal: "g", record: second }]), /one append per chain/);
+  });
+
+  it("applies a write whole or not at all, across refs", async () => {
+    const store = new GitStore(dir);
+    const { ana, engine } = actors();
+    const main = (await store.head("main"))!;
+    const tip = await store.recordHead("g");
+    const record = sign(body(tip, "atomic"), ana, engine);
+    const other = sign(body(null, "other", "g2"), ana, engine);
+    const input = attest(actors().runner, { name: "artifact:x", subject: main, content: { x: 1 } });
+
+    // The land's expected head is wrong, so the records and the input must not appear either.
+    await assert.rejects(store.write([
+      { op: "append", goal: "g", record, inputs: [input] },
+      { op: "append", goal: "g2", record: other },
+      { op: "land", workspace: "main", candidate: main, expectHead: "f".repeat(40) },
+    ]), Contention);
+    assert.equal(await store.recordHead("g"), tip);
+    assert.equal(await store.recordHead("g2"), null);
+    assert.equal(await store.input(input.hash), null);
+    assert.equal(await store.head("main"), main);
+
+    await store.write([
+      { op: "append", goal: "g", record, inputs: [input] },
+      { op: "append", goal: "g2", record: other },
+      { op: "land", workspace: "main", candidate: main, expectHead: main },
+    ]);
+    assert.equal(await store.recordHead("g"), recordHash(record));
+    assert.equal(await store.recordHead("g2"), recordHash(other));
+    assert.deepEqual(await store.input(input.hash), input, "inputs are kept by hash, so the verdict can be re-run");
   });
 
   it("makes claims first-wins refs released only with their token", async () => {
@@ -57,9 +92,24 @@ describe("GitStore", () => {
     assert.ok(lock);
     assert.equal(await store.claim("g", "s", { ...body, actor: "op:bo" }), null);
     assert.deepEqual((await store.claimed("g")).map((c) => c.body.actor), ["op:ana"]);
-    assert.equal(await store.release("g", "s", git("rev-parse", "HEAD")), false, "a stale token releases nothing");
-    assert.equal(await store.release("g", "s", lock!.token), true);
+    await assert.rejects(store.write([{ op: "release", goal: "g", scope: "s", token: git("rev-parse", "HEAD") }]), Contention, "a stale token releases nothing");
+    await store.write([{ op: "release", goal: "g", scope: "s", token: lock!.token }]);
     assert.deepEqual(await store.claimed("g"), []);
+  });
+
+  it("writes nothing for a claim that cannot win, and refuses one that is not a ref name", async () => {
+    const store = new GitStore(dir);
+    const body = { goal: "g", scope: "t", actor: "op:ana", onBehalfOf: "op:ana", expires: "2026-11-02T00:00:00.000Z" };
+    assert.ok(await store.claim("g", "t", body));
+    const objects = git("count-objects");
+    assert.equal(await store.claim("g", "t", { ...body, actor: "op:bo" }), null);
+    assert.equal(git("count-objects"), objects, "a losing claim leaves no dangling commit");
+    await assert.rejects(store.claim("g", "has space", body), GitError);
+    assert.equal(git("count-objects"), objects);
+
+    const who = actors();
+    const engine = new Engine<string>({ goals: chain({ workspace: "main" }), store, signer: who.engine, trust: who.keys });
+    await assert.rejects(engine.claim({ goal: "checkout", scope: "has space", actor: who.ana, estimate: "1h", expects: "x", why: "y" }), /not a valid git ref component/);
   });
 
   it("lands a commit by moving the branch only from the expected head", async () => {
@@ -70,8 +120,8 @@ describe("GitStore", () => {
     git("checkout", "-q", "main");
 
     assert.equal(await store.candidate("main", base, base, change), change);
-    assert.equal(await store.land("main", change, "f".repeat(40)), false);
-    assert.equal(await store.land("main", change, base), true);
+    await assert.rejects(store.write([{ op: "land", workspace: "main", candidate: change, expectHead: "f".repeat(40) }]), Contention);
+    await store.write([{ op: "land", workspace: "main", candidate: change, expectHead: base }]);
     assert.equal(await store.head("main"), change);
   });
 
@@ -108,5 +158,6 @@ describe("GitStore", () => {
     assert.equal(await store.head("main"), change);
     assert.equal((await engine.read("checkout")).certification, "certified");
     assert.equal(git("log", "-1", "--format=%s", "refs/records/checkout"), `agrestic land ${(await store.recordHead("checkout"))!}`);
+    for (const hash of out.records[0]!.inputs) assert.ok(await store.input(hash), "every input the verdict read is in the repository");
   });
 });

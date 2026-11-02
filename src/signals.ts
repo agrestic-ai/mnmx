@@ -21,7 +21,8 @@ export type Signals = {
     trajectory: Point[];
     velocity: Velocity | null;
     gap: number | null;
-    band: number;
+    /** Unknown until the measure declares one or a head is re-measured. */
+    band: number | null;
     forecast: { from: Date; to: Date } | null;
     ratchet: Proposal | null;
   } | null;
@@ -80,7 +81,7 @@ export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> 
     sizing: sizing(records),
     calibration: judges(records).map((j) => agreement(records, j)),
     followUp: {
-      overdueReview: isDue(goal, now),
+      overdueReview: isDue(goal, now, await ctx.records(goal.id)),
       unobserved: unobserved(records, now),
     },
   };

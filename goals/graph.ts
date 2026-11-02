@@ -7,6 +7,8 @@ export default goal({
     "Goals form a graph with two kinds of edge. serves points up and answers why: feedback flows along it. " +
     "governs points down and answers where: obligations flow along it. A policy package is an ordinary goal that governs others. " +
     "An edge is accepted when it appears in the goal files in force; there is no further handshake. " +
+    "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals " +
+    "named. Oppositely directed edges of different kinds are not by themselves a cycle in either relation. " +
     "Resolution follows accepted governs edges transitively, root first, to build a goal's obligations; the submitter never chooses which apply. " +
     "Law: holds only tighten. Two bounds merge to the stricter only when they are the same measure (definition, version, unit); otherwise both stand. " +
     "A check's choice is fixed by the governing goal unless marked open. A governed goal that declares a looser threshold or a different choice than one " +

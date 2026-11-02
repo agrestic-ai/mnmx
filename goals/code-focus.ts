@@ -1,4 +1,5 @@
-import { agent, goal } from "@agrestic/engine";
+import { goal } from "@agrestic/engine";
+import codeReviewer from "./judges/code-reviewer.ts";
 import { review } from "./review.ts";
 
 export default goal({
@@ -8,10 +9,10 @@ export default goal({
     "graph traversal, queueing and storage do not live inside the engine that coordinates them.",
   owner: "op:kyle",
   serves: ["code.story"],
-  judge: agent({
-    model: "claude-fable-5-1",
+  judge: codeReviewer,
+  criteria: {
     prompt: "./judges/code-focus.md",
     scale: { 1: "Concerns mixed throughout", 2: "Some focused modules, one or two catch-alls", 3: "Mostly focused; the engine does too much", 4: "Focused; one misplaced function or two", 5: "Every function is in the only file it could be in" },
-  }),
+  },
   ...review,
 });

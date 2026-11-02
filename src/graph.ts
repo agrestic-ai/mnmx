@@ -24,7 +24,21 @@ export class GoalGraph {
       for (const up of g.serves) push(this.#servedBy, this.get(up, `${g.id} serves`).id, g);
       for (const ref of g.governedBy) push(this.#governs, this.get(ref.goal, `${g.id} governedBy`).id, g);
     }
-    for (const g of this.#goals.values()) this.governors(g.id); // surfaces cycles early
+    this.#acyclic("governs", (g) => g.governedBy.map((ref) => ref.goal));
+    this.#acyclic("serves", (g) => g.serves);
+  }
+
+  /** Each edge kind is acyclic on its own; a cycle names the goals on it. */
+  #acyclic(kind: "serves" | "governs", next: (g: Goal) => GoalId[]): void {
+    const done = new Set<GoalId>();
+    const visit = (g: Goal, path: GoalId[]): void => {
+      if (done.has(g.id)) return;
+      const at = path.indexOf(g.id);
+      if (at >= 0) throw new GoalError(`${kind} cycle: ${[...path.slice(at), g.id].join(" → ")}`);
+      for (const id of next(g)) visit(this.get(id), [...path, g.id]);
+      done.add(g.id);
+    };
+    for (const g of this.#goals.values()) visit(g, []);
   }
 
   all(): Goal[] {

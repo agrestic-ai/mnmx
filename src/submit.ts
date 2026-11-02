@@ -16,9 +16,9 @@ import { evaluateAll, explain, failing, overall, type Result } from "./measure.t
 import { landed as isLanded, type Expectation, type Override, type Record } from "./record.ts";
 import type { Resolution } from "./resolve.ts";
 import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
-import { Contention, MergeConflict } from "./store/store.ts";
-import { holder } from "./claim.ts";
-import { hours, type Context } from "./context.ts";
+import { Contention, MergeConflict, type Write } from "./store/store.ts";
+import { authority, holder } from "./claim.ts";
+import { hours, type Context, type Entry } from "./context.ts";
 import type { Queue } from "./queue.ts";
 
 export type Submission<Change> = {
@@ -66,14 +66,19 @@ export async function check<C>(ctx: Context<C>, s: Submission<C>): Promise<Previ
   const head = await ctx.store.head(workspaceOf(goals));
   const m = await measure(ctx, s, goals, head);
   const frozen = await frozenFor(ctx, goals, s);
+  const unauthorized = await claimProblems(ctx, goals, s);
   const locks = Object.fromEntries(goals.map((g) => [g.id, ctx.resolve(g.id).lock]));
   if ("conflict" in m) {
-    return { verdict: "fail", head, candidate: null, results: [], blocks: [m.conflict], rejectedInputs: [], locks, frozen };
+    return { verdict: "fail", head, candidate: null, results: [], blocks: [m.conflict, ...unauthorized], rejectedInputs: [], locks, frozen };
   }
   const blocks = failing(m.results).map(explain);
-  for (const g of frozen) blocks.push(`${g}: accepts only repairs until its expired override is resolved`);
-  return { verdict: frozen.length ? "fail" : m.verdict, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen };
+  for (const g of frozen) blocks.push(frozenBlock(g));
+  blocks.push(...unauthorized);
+  const gated = frozen.length > 0 || unauthorized.length > 0;
+  return { verdict: gated ? "fail" : m.verdict, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen };
 }
+
+const frozenBlock = (goal: GoalId): string => `${goal}: accepts only repairs until its expired override is resolved`;
 
 // ----------------------------------------------------------------- submit
 
@@ -82,14 +87,16 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
   const ws = workspaceOf(goals);
   const ids = goals.map((g) => g.id);
 
-  return queue.run(ids, async () => {
+  return queue.run([...ids, `workspace:${ws}`], async () => {
     const prior = await priorOutcome(ctx, ids, s.requestId);
     if (prior) return prior;
 
     const frozen = await frozenFor(ctx, goals, s);
-    if (frozen.length) {
-      return reject(ctx, s, goals, null, frozen.map((g) => `${g}: accepts only repairs until its expired override is resolved`));
-    }
+    if (frozen.length) return reject(ctx, s, goals, null, frozen.map(frozenBlock));
+
+    // Authority to land under a claim is decided here, inside the queue, before anything moves.
+    const unauthorized = await claimProblems(ctx, goals, s);
+    if (unauthorized.length) return reject(ctx, s, goals, null, unauthorized);
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const head = await ctx.store.head(ws);
@@ -103,35 +110,39 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
         ({ override, repair } = breakGlass(ctx, s, goals, m.results));
       }
 
-      if (!(await ctx.store.land(ws, m.candidate, head))) continue; // head moved under us: measure again against it
-
+      // Land and record are one step: the head, every target's record and the
+      // claims this completes move in one store write, or nothing does.
       const review = s.nextReview ?? (s.expect ? { at: s.expect.observableBy } : undefined);
-      const records: Record[] = [];
-      for (const p of m.perGoal) {
-        const { record } = await ctx.record(
-          {
-            kind: override ? "override" : "land",
-            requestId: s.requestId,
-            goal: p.goal.id,
-            head: m.candidate,
-            lock: p.resolution.lock,
-            actor: s.actor.id,
-            onBehalfOf: m.onBehalfOf,
-            serves: s.serves ?? [],
-            why: s.why,
-            inputs: m.inputs.hashes(),
-            results: p.results,
-            ...(override ? { override } : {}),
-            ...(s.scope ? { scope: s.scope } : {}),
-            ...(s.expect ? { expect: s.expect } : {}),
-            ...(review ? { review } : {}),
-          },
-          s.actor,
-        );
-        records.push(record);
-      }
-      if (s.scope) await releaseClaims(ctx, goals, s.scope);
+      const entries: Entry[] = m.perGoal.map((p) => ({
+        body: {
+          kind: override ? "override" : "land",
+          requestId: s.requestId,
+          goal: p.goal.id,
+          head: m.candidate,
+          lock: p.resolution.lock,
+          actor: s.actor.id,
+          onBehalfOf: m.onBehalfOf,
+          serves: s.serves ?? [],
+          why: s.why,
+          inputs: m.inputs.hashes(),
+          results: p.results,
+          ...(override ? { override } : {}),
+          ...(s.scope ? { scope: s.scope } : {}),
+          ...(s.expect ? { expect: s.expect } : {}),
+          ...(review ? { review } : {}),
+        },
+        actor: s.actor,
+        inputs: m.inputs.all(),
+      }));
+      const writes: Write[] = [{ op: "land", workspace: ws, candidate: m.candidate, expectHead: head }, ...(s.scope ? await releases(ctx, goals, s.scope) : [])];
 
+      let records: Record[];
+      try {
+        records = await ctx.commit(entries, writes);
+      } catch (e) {
+        if (e instanceof Contention) continue; // head or a chain moved under us: measure again against it
+        throw e;
+      }
       const outcome: Landed = { kind: override ? "override" : "land", head: m.candidate, records };
       if (repair) outcome.repair = repair;
       return outcome;
@@ -161,11 +172,11 @@ export async function observe<C>(ctx: Context<C>, o: Observation): Promise<Recor
   if (!g.workspace) throw new Error(`goal "${g.id}" has no workspace to observe`);
   const head = await ctx.store.head(g.workspace);
   if (!head) throw new Error(`workspace ${g.workspace} is empty`);
-  const onBehalfOf = accountable(o.actor.id, o.onBehalfOf);
+  const onBehalfOf = accountable(o.actor.id, o.onBehalfOf, ctx.trust);
   const resolution = ctx.resolve(g.id);
-  const inputs = new Inputs(o.inputs ?? [], { subject: head, actor: o.actor.id, onBehalfOf, verify: ctx.verify });
-  const { record } = await ctx.record(
-    {
+  const inputs = new Inputs(o.inputs ?? [], { subject: head, actor: o.actor.id, onBehalfOf, verify: ctx.trust.verify });
+  return ctx.record({
+    body: {
       kind: "observe",
       requestId: o.requestId,
       goal: g.id,
@@ -176,11 +187,11 @@ export async function observe<C>(ctx: Context<C>, o: Observation): Promise<Recor
       serves: [g.id],
       why: o.why,
       inputs: inputs.hashes(),
-      results: evaluateAll(resolution, inputs, head),
+      results: evaluateAll(resolution, inputs),
     },
-    o.actor,
-  );
-  return record;
+    actor: o.actor,
+    inputs: inputs.all(),
+  });
 }
 
 // -------------------------------------------------------------- overrides
@@ -211,9 +222,20 @@ export const expiredOverrides = (records: Record[], now: Date) =>
 async function frozenFor<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<GoalId[]> {
   const out: GoalId[] = [];
   for (const g of goals) {
-    const expired = expiredOverrides(await ctx.store.records(g.id), ctx.now());
+    const expired = expiredOverrides(await ctx.records(g.id), ctx.now());
     const repairing = expired.some((o) => s.serves?.includes(o.override.repair));
     if (expired.length && !repairing) out.push(g.id);
+  }
+  return out;
+}
+
+/** A submit naming a claim's scope completes that claim, so it must hold it, live, on every target. */
+async function claimProblems<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<string[]> {
+  if (!s.scope) return [];
+  const out: string[] = [];
+  for (const g of goals) {
+    const auth = await authority(ctx, g.id, s.scope, s.actor.id);
+    if ("reason" in auth) out.push(auth.reason);
   }
   return out;
 }
@@ -257,7 +279,7 @@ type Measured = {
 };
 
 async function measure<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], head: Hash | null): Promise<Measured | { conflict: string }> {
-  const onBehalfOf = accountable(s.actor.id, s.onBehalfOf);
+  const onBehalfOf = accountable(s.actor.id, s.onBehalfOf, ctx.trust);
   let candidate: Hash;
   try {
     candidate = await ctx.store.candidate(workspaceOf(goals), head, s.base, s.change);
@@ -265,10 +287,10 @@ async function measure<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], head
     if (e instanceof MergeConflict) return { conflict: e.message };
     throw e;
   }
-  const inputs = new Inputs(s.inputs ?? [], { subject: candidate, actor: s.actor.id, onBehalfOf, verify: ctx.verify });
+  const inputs = new Inputs(s.inputs ?? [], { subject: candidate, actor: s.actor.id, onBehalfOf, verify: ctx.trust.verify });
   const perGoal = goals.map((goal) => {
     const resolution = ctx.resolve(goal.id);
-    return { goal, resolution, results: evaluateAll(resolution, inputs, candidate) };
+    return { goal, resolution, results: evaluateAll(resolution, inputs) };
   });
   const results = unique(perGoal.flatMap((p) => p.results));
   return { onBehalfOf, candidate, inputs, perGoal, results, verdict: overall(results) };
@@ -300,13 +322,13 @@ function targets<C>(ctx: Context<C>, s: Submission<C>): Goal[] {
 
 const workspaceOf = (goals: Goal[]): string => goals[0]!.workspace!;
 
+/** A rejection is recorded too, on every target at once, with the inputs it read. */
 async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[]): Promise<Rejected> {
-  const onBehalfOf = m?.onBehalfOf ?? accountable(s.actor.id, s.onBehalfOf);
-  const records: Record[] = [];
-  for (const g of goals) {
+  const onBehalfOf = m?.onBehalfOf ?? accountable(s.actor.id, s.onBehalfOf, ctx.trust);
+  const entries: Entry[] = goals.map((g) => {
     const p = m?.perGoal.find((x) => x.goal.id === g.id);
-    const { record } = await ctx.record(
-      {
+    return {
+      body: {
         kind: "reject",
         requestId: s.requestId,
         goal: g.id,
@@ -317,30 +339,34 @@ async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Me
         why: s.why,
         inputs: m?.inputs.hashes() ?? [],
         results: p?.results ?? [],
+        reasons,
       },
-      s.actor,
-    );
-    records.push(record);
-  }
-  return { kind: "reject", records, reasons };
+      actor: s.actor,
+      inputs: m?.inputs.all() ?? [],
+    };
+  });
+  return { kind: "reject", records: await ctx.commit(entries), reasons };
 }
 
 /** A retried request returns what it already did. */
 async function priorOutcome<C>(ctx: Context<C>, ids: GoalId[], requestId: string): Promise<Outcome | null> {
   const records: Record[] = [];
   for (const id of ids) {
-    const found = (await ctx.store.records(id)).find((r) => r.requestId === requestId && (isLanded(r) || r.kind === "reject"));
+    const found = (await ctx.records(id)).find((r) => r.requestId === requestId && (isLanded(r) || r.kind === "reject"));
     if (found) records.push(found);
   }
   const first = records[0];
   if (!first) return null;
-  if (first.kind === "reject") return { kind: "reject", records, reasons: records.flatMap((r) => failing(r.results).map(explain)) };
+  if (first.kind === "reject") return { kind: "reject", records, reasons: [...new Set(records.flatMap((r) => r.reasons ?? failing(r.results).map(explain)))] };
   return { kind: first.kind as "land" | "override", head: first.head!, records };
 }
 
-async function releaseClaims<C>(ctx: Context<C>, goals: Goal[], scope: string): Promise<void> {
+/** The claims a land completes, released in the same write as the land. */
+async function releases<C>(ctx: Context<C>, goals: Goal[], scope: string): Promise<Write[]> {
+  const out: Write[] = [];
   for (const g of goals) {
     const lock = await holder(ctx, g.id, scope);
-    if (lock) await ctx.store.release(g.id, scope, lock.token);
+    if (lock) out.push({ op: "release", goal: g.id, scope, token: lock.token });
   }
+  return out;
 }

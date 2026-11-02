@@ -1,7 +1,8 @@
 /**
  * One record type serves as certificate, audit log, rationale store and time
  * series. Each goal's records form a chain (`prev`), signed by the actor and
- * co-signed by the engine. Retrying a request id returns the record it made.
+ * co-signed by the engine that appended it. Retrying a request id returns the
+ * record it made.
  */
 import { hashOf, type Hash } from "./hash.ts";
 import type { GoalId, Review } from "./goal.ts";
@@ -37,7 +38,7 @@ export type Claim = {
 };
 
 export type Judgment = {
-  /** "<goal>@<rev>" for the goal's judge agent, or an operator's actor id. */
+  /** "<judge-id>@<definition-rev>" for a reusable judge, or an operator's actor id. */
   judge: string;
   /** The landed head being judged. */
   subject: Hash;
@@ -58,16 +59,20 @@ export type Record = {
   /** Resolved obligations it was checked against. */
   lock: Hash;
   actor: Actor;
-  /** The accountable person; required for every agent. */
+  /** The accountable person; required for every agent, and known to the trust ring. */
   onBehalfOf: Actor;
+  /** The engine that appended and co-signed it; also in the trust ring. */
+  engine: Actor;
   /** The goals this is for: rationale as links. */
   serves: GoalId[];
   /** The reason; for consequential changes, the tradeoff. */
   why: string;
-  /** Attested inputs read. */
+  /** Attested inputs read, by content hash; the store keeps their contents. */
   inputs: Hash[];
   /** Every measure: pass, fail or unknown, with value and bound. */
   results: Result[];
+  /** On a reject: every block as it was reported, including those no measure produced (a conflict, a freeze, a claim). */
+  reasons?: string[];
   at: string;
   override?: Override;
   expect?: Expectation;
@@ -77,8 +82,8 @@ export type Record = {
   scope?: string;
   judgment?: Judgment;
   signature: string;
-  /** The engine's co-signature on everything it landed. */
-  cosign?: string;
+  /** The engine's co-signature. */
+  cosign: string;
 };
 
 export type Unsigned = Omit<Record, "signature" | "cosign">;
@@ -89,27 +94,25 @@ export function recordHash(record: Unsigned | Record): Hash {
   return hashOf(body);
 }
 
-export function sign(unsigned: Unsigned, actor: Signer, engine?: Signer): Record {
+export function sign(unsigned: Unsigned, actor: Signer, engine: Signer): Record {
   if (actor.id !== unsigned.actor) throw new Error(`signer ${actor.id} cannot sign for ${unsigned.actor}`);
+  if (engine.id !== unsigned.engine) throw new Error(`engine ${engine.id} cannot co-sign for ${unsigned.engine}`);
   const hash = recordHash(unsigned);
-  const record: Record = { ...unsigned, signature: actor.sign(hash) };
-  if (engine) record.cosign = engine.sign(hash);
-  return record;
+  return { ...unsigned, signature: actor.sign(hash), cosign: engine.sign(hash) };
 }
 
-export function verify(record: Record, check: Verify, engine?: Actor): boolean {
+/** Both signatures, each against the key bound to the identity the record names. */
+export function verify(record: Record, check: Verify): boolean {
   const hash = recordHash(record);
-  if (!check(record.actor, hash, record.signature)) return false;
-  if (engine) return record.cosign !== undefined && check(engine, hash, record.cosign);
-  return true;
+  return check(record.actor, hash, record.signature) && check(record.engine, hash, record.cosign);
 }
 
-/** Walk a chain oldest-first and confirm every link. */
-export function verifyChain(records: Record[], check: Verify, engine?: Actor): { ok: true } | { ok: false; at: number; reason: string } {
+/** Walk a chain oldest-first and confirm every link and both signatures on every record. */
+export function verifyChain(records: Record[], check: Verify): { ok: true } | { ok: false; at: number; reason: string } {
   let prev: Hash | null = null;
   for (const [i, r] of records.entries()) {
     if (r.prev !== prev) return { ok: false, at: i, reason: `prev ${r.prev} does not link to ${prev}` };
-    if (!verify(r, check, engine)) return { ok: false, at: i, reason: "signature not verified" };
+    if (!verify(r, check)) return { ok: false, at: i, reason: `signature not verified for ${r.actor} or ${r.engine}` };
     prev = recordHash(r);
   }
   return { ok: true };

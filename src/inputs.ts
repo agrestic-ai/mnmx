@@ -64,6 +64,11 @@ export class Inputs {
   hashes(): Hash[] {
     return [...this.#byName.values()].map((a) => a.hash).sort();
   }
+
+  /** The attestations a verdict read, for the store to keep by hash. */
+  all(): Attestation[] {
+    return [...this.#byName.values()];
+  }
 }
 
 function distrust(a: Attestation, t: { subject: Hash; actor: Actor; onBehalfOf: Actor; verify: Verify }): string | null {

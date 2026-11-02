@@ -1,16 +1,18 @@
 /**
- * An aspire-goal carries its own judge, versioned with the goal; its identity
- * is the goal's id and commit. The judge is run by a harness or the trusted
- * runner, never by the actor being scored, and its score is a record like any
- * other. Operators record their own judgments; agreement is the judge's feedback.
+ * Reusable judges evaluate a project revision against a goal's own criteria.
+ * Harnesses run them; the engine validates and records scores. Operators record
+ * independent judgments, and agreement is feedback scoped to each goal/subject.
  */
 import type { Hash } from "./hash.ts";
-import type { Goal, GoalId } from "./goal.ts";
+import type { Goal, GoalId, Judge } from "./goal.ts";
 import type { Record } from "./record.ts";
 import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
 import type { Context } from "./context.ts";
 
-export const judgeIdentity = (goal: Goal, rev: string): string => `${goal.id}@${rev}`;
+export function judgeIdentity(judge: Judge, rev: string): string {
+  if (!rev.trim() || rev.includes("@")) throw new Error("a judge identity needs a definition revision");
+  return `${judge.id}@${rev}`;
+}
 
 export type JudgmentRequest = {
   goal: GoalId;
@@ -20,7 +22,7 @@ export type JudgmentRequest = {
   score: number;
   actor: Signer;
   onBehalfOf?: Actor;
-  /** "<goal>@<rev>" when the goal's judge agent scored; defaults to the person's own id. */
+  /** "<judge-id>@<definition-rev>" when the shared judge scored; defaults to the person's own id. */
   judge?: string;
   /** The judge record this judgment corroborates or disputes. */
   of?: Hash;
@@ -30,29 +32,36 @@ export type JudgmentRequest = {
 export async function judge<C>(ctx: Context<C>, req: JudgmentRequest): Promise<Record> {
   const goal = ctx.graph.get(req.goal, "judge");
   if (!goal.judge) throw new Error(`goal "${goal.id}" has no judge; only aspire-goals are judged`);
-  if (!(req.score in goal.judge.scale)) {
-    throw new Error(`score ${req.score} is not on the scale ${Object.keys(goal.judge.scale).join(", ")}`);
+  if (!Number.isFinite(req.score) || !Object.hasOwn(goal.criteria!.scale, req.score)) {
+    throw new Error(`score ${req.score} is not on the scale ${Object.keys(goal.criteria!.scale).join(", ")}`);
   }
   const identity = req.judge ?? (isPerson(req.actor.id) ? req.actor.id : undefined);
-  if (!identity) throw new Error(`an agent's judgment names its judge identity, e.g. ${judgeIdentity(goal, "<rev>")}`);
+  if (!identity) throw new Error(`an agent's judgment names its judge identity, e.g. ${judgeIdentity(goal.judge, "<rev>")}`);
+  if (identity !== req.actor.id || !isPerson(req.actor.id)) {
+    const prefix = `${goal.judge.id}@`;
+    const rev = identity.slice(prefix.length);
+    if (!identity.startsWith(prefix) || !rev.trim() || rev.includes("@")) {
+      throw new Error(`judgment must name the goal's judge ${goal.judge.id} and its definition revision`);
+    }
+  }
+  const onBehalfOf = accountable(req.actor.id, req.onBehalfOf, ctx.trust);
   await refuseSelfScoring(ctx, goal, req.subject, req.actor.id);
 
-  const { record } = await ctx.record(
-    {
+  return ctx.record({
+    body: {
       kind: "judgment",
       requestId: req.requestId,
       goal: goal.id,
       actor: req.actor.id,
-      onBehalfOf: accountable(req.actor.id, req.onBehalfOf),
+      onBehalfOf,
       serves: [goal.id],
       why: req.why,
       inputs: [],
       results: [],
       judgment: { judge: identity, subject: req.subject, score: req.score, ...(req.of ? { of: req.of } : {}) },
     },
-    req.actor,
-  );
-  return record;
+    actor: req.actor,
+  });
 }
 
 /** Whoever landed the subject does not score it. */
@@ -63,7 +72,7 @@ async function refuseSelfScoring<C>(ctx: Context<C>, goal: Goal, subject: Hash, 
     const g = stack.pop()!;
     if (seen.has(g.id)) continue;
     seen.add(g.id);
-    for (const r of await ctx.store.records(g.id)) {
+    for (const r of await ctx.records(g.id)) {
       if ((r.kind === "land" || r.kind === "override") && r.head === subject && r.actor === actor) {
         throw new Error(`${actor} landed ${subject.slice(0, 12)} and cannot judge it`);
       }
@@ -74,7 +83,7 @@ async function refuseSelfScoring<C>(ctx: Context<C>, goal: Goal, subject: Hash, 
 
 export type Agreement = {
   judge: string;
-  /** Subjects with both a judge score and at least one operator score. */
+  /** Goal/subject pairs with both a judge score and at least one operator score. */
   n: number;
   /** Share of operator scores within tolerance of the judge's. */
   withJudge: number | null;
@@ -83,13 +92,14 @@ export type Agreement = {
 };
 
 export function agreement(records: Record[], judgeId: string, tolerance = 1): Agreement {
-  const judged = new Map<Hash, number>();
-  const operators = new Map<Hash, number[]>();
+  const judged = new Map<string, number>();
+  const operators = new Map<string, number[]>();
   for (const r of records) {
     if (r.kind !== "judgment" || !r.judgment) continue;
     const { judge: who, subject, score } = r.judgment;
-    if (who === judgeId) judged.set(subject, score);
-    else if (isPerson(who)) operators.set(subject, [...(operators.get(subject) ?? []), score]);
+    const key = JSON.stringify([r.goal, subject]);
+    if (who === judgeId) judged.set(key, score);
+    else if (isPerson(who)) operators.set(key, [...(operators.get(key) ?? []), score]);
   }
   let pairs = 0;
   let agree = 0;

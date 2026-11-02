@@ -102,15 +102,27 @@ export const needsReview = (state: Lifecycle): boolean =>
 
 // ------------------------------------------------------------------ judge
 
-/** An aspire-goal carries its own judge: an agent defined in the goal file. */
+/** A reusable evaluator, defined once and imported by any number of goals. */
 export type Judge = {
   kind: "agent";
+  id: string;
   model: string;
+  prompt: string;
+};
+
+/** What success means for one goal; the prompt is a rubric file path. */
+export type Criteria = {
   prompt: string;
   scale: Record<number, string>;
 };
 
-export const agent = (spec: Omit<Judge, "kind">): Judge => ({ kind: "agent", ...spec });
+export function agent(spec: Omit<Judge, "kind">): Judge {
+  if (!spec.id?.trim() || spec.id.includes("@") || spec.id.startsWith("op:")) {
+    throw new GoalError("a judge needs an id without @ or the reserved op: prefix");
+  }
+  if (!spec.model?.trim() || !spec.prompt?.trim()) throw new GoalError("a judge needs a model and prompt");
+  return { kind: "agent", ...spec };
+}
 
 // ------------------------------------------------------------------- goal
 
@@ -137,6 +149,7 @@ export type GoalSpec = {
   measure?: MeasureSpec;
   /** Aspire: judged; guides review and ranking. */
   judge?: Judge;
+  criteria?: Criteria;
   /** A git repo where this goal's work lands. */
   workspace?: string;
   state?: Lifecycle;
@@ -155,6 +168,7 @@ export type Goal = {
   target?: number;
   measure?: Measure;
   judge?: Judge;
+  criteria?: Criteria;
   workspace?: string;
   state: Lifecycle;
   nextReview?: Review;
@@ -165,12 +179,23 @@ export class GoalError extends Error {
   override name = "GoalError";
 }
 
+/**
+ * Goal ids and claim scopes become git ref components (refs/records/<goal>,
+ * refs/claims/<goal>/<scope>), so they obey git's rules for one.
+ */
+export function refSafe(what: string, value: string): string {
+  const bad = /[\s~^:?*[\\\x00-\x1f\x7f]|\.\.|@\{|^[./-]|[./]$|\.lock$|\/[./]|\/\//.test(value);
+  if (!value || bad) throw new GoalError(`${what} "${value}" is not a valid git ref component`);
+  return value;
+}
+
 /** Define a goal. Validation here is what makes "can it block?" decidable from the file alone. */
 export function goal(spec: GoalSpec): Goal {
   const fail: (msg: string) => never = (msg) => {
     throw new GoalError(`goal "${spec.id}": ${msg}`);
   };
   if (!spec.id?.trim()) throw new GoalError("a goal needs an id");
+  refSafe("goal id", spec.id);
   if (!spec.statement?.trim()) fail("a goal needs a statement of what should be true");
   if (!spec.owner?.trim()) fail("every live goal has one accountable owner");
 
@@ -186,6 +211,18 @@ export function goal(spec: GoalSpec): Goal {
     }
   }
   if (spec.target !== undefined && m?.kind !== "quantity") fail("a target needs a quantity to track");
+
+  if (spec.judge) {
+    agent(spec.judge);
+    if (!spec.criteria?.prompt?.trim() || !Object.keys(spec.criteria.scale).length) {
+      fail("a judged goal needs criteria with a rubric prompt and nonempty scale");
+    }
+    for (const [score, label] of Object.entries(spec.criteria!.scale)) {
+      if (!Number.isFinite(Number(score)) || String(Number(score)) !== score || !label.trim()) {
+        fail("criteria need finite numeric scores with nonempty labels");
+      }
+    }
+  } else if (spec.criteria) fail("criteria need a judge");
 
   const state = spec.state ?? "active";
   if (needsReview(state) && !spec.nextReview) fail(`a ${state} goal needs a next review`);
@@ -204,6 +241,7 @@ export function goal(spec: GoalSpec): Goal {
   if (spec.target !== undefined) out.target = spec.target;
   if (m) out.measure = m;
   if (spec.judge) out.judge = spec.judge;
+  if (spec.criteria) out.criteria = spec.criteria;
   if (spec.workspace) out.workspace = spec.workspace;
   if (spec.nextReview) out.nextReview = spec.nextReview;
   if (spec.repairs) out.repairs = spec.repairs;
@@ -229,7 +267,7 @@ export function describe(g: Goal): string {
   if (g.hold) parts.push(`HOLD ${describeBound(g.hold)}`);
   if (g.target !== undefined) parts.push(`target ${g.target}${g.measure?.kind === "quantity" ? g.measure.unit : ""}`);
   if (g.repairs) parts.push(`repairs ${g.repairs.slice(0, 12)}`);
-  if (g.judge) parts.push(`judged by ${g.judge.model}`);
+  if (g.judge) parts.push(`judged by ${g.judge.id}`);
   return `${g.id} [${g.state}] ${parts.join(" · ") || "statement only"} — ${g.statement}`;
 }
 

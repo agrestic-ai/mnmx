@@ -1,13 +1,15 @@
 /**
- * An in-memory store with the same guarantees as the git one: chains append by
- * compare-and-swap, claims are first-wins, lands move a head only from the
- * state they were checked against. A workspace state is a set of files, and a
- * change is a patch to them, so tests read like the real thing.
+ * An in-memory store with the same guarantees as the git one: a write checks
+ * every comparison and then applies every update, with no await in between,
+ * so concurrent writers from one tip have exactly one winner. A workspace
+ * state is a set of files and a change is a patch to them, so tests read like
+ * the real thing.
  */
 import { hashOf, type Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
+import type { Attestation } from "../inputs.ts";
 import { recordHash, type Record } from "../record.ts";
-import { Contention, MergeConflict, type ClaimBody, type ClaimLock, type Store } from "./store.ts";
+import { Contention, MergeConflict, oneAppendPerChain, type ClaimBody, type ClaimLock, type Store, type Write } from "./store.ts";
 
 export type Files = { [path: string]: string };
 /** `null` deletes a file. */
@@ -17,6 +19,7 @@ type Workspace = { head: Hash | null; states: Map<Hash, Files> };
 
 export class MemoryStore implements Store<Patch> {
   readonly #chains = new Map<GoalId, Record[]>();
+  readonly #inputs = new Map<Hash, Attestation>();
   readonly #claims = new Map<string, ClaimLock>();
   readonly #workspaces = new Map<string, Workspace>();
 
@@ -34,49 +37,23 @@ export class MemoryStore implements Store<Patch> {
     return this.#workspaces.get(workspace)?.states.get(state);
   }
 
-  // ---- records
+  // ---- reads
 
   async recordHead(goal: GoalId): Promise<Hash | null> {
-    const chain = this.#chains.get(goal);
-    const last = chain?.at(-1);
-    return last ? recordHash(last) : null;
-  }
-
-  async append(goal: GoalId, record: Record): Promise<Hash> {
-    const head = await this.recordHead(goal);
-    if (record.prev !== head) throw new Contention(`record chain for ${goal} moved: expected ${record.prev}, at ${head}`);
-    const chain = this.#chains.get(goal) ?? [];
-    chain.push(record);
-    this.#chains.set(goal, chain);
-    return recordHash(record);
+    return this.#tip(goal);
   }
 
   async records(goal: GoalId): Promise<Record[]> {
     return [...(this.#chains.get(goal) ?? [])];
   }
 
-  // ---- claims
-
-  async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
-    const key = `${goal}/${scope}`;
-    if (this.#claims.has(key)) return null;
-    const lock = { body, token: hashOf(body) };
-    this.#claims.set(key, lock);
-    return lock;
+  async input(hash: Hash): Promise<Attestation | null> {
+    return this.#inputs.get(hash) ?? null;
   }
 
   async claimed(goal: GoalId): Promise<ClaimLock[]> {
     return [...this.#claims.entries()].filter(([k]) => k.startsWith(`${goal}/`)).map(([, v]) => v);
   }
-
-  async release(goal: GoalId, scope: string, token: string): Promise<boolean> {
-    const key = `${goal}/${scope}`;
-    if (this.#claims.get(key)?.token !== token) return false;
-    this.#claims.delete(key);
-    return true;
-  }
-
-  // ---- workspace
 
   async head(workspace: string): Promise<Hash | null> {
     return this.#workspace(workspace).head;
@@ -105,12 +82,45 @@ export class MemoryStore implements Store<Patch> {
     return hash;
   }
 
-  async land(workspace: string, candidate: Hash, expectHead: Hash | null): Promise<boolean> {
-    const ws = this.#workspace(workspace);
-    if (ws.head !== expectHead) return false;
-    if (!ws.states.has(candidate)) throw new Error(`unknown candidate ${candidate}`);
-    ws.head = candidate;
-    return true;
+  // ---- writes
+
+  async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
+    const key = `${goal}/${scope}`;
+    if (this.#claims.has(key)) return null;
+    const lock = { body, token: hashOf(body) };
+    this.#claims.set(key, lock);
+    return lock;
+  }
+
+  async write(writes: Write[]): Promise<void> {
+    oneAppendPerChain(writes);
+    // Check everything, then change everything: no await between, so nothing interleaves.
+    for (const w of writes) {
+      if (w.op === "append") {
+        const tip = this.#tip(w.goal);
+        if (w.record.prev !== tip) throw new Contention(`record chain for ${w.goal} moved: expected ${w.record.prev}, at ${tip}`);
+      } else if (w.op === "land") {
+        const ws = this.#workspace(w.workspace);
+        if (ws.head !== w.expectHead) throw new Contention(`${w.workspace} moved: expected ${w.expectHead}, at ${ws.head}`);
+        if (!ws.states.has(w.candidate)) throw new Error(`unknown candidate ${w.candidate}`);
+      } else if (this.#claims.get(`${w.goal}/${w.scope}`)?.token !== w.token) {
+        throw new Contention(`claim ${w.goal}/${w.scope} is not held with that token`);
+      }
+    }
+    for (const w of writes) {
+      if (w.op === "append") {
+        const chain = this.#chains.get(w.goal) ?? [];
+        chain.push(w.record);
+        this.#chains.set(w.goal, chain);
+        for (const a of w.inputs ?? []) this.#inputs.set(a.hash, a);
+      } else if (w.op === "land") this.#workspace(w.workspace).head = w.candidate;
+      else this.#claims.delete(`${w.goal}/${w.scope}`);
+    }
+  }
+
+  #tip(goal: GoalId): Hash | null {
+    const last = this.#chains.get(goal)?.at(-1);
+    return last ? recordHash(last) : null;
   }
 
   #workspace(name: string): Workspace {

@@ -1,10 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { attest } from "./inputs.ts";
-import { recordHash, verifyChain } from "./record.ts";
+import { recordHash, verifyChain, type Record } from "./record.ts";
 import { agreement } from "./judge.ts";
-import type { Patch } from "./store/memory.ts";
-import { chain, COVERAGE, evidence, rig } from "./testing/fixture.ts";
+import { ChainError, Engine } from "./engine.ts";
+import { MemoryStore, type Patch } from "./store/memory.ts";
+import type { Write } from "./store/store.ts";
+import { actors, chain, clock, COVERAGE, evidence, rig } from "./testing/fixture.ts";
 import type { Landed, Rejected } from "./submit.ts";
 
 const patch = (name: string): Patch => ({ files: { [`src/${name}.ts`]: `export const ${name} = true;\n` } });
@@ -42,7 +44,57 @@ describe("submit", () => {
     const view = await engine.read("checkout");
     assert.equal(view.certification, "certified");
     assert.equal(view.lock, record!.lock);
-    assert.deepEqual(verifyChain(await engine.records("checkout"), who.keys.verify, "engine:test"), { ok: true });
+    assert.deepEqual(verifyChain(await engine.records("checkout"), who.keys.verify), { ok: true });
+    for (const hash of record!.inputs) assert.ok(await store.input(hash), "the store keeps what the verdict read");
+  });
+
+  it("lands and records in one write: a write that fails leaves no land and no record", async () => {
+    class Flaky extends MemoryStore {
+      fail = false;
+      override async write(writes: Write[]): Promise<void> {
+        if (this.fail) throw new Error("disk full");
+        return super.write(writes);
+      }
+    }
+    const who = actors();
+    const store = new Flaky();
+    const base = store.seed("checkout", { "src/index.ts": "export const v = 1;\n" });
+    const engine = new Engine<Patch>({ goals: chain(), store, signer: who.engine, trust: who.keys, now: clock().now });
+    const change = patch("atomic");
+    const candidate = await store.candidate("checkout", base, base, change);
+    store.fail = true;
+    await assert.rejects(engine.submit({ requestId: "r0", goal: "checkout", base, change, actor: who.ana, why: "a", inputs: evidence(who.runner, candidate, 90) }), /disk full/);
+    assert.equal(await store.head("checkout"), base, "no unrecorded land");
+    assert.deepEqual(await engine.records("checkout"), []);
+    store.fail = false;
+    assert.equal((await engine.submit({ requestId: "r0", goal: "checkout", base, change, actor: who.ana, why: "a", inputs: evidence(who.runner, candidate, 90) })).kind, "land");
+  });
+
+  it("believes nothing it reads until the chain verifies", async () => {
+    class Tampered extends MemoryStore {
+      edit: ((records: Record[]) => Record[]) | null = null;
+      override async records(goal: string): Promise<Record[]> {
+        const records = await super.records(goal);
+        return this.edit ? this.edit(records) : records;
+      }
+    }
+    const who = actors();
+    const store = new Tampered();
+    const base = store.seed("checkout", { "src/index.ts": "export const v = 1;\n" });
+    const engine = new Engine<Patch>({ goals: chain(), store, signer: who.engine, trust: who.keys, now: clock().now });
+    const change = patch("t");
+    const candidate = await store.candidate("checkout", base, base, change);
+    await engine.submit({ requestId: "r0", goal: "checkout", base, change, actor: who.ana, why: "t", inputs: evidence(who.runner, candidate, 90) });
+    await engine.observe({ goal: "checkout", requestId: "o0", actor: who.ana, why: "again", inputs: evidence(who.runner, candidate, 90) });
+    assert.equal((await engine.read("checkout")).certification, "certified");
+
+    const fresh = () => new Engine<Patch>({ goals: chain(), store, signer: who.engine, trust: who.keys, now: clock().now });
+    store.edit = (rs) => rs.map((r) => ({ ...r, why: "edited after the fact" }));
+    await assert.rejects(fresh().read("checkout"), (e: Error) => e instanceof ChainError && /signature not verified/.test(e.message));
+    store.edit = (rs) => rs.slice(1);
+    await assert.rejects(fresh().read("checkout"), (e: Error) => e instanceof ChainError && /does not link/.test(e.message));
+    store.edit = null;
+    assert.equal((await fresh().read("checkout")).certification, "certified");
   });
 
   it("rejects a failing change and names the goal whose bound binds", async () => {
@@ -94,9 +146,13 @@ describe("submit", () => {
     assert.equal((await engine.records("checkout")).length, 1);
   });
 
-  it("requires an agent to act on behalf of a person", async () => {
+  it("requires an agent to act on behalf of a person the operator trusts", async () => {
     const { who, base, engine } = rig();
     await assert.rejects(engine.submit({ requestId: "r5", goal: "checkout", base, change: patch("e"), actor: who.builder, why: "e" }), /on behalf of a named person/);
+    await assert.rejects(engine.submit({ requestId: "r5", goal: "checkout", base, change: patch("e"), actor: who.builder, onBehalfOf: "agent:other", why: "e" }), /not a person/);
+    await assert.rejects(engine.submit({ requestId: "r5", goal: "checkout", base, change: patch("e"), actor: who.builder, onBehalfOf: "op:nobody", why: "e" }), /not a person the operator trusts/);
+    await assert.rejects(engine.claim({ goal: "checkout", scope: "s", actor: who.builder, onBehalfOf: "op:nobody", estimate: "1h", expects: "x", why: "y" }), /not a person the operator trusts/);
+    assert.deepEqual(await engine.records("checkout"), []);
   });
 
   it("measures against the head a change actually lands on", async () => {
@@ -126,6 +182,10 @@ describe("submit", () => {
     const out = (await engine.submit({ requestId: "r7b", goal: "checkout", base, change: edit("two"), actor: who.ana, why: "2" })) as Rejected;
     assert.equal(out.kind, "reject");
     assert.match(out.reasons[0]!, /src\/index.ts changed on checkout/);
+    assert.deepEqual(out.records[0]!.reasons, out.reasons, "the record carries the block no measure produced");
+    const again = (await engine.submit({ requestId: "r7b", goal: "checkout", base, change: edit("two"), actor: who.ana, why: "2" })) as Rejected;
+    assert.deepEqual(again.reasons, out.reasons, "a retry returns the complete prior outcome");
+    assert.equal((await engine.records("checkout")).filter((r) => r.kind === "reject").length, 1);
   });
 
   it("serializes submits to the same goal through the queue", async () => {
@@ -179,6 +239,8 @@ describe("break-glass", () => {
     const frozen = (await engine.submit({ requestId: "r11", goal: "checkout", base: candidate, change: patch("h3"), actor: who.ana, why: "feature" })) as Rejected;
     assert.match(frozen.reasons[0]!, /accepts only repairs/);
     assert.ok((await engine.read("checkout")).overrides.frozen);
+    const replay = (await engine.submit({ requestId: "r11", goal: "checkout", base: candidate, change: patch("h3"), actor: who.ana, why: "feature" })) as Rejected;
+    assert.deepEqual(replay.reasons, frozen.reasons);
 
     const fix = patch("tests");
     const c3 = await store.candidate("checkout", candidate, candidate, fix);
@@ -251,6 +313,45 @@ describe("claims", () => {
     assert.equal(signals.friction.lands, 1);
   });
 
+  it("refuses to checkpoint or land under a claim someone else holds, or none at all", async () => {
+    const { who, store, base, engine } = rig();
+    await engine.claim({ goal: "checkout", scope: "theirs", actor: who.bo, estimate: "1h", expects: "x", why: "bo's work" });
+    await assert.rejects(engine.checkpoint({ goal: "checkout", scope: "theirs", actor: who.ana, head: "h", why: "not mine" }), /held by op:bo/);
+
+    const change = patch("steal");
+    const candidate = await store.candidate("checkout", base, base, change);
+    const s = { goal: "checkout", base, change, actor: who.ana, why: "complete bo's claim", inputs: evidence(who.runner, candidate, 90) };
+    const preview = await engine.check({ ...s, requestId: "r17", scope: "theirs" });
+    assert.equal(preview.verdict, "fail");
+    assert.match(preview.blocks[0]!, /checkout\/theirs: held by op:bo/);
+
+    const out = (await engine.submit({ ...s, requestId: "r17", scope: "theirs" })) as Rejected;
+    assert.equal(out.kind, "reject");
+    assert.match(out.reasons[0]!, /held by op:bo/);
+    assert.equal(await store.head("checkout"), base, "nothing landed");
+    assert.equal((await store.claimed("checkout")).length, 1, "bo still holds the claim");
+
+    const none = (await engine.submit({ ...s, requestId: "r18", scope: "nobody-claimed-this" })) as Rejected;
+    assert.match(none.reasons[0]!, /no claim to complete/);
+  });
+
+  it("ends a claim's authority at expiry even while its ref exists", async () => {
+    const { who, time, store, base, engine } = rig();
+    await engine.claim({ goal: "checkout", scope: "slow", actor: who.ana, estimate: "1h", expects: "x", ttlHours: 2, why: "w" });
+    time.tick(3);
+    await assert.rejects(engine.checkpoint({ goal: "checkout", scope: "slow", actor: who.ana, head: "h", why: "late" }), /expired/);
+    const change = patch("late");
+    const candidate = await store.candidate("checkout", base, base, change);
+    const s = { goal: "checkout", base, change, actor: who.ana, why: "late", inputs: evidence(who.runner, candidate, 90), scope: "slow" };
+    const out = (await engine.submit({ ...s, requestId: "r19" })) as Rejected;
+    assert.match(out.reasons[0]!, /claim expired .*release it and claim again/);
+    assert.equal(await store.head("checkout"), base);
+
+    assert.equal(await engine.release({ goal: "checkout", scope: "slow", actor: who.ana, why: "rescope" }), true);
+    assert.ok((await engine.claim({ goal: "checkout", scope: "slow", actor: who.ana, estimate: "30m", expects: "x", why: "again" })).held);
+    assert.equal((await engine.submit({ ...s, requestId: "r20" })).kind, "land");
+  });
+
   it("lets anyone release an expired claim, keeping its checkpoints", async () => {
     const { who, time, engine } = rig();
     await engine.claim({ goal: "checkout", scope: "slow", actor: who.ana, estimate: "1d", expects: "x", ttlHours: 2, why: "w" });
@@ -271,28 +372,45 @@ describe("judgments", () => {
     await engine.submit({ requestId: "r16", goal: "checkout", base, change, actor: who.builder, onBehalfOf: "op:ana", why: "j", inputs: evidence(who.runner, candidate, 90) });
 
     await assert.rejects(
-      engine.judge({ goal: "tests.trustworthy", requestId: "j0", subject: candidate, score: 5, actor: who.builder, onBehalfOf: "op:ana", judge: "tests.trustworthy@abc", why: "self" }),
+      engine.judge({ goal: "tests.trustworthy", requestId: "j0", subject: candidate, score: 5, actor: who.builder, onBehalfOf: "op:ana", judge: "test-reviewer@abc", why: "self" }),
       /cannot judge it/,
     );
     await assert.rejects(engine.judge({ goal: "coverage", requestId: "j0", subject: candidate, score: 5, actor: who.ana, why: "" }), /has no judge/);
     await assert.rejects(engine.judge({ goal: "tests.trustworthy", requestId: "j0", subject: candidate, score: 4, actor: who.ana, why: "" }), /not on the scale/);
 
-    await engine.judge({ goal: "tests.trustworthy", requestId: "j1", subject: candidate, score: 3, actor: who.judgeRunner, onBehalfOf: "op:ana", judge: "tests.trustworthy@abc", why: "happy path only" });
+    await engine.judge({ goal: "tests.trustworthy", requestId: "j1", subject: candidate, score: 3, actor: who.judgeRunner, onBehalfOf: "op:ana", judge: "test-reviewer@abc", why: "happy path only" });
     await engine.judge({ goal: "tests.trustworthy", requestId: "j2", subject: candidate, score: 3, actor: who.ana, why: "agree" });
     await engine.judge({ goal: "tests.trustworthy", requestId: "j3", subject: candidate, score: 5, actor: who.bo, why: "disagree" });
 
-    const a = agreement(await engine.records("tests.trustworthy"), "tests.trustworthy@abc");
-    assert.deepEqual(a, { judge: "tests.trustworthy@abc", n: 1, withJudge: 0.5, amongOperators: 0 });
+    const a = agreement(await engine.records("tests.trustworthy"), "test-reviewer@abc");
+    assert.deepEqual(a, { judge: "test-reviewer@abc", n: 1, withJudge: 0.5, amongOperators: 0 });
     assert.deepEqual((await engine.signals("tests.trustworthy")).calibration, [a]);
   });
 });
 
 describe("read", () => {
+  it("makes a land's expectation the next review until it is observed", async () => {
+    const { who, time, store, base, engine } = rig();
+    const change = patch("k");
+    const candidate = await store.candidate("checkout", base, base, change);
+    await engine.submit({ requestId: "r21", goal: "checkout", base, change, actor: who.ana, why: "k", inputs: evidence(who.runner, candidate, 90), expect: { outcome: "p95 drops", observableBy: "2026-11-03T00:00:00.000Z" } });
+    assert.deepEqual((await engine.read("checkout")).nextReview, { at: "2026-11-03T00:00:00.000Z" });
+    assert.deepEqual((await engine.due()).due, []);
+    time.tick(49);
+    assert.ok((await engine.read("checkout")).due);
+    assert.deepEqual((await engine.due()).due.map((g) => g.id), ["checkout"]);
+
+    await engine.observe({ goal: "checkout", requestId: "o3", actor: who.ana, why: "p95 did drop", inputs: evidence(who.runner, candidate, 90) });
+    const view = await engine.read("checkout");
+    assert.deepEqual(view.nextReview, { at: "2026-12-01T00:00:00.000Z" }, "the goal file's review stands again");
+    assert.equal(view.due, false);
+  });
+
   it("reports due reviews and the obligations a goal owes", async () => {
     const { time, engine } = rig();
-    assert.deepEqual(engine.due().due, []);
+    assert.deepEqual((await engine.due()).due, []);
     time.tick(24 * 31);
-    assert.deepEqual(engine.due().due.map((g) => g.id).sort(), ["base", "checkout", "coverage", "tests.trustworthy", "ts-style"]);
+    assert.deepEqual((await engine.due()).due.map((g) => g.id).sort(), ["base", "checkout", "coverage", "tests.trustworthy", "ts-style"]);
     const view = await engine.read("checkout");
     assert.ok(view.due);
     assert.deepEqual(view.obligations.map((o) => [o.boundBy, o.bound]), [[ "base", { choice: ["MIT", "Apache-2.0"] }], ["coverage", { min: 85 }]]);

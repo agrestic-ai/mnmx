@@ -5,7 +5,7 @@
  * goal → graph → resolve/lock → inputs → measure → record → store → claim →
  * submit → read → series → signals → judge → engine.
  */
-export { Engine, type EngineOptions } from "./engine.ts";
+export { Engine, ChainError, type EngineOptions } from "./engine.ts";
 
 export {
   goal,
@@ -37,6 +37,7 @@ export {
   type Lifecycle,
   type Review,
   type Judge,
+  type Criteria,
   type Facet,
   type Verdict,
 } from "./goal.ts";
@@ -46,13 +47,13 @@ export { lockfile, readLockfile, writeLockfile, changed, LOCKFILE, type Lockfile
 export { attest, Inputs, type Attestation, type InputProblem } from "./inputs.ts";
 export { evaluate, evaluateAll, overall, failing, explain, type Result } from "./measure.ts";
 export { recordHash, sign, verify, verifyChain, landed, type Record, type Unsigned, type RecordKind, type Override, type Expectation, type Claim, type Judgment } from "./record.ts";
-export { ed25519Signer, KeyRing, isPerson, accountable, type Signer, type Verify, type Actor } from "./signing.ts";
-export { type Store, type ClaimBody, type ClaimLock, Contention, MergeConflict } from "./store/store.ts";
+export { ed25519Signer, KeyRing, isPerson, accountable, type Signer, type Verify, type Trust, type Actor } from "./signing.ts";
+export { type Store, type Write, type ClaimBody, type ClaimLock, Contention, MergeConflict } from "./store/store.ts";
 export { MemoryStore, type Files, type Patch } from "./store/memory.ts";
 export { GitStore, GitError, type GitStoreOptions } from "./store/git.ts";
 export { type ClaimRequest, type CheckpointRequest, type ReleaseRequest, type Claimed, type Held } from "./claim.ts";
 export { openOverrides, expiredOverrides, type Submission, type Preview, type Outcome, type Landed, type Rejected, type Observation } from "./submit.ts";
-export { isDue, type View, type Certification } from "./read.ts";
+export { isDue, nextReview, type View, type Certification, type Due } from "./read.ts";
 export { series, trajectory, velocity, gap, forecast, noiseBand, ratchet, directionOf, type Point, type SeriesOptions, type Direction, type Velocity, type Proposal } from "./series.ts";
 export { median, movingMedian, theilSen, type Fit } from "./stats.ts";
 export { type Signals } from "./signals.ts";

@@ -113,9 +113,9 @@ export function forecast(remaining: number | null, v: Velocity | null, from: Dat
 /**
  * The spread of a quantity when re-measured on an unchanged state. Observe
  * records on a head already landed are exactly that; until there are any, the
- * measure's declared noise stands.
+ * measure's declared noise stands, and with neither the band is unknown.
  */
-export function noiseBand(records: Record[], measure: string, declared = 0, version?: number): number {
+export function noiseBand(records: Record[], measure: string, declared?: number, version?: number): number | null {
   const byHead = new Map<Hash, number[]>();
   for (const r of records) {
     if (!r.head || (r.kind !== "land" && r.kind !== "override" && r.kind !== "observe")) continue;
@@ -126,7 +126,7 @@ export function noiseBand(records: Record[], measure: string, declared = 0, vers
     byHead.set(r.head, list);
   }
   const spreads = [...byHead.values()].filter((v) => v.length > 1).map((v) => Math.max(...v) - Math.min(...v));
-  return spreads.length ? median(spreads) : declared;
+  return spreads.length ? median(spreads) : declared ?? null;
 }
 
 // ---------------------------------------------------------------- ratchet
@@ -145,15 +145,17 @@ export type Proposal = {
  * The ratchet proposes, a person accepts. When the smoothed value has stayed
  * stricter than the hold by more than the noise band for the whole window, the
  * bound may move toward the target, to the smoothed value minus the band.
+ * Nothing reacts inside the band, so with no band known nothing reacts at all.
  */
 export function ratchet(goal: Goal, records: Record[], options: { window?: number } = {}): Proposal | null {
   const m = goal.measure;
   if (!goal.hold || !isThreshold(goal.hold) || goal.target === undefined || m?.kind !== "quantity") return null;
   const window = options.window ?? 5;
   const points = trajectory(series(records, m.from, { version: m.version })).slice(-window);
-  if (points.length < Math.min(window, 3)) return null;
+  if (points.length < window) return null;
 
   const band = noiseBand(records, m.from, m.noise, m.version);
+  if (band === null) return null;
   const direction = directionOf(goal);
   const bound = direction === "up" ? goal.hold.min : goal.hold.max;
   if (bound === undefined) return null;

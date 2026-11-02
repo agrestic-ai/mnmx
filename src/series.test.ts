@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import type { Goal, Measure } from "./goal.ts";
 import type { Record } from "./record.ts";
 import { forecast, gap, noiseBand, ratchet, series, trajectory, velocity } from "./series.ts";
 import { median, theilSen } from "./stats.ts";
@@ -19,12 +20,14 @@ function land(n: number, value: number, kind: Record["kind"] = "land", head = `h
     lock: "lock",
     actor: "op:ana",
     onBehalfOf: "op:ana",
+    engine: "engine:test",
     serves: [],
     why: "",
     inputs: [],
     results: [{ goal: "coverage", measure: KEY, verdict: "pass", value, bound: { min: 85 } }],
     at: day(n),
     signature: "",
+    cosign: "",
   };
 }
 
@@ -67,21 +70,26 @@ describe("series", () => {
     assert.equal(noiseBand([land(0, 86)], COVERAGE.from, 0.5), 0.5, "declared noise stands until measured");
   });
 
-  it("proposes a ratchet only when the whole window clears the band", () => {
-    const coverage = chain().find((g) => g.id === "coverage")!;
+  it("proposes a ratchet only when the whole window clears a known band", () => {
+    const unbanded = chain().find((g) => g.id === "coverage")!;
+    const coverage: Goal = { ...unbanded, measure: { ...unbanded.measure!, noise: 1 } as Measure };
     const clear = [86, 90, 91, 91, 92, 92].map((v, i) => land(i, v));
     const p = ratchet(coverage, clear)!;
     assert.ok(p);
     assert.deepEqual(p.from, { min: 85 });
-    assert.deepEqual(p.to, { min: 92 }, "the smoothed value minus the band, toward the target");
+    assert.deepEqual(p.to, { min: 91 }, "the smoothed value minus the band, toward the target");
+    assert.equal(p.band, 1);
     assert.equal(p.evidence.length, 5);
+
+    assert.equal(ratchet(unbanded, clear), null, "no band known: nothing reacts, however many lands clear the bound");
+    assert.equal(noiseBand(clear, COVERAGE.from), null);
 
     const touching = [86, 85, 85, 91, 92, 92].map((v, i) => land(i, v));
     assert.equal(ratchet(coverage, touching), null, "one smoothed point on the bound stops it");
 
     const noisy = [...clear, land(6, 95, "observe", "h5"), land(7, 83, "observe", "h5")];
     assert.equal(ratchet(coverage, noisy), null, "a wide band swallows the margin");
-    assert.equal(ratchet(coverage, clear.slice(0, 2)), null, "too few points");
+    assert.equal(ratchet(coverage, clear.slice(0, 4)), null, "fewer points than the window");
   });
 });
 

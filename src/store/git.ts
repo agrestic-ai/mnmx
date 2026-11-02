@@ -1,9 +1,11 @@
 /**
- * The real store: a git repository. Records are signed commits on
+ * The real store: a git repository. Records are commits on
  * `refs/records/<goal>`, claims are `refs/claims/<goal>/<scope>`, a workspace
- * is a branch, and every write is `git update-ref` with an expected old value,
- * which is compare-and-swap. A change is a commit; landing it on a head that
- * moved goes through `git merge-tree`, so it is checked as it will land.
+ * is a branch, attested inputs are blobs under `refs/inputs/<hash>`, and a
+ * write is one `git update-ref --stdin` transaction with an expected old
+ * value on every ref, which is compare-and-swap across all of them at once.
+ * A change is a commit; landing it on a head that moved goes through
+ * `git merge-tree`, so it is checked as it will land.
  *
  * Point it at a bare or server-side repository: it moves refs and never
  * touches a working tree, so a checked-out branch it lands would be left with
@@ -12,8 +14,9 @@
 import { spawn } from "node:child_process";
 import type { Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
+import type { Attestation } from "../inputs.ts";
 import { recordHash, type Record } from "../record.ts";
-import { Contention, MergeConflict, type ClaimBody, type ClaimLock, type Store } from "./store.ts";
+import { Contention, MergeConflict, oneAppendPerChain, type ClaimBody, type ClaimLock, type Store, type Write } from "./store.ts";
 
 const ZERO = "0".repeat(40);
 
@@ -44,42 +47,27 @@ export class GitStore implements Store<Hash> {
 
   static recordsRef = (goal: GoalId): string => `refs/records/${goal}`;
   static claimRef = (goal: GoalId, scope: string): string => `refs/claims/${goal}/${scope}`;
+  static inputRef = (hash: Hash): string => `refs/inputs/${hash}`;
 
-  // ---- records
+  // ---- reads
 
   async recordHead(goal: GoalId): Promise<Hash | null> {
     const commit = await this.#tip(GitStore.recordsRef(goal));
-    if (!commit) return null;
-    return recordHash(await this.#readJson<Record>(commit, "record.json"));
+    return commit ? recordHash(await this.#readJson<Record>(commit, "record.json")) : null;
   }
 
-  async append(goal: GoalId, record: Record): Promise<Hash> {
-    const ref = GitStore.recordsRef(goal);
-    const parent = await this.#tip(ref);
-    const current = parent ? recordHash(await this.#readJson<Record>(parent, "record.json")) : null;
-    if (record.prev !== current) throw new Contention(`record chain for ${goal} moved: expected ${record.prev}, at ${current}`);
-
-    const hash = recordHash(record);
-    const commit = await this.#commitJson(`agrestic ${record.kind} ${hash}`, "record.json", record, parent ? [parent] : []);
-    await this.#updateRef(ref, commit, parent ?? ZERO).catch(() => {
-      throw new Contention(`record chain for ${goal} moved while appending`);
-    });
-    return hash;
-  }
-
+  /** The chain in two processes, however long it is: one to list, one to read. */
   async records(goal: GoalId): Promise<Record[]> {
     const tip = await this.#tip(GitStore.recordsRef(goal));
     if (!tip) return [];
     const commits = (await this.#git(["rev-list", "--reverse", tip])).split("\n").filter(Boolean);
-    return Promise.all(commits.map((c) => this.#readJson<Record>(c, "record.json")));
+    const batch = await this.#run(["cat-file", "--batch"], commits.map((c) => `${c}:record.json\n`).join(""));
+    return parseBatch(batch).map((text) => JSON.parse(text) as Record);
   }
 
-  // ---- claims
-
-  async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
-    const commit = await this.#commitJson(`agrestic claim ${goal}/${scope}`, "claim.json", body, []);
-    const created = await this.#updateRef(GitStore.claimRef(goal, scope), commit, ZERO).then(() => true, () => false);
-    return created ? { body, token: commit } : null;
+  async input(hash: Hash): Promise<Attestation | null> {
+    const blob = await this.#tip(GitStore.inputRef(hash));
+    return blob ? (JSON.parse(await this.#git(["cat-file", "blob", blob])) as Attestation) : null;
   }
 
   async claimed(goal: GoalId): Promise<ClaimLock[]> {
@@ -87,12 +75,6 @@ export class GitStore implements Store<Hash> {
     const commits = out.split("\n").filter(Boolean);
     return Promise.all(commits.map(async (c) => ({ body: await this.#readJson<ClaimBody>(c, "claim.json"), token: c })));
   }
-
-  async release(goal: GoalId, scope: string, token: string): Promise<boolean> {
-    return this.#git(["update-ref", "-d", GitStore.claimRef(goal, scope), token]).then(() => true, () => false);
-  }
-
-  // ---- workspace (a branch)
 
   async head(workspace: string): Promise<Hash | null> {
     return this.#tip(`refs/heads/${workspace}`);
@@ -109,8 +91,48 @@ export class GitStore implements Store<Hash> {
     return this.#git(["commit-tree", tree.trim(), "-p", head, "-p", change, "-m", `agrestic land ${change.slice(0, 12)} on ${workspace}`]);
   }
 
-  async land(workspace: string, candidate: Hash, expectHead: Hash | null): Promise<boolean> {
-    return this.#updateRef(`refs/heads/${workspace}`, candidate, expectHead ?? ZERO).then(() => true, () => false);
+  // ---- writes
+
+  async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
+    const ref = GitStore.claimRef(goal, scope);
+    await this.#git(["check-ref-format", ref]).catch(() => {
+      throw new GitError(`${ref} is not a valid ref name`);
+    });
+    if (await this.#tip(ref)) return null; // held: write no commit for a claim that cannot win
+    const commit = await this.#commitJson(`agrestic claim ${goal}/${scope}`, "claim.json", body, []);
+    const created = await this.#git(["update-ref", ref, commit, ZERO]).then(() => true, () => false);
+    return created ? { body, token: commit } : null;
+  }
+
+  /**
+   * Objects first, refs second. Commits and blobs are content-addressed and
+   * harmless on their own; the ref transaction is what makes anything real,
+   * and git applies all of its updates or none.
+   */
+  async write(writes: Write[]): Promise<void> {
+    oneAppendPerChain(writes);
+    const lines = ["start"];
+    const inputs = new Map<Hash, Attestation>();
+    for (const w of writes) {
+      if (w.op === "append") {
+        const ref = GitStore.recordsRef(w.goal);
+        const parent = await this.#tip(ref);
+        const current = parent ? recordHash(await this.#readJson<Record>(parent, "record.json")) : null;
+        if (w.record.prev !== current) throw new Contention(`record chain for ${w.goal} moved: expected ${w.record.prev}, at ${current}`);
+        const commit = await this.#commitJson(`agrestic ${w.record.kind} ${recordHash(w.record)}`, "record.json", w.record, parent ? [parent] : []);
+        lines.push(`update ${ref} ${commit} ${parent ?? ZERO}`);
+        for (const a of w.inputs ?? []) inputs.set(a.hash, a);
+      } else if (w.op === "land") {
+        lines.push(`update refs/heads/${w.workspace} ${w.candidate} ${w.expectHead ?? ZERO}`);
+      } else {
+        lines.push(`delete ${GitStore.claimRef(w.goal, w.scope)} ${w.token}`);
+      }
+    }
+    for (const [hash, a] of inputs) lines.push(`update ${GitStore.inputRef(hash)} ${await this.#blob(JSON.stringify(a, null, 2) + "\n")}`);
+    lines.push("prepare", "commit");
+    await this.#git(["update-ref", "--stdin"], lines.join("\n") + "\n").catch((e: Error) => {
+      throw new Contention(`write refused: ${e.message}`);
+    });
   }
 
   // ---- plumbing
@@ -119,12 +141,12 @@ export class GitStore implements Store<Hash> {
     return this.#git(["rev-parse", "--verify", "-q", ref]).then((s) => s || null, () => null);
   }
 
-  async #updateRef(ref: string, next: Hash, expected: Hash): Promise<void> {
-    await this.#git(["update-ref", ref, next, expected]);
+  async #blob(text: string): Promise<Hash> {
+    return this.#git(["hash-object", "-w", "--stdin"], text);
   }
 
   async #commitJson(message: string, file: string, value: unknown, parents: Hash[]): Promise<Hash> {
-    const blob = await this.#git(["hash-object", "-w", "--stdin"], JSON.stringify(value, null, 2) + "\n");
+    const blob = await this.#blob(JSON.stringify(value, null, 2) + "\n");
     const tree = await this.#git(["mktree"], `100644 blob ${blob}\t${file}\n`);
     return this.#git(["commit-tree", tree, ...parents.flatMap((p) => ["-p", p]), "-m", message]);
   }
@@ -133,16 +155,38 @@ export class GitStore implements Store<Hash> {
     return JSON.parse(await this.#git(["show", `${commit}:${file}`])) as T;
   }
 
-  #git(args: string[], input?: string): Promise<string> {
+  async #git(args: string[], input?: string): Promise<string> {
+    return (await this.#run(args, input)).toString("utf8").trim();
+  }
+
+  #run(args: string[], input?: string): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       const child = spawn("git", args, { cwd: this.dir, env: this.#env, stdio: ["pipe", "pipe", "pipe"] });
-      let out = "";
+      const out: Buffer[] = [];
       let err = "";
-      child.stdout.setEncoding("utf8").on("data", (d: string) => (out += d));
+      child.stdout.on("data", (d: Buffer) => out.push(d));
       child.stderr.setEncoding("utf8").on("data", (d: string) => (err += d));
       child.on("error", (e) => reject(new GitError(e.message)));
-      child.on("close", (code) => (code === 0 ? resolve(out.trim()) : reject(new GitError((err || out).trim() || `git ${args[0]} exited ${code}`))));
+      child.on("close", (code) => {
+        const stdout = Buffer.concat(out);
+        code === 0 ? resolve(stdout) : reject(new GitError((err || stdout.toString("utf8")).trim() || `git ${args[0]} exited ${code}`));
+      });
       child.stdin.end(input ?? "");
     });
   }
+}
+
+/** `cat-file --batch` output: a header line, the object's bytes, a newline, repeated. */
+function parseBatch(out: Buffer): string[] {
+  const items: string[] = [];
+  let i = 0;
+  while (i < out.length) {
+    const nl = out.indexOf(10, i);
+    const header = out.subarray(i, nl).toString("utf8").split(" ");
+    if (header[1] === "missing") throw new GitError(`${header[0]} is missing from the repository`);
+    const size = Number(header[2]);
+    items.push(out.subarray(nl + 1, nl + 1 + size).toString("utf8"));
+    i = nl + 1 + size + 1;
+  }
+  return items;
 }

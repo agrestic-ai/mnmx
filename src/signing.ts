@@ -1,8 +1,10 @@
 /**
  * Records and attestations are tamper-evident because they are signed by an
- * identity, not by a shared secret. Keys are short-lived and bound to an actor
- * id (Sigstore-style): an agent generates one for a session and holds nothing
- * long-lived. The engine verifies through a key ring the operator trusts.
+ * identity, not by a shared secret. Keys are bound to an actor id, and the
+ * operator decides which identities exist by putting their public keys in a
+ * key ring: that ring is the only authority on who is a person the engine
+ * may hold accountable. An agent generates a key per session and holds
+ * nothing long-lived.
  */
 import { generateKeyPairSync, sign as edSign, verify as edVerify, createPublicKey } from "node:crypto";
 import type { KeyObject } from "node:crypto";
@@ -18,6 +20,12 @@ export interface Signer {
 /** Answers whether `signature` over `message` was made by the key bound to `id`. */
 export type Verify = (id: Actor, message: string, signature: string) => boolean;
 
+/** Whom the operator trusts: which identities exist, and whether a signature is theirs. */
+export interface Trust {
+  knows(id: Actor): boolean;
+  verify: Verify;
+}
+
 export const isPerson = (actor: Actor): boolean => actor.startsWith("op:");
 
 /** A fresh ed25519 key bound to an actor. Export the public half to a key ring. */
@@ -31,7 +39,7 @@ export function ed25519Signer(id: Actor): { signer: Signer; publicKey: string } 
 }
 
 /** The set of public keys the engine trusts, by actor id. */
-export class KeyRing {
+export class KeyRing implements Trust {
   readonly #keys = new Map<Actor, KeyObject[]>();
 
   add(id: Actor, publicKeyPem: string): this {
@@ -41,9 +49,8 @@ export class KeyRing {
     return this;
   }
 
-  /** Trust a signer directly; convenient when engine and actors share a process. */
-  trust(id: Actor, publicKeyPem: string): this {
-    return this.add(id, publicKeyPem);
+  knows(id: Actor): boolean {
+    return this.#keys.has(id);
   }
 
   readonly verify: Verify = (id, message, signature) => {
@@ -61,12 +68,15 @@ export class KeyRing {
 }
 
 /**
- * Every record names the accountable person. A person acts for themself; an
- * agent must say who it acts on behalf of, and that must be a person.
+ * Every record names the accountable person, and that person is one the
+ * operator trusts, never a name an agent made up. A person acts for themself;
+ * an agent must say which trusted person it acts on behalf of.
  */
-export function accountable(actor: Actor, onBehalfOf?: Actor): Actor {
-  if (isPerson(actor)) return onBehalfOf ?? actor;
-  if (!onBehalfOf) throw new Error(`${actor} must act on behalf of a named person`);
-  if (!isPerson(onBehalfOf)) throw new Error(`${onBehalfOf} is not a person; an agent acts on behalf of one`);
-  return onBehalfOf;
+export function accountable(actor: Actor, onBehalfOf: Actor | undefined, trust: Trust): Actor {
+  const who = onBehalfOf ?? actor;
+  if (!isPerson(who)) {
+    throw new Error(onBehalfOf ? `${who} is not a person; an agent acts on behalf of one` : `${actor} must act on behalf of a named person`);
+  }
+  if (!trust.knows(who)) throw new Error(`${who} is not a person the operator trusts; add their key to the ring`);
+  return who;
 }

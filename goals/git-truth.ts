@@ -10,7 +10,12 @@ export default goal({
     "move a workspace head if it is still where it was checked. A workspace is a branch; a change is a commit; carrying a change onto a moved head " +
     "uses merge-tree. A git-backed store exists and is exercised against a real repository, meant for a bare or server-side repo since it moves " +
     "refs without touching a working tree; an in-memory store with the same guarantees exists for tests, where a state is a set of files and a " +
-    "change is a patch.",
+    "change is a patch. Those writes may be grouped in one atomic transaction, with all comparisons validated before any mutation. " +
+    "Within a batch, each appended record must extend the immediately preceding record on its goal's chain, including earlier records in " +
+    "that batch; two records both claiming the old tip must never be accepted. An implementation may instead refuse multiple appends to one " +
+    "chain in a batch. Either store rejects an invalid batch without changing any chain, claim or workspace head, and competing transactions " +
+    "from the same tip have only one winner. The memory store and Git store obey the same observable integrity and atomicity guarantees." +
+    " The store's one mutation is a write: a set of those compare-and-swap updates applied together or not at all, every comparison checked before anything moves; in git it is one update-ref transaction. A write holds at most one append per chain. Admitted attested inputs are kept in the store by content hash, in the same write as the record that read them, and can be read back by hash.",
   owner: "op:kyle",
   serves: ["code.story"],
   ...review,

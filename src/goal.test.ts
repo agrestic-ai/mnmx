@@ -24,16 +24,17 @@ describe("goal", () => {
       hold: { min: 99.5 },
       target: 99.9,
       measure: { from: "artifact:availability", version: 1, unit: "%", value: (x: { pct: number }) => x.pct },
-      judge: agent({ model: "m", prompt: "./j.md", scale: { 1: "bad", 5: "good" } }),
+      judge: agent({ id: "reviewer", model: "m", prompt: "./j.md" }),
+      criteria: { prompt: "./criteria.md", scale: { 1: "bad", 5: "good" } },
       ...review,
     });
     assert.deepEqual(facets(g), ["hold", "achieve", "aspire"]);
-    assert.match(summarize(g), /^reliability \[active\] HOLD min 99.5 · target 99.9% · judged by m/);
+    assert.match(summarize(g), /^reliability \[active\] HOLD min 99.5 · target 99.9% · judged by reviewer/);
   });
 
   it("refuses a hold without a mechanical measure", () => {
     assert.throws(
-      () => goal({ id: "x", statement: "s", owner: "op:a", hold: { min: 1 }, judge: agent({ model: "m", prompt: "p", scale: {} }), ...review }),
+      () => goal({ id: "x", statement: "s", owner: "op:a", hold: { min: 1 }, judge: agent({ id: "reviewer", model: "m", prompt: "p" }), ...review }),
       (e: Error) => e instanceof GoalError && /judge cannot gate/.test(e.message),
     );
   });
@@ -46,6 +47,13 @@ describe("goal", () => {
     assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", hold: { min: 5, max: 1 }, measure: COVERAGE, ...review }), /no value satisfies/);
     assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a" }), /needs a next review/);
     assert.equal(goal({ id: "x", statement: "s", owner: "op:a", state: "finished" }).state, "finished");
+  });
+
+  it("requires ids that can be git ref components", () => {
+    for (const id of ["has space", "a..b", ".hidden", "trailing/", "x.lock", "a//b", "tilde~1", "-dash"]) {
+      assert.throws(() => goal({ id, statement: "s", owner: "op:a", ...review }), /not a valid git ref component/);
+    }
+    for (const id of ["code.story", "api-surface", "team/checkout_v2"]) goal({ id, statement: "s", owner: "op:a", ...review });
   });
 
   it("identifies a measure by definition, version and unit", () => {

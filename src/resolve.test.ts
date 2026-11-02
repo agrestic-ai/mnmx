@@ -73,7 +73,11 @@ describe("resolve", () => {
   });
 
   it("rejects cycles and dangling references", () => {
-    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", governedBy: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", governedBy: ["a"], ...review })]), /cycle/);
+    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", governedBy: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", governedBy: ["a"], ...review })]), /governs cycle: a → b → a/);
+    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", serves: ["a"], ...review })]), /serves cycle: a → b → a/);
+    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["a"], ...review })]), /serves cycle: a → a/);
+    // Opposite edges of different kinds are not a cycle: a serves b while b is governed by a.
+    new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", governedBy: ["a"], ...review })]);
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["nope"], ...review })]), /unknown goal "nope"/);
   });
 });

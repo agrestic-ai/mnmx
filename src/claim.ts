@@ -6,10 +6,10 @@
  * nothing from it lands.
  */
 import type { Hash } from "./hash.ts";
-import type { GoalId } from "./goal.ts";
+import { refSafe, type GoalId } from "./goal.ts";
 import type { Record } from "./record.ts";
 import { accountable, type Actor, type Signer } from "./signing.ts";
-import type { ClaimLock } from "./store/store.ts";
+import { Contention, type ClaimLock } from "./store/store.ts";
 import { hours, type Context } from "./context.ts";
 
 export type ClaimRequest = {
@@ -34,18 +34,20 @@ export type Held = { held: false; by: ClaimLock; expired: boolean };
 export async function claim(ctx: Context, req: ClaimRequest): Promise<Claimed | Held> {
   const goal = ctx.graph.get(req.goal, "claim");
   if (goal.state !== "active") throw new Error(`goal "${goal.id}" is ${goal.state}; only active goals take claims`);
+  refSafe("claim scope", req.scope);
   const now = ctx.now();
-  const onBehalfOf = accountable(req.actor.id, req.onBehalfOf);
+  const onBehalfOf = accountable(req.actor.id, req.onBehalfOf, ctx.trust);
   const expires = hours(req.ttlHours ?? 24, now);
 
   const lock = await ctx.store.claim(goal.id, req.scope, { goal: goal.id, scope: req.scope, actor: req.actor.id, onBehalfOf, expires });
   if (!lock) {
-    const by = (await ctx.store.claimed(goal.id)).find((c) => c.body.scope === req.scope)!;
+    const by = await holder(ctx, goal.id, req.scope);
+    if (!by) throw new Error(`claim ${goal.id}/${req.scope} could not be created and nobody holds it`);
     return { held: false, by, expired: new Date(by.body.expires) <= now };
   }
 
-  const { record } = await ctx.record(
-    {
+  const record = await ctx.record({
+    body: {
       kind: "claim",
       requestId: `claim:${goal.id}/${req.scope}@${lock.token}`,
       goal: goal.id,
@@ -57,8 +59,8 @@ export async function claim(ctx: Context, req: ClaimRequest): Promise<Claimed | 
       results: [],
       claim: { scope: req.scope, estimate: req.estimate, expects: req.expects, expires, ...(req.branch ? { branch: req.branch } : {}) },
     },
-    req.actor,
-  );
+    actor: req.actor,
+  });
   return { held: true, lock, record };
 }
 
@@ -72,34 +74,35 @@ export type CheckpointRequest = {
   why: string;
 };
 
-/** Progress another run can resume from. Requires the claim to be held. */
+/** Progress another run can resume from. Requires the claim to be held by this actor, and live. */
 export async function checkpoint(ctx: Context, req: CheckpointRequest): Promise<Record> {
-  const lock = await holder(ctx, req.goal, req.scope);
-  if (!lock) throw new Error(`no claim on ${req.goal}/${req.scope} to checkpoint`);
-  const { record } = await ctx.record(
-    {
+  const auth = await authority(ctx, req.goal, req.scope, req.actor.id);
+  if ("reason" in auth) throw new Error(`cannot checkpoint ${auth.reason}`);
+  const lock = auth.lock;
+  return ctx.record({
+    body: {
       kind: "checkpoint",
       requestId: `checkpoint:${req.goal}/${req.scope}@${req.head}`,
       goal: req.goal,
       head: req.head,
       actor: req.actor.id,
-      onBehalfOf: accountable(req.actor.id, req.onBehalfOf),
+      onBehalfOf: accountable(req.actor.id, req.onBehalfOf, ctx.trust),
       serves: [req.goal],
       why: req.why,
       inputs: [],
       results: [],
       claim: { scope: req.scope, estimate: "", expects: "", expires: lock.body.expires },
     },
-    req.actor,
-  );
-  return record;
+    actor: req.actor,
+  });
 }
 
 export type ReleaseRequest = { goal: GoalId; scope: string; actor: Signer; onBehalfOf?: Actor; why: string };
 
 /**
  * Give a claim back. The holder may release at any time; anyone may release an
- * expired claim. Its checkpoints stay on the chain; nothing from it has landed.
+ * expired claim. The ref goes and the record lands in one write, so a release
+ * is never unrecorded. Its checkpoints stay on the chain; nothing from it has landed.
  */
 export async function release(ctx: Context, req: ReleaseRequest): Promise<boolean> {
   const lock = await holder(ctx, req.goal, req.scope);
@@ -108,27 +111,43 @@ export async function release(ctx: Context, req: ReleaseRequest): Promise<boolea
   if (!expired && lock.body.actor !== req.actor.id) {
     throw new Error(`${req.goal}/${req.scope} is held by ${lock.body.actor} until ${lock.body.expires}`);
   }
-  const released = await ctx.store.release(req.goal, req.scope, lock.token);
-  if (released) {
-    await ctx.record(
-      {
-        kind: "checkpoint",
-        requestId: `release:${req.goal}/${req.scope}@${lock.token}`,
-        goal: req.goal,
-        actor: req.actor.id,
-        onBehalfOf: accountable(req.actor.id, req.onBehalfOf),
-        serves: [req.goal],
-        why: `${expired ? "expired" : "released"}: ${req.why}`,
-        inputs: [],
-        results: [],
-        claim: { scope: req.scope, estimate: "", expects: "", expires: lock.body.expires },
-      },
-      req.actor,
-    );
+  const entry = {
+    body: {
+      kind: "checkpoint" as const,
+      requestId: `release:${req.goal}/${req.scope}@${lock.token}`,
+      goal: req.goal,
+      actor: req.actor.id,
+      onBehalfOf: accountable(req.actor.id, req.onBehalfOf, ctx.trust),
+      serves: [req.goal],
+      why: `${expired ? "expired" : "released"}: ${req.why}`,
+      inputs: [],
+      results: [],
+      claim: { scope: req.scope, estimate: "", expects: "", expires: lock.body.expires },
+    },
+    actor: req.actor,
+  };
+  try {
+    await ctx.commit([entry], [{ op: "release", goal: req.goal, scope: req.scope, token: lock.token }]);
+    return true;
+  } catch (e) {
+    if (e instanceof Contention) return false; // someone else released or replaced it first
+    throw e;
   }
-  return released;
 }
 
 export async function holder(ctx: Context, goal: GoalId, scope: string): Promise<ClaimLock | undefined> {
   return (await ctx.store.claimed(goal)).find((c) => c.body.scope === scope);
+}
+
+/**
+ * Whether `actor` may checkpoint or land under a claim right now: it must
+ * exist, be theirs, and not have expired. Expiry ends authority even while the
+ * ref still exists; the actor releases and claims again.
+ */
+export async function authority(ctx: Context, goal: GoalId, scope: string, actor: Actor): Promise<{ lock: ClaimLock } | { reason: string }> {
+  const lock = await holder(ctx, goal, scope);
+  if (!lock) return { reason: `${goal}/${scope}: no claim to complete` };
+  if (lock.body.actor !== actor) return { reason: `${goal}/${scope}: held by ${lock.body.actor} until ${lock.body.expires}` };
+  if (new Date(lock.body.expires) <= ctx.now()) return { reason: `${goal}/${scope}: claim expired at ${lock.body.expires}; release it and claim again` };
+  return { lock };
 }

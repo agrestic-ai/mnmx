@@ -15,7 +15,9 @@ export default goal({
     "every hold that serves it passes on its latest land), friction (rejection rate, open overrides and their age, how often each hold blocks), " +
     "sizing (each claim's estimate beside the hours to its land, and whether it expired), calibration (each judge's agreement with operators and " +
     "operators' agreement with each other), and follow-up (an overdue review, and lands whose expected outcome was due and never observed). " +
-    "A goal without a workspace reads its series from the workspaces it governs, where its bound was measured.",
+    "A goal without a workspace includes its own records, especially judgments, and also reads applicable measure series from the workspaces " +
+    "it governs, where its bound was measured. Its public series view must not discard its own judgment history merely because it has no workspace." +
+    " The band is unknown until the measure declares one or a head has been re-measured, and while it is unknown nothing reacts: no ratchet proposal, however many lands clear the bound. A ratchet needs the whole window, not a prefix of it.",
   owner: "op:kyle",
   serves: ["code.story"],
   ...review,
