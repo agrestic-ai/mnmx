@@ -1,0 +1,11 @@
+import * as A from '../frozen9/dist/index.js';
+import {writeFileSync} from 'node:fs';
+const actors=Object.fromEntries(['person','runner','engine'].map(id=>[id,A.signer(id,id,Date.parse('2030-01-01'))]));
+let now=Date.parse('2026-01-01');const goal=A.goal({id:'quality',statement:'Mechanical quantity plus judged quality',owner:'person',workspace:'main',nextReview:{event:'evidence'},hold:{min:1},target:5,measure:{from:'artifact:count',version:1,unit:'count',value:x=>x},judge:{id:'reviewer',model:'fixed',prompt:'evaluate'},criteria:{prompt:'Quality',scale:{1:'poor',5:'excellent'}}});
+const store=new A.MemoryStore({main:{}}),context={goals:[goal],store,engine:actors.engine,identities:new Map(Object.values(actors).map(a=>[a.id,a])),now:()=>now,judgmentSources:[]},engine=new A.Engine(context);
+const landResults=[];
+for(let i=0;i<3;i++){now=Date.parse('2026-01-01')+i*604800000;const base=store.snapshot().heads.main,change={file:String(i)},head=store.candidate('main',base,change);landResults.push(await engine.submit({id:'land'+i,goals:['quality'],workspace:'main',base,change,actor:actors.person,why:'mechanical control',inputs:[A.attest('artifact:count',head,i+2,actors.runner)]}));await engine.judgment({id:'judgment'+i,goal:'quality',actor:actors.runner,runner:'runner',why:'independent quality',head,judge:{id:'reviewer',commit:'definition-one'},score:i+2,rationale:'Measured improvement; remaining gaps'});}
+const options={bound:1,target:5,window:3,direction:'up'};
+const judgments=engine.series('quality',{...options,judge:{id:'reviewer',commit:'definition-one'}}),mechanical=engine.series('quality',{...options,measure:A.measureKey(goal.measure)});
+const result={id:'X01',goals:['judges','series'],status:judgments.ratchet===undefined&&mechanical.ratchet!==undefined?'pass':'fail',signedChainValid:A.verifyChain(engine.audit('quality'),context.identities),allControlsLanded:landResults.every(x=>x.landed),options,judgments,mechanical,judgmentRatchetAbsent:judgments.ratchet===undefined,mechanicalRatchet:mechanical.ratchet,limitation:'One min/up bound window; max/down alternatives not executed.'};
+writeFileSync(new URL('./extra-result.json',import.meta.url),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));

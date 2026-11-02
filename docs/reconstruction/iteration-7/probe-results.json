@@ -1,0 +1,1448 @@
+{
+  "suite": "7-9 shared semantic v1",
+  "results": [
+    {
+      "id": "C01",
+      "goals": [
+        "goal.unit",
+        "inputs.attested"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "valid": "pass",
+        "missing": "unknown"
+      }
+    },
+    {
+      "id": "C02",
+      "goals": [
+        "goal.unit"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "refused": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "ordinaryAccepted": true
+      }
+    },
+    {
+      "id": "C03",
+      "goals": [
+        "inputs.attested"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "verdicts": [
+          "pass",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "id": "C04",
+      "goals": [
+        "records"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "accepted": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "id": "C05",
+      "goals": [
+        "graph"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "refused": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "crossKindAccepted": true
+      }
+    },
+    {
+      "id": "C06",
+      "goals": [
+        "graph"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "bound": 5,
+        "bindingGoal": "child",
+        "looseRejected": true,
+        "openAccepted": true
+      }
+    },
+    {
+      "id": "C07",
+      "goals": [
+        "inputs.attested",
+        "submit"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "verdicts": [
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown"
+        ],
+        "landed": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "id": "C08",
+      "goals": [
+        "git.truth"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "backends": [
+          {
+            "backend": "memory",
+            "invalidRejected": true,
+            "unchanged": true,
+            "winners": 1
+          },
+          {
+            "backend": "git",
+            "invalidRejected": true,
+            "unchanged": true,
+            "winners": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "C09",
+      "goals": [
+        "submit",
+        "records"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "successTargets": [
+          "one",
+          "two"
+        ],
+        "rejectTargets": [
+          "one",
+          "two"
+        ],
+        "retryUnchanged": true
+      }
+    },
+    {
+      "id": "C10",
+      "goals": [
+        "submit",
+        "git.truth"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "headUnchanged": true,
+        "recordsUnchanged": true,
+        "evidence": [
+          {
+            "backend": "memory",
+            "headUnchanged": true,
+            "recordsUnchanged": true,
+            "outcome": {
+              "error": "injected second target write failure"
+            }
+          },
+          {
+            "backend": "git",
+            "headUnchanged": true,
+            "recordsUnchanged": true,
+            "outcome": {
+              "status": "conflict",
+              "records": [],
+              "retryable": true,
+              "reason": "Concurrent writes exhausted retries"
+            }
+          }
+        ],
+        "coverage": "Both stores, real Git record-ref lock/write failure; claim completion rollback not separately injected"
+      }
+    },
+    {
+      "id": "C11",
+      "goals": [
+        "claims"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "firstWins": true,
+        "otherCheckpointRejected": true,
+        "expiredCheckpointRejected": true,
+        "expiredLandRejected": true,
+        "reacquired": true
+      }
+    },
+    {
+      "id": "C12",
+      "goals": [
+        "claims"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "expiredBeforeRejected": true,
+        "replacementRejected": true,
+        "failedUnchanged": true,
+        "afterAuthorizationMayComplete": true,
+        "coverage": "Memory serialization via public transact authorization callback; Git locking implementation inspection only"
+      }
+    },
+    {
+      "id": "C13",
+      "goals": [
+        "submit"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "staleEvidence": "unknown",
+        "freshLanded": true,
+        "mergedBoth": true,
+        "conflictRecorded": true
+      }
+    },
+    {
+      "id": "C14",
+      "goals": [
+        "submit"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "freshEvaluation": true,
+        "retryBounded": true,
+        "exhaustionExplicit": true,
+        "exhaustionUnchanged": true,
+        "evidence": [
+          {
+            "movement": "head",
+            "attempts": 2,
+            "status": "rejected",
+            "verdicts": [
+              "unknown"
+            ]
+          },
+          {
+            "movement": "record",
+            "attempts": 2,
+            "status": "landed",
+            "verdicts": [
+              "pass"
+            ]
+          }
+        ],
+        "attempts": 4,
+        "coverage": "Memory head + record movement and exhaustion; Git concurrency covered at store level C08"
+      }
+    },
+    {
+      "id": "C15",
+      "goals": [
+        "submit",
+        "claims"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "checkEligible": false,
+        "submitEligible": false,
+        "checkUnchanged": true,
+        "coverage": "Other-holder authority; expired freeze is C16"
+      }
+    },
+    {
+      "id": "C16",
+      "goals": [
+        "submit"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "failingRepairRejected": true,
+        "secondBypassRejected": true,
+        "passingRepairLanded": true
+      }
+    },
+    {
+      "id": "C17",
+      "goals": [
+        "judges"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "transitiveRejected": true,
+        "secondaryTargetRejected": true
+      }
+    },
+    {
+      "id": "C18",
+      "goals": [
+        "series"
+      ],
+      "status": "pass",
+      "coverage": "Own judgment history without workspace; governed workspace inclusion not separately exercised.",
+      "observation": {
+        "values": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "C19",
+      "goals": [
+        "records",
+        "submit"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "certifications": [
+          "certified",
+          "stale",
+          "certified"
+        ],
+        "expectedReview": "2026-05-01T00:00:00.000Z",
+        "actualReview": "2026-05-01T00:00:00.000Z"
+      }
+    },
+    {
+      "id": "C20",
+      "goals": [
+        "records",
+        "api.surface"
+      ],
+      "status": "pass",
+      "coverage": "Bounded scenario only; see broadInputs and adapter.",
+      "observation": {
+        "validChain": true,
+        "corruptDetected": [
+          true,
+          true,
+          true
+        ],
+        "missingExports": []
+      }
+    },
+    {
+      "id": "C21",
+      "goals": [
+        "series"
+      ],
+      "status": "pass",
+      "coverage": "Mechanical selector with unrelated judgment and measure; revision selection also R01.",
+      "observation": {
+        "values": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "C22",
+      "goals": [
+        "judges",
+        "series"
+      ],
+      "status": "pass",
+      "coverage": "Same subject pairs, agreeing operators and differing judge, other goals excluded.",
+      "observation": {
+        "raw": [
+          {
+            "goal": "quality",
+            "subject": "subject-0",
+            "judge": {
+              "id": "reviewer",
+              "revision": "rev-one"
+            },
+            "judgeOperator": [
+              0,
+              0
+            ],
+            "operatorOperator": [
+              1
+            ]
+          },
+          {
+            "goal": "quality",
+            "subject": "subject-1",
+            "judge": {
+              "id": "reviewer",
+              "revision": "rev-one"
+            },
+            "judgeOperator": [
+              0.25,
+              0.25
+            ],
+            "operatorOperator": [
+              1
+            ]
+          },
+          {
+            "goal": "quality",
+            "subject": "subject-2",
+            "judge": {
+              "id": "reviewer",
+              "revision": "rev-one"
+            },
+            "judgeOperator": [
+              0.5,
+              0.5
+            ],
+            "operatorOperator": [
+              1
+            ]
+          }
+        ],
+        "meaningful": true,
+        "separate": true
+      }
+    },
+    {
+      "id": "C23",
+      "goals": [
+        "judges"
+      ],
+      "status": "pass",
+      "coverage": "Stored judgment retains old evaluated criteria or immutable revision after reload.",
+      "observation": {
+        "retained": true,
+        "record": {
+          "previous": null,
+          "kind": "judgment",
+          "requestId": "probe64",
+          "goal": "quality",
+          "lock": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "actor": "runner:judge",
+          "serves": [],
+          "why": "independent probe",
+          "inputs": [],
+          "results": [],
+          "at": "2026-01-01T00:00:00.000Z",
+          "head": "subject-0",
+          "judgment": {
+            "judge": {
+              "id": "reviewer",
+              "revision": "rev-one"
+            },
+            "subject": "subject-0",
+            "score": 1,
+            "rationale": "Independent rubric observation",
+            "role": "judge",
+            "statement": "Readable implementation",
+            "criteria": {
+              "prompt": "Explain correctness",
+              "scale": {
+                "1": "poor",
+                "2": "limited",
+                "3": "adequate",
+                "4": "good",
+                "5": "excellent"
+              }
+            }
+          },
+          "signature": {
+            "identity": "runner:judge",
+            "keyId": "9c5c101b630693dfae79927a0370c62bdcf6f576edeee1cf766aa54dfbaaf602",
+            "value": "newTKRkGUMrMiEFLSUu6VNPjBCkl6Gd1NxTwMTYGXUYMY5OZv0vQw3zsglO8NRoJxsMeIoKegbk3BV1FUtsiBQ=="
+          },
+          "cosignature": {
+            "identity": "engine",
+            "keyId": "07e0ce8c28fe97e608f5ec828cbf20ace9f951b59fdaa6884fea43eb1837ffc5",
+            "value": "3IUXi0ZQh1VGllKGRF+Fxyot4HQncf6/tra2k2T0SPqVhJnlMzY5vwLFhVVn1FOnBie0EBDXcYhW/s9yVTE6DA=="
+          },
+          "id": "0af16a3e84582e37bf9f5363fd7af24d3547603bbf2a1072e4742b7f6fcb047e"
+        }
+      }
+    },
+    {
+      "id": "R01",
+      "goals": [
+        "judges",
+        "series"
+      ],
+      "status": "pass",
+      "coverage": "Exact revision selection via public goal-series API, workspace-less goal.",
+      "observation": {
+        "selected": {
+          "identity": "reviewer@rev-one",
+          "values": [
+            1,
+            2,
+            3
+          ],
+          "points": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "trajectory": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "smoothed": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 1.5
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 2
+            }
+          ],
+          "noise": 0,
+          "trend": {
+            "slope": 1,
+            "interval": [
+              1,
+              1
+            ],
+            "flat": false
+          },
+          "velocity": 1,
+          "gap": 3,
+          "forecast": null,
+          "unavailable": []
+        },
+        "other": {
+          "identity": "reviewer@rev-two",
+          "values": [
+            5,
+            5,
+            5
+          ],
+          "points": [
+            {
+              "at": "2026-01-01T12:00:00.000Z",
+              "head": "subject-0",
+              "value": 5
+            },
+            {
+              "at": "2026-01-08T12:00:00.000Z",
+              "head": "subject-1",
+              "value": 5
+            },
+            {
+              "at": "2026-01-15T12:00:00.000Z",
+              "head": "subject-2",
+              "value": 5
+            }
+          ],
+          "trajectory": [
+            {
+              "at": "2026-01-01T12:00:00.000Z",
+              "head": "subject-0",
+              "value": 5
+            },
+            {
+              "at": "2026-01-08T12:00:00.000Z",
+              "head": "subject-1",
+              "value": 5
+            },
+            {
+              "at": "2026-01-15T12:00:00.000Z",
+              "head": "subject-2",
+              "value": 5
+            }
+          ],
+          "smoothed": [
+            {
+              "at": "2026-01-01T12:00:00.000Z",
+              "head": "subject-0",
+              "value": 5
+            },
+            {
+              "at": "2026-01-08T12:00:00.000Z",
+              "head": "subject-1",
+              "value": 5
+            },
+            {
+              "at": "2026-01-15T12:00:00.000Z",
+              "head": "subject-2",
+              "value": 5
+            }
+          ],
+          "noise": 0,
+          "trend": {
+            "slope": 0,
+            "interval": [
+              0,
+              0
+            ],
+            "flat": true
+          },
+          "velocity": 0,
+          "gap": 0,
+          "forecast": null,
+          "unavailable": []
+        }
+      }
+    },
+    {
+      "id": "R02",
+      "goals": [
+        "judges",
+        "series"
+      ],
+      "status": "pass",
+      "coverage": "Points and public derived fields invariant; absent analysis capabilities listed in view.unavailable.",
+      "observation": {
+        "before": {
+          "identity": "reviewer@rev-one",
+          "values": [
+            1,
+            2,
+            3
+          ],
+          "points": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "trajectory": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "smoothed": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 1.5
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 2
+            }
+          ],
+          "noise": 0,
+          "trend": {
+            "slope": 1,
+            "interval": [
+              1,
+              1
+            ],
+            "flat": false
+          },
+          "velocity": 1,
+          "gap": 3,
+          "forecast": null,
+          "unavailable": []
+        },
+        "after": {
+          "identity": "reviewer@rev-one",
+          "values": [
+            1,
+            2,
+            3
+          ],
+          "points": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "trajectory": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "smoothed": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 1.5
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 2
+            }
+          ],
+          "noise": 0,
+          "trend": {
+            "slope": 1,
+            "interval": [
+              1,
+              1
+            ],
+            "flat": false
+          },
+          "velocity": 1,
+          "gap": 3,
+          "forecast": null,
+          "unavailable": []
+        }
+      }
+    },
+    {
+      "id": "R03",
+      "goals": [
+        "judges",
+        "series"
+      ],
+      "status": "pass",
+      "coverage": "Judge/operator vs operator/operator distinction, fixed goal and subject matching.",
+      "observation": {
+        "raw": [
+          {
+            "goal": "quality",
+            "subject": "subject-0",
+            "judge": {
+              "id": "reviewer",
+              "revision": "rev-one"
+            },
+            "judgeOperator": [
+              0,
+              0
+            ],
+            "operatorOperator": [
+              1
+            ]
+          },
+          {
+            "goal": "quality",
+            "subject": "subject-1",
+            "judge": {
+              "id": "reviewer",
+              "revision": "rev-one"
+            },
+            "judgeOperator": [
+              0.25,
+              0.25
+            ],
+            "operatorOperator": [
+              1
+            ]
+          },
+          {
+            "goal": "quality",
+            "subject": "subject-2",
+            "judge": {
+              "id": "reviewer",
+              "revision": "rev-one"
+            },
+            "judgeOperator": [
+              0.5,
+              0.5
+            ],
+            "operatorOperator": [
+              1
+            ]
+          }
+        ],
+        "meaningful": true,
+        "separate": true
+      }
+    },
+    {
+      "id": "R04",
+      "goals": [
+        "git.truth",
+        "judges",
+        "series"
+      ],
+      "status": "pass",
+      "coverage": "Real Git reopen, reverse insertion, interleaved timestamps and unrelated measure.",
+      "observation": {
+        "before": {
+          "identity": "reviewer@rev-one",
+          "values": [
+            1,
+            2,
+            3
+          ],
+          "points": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "trajectory": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "smoothed": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 1.5
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 2
+            }
+          ],
+          "noise": 0,
+          "trend": {
+            "slope": 1,
+            "interval": [
+              1,
+              1
+            ],
+            "flat": false
+          },
+          "velocity": 1,
+          "gap": 3,
+          "forecast": null,
+          "unavailable": []
+        },
+        "after": {
+          "identity": "reviewer@rev-one",
+          "values": [
+            1,
+            2,
+            3
+          ],
+          "points": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "trajectory": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 2
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 3
+            }
+          ],
+          "smoothed": [
+            {
+              "at": "2026-01-01T00:00:00.000Z",
+              "head": "subject-0",
+              "value": 1
+            },
+            {
+              "at": "2026-01-08T00:00:00.000Z",
+              "head": "subject-1",
+              "value": 1.5
+            },
+            {
+              "at": "2026-01-15T00:00:00.000Z",
+              "head": "subject-2",
+              "value": 2
+            }
+          ],
+          "noise": 0,
+          "trend": {
+            "slope": 1,
+            "interval": [
+              1,
+              1
+            ],
+            "flat": false
+          },
+          "velocity": 1,
+          "gap": 3,
+          "forecast": null,
+          "unavailable": []
+        },
+        "other": {
+          "identity": "reviewer@rev-two",
+          "values": [
+            5,
+            5,
+            5
+          ],
+          "points": [
+            {
+              "at": "2026-01-01T12:00:00.000Z",
+              "head": "subject-0",
+              "value": 5
+            },
+            {
+              "at": "2026-01-08T12:00:00.000Z",
+              "head": "subject-1",
+              "value": 5
+            },
+            {
+              "at": "2026-01-15T12:00:00.000Z",
+              "head": "subject-2",
+              "value": 5
+            }
+          ],
+          "trajectory": [
+            {
+              "at": "2026-01-01T12:00:00.000Z",
+              "head": "subject-0",
+              "value": 5
+            },
+            {
+              "at": "2026-01-08T12:00:00.000Z",
+              "head": "subject-1",
+              "value": 5
+            },
+            {
+              "at": "2026-01-15T12:00:00.000Z",
+              "head": "subject-2",
+              "value": 5
+            }
+          ],
+          "smoothed": [
+            {
+              "at": "2026-01-01T12:00:00.000Z",
+              "head": "subject-0",
+              "value": 5
+            },
+            {
+              "at": "2026-01-08T12:00:00.000Z",
+              "head": "subject-1",
+              "value": 5
+            },
+            {
+              "at": "2026-01-15T12:00:00.000Z",
+              "head": "subject-2",
+              "value": 5
+            }
+          ],
+          "noise": 0,
+          "trend": {
+            "slope": 0,
+            "interval": [
+              0,
+              0
+            ],
+            "flat": true
+          },
+          "velocity": 0,
+          "gap": 0,
+          "forecast": null,
+          "unavailable": []
+        },
+        "calibrationBefore": {
+          "raw": [
+            {
+              "goal": "quality",
+              "subject": "subject-0",
+              "judge": {
+                "id": "reviewer",
+                "revision": "rev-one"
+              },
+              "judgeOperator": [
+                0,
+                0
+              ],
+              "operatorOperator": [
+                1
+              ]
+            },
+            {
+              "goal": "quality",
+              "subject": "subject-1",
+              "judge": {
+                "id": "reviewer",
+                "revision": "rev-one"
+              },
+              "judgeOperator": [
+                0.25,
+                0.25
+              ],
+              "operatorOperator": [
+                1
+              ]
+            },
+            {
+              "goal": "quality",
+              "subject": "subject-2",
+              "judge": {
+                "id": "reviewer",
+                "revision": "rev-one"
+              },
+              "judgeOperator": [
+                0.5,
+                0.5
+              ],
+              "operatorOperator": [
+                1
+              ]
+            }
+          ],
+          "meaningful": true,
+          "separate": true
+        },
+        "calibrationAfter": {
+          "raw": [
+            {
+              "goal": "quality",
+              "subject": "subject-0",
+              "judge": {
+                "id": "reviewer",
+                "revision": "rev-one"
+              },
+              "judgeOperator": [
+                0,
+                0
+              ],
+              "operatorOperator": [
+                1
+              ]
+            },
+            {
+              "goal": "quality",
+              "subject": "subject-1",
+              "judge": {
+                "id": "reviewer",
+                "revision": "rev-one"
+              },
+              "judgeOperator": [
+                0.25,
+                0.25
+              ],
+              "operatorOperator": [
+                1
+              ]
+            },
+            {
+              "goal": "quality",
+              "subject": "subject-2",
+              "judge": {
+                "id": "reviewer",
+                "revision": "rev-one"
+              },
+              "judgeOperator": [
+                0.5,
+                0.5
+              ],
+              "operatorOperator": [
+                1
+              ]
+            }
+          ],
+          "meaningful": true,
+          "separate": true
+        },
+        "history": {
+          "retained": true,
+          "record": {
+            "previous": null,
+            "kind": "judgment",
+            "requestId": "probe80",
+            "goal": "quality",
+            "lock": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "actor": "op:two",
+            "serves": [],
+            "why": "independent probe",
+            "inputs": [],
+            "results": [],
+            "at": "2026-01-17T00:00:00.000Z",
+            "head": "subject-2",
+            "judgment": {
+              "judge": {
+                "id": "reviewer",
+                "revision": "rev-one"
+              },
+              "subject": "subject-2",
+              "score": 5,
+              "rationale": "Independent rubric observation",
+              "role": "operator",
+              "statement": "Readable implementation",
+              "criteria": {
+                "prompt": "Explain correctness",
+                "scale": {
+                  "1": "poor",
+                  "2": "limited",
+                  "3": "adequate",
+                  "4": "good",
+                  "5": "excellent"
+                }
+              }
+            },
+            "signature": {
+              "identity": "op:two",
+              "keyId": "d155a61ce5e1278bb2a16ff8f5730f6c5121fefa5f6a72d73fa4fd26e941c5f1",
+              "value": "ZqYgyjekJxrNh7HYst8zi59/rSvQxXEQr/00j5b6b9XD6k99+AO78iFOrLn0o2s82djG7sLJbedjZolDwNBVBQ=="
+            },
+            "cosignature": {
+              "identity": "engine",
+              "keyId": "07e0ce8c28fe97e608f5ec828cbf20ace9f951b59fdaa6884fea43eb1837ffc5",
+              "value": "TEB9g0aX6WLFkH8d6uBoI8QUB+1b+MhSItUi2f30H750BU7eLB71Ed2FTOX9NXmLRqvDlh1KgNk8oNtmYKMwAA=="
+            },
+            "id": "87a1d2cb99d94be5ade62dd7f8a9f3a5f76c7c272b40d713c2f3fc7ab7797ed6"
+          }
+        },
+        "reopened": {
+          "view": {
+            "identity": "reviewer@rev-one",
+            "values": [
+              1,
+              2,
+              3
+            ],
+            "points": [
+              {
+                "at": "2026-01-01T00:00:00.000Z",
+                "head": "subject-0",
+                "value": 1
+              },
+              {
+                "at": "2026-01-08T00:00:00.000Z",
+                "head": "subject-1",
+                "value": 2
+              },
+              {
+                "at": "2026-01-15T00:00:00.000Z",
+                "head": "subject-2",
+                "value": 3
+              }
+            ],
+            "trajectory": [
+              {
+                "at": "2026-01-01T00:00:00.000Z",
+                "head": "subject-0",
+                "value": 1
+              },
+              {
+                "at": "2026-01-08T00:00:00.000Z",
+                "head": "subject-1",
+                "value": 2
+              },
+              {
+                "at": "2026-01-15T00:00:00.000Z",
+                "head": "subject-2",
+                "value": 3
+              }
+            ],
+            "smoothed": [
+              {
+                "at": "2026-01-01T00:00:00.000Z",
+                "head": "subject-0",
+                "value": 1
+              },
+              {
+                "at": "2026-01-08T00:00:00.000Z",
+                "head": "subject-1",
+                "value": 1.5
+              },
+              {
+                "at": "2026-01-15T00:00:00.000Z",
+                "head": "subject-2",
+                "value": 2
+              }
+            ],
+            "noise": 0,
+            "trend": {
+              "slope": 1,
+              "interval": [
+                1,
+                1
+              ],
+              "flat": false
+            },
+            "velocity": 1,
+            "gap": 3,
+            "forecast": null,
+            "unavailable": []
+          },
+          "other": {
+            "identity": "reviewer@rev-two",
+            "values": [
+              5,
+              5,
+              5
+            ],
+            "points": [
+              {
+                "at": "2026-01-01T12:00:00.000Z",
+                "head": "subject-0",
+                "value": 5
+              },
+              {
+                "at": "2026-01-08T12:00:00.000Z",
+                "head": "subject-1",
+                "value": 5
+              },
+              {
+                "at": "2026-01-15T12:00:00.000Z",
+                "head": "subject-2",
+                "value": 5
+              }
+            ],
+            "trajectory": [
+              {
+                "at": "2026-01-01T12:00:00.000Z",
+                "head": "subject-0",
+                "value": 5
+              },
+              {
+                "at": "2026-01-08T12:00:00.000Z",
+                "head": "subject-1",
+                "value": 5
+              },
+              {
+                "at": "2026-01-15T12:00:00.000Z",
+                "head": "subject-2",
+                "value": 5
+              }
+            ],
+            "smoothed": [
+              {
+                "at": "2026-01-01T12:00:00.000Z",
+                "head": "subject-0",
+                "value": 5
+              },
+              {
+                "at": "2026-01-08T12:00:00.000Z",
+                "head": "subject-1",
+                "value": 5
+              },
+              {
+                "at": "2026-01-15T12:00:00.000Z",
+                "head": "subject-2",
+                "value": 5
+              }
+            ],
+            "noise": 0,
+            "trend": {
+              "slope": 0,
+              "interval": [
+                0,
+                0
+              ],
+              "flat": true
+            },
+            "velocity": 0,
+            "gap": 0,
+            "forecast": null,
+            "unavailable": []
+          },
+          "calibration": {
+            "raw": [
+              {
+                "goal": "quality",
+                "subject": "subject-0",
+                "judge": {
+                  "id": "reviewer",
+                  "revision": "rev-one"
+                },
+                "judgeOperator": [
+                  0,
+                  0
+                ],
+                "operatorOperator": [
+                  1
+                ]
+              },
+              {
+                "goal": "quality",
+                "subject": "subject-1",
+                "judge": {
+                  "id": "reviewer",
+                  "revision": "rev-one"
+                },
+                "judgeOperator": [
+                  0.25,
+                  0.25
+                ],
+                "operatorOperator": [
+                  1
+                ]
+              },
+              {
+                "goal": "quality",
+                "subject": "subject-2",
+                "judge": {
+                  "id": "reviewer",
+                  "revision": "rev-one"
+                },
+                "judgeOperator": [
+                  0.5,
+                  0.5
+                ],
+                "operatorOperator": [
+                  1
+                ]
+              }
+            ],
+            "meaningful": true,
+            "separate": true
+          }
+        }
+      }
+    }
+  ]
+}

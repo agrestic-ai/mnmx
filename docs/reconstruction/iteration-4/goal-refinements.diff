@@ -1,0 +1,78 @@
+--- iteration-3/goals/claims.ts
++++ iteration-4/goals/claims.ts
+@@ -11,8 +11,11 @@
+     "expired one, and release deletes the ref with a check that it has not changed; nothing from an unfinished claim lands. A land that names its " +
+     "claim's scope completes the claim and releases it. Expiry ends authority to checkpoint or land using the claim, even if its ref has not " +
+     "yet been released; at or after expiry the old claim cannot authorize that work. The actor must release and acquire a new live claim before " +
+-    "landing under that scope. Claim ownership and expiry are checked at the atomic landing boundary, so an expired or replaced claim cannot " +
+-    "be consumed by a racing submit. Estimates against outcomes teach the system to size work.",
++    "landing under that scope. Claim ownership and expiry are checked at a serialized authorization point while the transaction holds the " +
++    "relevant record, claim and workspace ref locks (or equivalent memory-store serialization), before committing any mutation. " +
++    "The checked claim must remain protected against replacement through commit. Expiry before authorization rejects the transaction; " +
++    "after successful authorization, commit completion may cross expiry. A check before acquiring those locks is insufficient. " +
++    "Estimates against outcomes teach the system to size work.",
+   owner: "op:kyle",
+   serves: ["code.story"],
+   ...review,
+--- iteration-3/goals/goal-unit.ts
++++ iteration-4/goals/goal-unit.ts
+@@ -14,6 +14,10 @@
+     "(pass/fail with a reason; the bound is a fixed choice; no series). A measure's identity is the input it reads, its version and its unit; " +
+     "authors bump the version when the definition changes. Measures are pure. Every verdict is pass, fail or unknown, " +
+     "and unknown never passes. Only mechanical measures gate: a hold on a judgment is refused; a named person's approval is mechanical. " +
++    "Judgment provenance is explicit at the trusted input boundary: known judgment sources, including the reserved judge: and judgment: " +
++    "input namespaces, remain judgments when read through a numeric value or check callback. Such a hold is refused during validation or " +
++    "resolution, before landing; a measure cannot relabel judgment evidence as a mechanical artifact. Arbitrary payload semantics are not " +
++    "inferred: the harness is responsible for truthful source classification, and ordinary attested artifact quantities remain mechanical. " +
+     "Every result and every block is named after the goal whose bound binds: the last goal to tighten it, or the one that imposed it. " +
+     "Due and overdue timed reviews are queryable, so a standing goal needs no constantly running agent. " +
+     "Whether a goal can block must be obvious at a glance, so wherever a goal is shown, the hold comes first and loudly.",
+--- iteration-3/goals/graph.ts
++++ iteration-4/goals/graph.ts
+@@ -7,6 +7,8 @@
+     "Goals form a graph with two kinds of edge. serves points up and answers why: feedback flows along it. " +
+     "governs points down and answers where: obligations flow along it. A policy package is an ordinary goal that governs others. " +
+     "An edge is accepted when it appears in the goal files in force; there is no further handshake. " +
++    "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals " +
++    "named. Oppositely directed edges of different kinds are not by themselves a cycle in either relation. " +
+     "Resolution follows accepted governs edges transitively, root first, to build a goal's obligations; the submitter never chooses which apply. " +
+     "Law: holds only tighten. Two bounds merge to the stricter only when they are the same measure (definition, version, unit); otherwise both stand. " +
+     "A check's choice is fixed by the governing goal unless marked open. A governed goal that declares a looser threshold or a different choice than one " +
+--- iteration-3/goals/series.ts
++++ iteration-4/goals/series.ts
+@@ -15,7 +15,8 @@
+     "every hold that serves it passes on its latest land), friction (rejection rate, open overrides and their age, how often each hold blocks), " +
+     "sizing (each claim's estimate beside the hours to its land, and whether it expired), calibration (each judge's agreement with operators and " +
+     "operators' agreement with each other), and follow-up (an overdue review, and lands whose expected outcome was due and never observed). " +
+-    "A goal without a workspace reads its series from the workspaces it governs, where its bound was measured.",
++    "A goal without a workspace includes its own records, especially judgments, and also reads applicable measure series from the workspaces " +
++    "it governs, where its bound was measured. Its public series view must not discard its own judgment history merely because it has no workspace.",
+   owner: "op:kyle",
+   serves: ["code.story"],
+   ...review,
+--- iteration-3/goals/submit.ts
++++ iteration-4/goals/submit.ts
+@@ -23,6 +23,12 @@
+     "Past expiry the goal accepts only repair submits: a repair is a submit that serves the repair goal, and it is checked under every hold like any " +
+     "other, including the bypassed ones; the override is resolved when a later land or observe shows the bypassed holds passing. " +
+     "Repairs are never blocked by the problem they fix because only holds gate, never targets or health findings. " +
++    "A repair clearing an expired override must pass every hold; attaching another break-glass override cannot re-bypass the failing holds. " +
++    "For the same request and unchanged snapshot, check previews submit eligibility, including override expiry, repair-only freeze, and " +
++    "claim authority, without writing records or refs; a passing measure verdict alone is not a claim that landing is permitted. " +
++    "When a concurrent writer moves a head or record tip after evaluation, submit retries internally from a fresh snapshot, carrying the " +
++    "change forward and re-evaluating all evidence and policies. Retries are bounded; exhaustion returns an explicit retryable conflict " +
++    "without partial mutation. A failed attempt's passing verdict must never be reused for a different candidate. " +
+     "The engine holds the goal set in force; after a change to goal files lands, the harness gives it the new set and that applies to later submits only.",
+   owner: "op:kyle",
+   serves: ["code.story"],
+--- iteration-3/goals/tests.ts
++++ iteration-4/goals/tests.ts
+@@ -9,6 +9,8 @@
+     "Conformance cases include judgment-backed holds being refused; designated-person approval rejecting other signers; agents accountable only " +
+     "to verified people; expired or replaced claims unable to authorize landing; invalid same-chain batches and competing writes preserving " +
+     "chain integrity in both stores; and multi-goal submits recording every target atomically, including rollback and idempotent retry. " +
++    "Also exercise numeric wrappers over known judgment sources, cycles in each edge kind, check/submit agreement under expired overrides, " +
++    "repair attempts carrying a second bypass, internal retry after concurrent head movement, and a workspace-less goal's own judgment series. " +
+     "These are behavioral requirements regardless of the implementation's API names or module layout.",
+   owner: "op:kyle",
+   hold: { min: 20 },

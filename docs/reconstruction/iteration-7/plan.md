@@ -1,0 +1,6 @@
+# Independent evaluation plan (before candidate access)
+Read all supplied goals and stable C01–C23/R01–R04 specification before any reconstruction source or report. This evaluator will create one portable semantic suite shared by original and iterations 7–9. The suite owns scenario inputs and expected assertions; per-implementation adapters only invoke documented/exported APIs and normalize observations. No original/candidate tests or fixtures will be imported.
+
+Prioritize executable public goal-series revision selection, derived-analysis invariance, scoped calibration, and real persistent reopening (R01–R04), including workspace-less goals, interleaving and unrelated quantities. Cover C01–C23 with bounded scenarios where public adapters are feasible, retaining explicit untested/unsupported/inspection status for remaining portions. Baseline is evidence, not oracle. Requirement failures return runner exit zero; harness crashes nonzero.
+
+Inspect package constraints, remaining signals/statistics/ownership and four qualitative rubrics separately, citing source and distinguishing evaluator judgment from a pinned model run. Freeze semantic suite before candidate execution. Preserve JSON results, raw log, adapters and classified report; no repairs to candidate and no contact with builder.

@@ -1,0 +1,71 @@
+{
+  "runtime": "v26.13.0",
+  "snapshot": "./original",
+  "method": "Independent API probes; assertions confirm observed defects, not goal compliance",
+  "results": [
+    {
+      "probe": "Concurrent MemoryStore append CAS",
+      "expectedContract": "Exactly one append with prev=null succeeds",
+      "observed": {
+        "outcomes": [
+          "fulfilled",
+          "fulfilled"
+        ],
+        "recordCount": 2,
+        "prevs": [
+          null,
+          null
+        ],
+        "hashes": [
+          "f13b7ad29cf947345bcfdd1c82607cd3da5b809d043e8b26f489defd7228685b",
+          "68a5ed0b328a8343010b73ea3181205f9617eb81e6be1907217fcd0b37b53a02"
+        ],
+        "verification": {
+          "ok": false,
+          "at": 1,
+          "reason": "prev null does not link to f13b7ad29cf947345bcfdd1c82607cd3da5b809d043e8b26f489defd7228685b"
+        }
+      },
+      "conclusion": "FAIL: both concurrent writers succeed and the resulting chain fails link verification"
+    },
+    {
+      "probe": "Unauthorized checkpoint",
+      "expectedContract": "Only holder checkpoints its live claim",
+      "observed": {
+        "holder": "op:owner",
+        "checkpointActor": "op:other",
+        "kind": "checkpoint"
+      },
+      "conclusion": "FAIL: a different trusted person can checkpoint an active claim"
+    },
+    {
+      "probe": "nextReview after land",
+      "expectedContract": "Land sets next review used by read/due",
+      "observed": {
+        "recordReview": {
+          "at": "2026-11-01T11:00:00.000Z"
+        },
+        "readNextReview": {
+          "at": "2026-12-01T00:00:00.000Z"
+        },
+        "readDue": false,
+        "dueGoals": []
+      },
+      "conclusion": "FAIL: review is stored in record but read/due retain old goal review"
+    },
+    {
+      "probe": "Land and record failure atomicity",
+      "expectedContract": "Failed record write does not leave a landed unrecorded change",
+      "observed": {
+        "error": "Injected durable-record write failure",
+        "oldHead": "dba928dcc23950b2fece81009623e0cb3bd77b17052f1e5145ba667eb6e581b3",
+        "newHead": "f3594deae94cd8a47f91d2ba9ef68e2118078aee0cbe4315c6d5fe27ceee9ffa",
+        "files": {
+          "app.txt": "after"
+        },
+        "recordCount": 0
+      },
+      "conclusion": "FAIL: submit throws after workspace changes, leaving zero audit records"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+import {pathToFileURL} from 'node:url';import {writeFile} from 'node:fs/promises';import {run} from './suite.mjs';
+const [adapterPath,root,out]=process.argv.slice(2);try{const {createAdapter}=await import(pathToFileURL(adapterPath));const results=await run(await createAdapter(root));await writeFile(out,JSON.stringify({suite:'7-9 shared semantic v1',results},null,2));for(const r of results)console.log(`${r.id} ${r.status} ${r.evidence??r.reason??''}`);}catch(e){console.error('HARNESS CRASH',e);process.exitCode=1;}

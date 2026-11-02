@@ -1,0 +1,87 @@
+--- iteration-2/goals/claims.ts
++++ iteration-3/goals/claims.ts
+@@ -9,7 +9,10 @@
+     "to change. A claim is a lock: the first claimant holds it (in git, a ref under refs/claims/<goal>/<scope> that fails to create if it exists); " +
+     "checkpoints record progress so another run can resume without the first conversation; the holder may release a claim, anyone may release an " +
+     "expired one, and release deletes the ref with a check that it has not changed; nothing from an unfinished claim lands. A land that names its " +
+-    "claim's scope completes the claim and releases it. Estimates against outcomes teach the system to size work.",
++    "claim's scope completes the claim and releases it. Expiry ends authority to checkpoint or land using the claim, even if its ref has not " +
++    "yet been released; at or after expiry the old claim cannot authorize that work. The actor must release and acquire a new live claim before " +
++    "landing under that scope. Claim ownership and expiry are checked at the atomic landing boundary, so an expired or replaced claim cannot " +
++    "be consumed by a racing submit. Estimates against outcomes teach the system to size work.",
+   owner: "op:kyle",
+   serves: ["code.story"],
+   ...review,
+--- iteration-2/goals/git-truth.ts
++++ iteration-3/goals/git-truth.ts
+@@ -10,7 +10,11 @@
+     "move a workspace head if it is still where it was checked. A workspace is a branch; a change is a commit; carrying a change onto a moved head " +
+     "uses merge-tree. A git-backed store exists and is exercised against a real repository, meant for a bare or server-side repo since it moves " +
+     "refs without touching a working tree; an in-memory store with the same guarantees exists for tests, where a state is a set of files and a " +
+-    "change is a patch.",
++    "change is a patch. Those writes may be grouped in one atomic transaction, with all comparisons validated before any mutation. " +
++    "Within a batch, each appended record must extend the immediately preceding record on its goal's chain, including earlier records in " +
++    "that batch; two records both claiming the old tip must never be accepted. An implementation may instead refuse multiple appends to one " +
++    "chain in a batch. Either store rejects an invalid batch without changing any chain, claim or workspace head, and competing transactions " +
++    "from the same tip have only one winner. The memory store and Git store obey the same observable integrity and atomicity guarantees.",
+   owner: "op:kyle",
+   serves: ["code.story"],
+   ...review,
+--- iteration-2/goals/inputs.ts
++++ iteration-3/goals/inputs.ts
+@@ -5,7 +5,10 @@
+   id: "inputs.attested",
+   statement:
+     "Measures are only as honest as what they read, so every input is attested by something other than the submitting actor: " +
+-    "a trusted runner for artifacts (test results, coverage, licenses), a named person for approvals. Inputs are content-addressed " +
++    "a trusted runner for artifacts (test results, coverage, licenses), a named person for approvals. An approval measure names its authorized " +
++    "person or people in the goal; the engine checks the attestation's verified signer identity against that policy, not a name asserted inside " +
++    "the payload. A trusted runner or another person cannot substitute for the designated approver. Wrong-signer approval evidence is unknown, " +
++    "and cannot pass even when its payload says approved. This capability need not use any particular helper or export name. Inputs are content-addressed " +
+     "and bound to the exact candidate state they describe, so any verdict can be re-run later and must give the same answer, " +
+     "and an agent cannot hand in its own coverage file. A missing, mismatched or unverifiable input makes its measure unknown.",
+   owner: "op:kyle",
+--- iteration-2/goals/records.ts
++++ iteration-3/goals/records.ts
+@@ -9,6 +9,10 @@
+     "the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of " +
+     "(required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature. " +
+     "Signing uses short-lived identity-bound keys, so agents hold no long-lived secrets; the engine co-signs every record it lands. " +
++    "The accountable identity for an agent must resolve to a person through the harness's trusted identity information; a nonempty name alone " +
++    "does not establish that, and another agent, a runner, or an unknown identity is refused before any mutation. " +
++    "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records " +
++    "are detected. Every append, including a batch, preserves one unbroken chain per goal. " +
+     "Certified means the head has a passing record whose lock matches today's resolution; a tightened bound makes the head visibly stale, " +
+     "and re-checking the unchanged head (an observe record) can clear it without inventing a change. A head whose record at today's lock fails is " +
+     "failing; a head landed by an unresolved override is overridden; a head with no record is uncertified. Audit is a query over chains.",
+--- iteration-2/goals/submit.ts
++++ iteration-3/goals/submit.ts
+@@ -10,7 +10,10 @@
+     "and that result is the candidate; evidence is bound to the candidate, so evidence about a stale candidate makes the verdict unknown rather than " +
+     "rejecting the base outright, and a genuine merge conflict is a recorded rejection. Land and record are one step; a rejection is recorded too. " +
+     "Every submit carries a request id and repeating it returns the recorded result, so a retried hook never lands twice. " +
+-    "A change spanning several goals is one submit checked against the union of their holds. Claims, checkpoints, observations and judgments are " +
++    "A change spanning several goals is one submit checked against the union of their holds. Each named target receives its own signed outcome " +
++    "record on its own chain, with the shared request id and candidate head, so read, certification, audit and self-scoring checks work from every " +
++    "target. Landing, all target records, and completion of named claims commit atomically: a conflict or write failure leaves all of them " +
++    "unchanged. A retry returns the complete prior outcome for every target, without duplicate lands or records. Claims, checkpoints, observations and judgments are " +
+     "records written through the same signed, queued path; they are their own calls beside submit, not kinds of it. Landing is not success: " +
+     "a submit may carry an expected outcome and when it should be observable; a land records that and it becomes the goal's next review, " +
+     "which read reports. When no expectation is given none is invented. No self-grading: a change is measured with the goals, " +
+--- iteration-2/goals/tests.ts
++++ iteration-3/goals/tests.ts
+@@ -3,7 +3,13 @@
+ 
+ export default goal({
+   id: "build.tests",
+-  statement: "npm test runs a suite that exercises the engine end to end, including the git store against a real repository, and it passes.",
++  statement:
++    "npm test runs a suite that exercises the engine end to end, including the git store against a real repository, and it passes. " +
++    "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls. " +
++    "Conformance cases include judgment-backed holds being refused; designated-person approval rejecting other signers; agents accountable only " +
++    "to verified people; expired or replaced claims unable to authorize landing; invalid same-chain batches and competing writes preserving " +
++    "chain integrity in both stores; and multi-goal submits recording every target atomically, including rollback and idempotent retry. " +
++    "These are behavioral requirements regardless of the implementation's API names or module layout.",
+   owner: "op:kyle",
+   hold: { min: 20 },
+   target: 40,

@@ -16,9 +16,14 @@ itself and uses the answer to refine the goals.
    runner: it typechecks, tests and builds the reconstruction, attests the
    results, and asks the engine to `check` them against the holds in `goals/`.
    The same script run on the original passes every hold.
-4. **Judge.** A second fresh agent scores the reconstruction on
-   `goals/judges/code-story.md` (the goal's own judge) and fills in
-   `scripts/reconstruction/checklist.md` against the original (closeness).
+4. **Judge behavior and code.** A second fresh agent fills in
+   `scripts/reconstruction/checklist.md`, comparing the reconstruction with
+   the goals and the original. Run independent behavioral probes for important
+   invariants; distinguish demonstrated behavior, observed failures, and
+   inspection-only conclusions. The original can have defects too, so closeness
+   is not proof of correctness. Separately score the four current rubrics in
+   `goals/judges/code-{narrative,essential,focus,fidelity}.md`. State whether
+   these are independent evaluator scores or executions of the pinned judge.
 5. **Refine.** Where the reconstruction diverged because a goal was silent or
    vague, the goal is changed; where it diverged because the agent ignored a
    clear statement, the goal stays. Then repeat from step 2 with a new agent.
