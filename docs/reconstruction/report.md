@@ -98,6 +98,28 @@ Where the reconstruction diverged because a goal was silent:
 Where it diverged although the goal was clear, the goal stays (a 7-day default
 expectation, a `repair: true` flag).
 
+## Splitting the judge
+
+One judge asked about several qualities reports the weakest, which is why the
+original and iteration 1 tied at 4 / 5. `code.story` is now a statement served
+by four judged goals with five named rungs each. Four fresh judges, one per
+quality, scored both codebases side by side as unlabeled A and B.
+
+| Judge | Asks | Original | Iteration 1 |
+| --- | --- | --- | --- |
+| code.narrative | Does the entry point's order explain every module, to the end? | 3 | 4 |
+| code.essential | Is anything extra or said twice? | 3 | 2 |
+| code.focus | Does each module have one job; does the engine stay a coordinator? | 4 | 3 |
+| code.fidelity | Is the file list the design's table of contents? | 4 | 3 |
+| **Total** | | **14 / 20** | **12 / 20** |
+
+What the judges said, in brief:
+
+- **narrative**: the original's stated order omits five files and seven pieces are used before they are introduced, chiefly `Context`, which every operation from `claim` onward writes through but only the engine constructs. The rebuild lists all twelve files, each importing only earlier ones, with one forward reference.
+- **essential**: both bypass their own helpers and parse decisions back out of strings. The original: `landed` bypassed five times, `short` seven, a release outcome encoded as a `why` prefix, the measure key split apart in `series`. The rebuild: eight helpers bypassed, four verbatim copies of one return literal, parent goals parsed out of repair ids.
+- **focus**: the original's engine is 180 lines of delegation; its misplacements are the override queries living in the write path and imported by `read` and `signals`. The rebuild's engine is 756 lines holding the queue, a renderer, a graph walk, claims, judgment and certification.
+- **fidelity**: every design concept has a module in the original, docked for four helper files the design does not name. The rebuild merged claims, submit and read into its engine and signals into series.
+
 ## Iteration 2
 
 Pending.

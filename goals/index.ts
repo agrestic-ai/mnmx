@@ -20,9 +20,17 @@ import zeroDeps from "./zero-deps.ts";
 import typecheck from "./typecheck.ts";
 import tests from "./tests.ts";
 import codeStory from "./code-story.ts";
+import codeNarrative from "./code-narrative.ts";
+import codeEssential from "./code-essential.ts";
+import codeFocus from "./code-focus.ts";
+import codeFidelity from "./code-fidelity.ts";
 
 export default [
   codeStory,
+  codeNarrative,
+  codeEssential,
+  codeFocus,
+  codeFidelity,
   headless,
   goalUnit,
   graph,
