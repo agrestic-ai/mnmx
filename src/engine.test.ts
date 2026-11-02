@@ -12,7 +12,7 @@ import type { Landed, Rejected } from "./submit.ts";
 const patch = (name: string): Patch => ({ files: { [`src/${name}.ts`]: `export const ${name} = true;\n` } });
 
 describe("submit", () => {
-  it("lands a passing change, records it, and certifies the head", async () => {
+  it("lands a passing change, records it, and certifies the head [submit#measures-candidate records#shape records#certified inputs.attested#kept]", async () => {
     const { who, store, base, engine } = rig();
     const change = patch("a");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -48,7 +48,7 @@ describe("submit", () => {
     for (const hash of record!.inputs) assert.ok(await store.input(hash), "the store keeps what the verdict read");
   });
 
-  it("lands and records in one write: a write that fails leaves no land and no record", async () => {
+  it("lands and records in one write: a write that fails leaves no land and no record [submit#one-write submit#atomic-targets git.truth#memory-store]", async () => {
     class Flaky extends MemoryStore {
       fail = false;
       override async write(writes: Write[]): Promise<void> {
@@ -70,7 +70,7 @@ describe("submit", () => {
     assert.equal((await engine.submit({ requestId: "r0", goal: "checkout", base, change, actor: who.ana, why: "a", inputs: evidence(who.runner, candidate, 90) })).kind, "land");
   });
 
-  it("believes nothing it reads until the chain verifies", async () => {
+  it("believes nothing it reads until the chain verifies [records#chain-verified records#verify-on-read records#signing]", async () => {
     class Tampered extends MemoryStore {
       edit: ((records: Record[]) => Record[]) | null = null;
       override async records(goal: string): Promise<Record[]> {
@@ -97,7 +97,7 @@ describe("submit", () => {
     assert.equal((await fresh().read("checkout")).certification, "certified");
   });
 
-  it("reads and verifies only what is new once a chain is verified, and refuses a chain that no longer extends it", async () => {
+  it("reads and verifies only what is new once a chain is verified, and refuses a chain that no longer extends it [records#verify-on-read]", async () => {
     class Counting extends MemoryStore {
       read = 0;
       rewrite = false;
@@ -130,7 +130,7 @@ describe("submit", () => {
     await assert.rejects(engine.submit({ requestId: "after", goal: "checkout", base: head, change, actor: who.ana, why: "x" }), (e: Error) => e instanceof ChainError);
   });
 
-  it("rejects a failing change and names the goal whose bound binds", async () => {
+  it("rejects a failing change and names the goal whose bound binds [goal.unit#binding-goal submit#one-write]", async () => {
     const { who, store, base, engine } = rig();
     const change = patch("b");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -141,7 +141,7 @@ describe("submit", () => {
     assert.equal((await engine.records("checkout")).at(-1)!.kind, "reject");
   });
 
-  it("treats missing or untrusted evidence as unknown, which never passes", async () => {
+  it("treats missing or untrusted evidence as unknown, which never passes [goal.unit#verdicts inputs.attested#attesters inputs.attested#bound inputs.attested#unknown]", async () => {
     const { who, store, base, engine } = rig();
     const change = patch("c");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -167,7 +167,7 @@ describe("submit", () => {
     assert.equal(await store.head("checkout"), base, "check never lands");
   });
 
-  it("returns the recorded result for a repeated request id", async () => {
+  it("returns the recorded result for a repeated request id [submit#request-id]", async () => {
     const { who, store, base, engine } = rig();
     const change = patch("d");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -179,7 +179,7 @@ describe("submit", () => {
     assert.equal((await engine.records("checkout")).length, 1);
   });
 
-  it("requires an agent to act on behalf of a person the operator trusts", async () => {
+  it("requires an agent to act on behalf of a person the operator trusts [records#trust-ring]", async () => {
     const { who, base, engine } = rig();
     await assert.rejects(engine.submit({ requestId: "r5", goal: "checkout", base, change: patch("e"), actor: who.builder, why: "e" }), /on behalf of a named person/);
     await assert.rejects(engine.submit({ requestId: "r5", goal: "checkout", base, change: patch("e"), actor: who.builder, onBehalfOf: "agent:other", why: "e" }), /not a person/);
@@ -188,7 +188,7 @@ describe("submit", () => {
     assert.deepEqual(await engine.records("checkout"), []);
   });
 
-  it("measures against the head a change actually lands on", async () => {
+  it("measures against the head a change actually lands on [submit#queue submit#carry inputs.attested#bound]", async () => {
     const { who, store, base, engine } = rig();
     const first = patch("f1");
     const c1 = await store.candidate("checkout", base, base, first);
@@ -207,7 +207,7 @@ describe("submit", () => {
     assert.deepEqual(Object.keys(store.files("checkout", ok.head)!).sort(), ["src/f1.ts", "src/f2.ts", "src/index.ts"]);
   });
 
-  it("rejects a change that conflicts with the head", async () => {
+  it("rejects a change that conflicts with the head [submit#carry submit#request-id records#reject-blocks]", async () => {
     const { who, store, base, engine } = rig();
     const edit = (text: string): Patch => ({ files: { "src/index.ts": text } });
     const c1 = await store.candidate("checkout", base, base, edit("one"));
@@ -221,7 +221,7 @@ describe("submit", () => {
     assert.equal((await engine.records("checkout")).filter((r) => r.kind === "reject").length, 1);
   });
 
-  it("serializes submits to the same goal through the queue", async () => {
+  it("serializes submits to the same goal through the queue [submit#queue]", async () => {
     const { who, store, base, engine } = rig();
     const a = patch("g1");
     const b = patch("g2");
@@ -238,7 +238,7 @@ describe("submit", () => {
 });
 
 describe("break-glass", () => {
-  it("lets a person, never an agent, land a failing change and freezes the goal past expiry", async () => {
+  it("lets a person, never an agent, land a failing change and freezes the goal past expiry [submit#break-glass submit#repair-only records#states]", async () => {
     const { who, time, store, base, engine } = rig();
     const change = patch("h");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -305,7 +305,7 @@ describe("repairs", () => {
     return { ...r, head: candidate, repair: out.repair!.id };
   }
 
-  it("refuses a repair that would break glass again, in check and submit alike", async () => {
+  it("refuses a repair that would break glass again, in check and submit alike [submit#no-second-bypass submit#check-preview]", async () => {
     const { who, store, engine, head, repair } = await expiredOverride();
     const change = patch("still-uncovered");
     const candidate = await store.candidate("checkout", head, head, change);
@@ -321,7 +321,7 @@ describe("repairs", () => {
     assert.equal((await engine.read("checkout")).overrides.open.length, 1);
   });
 
-  it("refuses to serve a goal that is neither in force nor an override's repair, writing nothing", async () => {
+  it("refuses to serve a goal that is neither in force nor an override's repair, writing nothing [submit#serves-in-force]", async () => {
     const { who, store, engine, head, repair } = await expiredOverride();
     const change = patch("fix");
     const candidate = await store.candidate("checkout", head, head, change);
@@ -338,7 +338,7 @@ describe("repairs", () => {
 });
 
 describe("staleness and self-grading", () => {
-  it("goes stale when a governing bound tightens, and an observe clears it", async () => {
+  it("goes stale when a governing bound tightens, and an observe clears it [records#certified records#states]", async () => {
     const { who, store, base, engine } = rig();
     const change = patch("i");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -355,7 +355,7 @@ describe("staleness and self-grading", () => {
     assert.equal((await engine.read("checkout")).certification, "failing");
   });
 
-  it("checks a change against the goals in force before it", async () => {
+  it("checks a change against the goals in force before it [submit#no-self-grading]", async () => {
     const { who, store, base, engine } = rig();
     const loosen: Patch = { files: { "goals/coverage.ts": "hold: { min: 10 }" } };
     const candidate = await store.candidate("checkout", base, base, loosen);
@@ -366,7 +366,7 @@ describe("staleness and self-grading", () => {
 });
 
 describe("claims", () => {
-  it("locks a scope to the first claimant and releases it when the work lands", async () => {
+  it("locks a scope to the first claimant and releases it when the work lands [claims#names claims#lock claims#release claims#completes claims#sizing]", async () => {
     const { who, time, store, base, engine } = rig();
     const first = await engine.claim({ goal: "checkout", scope: "cart-totals", actor: who.builder, onBehalfOf: "op:ana", estimate: "2h", expects: "cart total rounding bug gone", why: "fix INC-8" });
     assert.ok(first.held);
@@ -389,7 +389,7 @@ describe("claims", () => {
     assert.equal(signals.friction.lands, 1);
   });
 
-  it("refuses to checkpoint or land under a claim someone else holds, or none at all", async () => {
+  it("refuses to checkpoint or land under a claim someone else holds, or none at all [claims#checkpoints claims#must-hold submit#check-preview]", async () => {
     const { who, store, base, engine } = rig();
     await engine.claim({ goal: "checkout", scope: "theirs", actor: who.bo, estimate: "1h", expects: "x", why: "bo's work" });
     await assert.rejects(engine.checkpoint({ goal: "checkout", scope: "theirs", actor: who.ana, head: "h", why: "not mine" }), /held by op:bo/);
@@ -411,7 +411,7 @@ describe("claims", () => {
     assert.match(none.reasons[0]!, /no claim to complete/);
   });
 
-  it("ends a claim's authority at expiry even while its ref exists", async () => {
+  it("ends a claim's authority at expiry even while its ref exists [claims#expiry claims#must-hold]", async () => {
     const { who, time, store, base, engine } = rig();
     await engine.claim({ goal: "checkout", scope: "slow", actor: who.ana, estimate: "1h", expects: "x", ttlHours: 2, why: "w" });
     time.tick(3);
@@ -428,7 +428,7 @@ describe("claims", () => {
     assert.equal((await engine.submit({ ...s, requestId: "r20" })).kind, "land");
   });
 
-  it("lets anyone release an expired claim, keeping its checkpoints", async () => {
+  it("lets anyone release an expired claim, keeping its checkpoints [claims#release submit#side-calls]", async () => {
     const { who, time, engine } = rig();
     await engine.claim({ goal: "checkout", scope: "slow", actor: who.ana, estimate: "1d", expects: "x", ttlHours: 2, why: "w" });
     time.tick(3);
@@ -441,7 +441,7 @@ describe("claims", () => {
 });
 
 describe("judgments", () => {
-  it("records scores, refuses self-scoring, and measures agreement", async () => {
+  it("records scores, refuses self-scoring, and measures agreement [judges#runner judges#no-self-scoring judges#operators judges#agreement]", async () => {
     const { who, store, base, engine } = rig();
     const change = patch("j");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -465,7 +465,7 @@ describe("judgments", () => {
 });
 
 describe("read", () => {
-  it("makes a land's expectation the next review until it is observed", async () => {
+  it("makes a land's expectation the next review until it is observed [submit#expectation]", async () => {
     const { who, time, store, base, engine } = rig();
     const change = patch("k");
     const candidate = await store.candidate("checkout", base, base, change);
@@ -482,7 +482,7 @@ describe("read", () => {
     assert.equal(view.due, false);
   });
 
-  it("reports due reviews and the obligations a goal owes", async () => {
+  it("reports due reviews and the obligations a goal owes [goal.unit#due records#states]", async () => {
     const { time, engine } = rig();
     assert.deepEqual((await engine.due()).due, []);
     time.tick(24 * 31);

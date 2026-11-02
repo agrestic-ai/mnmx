@@ -47,10 +47,10 @@ A reliability goal can hold 99.5% availability, aim at 99.9% and be judged on cu
 export default goal({
   id: "coverage",
   statement: "Changed code is covered by tests.",
-  acceptance: [
-    "Coverage counts the lines a change adds or edits, not the whole file.",
-    "Generated code is excluded from both sides of the ratio.",
-  ],
+  acceptance: {
+    "changed-lines": "Coverage counts the lines a change adds or edits, not the whole file.",
+    generated: "Generated code is excluded from both sides of the ratio.",
+  },
   owner: "team:checkout",
   serves: ["tests.trustworthy"],
   hold: { min: 85 },          // gates
@@ -59,7 +59,7 @@ export default goal({
 });
 ```
 
-The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each, so a reviewer, a judge or an agent rebuilding the work can check them one at a time; they guide and never gate. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
+The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 3 }, target: 0` says three entries are not yet shown and none should be. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
 
 A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, or a role with a named decision process) and a **lifecycle state**, separate from how well it is doing:
 

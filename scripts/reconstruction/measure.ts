@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { Engine, MemoryStore, attest, ed25519Signer, KeyRing, type Attestation, type Patch } from "@agrestic/engine";
+import { Engine, MemoryStore, acceptanceInput, attest, ed25519Signer, KeyRing, type Attestation, type Patch } from "@agrestic/engine";
 import goals from "../../goals/index.ts";
 
 const [sandboxArg, ...rest] = process.argv.slice(2);
@@ -35,6 +35,7 @@ const typecheck = { ok: tc.ok, errors: tc.ok ? 0 : Math.max(1, (tc.text.match(/e
 
 const t = run("npm", ["test", "--silent"]);
 const tests = parseTests(t.text, t.ok);
+const named = demonstratedEntries(t.text);
 
 const build = scripts["build"] ? run("npm", ["run", "build", "--silent"]) : { ok: false, text: "no build script" };
 const exportsFound = build.ok ? await listExports(sandbox, pkg) : { names: [], methods: [] };
@@ -58,7 +59,17 @@ const inputs: Attestation[] = [
   attest(runner, { name: "artifact:typecheck", subject, content: typecheck }),
   attest(runner, { name: "artifact:tests", subject, content: tests }),
   attest(runner, { name: "artifact:exports", subject, content: exportsFound }),
+  // Each goal that holds on its entries reads which of them passing tests name.
+  ...goals
+    .filter((g) => g.measure?.from === acceptanceInput(g.id))
+    .map((g) => attest(runner, { name: acceptanceInput(g.id), subject, content: { demonstrated: named.get(g.id) ?? [] } })),
 ];
+
+// A tag that names no entry is a typo or a stale test: say so rather than count it.
+const unknownTags = [...named].flatMap(([goal, entries]) => {
+  const g = goals.find((x) => x.id === goal);
+  return entries.filter((e) => !g || !Object.hasOwn(g.acceptance, e)).map((e) => `${goal}#${e}`);
+});
 
 const preview = await engine.check({
   requestId: `reconstruction:${subject.slice(0, 12)}`,
@@ -76,12 +87,17 @@ const report = {
   verdict: preview.verdict,
   blocks: preview.blocks,
   results: preview.results.map((r) => ({ goal: r.goal, verdict: r.verdict, value: r.value, bound: r.bound, reason: r.reason })),
+  unknownTags,
+  undemonstrated: goals
+    .filter((g) => g.measure?.from === acceptanceInput(g.id))
+    .flatMap((g) => Object.keys(g.acceptance).filter((e) => !(named.get(g.id) ?? []).includes(e)).map((e) => `${g.id}#${e}`)),
   artifacts: { typecheck, tests, exports: exportsFound, package: { name: pkg["name"], type: pkg["type"], license: pkg["license"], dependencies: pkg["dependencies"] ?? {} } },
   tail: { typecheck: tail(tc.text), tests: tail(t.text), build: tail(build.text) },
 };
 
 console.log(`verdict: ${report.verdict}`);
 for (const r of report.results) console.log(`  ${r.verdict.padEnd(7)} ${r.goal}${r.value !== undefined ? ` = ${r.value}` : ""}${r.reason ? ` — ${r.reason}` : ""}`);
+for (const tag of report.unknownTags) console.log(`  unknown tag ${tag}: no such acceptance entry`);
 if (out) writeFileSync(out, JSON.stringify(report, null, 2) + "\n");
 
 // ---- helpers
@@ -94,6 +110,30 @@ function parseTests(text: string, ok: boolean): { ok: boolean; passed: number; f
   const jest = /Tests:\s+(?:(\d+) failed, )?(\d+) passed/.exec(text);
   if (jest) return { ok, passed: +jest[2]!, failed: +(jest[1] ?? 0), runner: "jest" };
   return { ok, passed: 0, failed: ok ? 0 : 1, runner: "unknown" };
+}
+
+/**
+ * Which acceptance entries passing tests name, by goal: a test names an entry
+ * it demonstrates as goal#entry in its title. Reads node:test's spec reporter
+ * (✔/✖) and vitest or jest (✓/✗); a title that also failed counts for nothing.
+ */
+function demonstratedEntries(text: string): Map<string, string[]> {
+  const passed = new Set<string>();
+  const failed = new Set<string>();
+  for (const line of text.split("\n")) {
+    const mark = /^\s*([✔✓✖✗×])\s+(.*)$/.exec(line);
+    if (!mark) continue;
+    for (const tag of mark[2]!.matchAll(/([a-z0-9][a-z0-9._-]*)#([a-z0-9]+(?:-[a-z0-9]+)*)/g)) {
+      (/[✔✓]/.test(mark[1]!) ? passed : failed).add(tag[0]);
+    }
+  }
+  const out = new Map<string, string[]>();
+  for (const tag of passed) {
+    if (failed.has(tag)) continue;
+    const [goal, entry] = tag.split("#") as [string, string];
+    out.set(goal, [...(out.get(goal) ?? []), entry]);
+  }
+  return out;
 }
 
 /**

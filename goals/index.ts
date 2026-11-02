@@ -2,7 +2,12 @@
  * Agrestic's own goals: what must be true of this package, in its own format.
  * They are the test of "recoverable, not regenerable": given only these, a
  * harness should be able to rebuild something we would be satisfied with.
+ *
+ * The principles are the roots: every other goal serves one or more of them.
+ * The goals that say what the package must do govern the project, and each
+ * holds on its acceptance entries being demonstrated by passing tests.
  */
+import principles from "./principles.ts";
 import agrestic from "./agrestic.ts";
 import headless from "./headless.ts";
 import goalUnit from "./goal-unit.ts";
@@ -26,6 +31,7 @@ import codeFocus from "./code-focus.ts";
 import codeFidelity from "./code-fidelity.ts";
 
 export default [
+  ...principles,
   codeStory,
   codeNarrative,
   codeEssential,

@@ -9,6 +9,7 @@ export default goal({
     "One package, @agrestic/engine, exports goal, resolve, read, check, submit and series, plus what a harness needs to sign, attest " +
     "and store. read, check and submit may be methods of an exported engine rather than free functions.",
   hold: { choice: [...REQUIRED] },
+  serves: ["headless"],
   measure: {
     from: "artifact:exports",
     version: 1,

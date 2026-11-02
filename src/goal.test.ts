@@ -1,12 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { agent, approval, describe as summarize, facets, goal, GoalError, measureKey } from "./goal.ts";
+import { acceptanceInput, agent, approval, demonstrated, describe as summarize, facets, goal, GoalError, measure, measureKey } from "./goal.ts";
 import { COVERAGE, LICENSES } from "./testing/fixture.ts";
 
 const review = { nextReview: { at: "2026-12-01T00:00:00.000Z" } };
 
 describe("goal", () => {
-  it("infers the measure kind from its fields", () => {
+  it("infers the measure kind from its fields [goal.unit#measure-kinds]", () => {
     const q = goal({ id: "q", statement: "s", owner: "op:a", measure: COVERAGE, ...review });
     const c = goal({ id: "c", statement: "s", owner: "op:a", measure: LICENSES, ...review });
     const a = goal({ id: "a", statement: "s", owner: "op:a", measure: approval(["op:sec"]), hold: true, ...review });
@@ -16,7 +16,7 @@ describe("goal", () => {
     assert.deepEqual(a.hold, {});
   });
 
-  it("can carry all three facets, hold first", () => {
+  it("can carry all three facets, hold first [goal.unit#facets goal.unit#hold-first]", () => {
     const g = goal({
       id: "reliability",
       statement: "The service stays up.",
@@ -32,7 +32,7 @@ describe("goal", () => {
     assert.match(summarize(g), /^reliability \[active\] HOLD min 99.5 · target 99.9% · judged by reviewer/);
   });
 
-  it("refuses a hold without a mechanical measure", () => {
+  it("refuses a hold without a mechanical measure [goal.unit#mechanical-gate judges#never-gate]", () => {
     assert.throws(
       // @ts-expect-error a hold needs a measure
       () => goal({ id: "x", statement: "s", owner: "op:a", hold: { min: 1 }, judge: agent({ id: "reviewer", model: "m", prompt: "p" }), ...review }),
@@ -40,25 +40,25 @@ describe("goal", () => {
     );
   });
 
-  it("refuses a target without a quantity", () => {
+  it("refuses a target without a quantity [goal.unit#typed-facets]", () => {
     // @ts-expect-error a target needs a quantity
     assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", target: 1, measure: LICENSES, ...review }), /needs a quantity/);
   });
 
-  it("refuses an unsatisfiable threshold and a live goal with no review", () => {
+  it("refuses an unsatisfiable threshold and a live goal with no review [goal.unit#lifecycle]", () => {
     assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", hold: { min: 5, max: 1 }, measure: COVERAGE, ...review }), /no value satisfies/);
     assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a" }), /needs a next review/);
     assert.equal(goal({ id: "x", statement: "s", owner: "op:a", state: "finished" }).state, "finished");
   });
 
-  it("requires ids that can be git ref components", () => {
+  it("requires ids that can be git ref components [goal.unit#ref-ids]", () => {
     for (const id of ["has space", "a..b", ".hidden", "trailing.", "x.lock", "team/checkout", "tilde~1", "-dash"]) {
       assert.throws(() => goal({ id, statement: "s", owner: "op:a", ...review }), /not a valid git ref component/);
     }
     for (const id of ["code.story", "api-surface", "team.checkout_v2"]) goal({ id, statement: "s", owner: "op:a", ...review });
   });
 
-  it("types each hold against its measure", () => {
+  it("types each hold against its measure [goal.unit#typed-facets]", () => {
     const loose = { id: "x", statement: "s", owner: "op:a", ...review };
     // @ts-expect-error a check takes a choice, not a threshold
     assert.throws(() => goal({ ...loose, measure: LICENSES, hold: { min: 1 } }), /needs a `choice`/);
@@ -70,26 +70,54 @@ describe("goal", () => {
     goal({ ...loose, measure: LICENSES, hold: { choice: 3 } });
   });
 
-  it("refuses a judgment-sourced hold when the goal is defined, not first at resolution", () => {
+  it("refuses a judgment-sourced hold when the goal is defined, not first at resolution [goal.unit#judgment-provenance]", () => {
     const score = { from: "judgment:code.story", version: 1, unit: "score", value: (s: { score: number }) => s.score };
     assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", measure: score, hold: { min: 3 }, ...review }), /judgment evidence/);
     goal({ id: "x", statement: "s", owner: "op:a", measure: score, target: 4, ...review });
   });
 
-  it("checks reviews, bounds and acceptance entries", () => {
+  it("checks reviews, bounds and acceptance entries [goal.unit#lifecycle goal.unit#acceptance]", () => {
     const base = { id: "x", statement: "s", owner: "op:a" };
     assert.throws(() => goal({ ...base, nextReview: { at: "2026-13-45" } }), /not a timestamp/);
     assert.throws(() => goal({ ...base, nextReview: { on: " " } }), /names the event/);
     assert.throws(() => goal({ ...base, ...review, measure: COVERAGE, hold: { min: Number.NaN } }), /not a finite number/);
     assert.throws(() => goal({ ...base, ...review, measure: COVERAGE, target: Infinity }), /not a finite number/);
-    assert.throws(() => goal({ ...base, ...review, acceptance: ["a", ""] }), /nonempty/);
-    assert.throws(() => goal({ ...base, ...review, acceptance: ["a", "a"] }), /listed twice/);
+    assert.throws(() => goal({ ...base, ...review, acceptance: { a: "a", b: "" } }), /nonempty/);
+    assert.throws(() => goal({ ...base, ...review, acceptance: { a: "a", b: "a" } }), /listed twice/);
+    for (const id of ["Lock", "two words", "trailing-", "x#y"]) {
+      assert.throws(() => goal({ ...base, ...review, acceptance: { [id]: "a" } }), /lowercase words joined by hyphens/);
+    }
     assert.throws(() => goal({ ...base, ...review, serves: ["p", "p"] }), /twice/);
-    assert.deepEqual(goal({ ...base, ...review, acceptance: ["a", "b"] }).acceptance, ["a", "b"]);
-    assert.deepEqual(goal({ ...base, ...review }).acceptance, []);
+    assert.deepEqual(goal({ ...base, ...review, acceptance: { lock: "a", "no-write": "b" } }).acceptance, { lock: "a", "no-write": "b" });
+    assert.deepEqual(goal({ ...base, ...review }).acceptance, {});
   });
 
-  it("shares fields across a goal set, with each goal's own value winning", () => {
+  it("holds on acceptance entries no passing test demonstrates [goal.unit#demonstrated]", () => {
+    const g = goal({
+      id: "claims",
+      statement: "s",
+      owner: "op:a",
+      acceptance: { lock: "A claim is a lock.", expiry: "Expiry ends authority.", sizing: "Estimates teach sizing." },
+      hold: { max: 1 },
+      target: 0,
+      measure: demonstrated,
+      ...review,
+    });
+    assert.equal(g.measure?.kind, "quantity");
+    assert.equal(g.measure?.from, acceptanceInput("claims"));
+    assert.equal(measureKey(g.measure!), "artifact:acceptance.claims@1 undemonstrated");
+    const count = (g.measure as { value: (x: { demonstrated: string[] }) => number }).value;
+    assert.equal(count({ demonstrated: ["lock", "expiry", "unknown"] }), 1);
+    assert.equal(count({ demonstrated: [] }), 3);
+    assert.match(summarize(g), /HOLD max 1 · target 0 undemonstrated/);
+
+    assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", measure: demonstrated, hold: { max: 0 }, ...review }), /there are none/);
+    // @ts-expect-error a count takes a threshold
+    assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", acceptance: { a: "a" }, measure: demonstrated, hold: { choice: 1 }, ...review }), /needs `min` or `max`/);
+    assert.throws(() => measure(demonstrated), /built by `goal`/);
+  });
+
+  it("shares fields across a goal set, with each goal's own value winning [goal.unit#defaults]", () => {
     const mine = goal.with({ owner: "op:kyle", ...review });
     const a = mine({ id: "a", statement: "s" });
     const b = mine({ id: "b", statement: "s", owner: "op:ana", measure: COVERAGE, hold: { min: 80 } });
@@ -103,7 +131,7 @@ describe("goal", () => {
     assert.throws(() => reviewed({ id: "d", statement: "s" }), /accountable owner/);
   });
 
-  it("identifies a measure by definition, version and unit", () => {
+  it("identifies a measure by definition, version and unit [goal.unit#measure-identity]", () => {
     assert.equal(measureKey({ kind: "quantity", ...COVERAGE }), "artifact:coverage.changed@2 %");
     assert.equal(measureKey({ kind: "check", ...LICENSES }), "artifact:licenses@1");
   });

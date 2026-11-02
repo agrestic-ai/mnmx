@@ -44,11 +44,23 @@ export type Approval = {
 
 export type Measure = Quantity | Check | Approval;
 
+/**
+ * A goal's own acceptance entries, counted until a passing test demonstrates
+ * each: a quantity, so a goal can hold on how many remain and aim at none. A
+ * trusted runner attests, per goal, which entries passing tests name; `goal`
+ * builds the measure, since only it knows the entries.
+ */
+export type DemonstratedSpec = { demonstrated: true };
+export const demonstrated: DemonstratedSpec = { demonstrated: true };
+
+/** The input a runner attests for one goal: `{ demonstrated: entryIds }`. */
+export const acceptanceInput = (goal: GoalId): string => `artifact:acceptance.${goal}`;
+
 /** Measures as written in a goal file: the kind is inferred from the fields. */
 export type QuantitySpec<I = any> = Omit<Quantity<I>, "kind">;
 export type CheckSpec<I = any, C = any> = Omit<Check<I, C>, "kind">;
 export type ApprovalSpec = Omit<Approval, "kind">;
-export type MeasureSpec = QuantitySpec | CheckSpec | ApprovalSpec | Measure;
+export type MeasureSpec = QuantitySpec | CheckSpec | ApprovalSpec | DemonstratedSpec | Measure;
 
 /**
  * Judgment evidence keeps its provenance at the input boundary: a measure
@@ -62,7 +74,19 @@ export function measure(spec: MeasureSpec): Measure {
   if ("value" in spec) return { kind: "quantity", ...spec };
   if ("check" in spec) return { kind: "check", ...spec };
   if ("by" in spec) return { kind: "approval", ...spec };
+  if ("demonstrated" in spec) throw new GoalError("a demonstrated measure is built by `goal`, which knows the entries");
   throw new GoalError("a measure needs `value` (quantity), `check` (check) or `by` (approval)");
+}
+
+function demonstratedMeasure(goal: GoalId, entries: string[]): Quantity<{ demonstrated: string[] }> {
+  return {
+    kind: "quantity",
+    from: acceptanceInput(goal),
+    version: 1,
+    unit: "undemonstrated",
+    noise: 0, // a count of named tests: re-measuring an unchanged state gives the same answer
+    value: (input) => entries.filter((e) => !input.demonstrated.includes(e)).length,
+  };
 }
 
 export const approval = (by: Actor[], from = `approval:${by.join(",")}`): Approval => ({
@@ -133,7 +157,7 @@ export function agent(spec: Omit<Judge, "kind">): Judge {
 // ------------------------------------------------------------------- goal
 
 /** The bound a measure can carry: a threshold on a quantity, the check's own choice, or "required" for an approval. */
-export type HoldFor<M> = M extends { value: unknown }
+export type HoldFor<M> = M extends { value: unknown } | DemonstratedSpec
   ? Threshold
   : M extends { check: (input: any, choice: infer C) => unknown }
     ? Choice<C>
@@ -142,18 +166,21 @@ export type HoldFor<M> = M extends { value: unknown }
       : never;
 
 /** A target is a number on a quantity's scale; nothing else is tracked. */
-export type TargetFor<M> = M extends { value: unknown } ? number : never;
+export type TargetFor<M> = M extends { value: unknown } | DemonstratedSpec ? number : never;
+
+/** Acceptance entry ids are lowercase words joined by hyphens, so `goal#entry` names one entry unambiguously. */
+const ENTRY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 type About = {
   id: GoalId;
   /** What should be true, in a sentence or two. */
   statement: string;
   /**
-   * What the statement means in particular: each entry one condition that a
-   * reviewer, a judge or a rebuilder can check on its own. They guide; only
-   * holds gate.
+   * What the statement means in particular, keyed by a stable id: each entry
+   * one condition that a reviewer, a judge or a rebuilder can check on its
+   * own. They gate only through a hold on the `demonstrated` measure.
    */
-  acceptance?: string[];
+  acceptance?: { [entry: string]: string };
   /** The accountable owner: a person, or a role with a named decision process. */
   owner: Actor;
   /** Why this goal exists: the goals it is in service of. Feedback flows up. */
@@ -206,7 +233,7 @@ export type DefaultedSpec<M extends MeasureSpec, D extends GoalDefaults> = Omit<
 export type Goal = {
   id: GoalId;
   statement: string;
-  acceptance: string[];
+  acceptance: { [entry: string]: string };
   owner: Actor;
   serves: GoalId[];
   governedBy: GoalId[];
@@ -266,15 +293,22 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
   refSafe("goal id", spec.id);
   if (!spec.statement?.trim()) fail("a goal needs a statement of what should be true");
   if (!spec.owner?.trim()) fail("every live goal has one accountable owner");
-  const acceptance = spec.acceptance ?? [];
-  if (acceptance.some((a) => typeof a !== "string" || !a.trim())) fail("acceptance entries are nonempty statements");
-  if (new Set(acceptance).size !== acceptance.length) fail("an acceptance entry is listed twice");
+  const acceptance = spec.acceptance ?? {};
+  const entries = Object.keys(acceptance);
+  const texts = Object.values(acceptance);
+  for (const e of entries) if (!ENTRY_ID.test(e)) fail(`acceptance entry id "${e}" is not lowercase words joined by hyphens`);
+  if (texts.some((a) => typeof a !== "string" || !a.trim())) fail("acceptance entries are nonempty statements");
+  if (new Set(texts).size !== texts.length) fail("an acceptance entry is listed twice");
   const serves = spec.serves ?? [];
   const governedBy = spec.governedBy ?? [];
   if (new Set(serves).size !== serves.length) fail("serves names a goal twice");
   if (new Set(governedBy).size !== governedBy.length) fail("governedBy names a goal twice");
 
-  const m = spec.measure === undefined ? undefined : measure(spec.measure);
+  let m: Measure | undefined;
+  if (spec.measure !== undefined && "demonstrated" in spec.measure) {
+    if (!entries.length) fail("a demonstrated measure counts acceptance entries, and there are none");
+    m = demonstratedMeasure(spec.id, entries);
+  } else if (spec.measure !== undefined) m = measure(spec.measure);
   const hold: Bound | undefined = spec.hold === true ? {} : spec.hold;
 
   if (hold !== undefined) {
@@ -317,7 +351,7 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
   const out: Goal = {
     id: spec.id,
     statement: spec.statement,
-    acceptance: [...acceptance],
+    acceptance: { ...acceptance },
     owner: spec.owner,
     serves: [...serves],
     governedBy: [...governedBy],
@@ -351,11 +385,14 @@ export function facets(g: Goal): Facet[] {
 export function describe(g: Goal): string {
   const parts: string[] = [];
   if (g.hold) parts.push(`HOLD ${describeBound(g.hold)}`);
-  if (g.target !== undefined) parts.push(`target ${g.target}${g.measure?.kind === "quantity" ? g.measure.unit : ""}`);
+  if (g.target !== undefined) parts.push(`target ${g.target}${g.measure?.kind === "quantity" ? unitSuffix(g.measure.unit) : ""}`);
   if (g.repairs) parts.push(`repairs ${g.repairs.slice(0, 12)}`);
   if (g.judge) parts.push(`judged by ${g.judge.id}`);
   return `${g.id} [${g.state}] ${parts.join(" · ") || "statement only"} — ${g.statement}`;
 }
+
+/** "95%" but "0 undemonstrated": only a symbol hugs its number. */
+const unitSuffix = (unit: string) => (/^\w/.test(unit) ? ` ${unit}` : unit);
 
 export function describeBound(b: Bound): string {
   const open = b.open ? " (open)" : "";

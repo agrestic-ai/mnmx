@@ -4,6 +4,7 @@ export default goal({
   id: "publishable",
   statement: "The package is publishable as-is: named @agrestic/engine, an ES module with typed exports, built to dist, MIT licensed.",
   hold: { choice: { name: "@agrestic/engine", type: "module", license: "MIT" } },
+  serves: ["headless"],
   measure: {
     from: "artifact:package",
     version: 1,

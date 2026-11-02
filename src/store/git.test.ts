@@ -39,7 +39,7 @@ describe("GitStore", () => {
   const people = actors();
   const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
 
-  it("keeps records as a chain of commits with compare-and-swap appends", async () => {
+  it("keeps records as a chain of commits with compare-and-swap appends [git.truth#record-refs git.truth#one-append records#chain-verified]", async () => {
     const store = new GitStore(dir);
     const { ana, engine } = actors();
     assert.equal(await store.recordHead("g"), null);
@@ -57,7 +57,7 @@ describe("GitStore", () => {
     await assert.rejects(store.write([{ op: "append", goal: "g", record: first }, { op: "append", goal: "g", record: second }]), /one append per chain/);
   });
 
-  it("applies a write whole or not at all, across refs", async () => {
+  it("applies a write whole or not at all, across refs [git.truth#write git.truth#inputs-kept submit#atomic-targets inputs.attested#kept]", async () => {
     const store = new GitStore(dir);
     const { ana, engine } = actors();
     const main = (await store.head("main"))!;
@@ -87,7 +87,7 @@ describe("GitStore", () => {
     assert.deepEqual(await store.input(input.hash), input, "inputs are kept by hash, so the verdict can be re-run");
   });
 
-  it("makes claims first-wins refs released only with their token", async () => {
+  it("makes claims first-wins refs released only with their token [git.truth#updates claims#lock claims#release]", async () => {
     const store = new GitStore(dir);
     const body = { goal: "g", scope: "s", actor: "op:ana", onBehalfOf: "op:ana", expires: "2026-11-02T00:00:00.000Z" };
     const lock = await store.claim("g", "s", body);
@@ -99,7 +99,7 @@ describe("GitStore", () => {
     assert.deepEqual(await store.claimed("g"), []);
   });
 
-  it("writes nothing for a claim that cannot win, and refuses one that is not a ref name", async () => {
+  it("writes nothing for a claim that cannot win, and refuses one that is not a ref name [claims#lock claims#ref-scopes]", async () => {
     const store = new GitStore(dir);
     const body = { goal: "g", scope: "t", actor: "op:ana", onBehalfOf: "op:ana", expires: "2026-11-02T00:00:00.000Z" };
     assert.ok(await store.claim("g", "t", body));
@@ -114,7 +114,7 @@ describe("GitStore", () => {
     await assert.rejects(engine.claim({ goal: "checkout", scope: "has space", actor: who.ana, estimate: "1h", expects: "x", why: "y" }), /not a valid git ref component/);
   });
 
-  it("lands a commit by moving the branch only from the expected head", async () => {
+  it("lands a commit by moving the branch only from the expected head [git.truth#updates]", async () => {
     const store = new GitStore(dir);
     const base = (await store.head("main"))!;
     git("checkout", "-q", "-b", "work", base);
@@ -127,7 +127,7 @@ describe("GitStore", () => {
     assert.equal(await store.head("main"), change);
   });
 
-  it("carries a change onto a moved head with merge-tree, or reports the conflict", async () => {
+  it("carries a change onto a moved head with merge-tree, or reports the conflict [git.truth#candidate submit#carry]", async () => {
     const store = new GitStore(dir);
     const head = (await store.head("main"))!;
     git("checkout", "-q", "-b", "feature", head);
@@ -145,7 +145,7 @@ describe("GitStore", () => {
     git("checkout", "-q", "main");
   });
 
-  it("runs the engine end to end over a repository", async () => {
+  it("runs the engine end to end over a repository [git.truth#git-store]", async () => {
     const store = new GitStore(dir);
     const who = people;
     const engine = new Engine<string>({ goals: chain({ workspace: "main" }), store, signer: who.engine, trust: who.keys, now: () => new Date("2026-11-01T12:00:00.000Z") });
@@ -163,7 +163,7 @@ describe("GitStore", () => {
     for (const hash of out.records[0]!.inputs) assert.ok(await store.input(hash), "every input the verdict read is in the repository");
   });
 
-  it("lands a change carried onto a moved head with the evidence the runner attested earlier", async () => {
+  it("lands a change carried onto a moved head with the evidence the runner attested earlier [git.truth#candidate]", async () => {
     const store = new GitStore(dir);
     const who = people;
     const engine = new Engine<string>({ goals: chain({ workspace: "main" }), store, signer: who.engine, trust: who.keys, now: () => new Date("2026-11-01T12:00:00.000Z") });

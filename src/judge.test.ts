@@ -7,7 +7,7 @@ import { chain, rig } from "./testing/fixture.ts";
 const review = { nextReview: { on: "release" } };
 
 describe("reusable judges", () => {
-  it("evaluates the same project against each goal's own criteria without mixing calibration", async () => {
+  it("evaluates the same project against each goal's own criteria without mixing calibration [judges#definition judges#evaluation judges#scoped series#workspace-less]", async () => {
     const goals = chain();
     const reviewer = goals[0]!.judge!;
     goals.push(goal({
@@ -33,7 +33,7 @@ describe("reusable judges", () => {
     assert.equal(records[0]!.why, request.why);
   });
 
-  it("rejects another judge's identity, absent revisions, and nonfinite scores", async () => {
+  it("rejects another judge's identity, absent revisions, and nonfinite scores [judges#identity]", async () => {
     const { engine, who, base } = rig();
     const request = { goal: "tests.trustworthy", requestId: "bad", subject: base, actor: who.judgeRunner, onBehalfOf: "op:ana", score: 5, why: "Review" };
     for (const identity of ["other@abc", "test-reviewer@", "test-reviewer@abc@def", "op:ana"]) {
@@ -44,7 +44,7 @@ describe("reusable judges", () => {
     assert.deepEqual(await engine.records(request.goal), []);
   });
 
-  it("requires independently identifiable judges and goal-owned criteria", () => {
+  it("requires independently identifiable judges and goal-owned criteria [judges#definition judges#identity goal.unit#typed-facets]", () => {
     const reviewer = agent({ id: "reviewer", model: "pinned-model", prompt: "./review.md" });
     const spec = { id: "quality", statement: "Quality matters.", owner: "op:ana", ...review };
     // @ts-expect-error a judge comes with criteria

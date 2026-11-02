@@ -2,37 +2,22 @@ import { goal } from "./define.ts";
 
 export default goal({
   id: "build.tests",
-  statement: "npm test runs a suite that exercises the engine end to end, including the git store against a real repository, and it passes; each acceptance entry is a behavior the suite demonstrates.",
-  acceptance: [
-    "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls. These are behavioral requirements regardless of the implementation's API names or module layout.",
-    "Judgment-backed holds are refused, including numeric wrappers over known judgment sources.",
-    "Goal definitions that mix facets (a hold of the wrong kind for its measure, a target without a quantity, a judge without criteria) fail to typecheck and are refused at runtime.",
-    "Designated-person approval rejects other signers.",
-    "Agents are accountable only to verified people; an agent accountable to a person absent from the trust ring is refused before any mutation.",
-    "Expired or replaced claims cannot authorize landing; a land or checkpoint under a claim held by another actor, expired, or absent is refused with the claim intact.",
-    "Invalid same-chain batches and competing writes preserve chain integrity in both stores, and a store write that fails leaves no land and no record.",
-    "Multi-goal submits record every target atomically, including rollback and idempotent retry.",
-    "Cycles in each edge kind are refused, serves cycles included.",
-    "Check and submit agree under expired overrides, and repair attempts carrying a second bypass are refused.",
-    "Submit retries internally after concurrent head movement.",
-    "A workspace-less goal keeps its own judgment series.",
-    "Measure-specific series are correct with unrelated judgment records present.",
-    "Calibration keeps judge/operator and operator/operator agreement separate, with other goals and heads present.",
-    "Historical judgments stay readable after a goal's criteria change.",
-    "A focused judge-revision case records the same judge id at two definition commits: selecting either identity excludes the other's scores. Adding records for another revision does not change the selected revision's points, smoothing, noise, trend or forecast; broad history may expose separate series but never silently pools revisions into one analysis. This is exercised through the public goal-series API, including a goal without a workspace, and calibration keeps judge revisions separate as well.",
-    "A goal combining a legitimate mechanical hold with a judge produces no ratchet from its judgment-selected series, exercised through the signed judgment-to-public-series path, including analysis options that request a bound and target.",
-    "A chain altered or truncated in the store is refused on read.",
-    "A rejection replayed by request id returns its reasons, including conflict and freeze.",
-    "A land's expectation is reported as next review and is due until observed.",
-    "Invalid ref names are refused with nothing written.",
-    "No ratchet proposal is made while the noise band is unknown.",
-  ],
-  hold: { min: 20 },
-  target: 40,
+  statement:
+    "npm test runs a suite that exercises the engine end to end, including the git store against a real repository, and every test passes. " +
+    "The suite is how every goal's acceptance entries are demonstrated.",
+  hold: { max: 0 },
   measure: {
     from: "artifact:tests",
-    version: 1,
-    unit: "passing tests",
-    value: (t: { ok: boolean; passed: number; failed: number }) => (t.ok && t.failed === 0 ? t.passed : 0),
+    version: 2,
+    unit: "failing",
+    value: (t: { ok: boolean; failed: number }) => (t.ok && t.failed === 0 ? 0 : Math.max(1, t.failed)),
   },
+  acceptance: {
+    "names-entries":
+      "A test names each acceptance entry it demonstrates in its title as goal#entry, for example claims#lock. A trusted runner counts an entry " +
+      "demonstrated when a passing test names it, and attests that per goal for the goal's demonstrated measure.",
+    behavior: "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls.",
+    "real-git": "The git store is exercised against a real repository, not a mock of git.",
+  },
+  serves: ["recoverable"],
 });

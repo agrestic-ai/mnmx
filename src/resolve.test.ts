@@ -8,7 +8,7 @@ import { chain, COVERAGE, LICENSES } from "./testing/fixture.ts";
 const review = { nextReview: { at: "2026-12-01T00:00:00.000Z" } };
 
 describe("resolve", () => {
-  it("follows governs edges root first and tightens thresholds", () => {
+  it("follows governs edges root first and tightens thresholds [graph#resolution graph#policy graph#same-measure goal.unit#binding-goal]", () => {
     const r = resolve(new GoalGraph(chain()), "checkout");
     assert.deepEqual(r.chain, ["base", "ts-style", "coverage", "checkout"]);
     const cov = r.obligations.find((o) => o.measure.startsWith(COVERAGE.from))!;
@@ -21,7 +21,7 @@ describe("resolve", () => {
     assert.deepEqual(lic.bound, { choice: ["MIT", "Apache-2.0"] });
   });
 
-  it("refuses to loosen an inherited bound unless it is open", () => {
+  it("refuses to loosen an inherited bound unless it is open [graph#authority graph#choice-fixed]", () => {
     const goals = chain({ coverageMin: 70 });
     assert.throws(() => resolve(new GoalGraph(goals), "checkout"), (e: Error) => e instanceof ResolutionError && /cannot loosen/.test(e.message));
 
@@ -33,7 +33,7 @@ describe("resolve", () => {
     assert.equal(cov.delegatedBy, "ts-style");
   });
 
-  it("keeps a choice fixed and fails loudly on a different one", () => {
+  it("keeps a choice fixed and fails loudly on a different one [graph#choice-fixed graph#conflicts]", () => {
     const goals = [
       ...chain(),
       goal({ id: "lenient", statement: "s", owner: "op:a", governedBy: ["base"], hold: { choice: ["GPL-3.0"] }, measure: LICENSES, workspace: "w", ...review }),
@@ -41,11 +41,11 @@ describe("resolve", () => {
     assert.throws(() => resolve(new GoalGraph(goals), "lenient"), /choice is fixed by base/);
   });
 
-  it("refuses a hold that reads a judgment, even on a goal built without goal()", () => {
+  it("refuses a hold that reads a judgment, even on a goal built without goal() [goal.unit#judgment-provenance]", () => {
     const g: Goal = {
       id: "vibes",
       statement: "s",
-      acceptance: [],
+      acceptance: {},
       owner: "op:a",
       serves: [],
       governedBy: [],
@@ -58,7 +58,7 @@ describe("resolve", () => {
     assert.throws(() => resolve(new GoalGraph([g]), "vibes"), /only mechanical measures gate/);
   });
 
-  it("keeps the lock stable and moves it when a bound moves", () => {
+  it("keeps the lock stable and moves it when a bound moves [graph#lockfile]", () => {
     const a = resolve(new GoalGraph(chain()), "checkout");
     const b = resolve(new GoalGraph(chain()), "checkout");
     const c = resolve(new GoalGraph(chain({ coverageMin: 90 })), "checkout");
@@ -66,7 +66,7 @@ describe("resolve", () => {
     assert.notEqual(a.lock, c.lock);
   });
 
-  it("detects a loosening as a diff of resolved rules", () => {
+  it("detects a loosening as a diff of resolved rules [graph#lockfile]", () => {
     const before = resolve(new GoalGraph(chain({ coverageMin: 90 })), "checkout");
     const after = resolve(new GoalGraph(chain({ coverageMin: 85 })), "checkout");
     const diff = loosenings(before, after);
@@ -76,7 +76,7 @@ describe("resolve", () => {
     assert.deepEqual(loosenings(after, before), []);
   });
 
-  it("rejects cycles and dangling references", () => {
+  it("rejects cycles and dangling references [graph#acyclic]", () => {
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", governedBy: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", governedBy: ["a"], ...review })]), /governs cycle: a → b → a/);
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", serves: ["a"], ...review })]), /serves cycle: a → b → a/);
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["a"], ...review })]), /serves cycle: a → a/);

@@ -53,6 +53,13 @@ preview.verdict; // pass | fail | unknown — unknown never passes
 preview.blocks;  // ["coverage: artifact:coverage.changed@2 % fail (82) — 82 is below min 85"]
 ```
 
+A goal that holds on `demonstrated` reads which of its acceptance entries
+passing tests name. Tests name the entries they demonstrate in their titles as
+`goal#entry`; the runner that ran them attests one input per such goal, named
+`acceptanceInput(goal.id)`, whose content is `{ demonstrated: entryIds }`. The
+measure counts the goal's entries missing from that list, so a tag that names
+no entry counts for nothing, and the runner should report it.
+
 ## submit
 
 The only write. Submits to the same goals queue, so each is measured against

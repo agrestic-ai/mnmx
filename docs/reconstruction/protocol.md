@@ -7,9 +7,9 @@ itself and uses the answer to refine the goals.
 ## Loop
 
 1. **Goals.** `goals/` holds Agrestic's own goals in its own format. Holds are
-   mechanical (exports, package shape, zero deps, typecheck, tests); the rest
-   are statements, each with acceptance entries that say what it means in
-   particular; `code.story` is the aspire-goal everything serves.
+   mechanical (exports, package shape, zero deps, typecheck, tests, and how
+   many of each goal's acceptance entries no passing test names); the
+   principles from the README are the roots every other goal serves.
 2. **Rebuild.** A fresh agent with no memory of this repository gets a copy of
    `goals/` and nothing else, and builds the package in an isolated directory.
    It is told not to look at the original. It reports what it found ambiguous.

@@ -32,14 +32,14 @@ function land(n: number, value: number, kind: Record["kind"] = "land", head = `h
 }
 
 describe("series", () => {
-  it("reads landed values in time order and skips rejections", () => {
+  it("reads landed values in time order and skips rejections [series#views]", () => {
     const records = [land(0, 86), land(1, 50, "reject"), land(2, 88), land(3, 90, "override")];
     assert.deepEqual(series(records, COVERAGE.from).map((p) => p.value), [86, 88, 90]);
     assert.deepEqual(series(records, COVERAGE.from, { version: 1 }), []);
     assert.deepEqual(series(records, COVERAGE.from, { window: { since: day(2) } }).map((p) => p.value), [88, 90]);
   });
 
-  it("smooths, signs velocity by direction, and reports gaps", () => {
+  it("smooths, signs velocity by direction, and reports gaps [series#views]", () => {
     const points = series([land(0, 86), land(7, 100, "land"), land(14, 88), land(21, 89), land(28, 90), land(35, 91)], COVERAGE.from);
     const smoothed = trajectory(points, 3);
     assert.deepEqual(smoothed.map((p) => p.value), [86, 93, 88, 89, 89, 90]);
@@ -50,7 +50,7 @@ describe("series", () => {
     assert.equal(gap(smoothed, 95, "down"), 0);
   });
 
-  it("calls a noisy slope flat and forecasts a range or nothing", () => {
+  it("calls a noisy slope flat and forecasts a range or nothing [series#trends]", () => {
     const noisy = trajectory(series([land(0, 86), land(7, 90), land(14, 85), land(21, 91), land(28, 86), land(35, 90)], COVERAGE.from), 1);
     const v = velocity(noisy, "up")!;
     assert.ok(v.flat);
@@ -64,13 +64,13 @@ describe("series", () => {
     assert.ok(range.from > new Date(day(49)));
   });
 
-  it("measures noise as the spread of re-measurements on one head", () => {
+  it("measures noise as the spread of re-measurements on one head [series#noise]", () => {
     const records = [land(0, 86, "land", "h0"), land(1, 88, "observe", "h0"), land(2, 87, "observe", "h0"), land(3, 90, "land", "h3")];
     assert.equal(noiseBand(records, COVERAGE.from, 0.5), 2);
     assert.equal(noiseBand([land(0, 86)], COVERAGE.from, 0.5), 0.5, "declared noise stands until measured");
   });
 
-  it("proposes a ratchet only when the whole window clears a known band", () => {
+  it("proposes a ratchet only when the whole window clears a known band [series#ratchet series#unknown-band series#noise]", () => {
     const unbanded = chain().find((g) => g.id === "coverage")!;
     const coverage: Goal = { ...unbanded, measure: { ...unbanded.measure!, noise: 1 } as Measure };
     const clear = [86, 90, 91, 91, 92, 92].map((v, i) => land(i, v));
@@ -94,7 +94,7 @@ describe("series", () => {
 });
 
 describe("stats", () => {
-  it("computes medians and a Theil–Sen fit with an interval", () => {
+  it("computes medians and a Theil–Sen fit with an interval [series#trends]", () => {
     assert.equal(median([3, 1, 2]), 2);
     assert.equal(median([4, 1, 3, 2]), 2.5);
     const fit = theilSen([0, 1, 2, 3, 4, 5].map((x) => ({ x, y: 2 * x + 1 })))!;
