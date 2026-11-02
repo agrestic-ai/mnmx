@@ -1,27 +1,32 @@
-import { goal } from "@agrestic/engine";
-import { review } from "./review.ts";
+import { goal } from "./define.ts";
 
 export default goal({
   id: "build.tests",
-  statement:
-    "npm test runs a suite that exercises the engine end to end, including the git store against a real repository, and it passes. " +
-    "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls. " +
-    "Conformance cases include judgment-backed holds being refused; designated-person approval rejecting other signers; agents accountable only " +
-    "to verified people; expired or replaced claims unable to authorize landing; invalid same-chain batches and competing writes preserving " +
-    "chain integrity in both stores; and multi-goal submits recording every target atomically, including rollback and idempotent retry. " +
-    "Also exercise numeric wrappers over known judgment sources, cycles in each edge kind, check/submit agreement under expired overrides, " +
-    "repair attempts carrying a second bypass, internal retry after concurrent head movement, and a workspace-less goal's own judgment series. " +
-    "Probe measure-specific series with unrelated judgment records present, separate judge/operator and operator/operator calibration with " +
-    "other goals and heads present, and historical judgments after changing a goal's criteria. " +
-    "A focused judge-revision conformance case records the same judge id at two definition commits: selecting either identity must exclude " +
-    "the other's scores. Adding records for another revision must not change the selected revision's points, smoothing, noise, trend or " +
-    "forecast; broad history may expose separate series but must not silently pool revisions into one analysis. Exercise this through the " +
-    "public goal-series API, including a goal without a workspace, and verify calibration keeps judge revisions separate as well. " +
-    "A goal combining a legitimate mechanical hold with a judge must still produce no ratchet from its judgment-selected series; " +
-    "exercise the signed judgment-to-public-series path, including analysis options that request a bound and target. " +
-    "These are behavioral requirements regardless of the implementation's API names or module layout." +
-    " Also exercise: a store write that fails leaving no land and no record; a chain altered or truncated in the store refused on read; an agent accountable to a person absent from the trust ring refused before any mutation; a land or checkpoint under a claim held by another actor, expired, or absent, refused with the claim intact; a rejection replayed by request id returning its reasons, including conflict and freeze; a land's expectation reported as next review and due until observed; serves cycles refused; invalid ref names refused with nothing written; and no ratchet proposal while the noise band is unknown.",
-  owner: "op:kyle",
+  statement: "npm test runs a suite that exercises the engine end to end, including the git store against a real repository, and it passes; each acceptance entry is a behavior the suite demonstrates.",
+  acceptance: [
+    "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls. These are behavioral requirements regardless of the implementation's API names or module layout.",
+    "Judgment-backed holds are refused, including numeric wrappers over known judgment sources.",
+    "Goal definitions that mix facets (a hold of the wrong kind for its measure, a target without a quantity, a judge without criteria) fail to typecheck and are refused at runtime.",
+    "Designated-person approval rejects other signers.",
+    "Agents are accountable only to verified people; an agent accountable to a person absent from the trust ring is refused before any mutation.",
+    "Expired or replaced claims cannot authorize landing; a land or checkpoint under a claim held by another actor, expired, or absent is refused with the claim intact.",
+    "Invalid same-chain batches and competing writes preserve chain integrity in both stores, and a store write that fails leaves no land and no record.",
+    "Multi-goal submits record every target atomically, including rollback and idempotent retry.",
+    "Cycles in each edge kind are refused, serves cycles included.",
+    "Check and submit agree under expired overrides, and repair attempts carrying a second bypass are refused.",
+    "Submit retries internally after concurrent head movement.",
+    "A workspace-less goal keeps its own judgment series.",
+    "Measure-specific series are correct with unrelated judgment records present.",
+    "Calibration keeps judge/operator and operator/operator agreement separate, with other goals and heads present.",
+    "Historical judgments stay readable after a goal's criteria change.",
+    "A focused judge-revision case records the same judge id at two definition commits: selecting either identity excludes the other's scores. Adding records for another revision does not change the selected revision's points, smoothing, noise, trend or forecast; broad history may expose separate series but never silently pools revisions into one analysis. This is exercised through the public goal-series API, including a goal without a workspace, and calibration keeps judge revisions separate as well.",
+    "A goal combining a legitimate mechanical hold with a judge produces no ratchet from its judgment-selected series, exercised through the signed judgment-to-public-series path, including analysis options that request a bound and target.",
+    "A chain altered or truncated in the store is refused on read.",
+    "A rejection replayed by request id returns its reasons, including conflict and freeze.",
+    "A land's expectation is reported as next review and is due until observed.",
+    "Invalid ref names are refused with nothing written.",
+    "No ratchet proposal is made while the noise band is unknown.",
+  ],
   hold: { min: 20 },
   target: 40,
   measure: {
@@ -30,5 +35,4 @@ export default goal({
     unit: "passing tests",
     value: (t: { ok: boolean; passed: number; failed: number }) => (t.ok && t.failed === 0 ? t.passed : 0),
   },
-  ...review,
 });

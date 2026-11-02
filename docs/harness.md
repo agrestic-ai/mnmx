@@ -91,7 +91,7 @@ The judge prompt describes how to evaluate; the criteria prompt is the goal's
 rubric. Prompt paths are resolved by the harness relative to its goal package.
 
 For each evaluation, give the runner the project at the exact subject head,
-the judge prompt, and the selected goal's statement, criteria prompt and scale.
+the judge prompt, and the selected goal's statement, acceptance entries, criteria prompt and scale.
 Record its score and supporting evidence/remaining gaps as `why`:
 
 ```typescript

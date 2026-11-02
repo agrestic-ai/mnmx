@@ -8,7 +8,7 @@
  * Files write the governs edge from the governed side (`governedBy`), because
  * adoption is the governed owner's decision; the graph presents both directions.
  */
-import { GoalError, type Goal, type GoalId, type GoalRef } from "./goal.ts";
+import { GoalError, type Goal, type GoalId } from "./goal.ts";
 
 export class GoalGraph {
   readonly #goals = new Map<GoalId, Goal>();
@@ -22,9 +22,9 @@ export class GoalGraph {
     }
     for (const g of this.#goals.values()) {
       for (const up of g.serves) push(this.#servedBy, this.get(up, `${g.id} serves`).id, g);
-      for (const ref of g.governedBy) push(this.#governs, this.get(ref.goal, `${g.id} governedBy`).id, g);
+      for (const up of g.governedBy) push(this.#governs, this.get(up, `${g.id} governedBy`).id, g);
     }
-    this.#acyclic("governs", (g) => g.governedBy.map((ref) => ref.goal));
+    this.#acyclic("governs", (g) => g.governedBy);
     this.#acyclic("serves", (g) => g.serves);
   }
 
@@ -65,9 +65,9 @@ export class GoalGraph {
     return this.#servedBy.get(this.get(id).id) ?? [];
   }
 
-  /** The direct governors this goal has adopted, with their pinned revisions. */
-  governedBy(id: GoalId): GoalRef[] {
-    return this.get(id).governedBy;
+  /** The direct governors this goal has adopted. */
+  governedBy(id: GoalId): Goal[] {
+    return this.get(id).governedBy.map((up) => this.get(up));
   }
 
   /** The goals this one directly constrains. */
@@ -87,14 +87,14 @@ export class GoalGraph {
       if (seen.has(g.id)) return;
       if (path.has(g.id)) throw new GoalError(`governs cycle through "${g.id}"`);
       path.add(g.id);
-      for (const ref of g.governedBy) visit(this.get(ref.goal));
+      for (const up of g.governedBy) visit(this.get(up));
       path.delete(g.id);
       seen.add(g.id);
       order.push(g);
     };
     const self = this.get(id);
     path.add(self.id);
-    for (const ref of self.governedBy) visit(this.get(ref.goal));
+    for (const up of self.governedBy) visit(this.get(up));
     return order;
   }
 

@@ -45,11 +45,17 @@ export type Approval = {
 export type Measure = Quantity | Check | Approval;
 
 /** Measures as written in a goal file: the kind is inferred from the fields. */
-export type MeasureSpec =
-  | Omit<Quantity, "kind">
-  | Omit<Check, "kind">
-  | Omit<Approval, "kind">
-  | Measure;
+export type QuantitySpec<I = any> = Omit<Quantity<I>, "kind">;
+export type CheckSpec<I = any, C = any> = Omit<Check<I, C>, "kind">;
+export type ApprovalSpec = Omit<Approval, "kind">;
+export type MeasureSpec = QuantitySpec | CheckSpec | ApprovalSpec | Measure;
+
+/**
+ * Judgment evidence keeps its provenance at the input boundary: a measure
+ * reading from these namespaces is a judgment however it computes, so it
+ * cannot gate.
+ */
+export const isJudgment = (from: string): boolean => /^(judgment|judge):/.test(from);
 
 export function measure(spec: MeasureSpec): Measure {
   if ("kind" in spec) return spec;
@@ -126,12 +132,28 @@ export function agent(spec: Omit<Judge, "kind">): Judge {
 
 // ------------------------------------------------------------------- goal
 
-/** A reference to a governing goal, pinned to an exact revision once adopted. */
-export type GoalRef = { goal: GoalId; rev?: string };
+/** The bound a measure can carry: a threshold on a quantity, the check's own choice, or "required" for an approval. */
+export type HoldFor<M> = M extends { value: unknown }
+  ? Threshold
+  : M extends { check: (input: any, choice: infer C) => unknown }
+    ? Choice<C>
+    : M extends { by: unknown }
+      ? Required | true
+      : never;
 
-export type GoalSpec = {
+/** A target is a number on a quantity's scale; nothing else is tracked. */
+export type TargetFor<M> = M extends { value: unknown } ? number : never;
+
+type About = {
   id: GoalId;
+  /** What should be true, in a sentence or two. */
   statement: string;
+  /**
+   * What the statement means in particular: each entry one condition that a
+   * reviewer, a judge or a rebuilder can check on its own. They guide; only
+   * holds gate.
+   */
+  acceptance?: string[];
   /** The accountable owner: a person, or a role with a named decision process. */
   owner: Actor;
   /** Why this goal exists: the goals it is in service of. Feedback flows up. */
@@ -141,15 +163,7 @@ export type GoalSpec = {
    * constrains, but it is written here, on the governed side, because adopting
    * a policy is the governed goal's owner's decision. Obligations flow down.
    */
-  governedBy?: Array<GoalId | GoalRef>;
-  /** Hold: gates every submit it governs. `true` for an approval. */
-  hold?: Bound | true;
-  /** Achieve: tracked over time; where the ratchet heads. */
-  target?: number;
-  measure?: MeasureSpec;
-  /** Aspire: judged; guides review and ranking. */
-  judge?: Judge;
-  criteria?: Criteria;
+  governedBy?: GoalId[];
   /** A git repo where this goal's work lands. */
   workspace?: string;
   state?: Lifecycle;
@@ -158,12 +172,44 @@ export type GoalSpec = {
   repairs?: string;
 };
 
+/**
+ * The facets, typed against each other: a hold matches its measure's kind (and
+ * a check's choice type), a target needs a quantity, and a judge comes with
+ * the criteria it is asked to apply. A goal file that mixes them does not
+ * typecheck; `goal` refuses it at runtime as well, for files that are not.
+ */
+type Facets<M> = {
+  measure?: M;
+  /** Hold: gates every submit it governs. `true` for an approval. */
+  hold?: HoldFor<M>;
+  /** Achieve: tracked over time; where the ratchet heads. */
+  target?: TargetFor<M>;
+} & (
+  | {
+      /** Aspire: judged; guides review and ranking. */
+      judge: Judge;
+      criteria: Criteria;
+    }
+  | { judge?: undefined; criteria?: undefined }
+);
+
+export type GoalSpec<M extends MeasureSpec = never> = About & Facets<M>;
+
+/** Fields a set of goals shares, such as one owner and one review date. */
+export type GoalDefaults = Partial<Pick<About, "owner" | "nextReview" | "state">>;
+
+/** A goal spec whose defaulted fields may be left out. */
+export type DefaultedSpec<M extends MeasureSpec, D extends GoalDefaults> = Omit<About, keyof D> &
+  Partial<Pick<About, keyof D & keyof About>> &
+  Facets<M>;
+
 export type Goal = {
   id: GoalId;
   statement: string;
+  acceptance: string[];
   owner: Actor;
   serves: GoalId[];
-  governedBy: GoalRef[];
+  governedBy: GoalId[];
   hold?: Bound;
   target?: number;
   measure?: Measure;
@@ -191,8 +237,28 @@ export function refSafe(what: string, value: string): string {
   return value;
 }
 
-/** Define a goal. Validation here is what makes "can it block?" decidable from the file alone. */
-export function goal(spec: GoalSpec): Goal {
+/**
+ * Define a goal. Validation here is what makes "can it block?" decidable from
+ * the file alone: every hold it accepts is mechanical and satisfiable. The
+ * hold is typed from the measure, so annotate a measure callback's input
+ * (`value: (c: { lines: number }) => c.lines`) for the measure to be read.
+ */
+export function goal<M extends MeasureSpec = never>(spec: GoalSpec<M>): Goal {
+  return define(spec as GoalSpec<MeasureSpec>);
+}
+
+/**
+ * A `goal` for a set of goals that share fields, so each file states only what
+ * is its own. A goal's own value wins over the default.
+ *
+ *   import { goal as base } from "@agrestic/engine";
+ *   export const goal = base.with({ owner: "op:ana", nextReview: { at: "2026-12-01T00:00:00Z" } });
+ */
+goal.with = <D extends GoalDefaults>(defaults: D) =>
+  <M extends MeasureSpec = never>(spec: DefaultedSpec<M, D>): Goal =>
+    define({ ...defaults, ...spec } as unknown as GoalSpec<MeasureSpec>);
+
+function define(spec: GoalSpec<MeasureSpec>): Goal {
   const fail: (msg: string) => never = (msg) => {
     throw new GoalError(`goal "${spec.id}": ${msg}`);
   };
@@ -200,26 +266,39 @@ export function goal(spec: GoalSpec): Goal {
   refSafe("goal id", spec.id);
   if (!spec.statement?.trim()) fail("a goal needs a statement of what should be true");
   if (!spec.owner?.trim()) fail("every live goal has one accountable owner");
+  const acceptance = spec.acceptance ?? [];
+  if (acceptance.some((a) => typeof a !== "string" || !a.trim())) fail("acceptance entries are nonempty statements");
+  if (new Set(acceptance).size !== acceptance.length) fail("an acceptance entry is listed twice");
+  const serves = spec.serves ?? [];
+  const governedBy = spec.governedBy ?? [];
+  if (new Set(serves).size !== serves.length) fail("serves names a goal twice");
+  if (new Set(governedBy).size !== governedBy.length) fail("governedBy names a goal twice");
 
   const m = spec.measure === undefined ? undefined : measure(spec.measure);
-  const hold = spec.hold === true ? {} : spec.hold;
+  const hold: Bound | undefined = spec.hold === true ? {} : spec.hold;
 
   if (hold !== undefined) {
     if (!m) fail("a hold needs a mechanical measure; a judge cannot gate");
+    if (isJudgment(m.from)) fail(`${m.from} is judgment evidence; only mechanical measures gate`);
     if (m.kind === "quantity" && !isThreshold(hold)) fail("a hold on a quantity needs `min` or `max`");
     if (m.kind === "check" && !isChoice(hold)) fail("a hold on a check needs a `choice`");
-    if (isThreshold(hold) && hold.min !== undefined && hold.max !== undefined && hold.min > hold.max) {
-      fail(`no value satisfies min ${hold.min} > max ${hold.max}`);
+    if (m.kind === "approval" && (isThreshold(hold) || isChoice(hold))) fail("an approval's hold is `true`; there is nothing to tune");
+    if (isThreshold(hold)) {
+      for (const b of [hold.min, hold.max]) if (b !== undefined && !Number.isFinite(b)) fail(`bound ${b} is not a finite number`);
+      if (hold.min !== undefined && hold.max !== undefined && hold.min > hold.max) fail(`no value satisfies min ${hold.min} > max ${hold.max}`);
     }
   }
-  if (spec.target !== undefined && m?.kind !== "quantity") fail("a target needs a quantity to track");
+  if (spec.target !== undefined) {
+    if (m?.kind !== "quantity") fail("a target needs a quantity to track");
+    if (!Number.isFinite(spec.target)) fail(`target ${spec.target} is not a finite number`);
+  }
 
   if (spec.judge) {
     agent(spec.judge);
     if (!spec.criteria?.prompt?.trim() || !Object.keys(spec.criteria.scale).length) {
       fail("a judged goal needs criteria with a rubric prompt and nonempty scale");
     }
-    for (const [score, label] of Object.entries(spec.criteria!.scale)) {
+    for (const [score, label] of Object.entries(spec.criteria.scale)) {
       if (!Number.isFinite(Number(score)) || String(Number(score)) !== score || !label.trim()) {
         fail("criteria need finite numeric scores with nonempty labels");
       }
@@ -228,15 +307,20 @@ export function goal(spec: GoalSpec): Goal {
 
   const state = spec.state ?? "active";
   if (needsReview(state) && !spec.nextReview) fail(`a ${state} goal needs a next review`);
-
-  const governedBy = (spec.governedBy ?? []).map((g) => (typeof g === "string" ? { goal: g } : g));
+  if (spec.nextReview) {
+    const r = spec.nextReview;
+    if ("at" in r && !Number.isFinite(Date.parse(r.at))) fail(`next review at "${r.at}" is not a timestamp`);
+    if ("on" in r && !r.on?.trim()) fail("a next review on an event names the event");
+    if ("evidence" in r && !r.evidence?.trim()) fail("a next review on evidence names the evidence");
+  }
 
   const out: Goal = {
     id: spec.id,
     statement: spec.statement,
+    acceptance: [...acceptance],
     owner: spec.owner,
-    serves: spec.serves ?? [],
-    governedBy,
+    serves: [...serves],
+    governedBy: [...governedBy],
     state,
   };
   if (hold !== undefined) out.hold = hold;

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { goal } from "./goal.ts";
+import { goal, type Goal } from "./goal.ts";
 import { GoalGraph } from "./graph.ts";
 import { loosenings, resolve, ResolutionError } from "./resolve.ts";
 import { chain, COVERAGE, LICENSES } from "./testing/fixture.ts";
@@ -41,16 +41,20 @@ describe("resolve", () => {
     assert.throws(() => resolve(new GoalGraph(goals), "lenient"), /choice is fixed by base/);
   });
 
-  it("refuses a hold that reads a judgment", () => {
-    const g = goal({
+  it("refuses a hold that reads a judgment, even on a goal built without goal()", () => {
+    const g: Goal = {
       id: "vibes",
       statement: "s",
+      acceptance: [],
       owner: "op:a",
+      serves: [],
+      governedBy: [],
+      state: "active",
       hold: { min: 4 },
-      measure: { from: "judgment:tone", version: 1, unit: "pts", value: (x: number) => x },
+      measure: { kind: "quantity", from: "judgment:tone", version: 1, unit: "pts", value: (x: number) => x },
       workspace: "w",
       ...review,
-    });
+    };
     assert.throws(() => resolve(new GoalGraph([g]), "vibes"), /only mechanical measures gate/);
   });
 

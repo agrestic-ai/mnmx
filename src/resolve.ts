@@ -11,6 +11,7 @@
 import { hashOf, type Hash } from "./hash.ts";
 import {
   isChoice,
+  isJudgment,
   isThreshold,
   measureKey,
   type Bound,
@@ -72,7 +73,7 @@ export function resolve(graph: GoalGraph, goalId: GoalId): Resolution {
   for (const g of chain) {
     if (!g.hold || !g.measure) continue;
     const key = measureKey(g.measure);
-    if (/^(judgment|judge):/.test(g.measure.from)) {
+    if (isJudgment(g.measure.from)) {
       conflicts.push({ measure: key, between: [g.id, g.id], reason: "only mechanical measures gate; a judgment cannot" });
       continue;
     }

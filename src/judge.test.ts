@@ -47,7 +47,9 @@ describe("reusable judges", () => {
   it("requires independently identifiable judges and goal-owned criteria", () => {
     const reviewer = agent({ id: "reviewer", model: "pinned-model", prompt: "./review.md" });
     const spec = { id: "quality", statement: "Quality matters.", owner: "op:ana", ...review };
+    // @ts-expect-error a judge comes with criteria
     assert.throws(() => goal({ ...spec, judge: reviewer }), /needs criteria/);
+    // @ts-expect-error criteria come with a judge
     assert.throws(() => goal({ ...spec, criteria: { prompt: "rubric.md", scale: { 1: "Good" } } }), /criteria need a judge/);
     for (const scale of [{}, { Infinity: "Good" }, { 1: "" }]) {
       assert.throws(() => goal({ ...spec, judge: reviewer, criteria: { prompt: "rubric.md", scale } }));

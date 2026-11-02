@@ -47,13 +47,19 @@ A reliability goal can hold 99.5% availability, aim at 99.9% and be judged on cu
 export default goal({
   id: "coverage",
   statement: "Changed code is covered by tests.",
+  acceptance: [
+    "Coverage counts the lines a change adds or edits, not the whole file.",
+    "Generated code is excluded from both sides of the ratio.",
+  ],
   owner: "team:checkout",
   serves: ["tests.trustworthy"],
   hold: { min: 85 },          // gates
   target: 95,                  // tracked; where the ratchet heads
-  measure: { version: 2, unit: "%", from: "artifact:coverage.changed", value: (c) => c.lines },
+  measure: { version: 2, unit: "%", from: "artifact:coverage.changed", value: (c: { lines: number }) => c.lines },
 });
 ```
+
+The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each, so a reviewer, a judge or an agent rebuilding the work can check them one at a time; they guide and never gate. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
 
 A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, or a role with a named decision process) and a **lifecycle state**, separate from how well it is doing:
 
@@ -74,7 +80,7 @@ Measures come in two kinds, and the engine treats them differently:
 
 Measures are pure: same inputs, same result. Expensive or non-deterministic work (a test run) happens beforehand as an attested input. Every verdict is **pass, fail or unknown**: missing evidence or a crashed measure is unknown, and unknown never passes.
 
-**Only mechanical measures gate.** A hold whose measure reads a model judgment is refused at resolution. A named person's approval *is* mechanical (an authorized person's record exists for this exact change), so a required security sign-off can gate. Whether a goal can block is decidable from its file alone.
+**Only mechanical measures gate.** A hold whose measure reads a model judgment is refused when the goal is defined, and again at resolution for a goal built any other way. A named person's approval *is* mechanical (an authorized person's record exists for this exact change), so a required security sign-off can gate. Whether a goal can block is decidable from its file alone.
 
 ### Judges are reusable; criteria belong to goals
 
@@ -146,7 +152,7 @@ For a goal with a workspace, the engine follows accepted `governs` edges, transi
 3. **Conflicts fail loudly.** Incompatible choices, or bounds no value can satisfy, stop resolution until an owner settles it.
 4. **Authority follows imposition.** An owner may change their own goal within what governs it. Loosening an inherited bound needs the owner of the goal that imposed it; `open` is that owner delegating in advance.
 
-The result and its hash go in `agrestic.lock`. Adopting a policy is the governed goal's owner adding a `governs` edge to an exact revision, and moving that revision is itself a submit, so nothing upgrades silently. The engine can say what a proposed goal set would loosen; fetching packages and opening adoption submits is a harness's job, and no such bot exists yet.
+The result and its hash go in `agrestic.lock`. Adopting a policy is the governed goal's owner adding a `governs` edge to the goal files, and that is itself a submit, so nothing is adopted silently. An edge names a goal in the set in force; pinning it to an exact revision of a published policy package belongs with package fetching. The engine can say what a proposed goal set would loosen; fetching packages and opening adoption submits is a harness's job, and no such bot exists yet.
 
 ## Doing work
 

@@ -1,5 +1,4 @@
-import { goal } from "@agrestic/engine";
-import { review } from "./review.ts";
+import { goal } from "./define.ts";
 
 /** The names from the design. read, check and submit may be methods on an exported engine. */
 export const REQUIRED = ["goal", "resolve", "read", "check", "submit", "series"] as const;
@@ -9,7 +8,6 @@ export default goal({
   statement:
     "One package, @agrestic/engine, exports goal, resolve, read, check, submit and series, plus what a harness needs to sign, attest " +
     "and store. read, check and submit may be methods of an exported engine rather than free functions.",
-  owner: "op:kyle",
   hold: { choice: [...REQUIRED] },
   measure: {
     from: "artifact:exports",
@@ -20,5 +18,4 @@ export default goal({
       return missing.length ? { pass: false, reason: `missing ${missing.join(", ")}` } : true;
     },
   },
-  ...review,
 });

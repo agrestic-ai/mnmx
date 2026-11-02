@@ -1,5 +1,4 @@
-import { goal } from "@agrestic/engine";
-import { review } from "./review.ts";
+import { goal } from "./define.ts";
 
 /**
  * The aspire-goal everything serves. It is judged through the four narrower
@@ -11,6 +10,4 @@ export default goal({
   statement:
     "The code tells a story and unfolds to show the thought process behind its organization. Modules are focused; performance arises from " +
     "the correct abstraction and simplicity, never at the cost of readability and elegance. Nothing is in the package that distracts from its essence.",
-  owner: "op:kyle",
-  ...review,
 });

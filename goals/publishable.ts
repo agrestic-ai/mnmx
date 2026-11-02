@@ -1,10 +1,8 @@
-import { goal } from "@agrestic/engine";
-import { review } from "./review.ts";
+import { goal } from "./define.ts";
 
 export default goal({
   id: "publishable",
   statement: "The package is publishable as-is: named @agrestic/engine, an ES module with typed exports, built to dist, MIT licensed.",
-  owner: "op:kyle",
   hold: { choice: { name: "@agrestic/engine", type: "module", license: "MIT" } },
   measure: {
     from: "artifact:package",
@@ -16,5 +14,4 @@ export default goal({
       return wrong.length ? { pass: false, reason: wrong.join("; ") } : true;
     },
   },
-  ...review,
 });
