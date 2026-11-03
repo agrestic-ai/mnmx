@@ -35,6 +35,8 @@ export type Claim = {
   expects: string;
   expires: string;
   branch?: string;
+  /** On the checkpoint that gave the claim back: whether its holder released it or it had expired. */
+  ended?: "released" | "expired";
 };
 
 export type Judgment = {
@@ -127,3 +129,6 @@ export function verifyChain(records: Record[], check: Verify, from: Hash | null 
 }
 
 export const landed = (r: Record): boolean => r.kind === "land" || r.kind === "override";
+
+/** A record that measured a head: a land, an override or an observe. */
+export const measured = (r: Record): boolean => landed(r) || r.kind === "observe";

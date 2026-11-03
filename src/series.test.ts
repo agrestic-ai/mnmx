@@ -7,7 +7,7 @@ import { forecast, gap, noiseBand, ratchet, series, trajectory, velocity } from 
 import { median, theilSen } from "./stats.ts";
 import { chain, COVERAGE } from "./testing/fixture.ts";
 
-const KEY = `${COVERAGE.from}@2 %`;
+const KEY = { from: COVERAGE.from, version: 2, unit: "%" };
 const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString();
 
 /** A landed record with one coverage value; the bits series reads. */
@@ -49,8 +49,8 @@ describe("series", () => {
   it("reads only its own measure's results [series#measure-only]", () => {
     const withOthers = (n: number, value: number): Record => {
       const r = land(n, value);
-      const other = (measure: string) => ({ goal: "other", measure, verdict: "pass" as const, value: 999, bound: {} });
-      return { ...r, results: [other(`${COVERAGE.from}@2 lines`), other(`${COVERAGE.from}.branches@2 %`), other("artifact:coverage@2 %"), other(`${COVERAGE.from}@1 %`), ...r.results] };
+      const other = (from: string, version: number, unit: string) => ({ goal: "other", measure: { from, version, unit }, verdict: "pass" as const, value: 999, bound: {} });
+      return { ...r, results: [other(COVERAGE.from, 2, "lines"), other(`${COVERAGE.from}.branches`, 2, "%"), other("artifact:coverage", 2, "%"), other(COVERAGE.from, 1, "%"), ...r.results] };
     };
     const records = [withOthers(0, 86), judged(1, "test-reviewer@abc", 5), withOthers(2, 88)];
     assert.deepEqual(series(records, COVERAGE.from, { version: 2, unit: "%" }).map((p) => p.value), [86, 88]);
@@ -92,12 +92,15 @@ describe("series", () => {
     assert.ok(v.flat);
     assert.equal(forecast(5, v, new Date(day(35))), null);
 
-    const steady = trajectory(series([0, 1, 2, 3, 4, 5, 6, 7].map((w) => land(w * 7, 80 + w)), COVERAGE.from), 1);
+    const steady = trajectory(series([80, 81.5, 82, 83.5, 84, 85.5, 86, 87.5].map((v, w) => land(w * 7, v)), COVERAGE.from), 1);
     const sv = velocity(steady, "up")!;
     assert.ok(!sv.flat);
     const range = forecast(gap(steady, 95, "up"), sv, new Date(day(49)))!;
-    assert.ok(range.from <= range.to);
+    assert.ok(range.from < range.to, "a range, never one date");
     assert.ok(range.from > new Date(day(49)));
+
+    const exact = trajectory(series([0, 1, 2, 3, 4, 5, 6, 7].map((w) => land(w * 7, 80 + w)), COVERAGE.from), 1);
+    assert.equal(forecast(gap(exact, 95, "up"), velocity(exact, "up"), new Date(day(49))), null, "an interval with no width gives no forecast rather than a date");
   });
 
   it("measures noise as the spread of re-measurements on one head [series#noise]", () => {
@@ -145,7 +148,6 @@ describe("stats", () => {
     assert.equal(median([4, 1, 3, 2]), 2.5);
     const fit = theilSen([0, 1, 2, 3, 4, 5].map((x) => ({ x, y: 2 * x + 1 })))!;
     assert.equal(fit.slope, 2);
-    assert.equal(fit.intercept, 1);
     assert.deepEqual(fit.ci, [2, 2]);
     assert.equal(theilSen([{ x: 0, y: 0 }, { x: 1, y: 1 }]), null);
   });

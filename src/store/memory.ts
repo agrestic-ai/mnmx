@@ -5,7 +5,7 @@
  * state is a set of files and a change is a patch to them, so tests read like
  * the real thing.
  */
-import { hashOf, type Hash } from "../hash.ts";
+import { hashOf, short, type Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
 import type { Attestation } from "../inputs.ts";
 import { recordHash, type Record } from "../record.ts";
@@ -73,7 +73,7 @@ export class MemoryStore implements Store<Patch> {
     // Carry the patch onto the real head: a file touched by both since base conflicts.
     for (const path of Object.keys(change.files)) {
       if (head !== base && headFiles[path] !== baseFiles[path]) {
-        throw new MergeConflict(`${path} changed on ${workspace} since ${base.slice(0, 12)}`);
+        throw new MergeConflict(`${path} changed on ${workspace} since ${short(base)}`);
       }
     }
     const next: Files = { ...headFiles };

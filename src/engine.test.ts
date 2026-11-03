@@ -1,6 +1,6 @@
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { approval, goal, type Goal } from "./goal.ts";
+import { acceptanceInput, approval, demonstrated, goal, measureKey, type Goal } from "./goal.ts";
 import { hashOf, type Hash } from "./hash.ts";
 import { attest, Inputs } from "./inputs.ts";
 import { evaluateAll } from "./measure.ts";
@@ -31,7 +31,10 @@ class Interleaved extends MemoryStore {
 /** A memory store whose writes fail on demand, as a full disk would. */
 class Flaky extends MemoryStore {
   fail = false;
+  /** Every write handed to the store, so a test can see how a step was split. */
+  readonly writes: Write[][] = [];
   override async write(writes: Write[]): Promise<void> {
+    this.writes.push(writes);
     if (this.fail) throw new Error("disk full");
     return super.write(writes);
   }
@@ -85,7 +88,7 @@ describe("submit", () => {
     assert.equal(out.kind, "land");
     assert.equal(out.head, candidate);
     const results = out.records[0]!.results;
-    assert.deepEqual(results.map((r) => [r.measure, r.verdict]), [["artifact:licenses@1", "pass"], ["artifact:coverage.changed@2 %", "pass"]]);
+    assert.deepEqual(results.map((r) => [measureKey(r.measure), r.verdict]), [["artifact:licenses@1", "pass"], ["artifact:coverage.changed@2 %", "pass"]]);
     assert.deepEqual(results.map((r) => r.input).sort(), inputs.map((a) => a.hash).sort(), "each result read the evidence attested about the candidate");
 
     const baseOnly = await engine.check({ requestId: "r1b", goal: "checkout", base: candidate, change: patch("b"), actor: who.ana, why: "b", inputs: evidence(who.runner, candidate, 91) });
@@ -105,7 +108,11 @@ describe("submit", () => {
     assert.equal((await store.claimed("checkout")).length, 1, "the claim it would complete is still held");
 
     store.fail = false;
+    const before = store.writes.length;
     assert.equal((await engine.submit(s)).kind, "land");
+    assert.equal(store.writes.length - before, 1, "one write, not one per part");
+    assert.deepEqual(store.writes.at(-1)!.map((w) => w.op).sort(), ["append", "land", "release"]);
+    assert.ok(store.writes.at(-1)!.some((w) => w.op === "append" && w.inputs?.length), "the inputs read travel in the same write");
     assert.equal(await store.head("checkout"), candidate);
     assert.deepEqual((await engine.records("checkout")).map((r) => r.kind), ["claim", "land"]);
     assert.deepEqual(await store.claimed("checkout"), []);
@@ -352,6 +359,37 @@ describe("submit", () => {
   });
 });
 
+describe("goal sets", () => {
+  it("says what a proposed goal set would loosen, before it is in force [graph#lockfile]", () => {
+    const { engine } = rig(chain({ coverageMin: 90 }));
+    assert.deepEqual(engine.loosenings(chain({ coverageMin: 95 })), [], "tightening loosens nothing");
+    assert.deepEqual(engine.loosenings(chain({ coverageMin: 85 })), [{ goal: "checkout", loosened: [{ measure: "artifact:coverage.changed@2 %", from: { min: 90 }, to: { min: 85 } }] }]);
+    assert.deepEqual(engine.resolve("checkout").obligations.find((o) => o.measure.startsWith(COVERAGE.from))!.bound, { min: 90 }, "the goals in force are unchanged");
+  });
+});
+
+describe("acceptance entries", () => {
+  it("gate only through a hold on the demonstrated measure [goal.unit#demonstrated]", async () => {
+    const entries = { lands: "A change lands.", rejects: "A failing change is rejected." };
+    const spec = (hold: boolean) => goal({ id: "spec", statement: "The service behaves.", owner: "op:ana", acceptance: entries, ...(hold ? { hold: { max: 0 }, measure: demonstrated } : {}), ...review });
+    const goals = (hold: boolean) => [...chain().map((g) => (g.id === "checkout" ? { ...g, governedBy: [...g.governedBy, "spec"] } : g)), spec(hold)];
+    const submitFor = async (hold: boolean, demonstrates?: string[]) => {
+      const { who, store, base, engine } = rig(goals(hold));
+      const change = patch("c");
+      const candidate = await store.candidate("checkout", base, base, change);
+      const inputs = [...evidence(who.runner, candidate, 90), ...(demonstrates ? [attest(who.runner, { name: acceptanceInput("spec"), subject: candidate, content: { demonstrated: demonstrates } })] : [])];
+      return engine.submit({ requestId: "r", goal: "checkout", base, change, actor: who.ana, why: "c", inputs });
+    };
+    assert.equal((await submitFor(false)).kind, "land", "entries alone guide; nothing reads them");
+    const unshown = (await submitFor(true)) as Rejected;
+    assert.equal(unshown.kind, "reject");
+    const spec1 = (o: Rejected) => o.records[0]!.results.find((r) => r.goal === "spec")!;
+    assert.equal(spec1(unshown).verdict, "unknown");
+    assert.equal(spec1((await submitFor(true, ["lands"])) as Rejected).value, 1);
+    assert.equal((await submitFor(true, ["lands", "rejects"])).kind, "land");
+  });
+});
+
 describe("break-glass and repairs", () => {
   it("lets a named person, never an agent, land a failing change by naming exactly the holds it bypasses [submit#break-glass]", async () => {
     const { who, store, base, engine } = rig();
@@ -362,6 +400,7 @@ describe("break-glass and repairs", () => {
 
     await assert.rejects(engine.submit({ requestId: "r9", goal: "checkout", base, change, actor: who.builder, onBehalfOf: "op:ana", why: "h", inputs, override }), /only a named person can break glass/);
     await assert.rejects(engine.submit({ requestId: "r9", goal: "checkout", base, change, actor: who.ana, why: "h", inputs, override: { holds: ["base"], reason: "x" } }), /must name every failing hold; missing coverage/);
+    await assert.rejects(engine.submit({ requestId: "r9", goal: "checkout", base, change, actor: who.ana, why: "h", inputs, override: { holds: ["coverage", "base"], reason: "x" } }), /names base, which is not failing/);
     assert.equal(await store.head("checkout"), base);
 
     const out = (await engine.submit({ requestId: "r9", goal: "checkout", base, change, actor: who.ana, why: "h", inputs, override })) as Landed;
@@ -472,6 +511,15 @@ describe("break-glass and repairs", () => {
     const after = await engine.signals("coverage");
     assert.ok(after.quantity!.gap! > 0, "the target is still open");
     assert.equal(after.friction.overrides.open, 0);
+  });
+
+  it("resolves an expired override when an observe shows the bypassed holds passing [submit#repair-only]", async () => {
+    const { who, engine, head } = await expiredOverride();
+    assert.ok((await engine.read("checkout")).overrides.frozen);
+    await engine.observe({ goal: "checkout", requestId: "obs", actor: who.ana, inputs: evidence(who.runner, head, 60), why: "still short" });
+    assert.ok((await engine.read("checkout")).overrides.frozen, "an observe with the hold still failing resolves nothing");
+    await engine.observe({ goal: "checkout", requestId: "obs2", actor: who.ana, inputs: evidence(who.runner, head, 92), why: "tests restored elsewhere" });
+    assert.deepEqual((await engine.read("checkout")).overrides, { open: [], frozen: false });
   });
 });
 
@@ -762,6 +810,9 @@ describe("attested inputs", () => {
     assert.equal(preview.verdict, "unknown");
     assert.match(preview.rejectedInputs[0]!.reason, /signature not verified for op:sec/);
 
+    const misnamed = [...evidence(who.runner, candidate, 90), attest(sec, { name: from, subject: candidate, content: { approver: "op:mallory", approved: true } })];
+    assert.equal((await engine.check({ ...s, inputs: misnamed })).verdict, "pass", "the verified signer decides, whatever name the payload carries");
+
     const out = (await engine.submit({ ...s, inputs: signoff(sec) })) as Landed;
     assert.equal(out.kind, "land");
     assert.equal(out.records[0]!.results.find((r) => r.goal === "security")!.verdict, "pass");
@@ -807,7 +858,7 @@ describe("attested inputs", () => {
     ];
     for (const c of cases) {
       const preview = await engine.check({ requestId: "u1", goal: "checkout", base, change, actor: who.ana, why: "c", inputs: c.inputs });
-      const result = preview.results.find((r) => r.measure.startsWith(COVERAGE.from))!;
+      const result = preview.results.find((r) => r.measure.from === COVERAGE.from)!;
       assert.equal(result.verdict, "unknown");
       assert.match(result.reason!, c.reason);
     }
@@ -864,6 +915,9 @@ describe("claims", () => {
     const { who, time, store, base, engine } = rig();
     await engine.claim({ goal: "checkout", scope: "mine", actor: who.ana, estimate: "1h", expects: "x", why: "w" });
     await assert.rejects(engine.release({ goal: "checkout", scope: "mine", actor: who.bo, why: "take over" }), /held by op:ana/);
+    const [lock] = await store.claimed("checkout");
+    await assert.rejects(store.write([{ op: "release", goal: "checkout", scope: "mine", token: "not-the-token" }]), Contention, "a release checks the ref has not changed");
+    assert.deepEqual(await store.claimed("checkout"), [lock]);
     assert.equal(await engine.release({ goal: "checkout", scope: "mine", actor: who.ana, why: "done for now" }), true);
     assert.deepEqual(await store.claimed("checkout"), []);
 
@@ -874,7 +928,7 @@ describe("claims", () => {
     assert.deepEqual(await store.claimed("checkout"), []);
     const records = await engine.records("checkout");
     assert.ok(records.some((r) => r.kind === "checkpoint" && r.head === "wip"), "its checkpoints stay");
-    assert.match(records.at(-1)!.why, /^expired:/);
+    assert.deepEqual([records.at(-1)!.claim!.ended, records.at(-1)!.why], ["expired", "stalled"], "how it ended is a field; the reason stays the releaser's");
     assert.equal(await store.head("checkout"), base, "nothing from it landed");
   });
 
@@ -1127,6 +1181,40 @@ describe("signals", () => {
       assert.equal(s.shipping.quantity, null, "the principle has no measure of its own");
       assert.deepEqual(s.shipping.rollup, { stalled: ["coverage"], drifting: ["tests.trustworthy"], overdue: ["checkout", "coverage", "tests.trustworthy"], failing: [], overridden: [] });
     });
+  });
+
+  it("calls falling scores no drift while a hold that serves the goal fails [signals#drift]", async () => {
+    const { who, time, store, base, engine } = rig(principled({ 1: "Theatre", 2: "Thin", 3: "Happy path", 4: "Most paths", 5: "Would catch it" }));
+    const change = patch("hot");
+    const hot = await store.candidate("checkout", base, base, change);
+    await engine.submit({ requestId: "hot", goal: "checkout", base, change, actor: who.ana, why: "outage", inputs: evidence(who.runner, hot, 60), override: { holds: ["coverage"], reason: "INC" } });
+    for (const score of [5, 4, 3, 2, 1]) {
+      time.tick(24 * 7);
+      await engine.judge({ goal: "tests.trustworthy", requestId: `j${score}`, subject: hot, score, actor: who.judgeRunner, onBehalfOf: "op:ana", judge: "test-reviewer@abc", why: "w" });
+    }
+    assert.deepEqual((await engine.signals("tests.trustworthy")).drift, { falling: ["test-reviewer@abc"], holdsPass: false, drifting: false });
+  });
+
+  it("reports how many overrides are open and the age of the oldest [signals#friction]", async () => {
+    const { who, time, store, base, engine } = rig();
+    const change = patch("hot");
+    const hot = await store.candidate("checkout", base, base, change);
+    await engine.submit({ requestId: "hot", goal: "checkout", base, change, actor: who.ana, why: "outage", inputs: evidence(who.runner, hot, 60), override: { holds: ["coverage"], reason: "INC" } });
+    time.tick(5);
+    assert.deepEqual((await engine.signals("checkout")).friction.overrides, { open: 1, oldestHours: 5 });
+  });
+
+  it("marks a claim that expired unfinished [signals#sizing]", async () => {
+    const { who, time, engine } = rig();
+    await engine.claim({ goal: "checkout", scope: "slow", actor: who.ana, estimate: "1d", expects: "x", ttlHours: 2, why: "w" });
+    time.tick(3);
+    await engine.release({ goal: "checkout", scope: "slow", actor: who.bo, why: "stalled" });
+    await engine.claim({ goal: "checkout", scope: "quick", actor: who.ana, estimate: "1h", expects: "x", why: "w" });
+    await engine.release({ goal: "checkout", scope: "quick", actor: who.ana, why: "dropped" });
+    assert.deepEqual((await engine.signals("checkout")).sizing, [
+      { scope: "slow", estimate: "1d", hours: null, expired: true },
+      { scope: "quick", estimate: "1h", hours: null, expired: false },
+    ]);
   });
 
   it("reports which goals below are failing or overridden, and nothing when all is well [signals#rollup]", async () => {

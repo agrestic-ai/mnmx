@@ -38,4 +38,12 @@ export type Context<Change = unknown> = {
   commit(entries: Entry[], writes?: Write[]): Promise<Record[]>;
 };
 
-export const hours = (n: number, from: Date): string => new Date(from.getTime() + n * 3_600_000).toISOString();
+const HOUR = 3_600_000;
+
+export const hours = (n: number, from: Date): string => new Date(from.getTime() + n * HOUR).toISOString();
+
+/** Hours from one time to a later one. */
+export const hoursBetween = (from: string, to: string | Date): number => (new Date(to).getTime() - new Date(from).getTime()) / HOUR;
+
+/** Whether a time (an expiry, a review) has come. */
+export const past = (at: string, now: Date): boolean => new Date(at) <= now;

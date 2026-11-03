@@ -12,7 +12,7 @@
  * a stale index.
  */
 import { spawn } from "node:child_process";
-import type { Hash } from "../hash.ts";
+import { short, type Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
 import type { Attestation } from "../inputs.ts";
 import { recordHash, type Record } from "../record.ts";
@@ -99,13 +99,13 @@ export class GitStore implements Store<Hash> {
     });
     if (head === null || head === base) return change;
     const tree = await this.#git(["merge-tree", "--write-tree", "--merge-base", base, head, change]).catch((e: Error) => {
-      throw new MergeConflict(`${change.slice(0, 12)} conflicts with ${workspace} at ${head.slice(0, 12)}:\n${e.message}`);
+      throw new MergeConflict(`${short(change)} conflicts with ${workspace} at ${short(head)}:\n${e.message}`);
     });
     // The candidate is what the runner attests, so it must be a function of head, base and change alone:
     // the merge commit takes its parents' latest date, never the clock.
     const at = Math.max(...(await this.#git(["show", "-s", "--format=%ct", head, change])).split("\n").map(Number));
     const date = `${at} +0000`;
-    const message = `agrestic land ${change.slice(0, 12)} on ${workspace}`;
+    const message = `agrestic land ${short(change)} on ${workspace}`;
     return this.#git(["commit-tree", tree.trim(), "-p", head, "-p", change, "-m", message], undefined, { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
   }
 

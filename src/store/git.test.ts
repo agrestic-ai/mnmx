@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readdirSync } from "node:fs";
 import { GitError, GitStore } from "./git.ts";
 import { Contention, MergeConflict } from "./store.ts";
 import { Engine } from "../engine.ts";
@@ -189,6 +190,8 @@ describe("GitStore", () => {
     git("checkout", "-q", "-b", "e2e", base);
     const change = await commit("e2e", "d.ts", "d\n", "add d");
     git("checkout", "-q", "main");
+    const tree = () => ({ files: readdirSync(dir).filter((f) => f !== ".git").sort(), index: git("ls-files", "--stage") });
+    const untouched = tree();
 
     const out = (await engine.submit({ requestId: "e2e-1", goal: "checkout", base, change, actor: who.builder, onBehalfOf: "op:ana", why: "d", inputs: evidence(who.runner, change, 90) })) as Landed;
     assert.equal(out.kind, "land");
@@ -197,6 +200,7 @@ describe("GitStore", () => {
     assert.equal((await engine.read("checkout")).certification, "certified");
     assert.equal(git("log", "-1", "--format=%s", "refs/records/checkout"), `agrestic land ${(await store.recordHead("checkout"))!}`);
     for (const hash of out.records[0]!.inputs) assert.ok(await store.input(hash), "every input the verdict read is in the repository");
+    assert.deepEqual(tree(), untouched, "the land moved refs only: the checked-out files and the index are as they were");
   });
 
   it("lands a change carried onto a moved head with the evidence the runner attested earlier [git.truth#candidate]", async () => {

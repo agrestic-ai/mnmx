@@ -131,6 +131,9 @@ describe("resolve", () => {
     assert.deepEqual(graph.servedBy("policy").map((g) => g.id), ["service", "helper"], "feedback reaches the policy from what serves it");
     assert.deepEqual(graph.governs("policy").map((g) => g.id), ["service"], "governs points down: where the policy applies");
     assert.deepEqual(graph.governedBy("service").map((g) => g.id), ["policy"]);
+    assert.deepEqual(graph.below("purpose").map((g) => g.id), ["service"], "feedback reaches what the work is for");
+    assert.deepEqual(graph.below("policy").map((g) => g.id), ["helper", "service"]);
+    assert.deepEqual(new GoalGraph(chain()).governed("base").map((g) => g.id), ["checkout", "coverage", "ts-style"], "a policy's bounds reach every goal below it");
 
     assert.deepEqual(resolve(graph, "service").obligations.map((o) => o.boundBy), ["policy"], "obligations flow down governs");
     assert.deepEqual(resolve(graph, "helper").obligations, [], "serving a goal imposes nothing");
@@ -141,6 +144,9 @@ describe("resolve", () => {
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", governedBy: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "op:o", governedBy: ["a"], ...review })]), /governs cycle: a → b → a/);
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "op:o", serves: ["a"], ...review })]), /serves cycle: a → b → a/);
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["a"], ...review })]), /serves cycle: a → a/);
+    const ring = (edge: "serves" | "governedBy") => ["a", "b", "c"].map((id, i, ids) => goal({ id, statement: "s", owner: "op:o", [edge]: [ids[(i + 1) % 3]!], ...review }));
+    assert.throws(() => new GoalGraph(ring("serves")), /serves cycle: a → b → c → a/);
+    assert.throws(() => new GoalGraph(ring("governedBy")), /governs cycle: a → b → c → a/);
     // Opposite edges of different kinds are not a cycle: a serves b while b is governed by a.
     new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "op:o", governedBy: ["a"], ...review })]);
     assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["nope"], ...review })]), /unknown goal "nope"/);

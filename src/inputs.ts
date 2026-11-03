@@ -5,7 +5,7 @@
  * and bound to the exact state they describe, so a verdict can be re-run later
  * and an agent cannot hand in its own coverage file.
  */
-import { hashOf, type Hash } from "./hash.ts";
+import { hashOf, short, type Hash } from "./hash.ts";
 import type { Actor, Signer, Verify } from "./signing.ts";
 
 export type Attestation = {
@@ -74,7 +74,7 @@ export class Inputs {
 function distrust(a: Attestation, t: { subject: Hash; actor: Actor; onBehalfOf: Actor; verify: Verify }): string | null {
   if (a.attestedBy === t.actor) return "attested by the submitting actor";
   if (a.attestedBy === t.onBehalfOf && !a.name.startsWith("approval:")) return "attested by the accountable person for the submit";
-  if (a.subject !== t.subject) return `about ${a.subject.slice(0, 12)}, not this change`;
+  if (a.subject !== t.subject) return `about ${short(a.subject)}, not this change`;
   if (hashOf(a.content) !== a.hash) return "content does not match its hash";
   if (!t.verify(a.attestedBy, statement(a), a.signature)) return `signature not verified for ${a.attestedBy}`;
   return null;

@@ -71,10 +71,6 @@ export class Engine<Change = unknown> {
     return this.#ctx.graph;
   }
 
-  get goals(): Goal[] {
-    return this.#ctx.graph.all();
-  }
-
   /**
    * No self-grading: a submit that edits goals is checked against the goals in
    * force before it. After it lands, the harness reloads, and the new goals
@@ -175,11 +171,8 @@ export class Engine<Change = unknown> {
 
   /** A goal's chain plus those of every workspace it governs, in time order. */
   async recordsFor(goal: GoalId): Promise<Record[]> {
-    const graph = this.#ctx.graph;
-    const ids = new Set<GoalId>([goal]);
-    const stack = [goal];
-    while (stack.length) for (const g of graph.governs(stack.pop()!)) if (!ids.has(g.id)) (ids.add(g.id), stack.push(g.id));
-    const chains = await Promise.all([...ids].map((id) => this.records(id)));
+    const ids = [goal, ...this.#ctx.graph.governed(goal).map((g) => g.id)];
+    const chains = await Promise.all(ids.map((id) => this.records(id)));
     return chains.flat().sort((a, b) => a.at.localeCompare(b.at));
   }
 

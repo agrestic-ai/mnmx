@@ -6,11 +6,11 @@
 import type { Hash } from "./hash.ts";
 import { describe, facets, needsReview, type Facet, type Goal, type GoalId, type Review } from "./goal.ts";
 import { overall } from "./measure.ts";
-import { landed, type Override, type Record } from "./record.ts";
+import { landed, measured, type Override, type Record } from "./record.ts";
 import { serializeObligation, type SerializedObligation } from "./resolve.ts";
 import type { ClaimLock } from "./store/store.ts";
 import { openOverrides } from "./submit.ts";
-import type { Context } from "./context.ts";
+import { past, type Context } from "./context.ts";
 
 export type Certification =
   | "certified" // head measured passing against today's lock
@@ -55,7 +55,7 @@ export async function read<C>(ctx: Context<C>, id: GoalId): Promise<View> {
     certification: goal.workspace ? certification(records, head, resolution.lock, open.length > 0) : "none",
     latest: records.at(-1) ?? null,
     lastLand: [...records].reverse().find(landed) ?? null,
-    overrides: { open: open.map((o) => o.override), frozen: open.some((o) => new Date(o.override.expires) <= now) },
+    overrides: { open: open.map((o) => o.override), frozen: open.some((o) => past(o.override.expires, now)) },
     claims: await ctx.store.claimed(goal.id),
   };
   const review = nextReview(goal, records);
@@ -77,7 +77,7 @@ export function nextReview(goal: Goal, records: Record[]): Review | undefined {
 
 function certification(records: Record[], head: Hash | null, lock: Hash, overridden: boolean): Certification {
   if (!head) return "uncertified";
-  const atHead = [...records].reverse().find((r) => r.head === head && (r.kind === "land" || r.kind === "override" || r.kind === "observe"));
+  const atHead = [...records].reverse().find((r) => r.head === head && measured(r));
   if (!atHead) return "uncertified";
   if (atHead.kind === "override" && overridden) return "overridden";
   if (atHead.lock !== lock) return "stale";

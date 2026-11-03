@@ -4,9 +4,9 @@
  * forecasts are ranges or nothing, and nothing reacts inside the noise band.
  */
 import type { Hash } from "./hash.ts";
-import { isThreshold, type Goal, type Threshold } from "./goal.ts";
-import { recordHash, type Record } from "./record.ts";
-import { includesZero, median, movingMedian, theilSen } from "./stats.ts";
+import { isThreshold, type Goal, type MeasureId, type Threshold } from "./goal.ts";
+import { landed, measured, recordHash, type Record } from "./record.ts";
+import { median, movingMedian, theilSen } from "./stats.ts";
 
 export type Point = { at: string; value: number; record: Hash; head?: Hash };
 
@@ -22,17 +22,8 @@ export type SeriesOptions = {
 /** Which results of a measure to read: its version (the latest when omitted) and unit. */
 type Selector = { version?: number; unit?: string };
 
-/** "artifact:coverage.changed@2 %" read as `from` gives version 2 and unit "%"; another measure's key gives null. */
-function parse(key: string, from: string): { version: number; unit: string } | null {
-  if (!key.startsWith(`${from}@`)) return null;
-  const m = /^(\d+)(?: (.*))?$/.exec(key.slice(from.length + 1));
-  return m ? { version: Number(m[1]), unit: m[2] ?? "" } : null;
-}
-
-const matches = (key: string, from: string, s: Selector): boolean => {
-  const p = parse(key, from);
-  return p !== null && (s.version === undefined || p.version === s.version) && (s.unit === undefined || p.unit === s.unit);
-};
+const matches = (m: MeasureId, from: string, s: Selector): boolean =>
+  m.from === from && (s.version === undefined || m.version === s.version) && (s.unit === undefined || (m.unit ?? "") === s.unit);
 
 /** The selector with its version settled: the one asked for, or the latest recorded. */
 function settle(records: Record[], from: string, s: Selector): Selector {
@@ -40,8 +31,7 @@ function settle(records: Record[], from: string, s: Selector): Selector {
   let latest: number | undefined;
   for (const r of records) {
     for (const x of r.results) {
-      const p = matches(x.measure, from, s) ? parse(x.measure, from) : null;
-      if (p && (latest === undefined || p.version > latest)) latest = p.version;
+      if (matches(x.measure, from, s) && (latest === undefined || x.measure.version > latest)) latest = x.measure.version;
     }
   }
   return latest === undefined ? s : { ...s, version: latest };
@@ -66,7 +56,7 @@ export function series(records: Record[], measure: string, options: SeriesOption
       }
       continue;
     }
-    if (r.kind !== "land" && r.kind !== "override") continue;
+    if (!landed(r)) continue;
     const result = r.results.find((x) => matches(x.measure, measure, select) && x.value !== undefined);
     if (result) points.push({ at: r.at, value: result.value!, record: recordHash(r), ...(r.head ? { head: r.head } : {}) });
   }
@@ -106,7 +96,8 @@ export function velocity(smoothed: Point[], direction: Direction): Velocity | nu
   const lo = sign * fit.ci[0] * 7;
   const hi = sign * fit.ci[1] * 7;
   const ci: [number, number] = [Math.min(lo, hi), Math.max(lo, hi)];
-  return { perWeek: sign * fit.slope * 7, ci, flat: includesZero(ci), n: fit.n };
+  // A slope whose interval includes zero is flat: neither improving nor regressing.
+  return { perWeek: sign * fit.slope * 7, ci, flat: ci[0] <= 0 && ci[1] >= 0, n: fit.n };
 }
 
 /** How far is left, as a non-negative distance in the measure's unit. */
@@ -120,6 +111,8 @@ export function gap(smoothed: Point[], target: number, direction: Direction): nu
 export function forecast(remaining: number | null, v: Velocity | null, from: Date): { from: Date; to: Date } | null {
   if (remaining === null || !v || v.flat || v.ci[0] <= 0) return null;
   if (remaining === 0) return { from, to: from };
+  // An interval with no width would make the range one date: an ETA, which is never shown.
+  if (v.ci[0] === v.ci[1]) return null;
   const week = 7 * 86_400_000;
   return { from: new Date(from.getTime() + (remaining / v.ci[1]) * week), to: new Date(from.getTime() + (remaining / v.ci[0]) * week) };
 }
@@ -135,7 +128,7 @@ export function noiseBand(records: Record[], measure: string, declared?: number,
   const select = settle(records, measure, selector);
   const byHead = new Map<Hash, number[]>();
   for (const r of records) {
-    if (!r.head || (r.kind !== "land" && r.kind !== "override" && r.kind !== "observe")) continue;
+    if (!r.head || !measured(r)) continue;
     const result = r.results.find((x) => matches(x.measure, measure, select) && x.value !== undefined);
     if (!result) continue;
     const list = byHead.get(r.head) ?? [];

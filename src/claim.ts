@@ -10,7 +10,7 @@ import { refSafe, type GoalId } from "./goal.ts";
 import type { Record } from "./record.ts";
 import { accountable, type Actor, type Signer } from "./signing.ts";
 import { Contention, type ClaimLock } from "./store/store.ts";
-import { hours, type Context } from "./context.ts";
+import { hours, past, type Context } from "./context.ts";
 
 export type ClaimRequest = {
   goal: GoalId;
@@ -43,7 +43,7 @@ export async function claim(ctx: Context, req: ClaimRequest): Promise<Claimed | 
   if (!lock) {
     const by = await holder(ctx, goal.id, req.scope);
     if (!by) throw new Error(`claim ${goal.id}/${req.scope} could not be created and nobody holds it`);
-    return { held: false, by, expired: new Date(by.body.expires) <= now };
+    return { held: false, by, expired: past(by.body.expires, now) };
   }
 
   const record = await ctx.record({
@@ -107,7 +107,7 @@ export type ReleaseRequest = { goal: GoalId; scope: string; actor: Signer; onBeh
 export async function release(ctx: Context, req: ReleaseRequest): Promise<boolean> {
   const lock = await holder(ctx, req.goal, req.scope);
   if (!lock) return false;
-  const expired = new Date(lock.body.expires) <= ctx.now();
+  const expired = past(lock.body.expires, ctx.now());
   if (!expired && lock.body.actor !== req.actor.id) {
     throw new Error(`${req.goal}/${req.scope} is held by ${lock.body.actor} until ${lock.body.expires}`);
   }
@@ -119,10 +119,10 @@ export async function release(ctx: Context, req: ReleaseRequest): Promise<boolea
       actor: req.actor.id,
       onBehalfOf: accountable(req.actor.id, req.onBehalfOf, ctx.trust),
       serves: [req.goal],
-      why: `${expired ? "expired" : "released"}: ${req.why}`,
+      why: req.why,
       inputs: [],
       results: [],
-      claim: { scope: req.scope, estimate: "", expects: "", expires: lock.body.expires },
+      claim: { scope: req.scope, estimate: "", expects: "", expires: lock.body.expires, ended: expired ? ("expired" as const) : ("released" as const) },
     },
     actor: req.actor,
   };
@@ -148,6 +148,6 @@ export async function authority(ctx: Context, goal: GoalId, scope: string, actor
   const lock = await holder(ctx, goal, scope);
   if (!lock) return { reason: `${goal}/${scope}: no claim to complete` };
   if (lock.body.actor !== actor) return { reason: `${goal}/${scope}: held by ${lock.body.actor} until ${lock.body.expires}` };
-  if (new Date(lock.body.expires) <= ctx.now()) return { reason: `${goal}/${scope}: claim expired at ${lock.body.expires}; release it and claim again` };
+  if (past(lock.body.expires, ctx.now())) return { reason: `${goal}/${scope}: claim expired at ${lock.body.expires}; release it and claim again` };
   return { lock };
 }

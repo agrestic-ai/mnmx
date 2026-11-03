@@ -13,12 +13,12 @@ import { hashOf, short, type Hash } from "./hash.ts";
 import { goal as defineGoal, GoalError, type Goal, type GoalId, type Review, type Verdict } from "./goal.ts";
 import { Inputs, type Attestation, type InputProblem } from "./inputs.ts";
 import { evaluateAll, explain, failing, overall, type Result } from "./measure.ts";
-import { landed as isLanded, type Expectation, type Override, type Record } from "./record.ts";
+import { landed as isLanded, measured, type Expectation, type Override, type Record } from "./record.ts";
 import type { Resolution } from "./resolve.ts";
 import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
 import { Contention, MergeConflict, type ClaimLock, type Write } from "./store/store.ts";
 import { authority } from "./claim.ts";
-import { hours, type Context, type Entry } from "./context.ts";
+import { hours, past, type Context, type Entry } from "./context.ts";
 import type { Queue } from "./queue.ts";
 
 export type Submission<Change> = {
@@ -204,7 +204,7 @@ export function openOverrides(records: Record[]): Array<{ record: Record; overri
     const override = r.override;
     const repaired = records.slice(i + 1).some(
       (later) =>
-        (later.kind === "land" || later.kind === "observe") &&
+        measured(later) &&
         override.holds.every((h) => {
           const rs = later.results.filter((x) => x.goal === h);
           return rs.length > 0 && rs.every((x) => x.verdict === "pass");
@@ -216,7 +216,7 @@ export function openOverrides(records: Record[]): Array<{ record: Record; overri
 }
 
 export const expiredOverrides = (records: Record[], now: Date) =>
-  openOverrides(records).filter((o) => new Date(o.override.expires) <= now);
+  openOverrides(records).filter((o) => past(o.override.expires, now));
 
 /**
  * What gates a submit besides its measures, shared by check and submit. A goal

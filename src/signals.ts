@@ -8,12 +8,13 @@
 import type { Hash } from "./hash.ts";
 import type { Goal, GoalId } from "./goal.ts";
 import { failing } from "./measure.ts";
-import { landed, recordHash, type Record } from "./record.ts";
+import { landed, measured, recordHash, type Record } from "./record.ts";
 import { agreement, type Agreement } from "./judge.ts";
 import { directionOf, forecast, gap, noiseBand, ratchet, series, trajectory, velocity, type Point, type Proposal, type Velocity } from "./series.ts";
 import { openOverrides } from "./submit.ts";
 import { isDue } from "./read.ts";
-import type { Context } from "./context.ts";
+import { hoursBetween, past, type Context } from "./context.ts";
+import { isPerson } from "./signing.ts";
 
 export type Signals = {
   goal: GoalId;
@@ -67,7 +68,7 @@ type Own = Omit<Signals, "rollup">;
 export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> {
   const goal = ctx.graph.get(id, "signals");
   const rollup: Rollup = { stalled: [], drifting: [], overdue: [], failing: [], overridden: [] };
-  for (const g of below(ctx, goal.id)) {
+  for (const g of ctx.graph.below(goal.id)) {
     const s = await own(ctx, g.id);
     if (s.stalled) rollup.stalled.push(g.id);
     if (s.drift.drifting) rollup.drifting.push(g.id);
@@ -79,22 +80,9 @@ export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> 
   return { ...(await own(ctx, goal.id)), rollup };
 }
 
-/** Every goal that serves this one, directly or transitively, each once, in id order. */
-function below<C>(ctx: Context<C>, id: GoalId): Goal[] {
-  const seen = new Map<GoalId, Goal>();
-  const stack = [...ctx.graph.servedBy(id)];
-  while (stack.length) {
-    const g = stack.pop()!;
-    if (seen.has(g.id)) continue;
-    seen.set(g.id, g);
-    stack.push(...ctx.graph.servedBy(g.id));
-  }
-  return [...seen.values()].sort((a, b) => a.id.localeCompare(b.id));
-}
-
 /** A workspace goal fails on any of its results; any other goal on the results named after it. */
 function failingNow(g: Goal, records: Record[]): boolean {
-  const last = [...records].reverse().find((r) => landed(r) || r.kind === "observe");
+  const last = [...records].reverse().find(measured);
   return !!last && failing(last.results).some((r) => g.workspace !== undefined || r.goal === g.id);
 }
 
@@ -146,14 +134,14 @@ async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[]): Promise
   const holds = ctx.graph.servedBy(id).filter((g) => g.hold);
   let holdsPass = holds.length > 0;
   for (const h of holds) {
-    const last = [...(await ctx.recordsFor(h.id))].reverse().find((r) => landed(r) || r.kind === "observe");
+    const last = [...(await ctx.recordsFor(h.id))].reverse().find(measured);
     if (!last || failing(last.results).length) holdsPass = false;
   }
   return { falling, holdsPass, drifting: falling.length > 0 && holdsPass };
 }
 
 function friction(records: Record[], now: Date): Signals["friction"] {
-  const lands = records.filter((r) => r.kind === "land" || r.kind === "override").length;
+  const lands = records.filter(landed).length;
   const rejects = records.filter((r) => r.kind === "reject");
   const blocksByHold: { [hold: GoalId]: number } = {};
   for (const r of rejects) for (const f of failing(r.results)) blocksByHold[f.goal] = (blocksByHold[f.goal] ?? 0) + 1;
@@ -164,7 +152,7 @@ function friction(records: Record[], now: Date): Signals["friction"] {
     rejections: rejects.length,
     rejectRate: lands + rejects.length ? rejects.length / (lands + rejects.length) : null,
     blocksByHold,
-    overrides: { open: open.length, oldestHours: oldest ? (now.getTime() - new Date(oldest).getTime()) / 3_600_000 : null },
+    overrides: { open: open.length, oldestHours: oldest ? hoursBetween(oldest, now) : null },
   };
 }
 
@@ -174,18 +162,18 @@ function sizing(records: Record[]): Signals["sizing"] {
     .map((c) => {
       const scope = c.claim!.scope;
       const later = records.filter((r) => r.at > c.at);
-      const land = later.find((r) => (r.kind === "land" || r.kind === "override") && r.scope === scope);
-      const expired = !land && later.some((r) => r.kind === "checkpoint" && r.claim?.scope === scope && r.why.startsWith("expired:"));
-      return { scope, estimate: c.claim!.estimate, hours: land ? (new Date(land.at).getTime() - new Date(c.at).getTime()) / 3_600_000 : null, expired };
+      const land = later.find((r) => landed(r) && r.scope === scope);
+      const expired = !land && later.some((r) => r.kind === "checkpoint" && r.claim?.scope === scope && r.claim.ended === "expired");
+      return { scope, estimate: c.claim!.estimate, hours: land ? hoursBetween(c.at, land.at) : null, expired };
     });
 }
 
 function unobserved(records: Record[], now: Date): Signals["followUp"]["unobserved"] {
   return records
-    .filter((r) => (r.kind === "land" || r.kind === "override") && r.expect && new Date(r.expect.observableBy) <= now)
+    .filter((r) => landed(r) && r.expect && past(r.expect.observableBy, now))
     .filter((land) => !records.some((r) => r.kind === "observe" && r.at > land.expect!.observableBy))
     .map((r) => ({ record: recordHash(r), outcome: r.expect!.outcome, observableBy: r.expect!.observableBy }));
 }
 
 const judges = (records: Record[]): string[] =>
-  [...new Set(records.filter((r) => r.kind === "judgment" && r.judgment && !r.judgment.judge.startsWith("op:")).map((r) => r.judgment!.judge))];
+  [...new Set(records.filter((r) => r.kind === "judgment" && r.judgment && !isPerson(r.judgment.judge)).map((r) => r.judgment!.judge))];

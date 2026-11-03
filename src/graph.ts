@@ -77,25 +77,42 @@ export class GoalGraph {
 
   /**
    * Every goal whose obligations reach this one, transitively, root first.
-   * Root first is what makes "holds only tighten" a single forward pass.
+   * Root first is what makes "holds only tighten" a single forward pass. The
+   * constructor has refused cycles, so the walk needs no guard of its own.
    */
   governors(id: GoalId): Goal[] {
     const order: Goal[] = [];
     const seen = new Set<GoalId>();
-    const path = new Set<GoalId>();
     const visit = (g: Goal) => {
       if (seen.has(g.id)) return;
-      if (path.has(g.id)) throw new GoalError(`governs cycle through "${g.id}"`);
-      path.add(g.id);
-      for (const up of g.governedBy) visit(this.get(up));
-      path.delete(g.id);
       seen.add(g.id);
+      for (const up of g.governedBy) visit(this.get(up));
       order.push(g);
     };
-    const self = this.get(id);
-    path.add(self.id);
-    for (const up of self.governedBy) visit(this.get(up));
+    for (const up of this.get(id).governedBy) visit(this.get(up));
     return order;
+  }
+
+  /** Every goal that serves this one, directly or transitively, in id order: where its feedback comes from. */
+  below(id: GoalId): Goal[] {
+    return this.#closure(id, (g) => this.servedBy(g));
+  }
+
+  /** Every goal this one constrains, directly or transitively, in id order: where its bounds are measured. */
+  governed(id: GoalId): Goal[] {
+    return this.#closure(id, (g) => this.governs(g));
+  }
+
+  #closure(id: GoalId, next: (id: GoalId) => Goal[]): Goal[] {
+    const seen = new Map<GoalId, Goal>();
+    const stack = [...next(id)];
+    while (stack.length) {
+      const g = stack.pop()!;
+      if (seen.has(g.id)) continue;
+      seen.set(g.id, g);
+      stack.push(...next(g.id));
+    }
+    return [...seen.values()].sort((a, b) => a.id.localeCompare(b.id));
   }
 
   /** Goals with a workspace: where work lands and holds apply. */

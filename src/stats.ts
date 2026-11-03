@@ -1,7 +1,8 @@
 /**
- * The few statistics the engine needs, chosen to be robust: a single lucky run
- * should move nothing. Theil–Sen gives a slope the outliers cannot drag, with a
- * distribution-free confidence interval (Sen, 1968).
+ * A helper for series: the few statistics it needs, chosen to be robust, so a
+ * single lucky run moves nothing. Theil–Sen gives a slope the outliers cannot
+ * drag, with a distribution-free confidence interval (Sen, 1968). What a slope
+ * or an interval means for a goal is series' business, not this module's.
  */
 export function median(values: number[]): number {
   if (!values.length) return NaN;
@@ -17,8 +18,7 @@ export function movingMedian(values: number[], window: number): number[] {
 
 export type Fit = {
   slope: number;
-  intercept: number;
-  /** Confidence interval on the slope; a range including zero means "flat". */
+  /** Confidence interval on the slope. */
   ci: [number, number];
   n: number;
 };
@@ -36,12 +36,9 @@ export function theilSen(points: Array<{ x: number; y: number }>, z = 1.96): Fit
   if (!slopes.length) return null;
   slopes.sort((a, b) => a - b);
   const slope = median(slopes);
-  const intercept = median(points.map((p) => p.y - slope * p.x));
   const N = slopes.length;
   const c = z * Math.sqrt((n * (n - 1) * (2 * n + 5)) / 18);
   const lo = slopes[Math.max(0, Math.floor((N - c) / 2))]!;
   const hi = slopes[Math.min(N - 1, Math.ceil((N + c) / 2))]!;
-  return { slope, intercept, ci: [lo, hi], n };
+  return { slope, ci: [lo, hi], n };
 }
-
-export const includesZero = (ci: [number, number]): boolean => ci[0] <= 0 && ci[1] >= 0;

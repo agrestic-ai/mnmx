@@ -4,7 +4,8 @@
  * goal can block work must be obvious at a glance, so `hold` comes first and
  * loud everywhere a goal is shown.
  */
-import type { Actor } from "./signing.ts";
+import { short } from "./hash.ts";
+import { isPerson, type Actor } from "./signing.ts";
 
 export type GoalId = string;
 export type Verdict = "pass" | "fail" | "unknown";
@@ -97,13 +98,23 @@ export const approval = (by: Actor[], from = `approval:${by.join(",")}`): Approv
 });
 
 /**
+ * A measure's identity: the input it reads, its version and, for a quantity,
+ * its unit. Results carry it as fields, so a series selects on them directly.
+ */
+export type MeasureId = { from: string; version: number; unit?: string };
+
+export function measureId(m: Measure): MeasureId {
+  return m.kind === "quantity" ? { from: m.from, version: m.version, unit: m.unit } : { from: m.from, version: m.version };
+}
+
+/**
  * Two bounds merge only when they are the same measure: definition, version,
- * unit and scope. The key is that identity.
+ * unit and scope. The key is that identity, written out for maps and messages.
  */
 export type MeasureKey = string;
-export function measureKey(m: Measure): MeasureKey {
-  const unit = m.kind === "quantity" ? ` ${m.unit}` : "";
-  return `${m.from}@${m.version}${unit}`;
+export function measureKey(m: Measure | MeasureId): MeasureKey {
+  const id = "kind" in m ? measureId(m) : m;
+  return `${id.from}@${id.version}${id.unit !== undefined ? ` ${id.unit}` : ""}`;
 }
 
 // ------------------------------------------------------------------ bounds
@@ -147,7 +158,7 @@ export type Criteria = {
 };
 
 export function agent(spec: Omit<Judge, "kind">): Judge {
-  if (!spec.id?.trim() || spec.id.includes("@") || spec.id.startsWith("op:")) {
+  if (!spec.id?.trim() || spec.id.includes("@") || isPerson(spec.id)) {
     throw new GoalError("a judge needs an id without @ or the reserved op: prefix");
   }
   if (!spec.model?.trim() || !spec.prompt?.trim()) throw new GoalError("a judge needs a model and prompt");
@@ -393,7 +404,7 @@ export function describe(g: Goal): string {
   const parts: string[] = [];
   if (g.hold) parts.push(`HOLD ${describeBound(g.hold)}`);
   if (g.target !== undefined) parts.push(`target ${g.target}${g.measure?.kind === "quantity" ? unitSuffix(g.measure.unit) : ""}`);
-  if (g.repairs) parts.push(`repairs ${g.repairs.slice(0, 12)}`);
+  if (g.repairs) parts.push(`repairs ${short(g.repairs)}`);
   if (g.judge) parts.push(`judged by ${g.judge.id}`);
   return `${g.id} [${g.state}] ${parts.join(" · ") || "statement only"} — ${g.statement}`;
 }

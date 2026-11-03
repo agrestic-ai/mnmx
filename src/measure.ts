@@ -4,14 +4,14 @@
  * unknown never passes.
  */
 import type { Hash } from "./hash.ts";
-import { isChoice, isThreshold, type Bound, type GoalId, type MeasureKey, type Verdict } from "./goal.ts";
+import { isChoice, isThreshold, measureId, measureKey, type Bound, type GoalId, type MeasureId, type Verdict } from "./goal.ts";
 import type { Inputs } from "./inputs.ts";
 import type { Obligation, Resolution } from "./resolve.ts";
 
 export type Result = {
   /** The goal whose bound is in effect: the one a block is named after. */
   goal: GoalId;
-  measure: MeasureKey;
+  measure: MeasureId;
   verdict: Verdict;
   value?: number;
   bound: Bound;
@@ -22,7 +22,7 @@ export type Result = {
 
 /** Inputs were admitted for exactly this candidate, so a measure only reads; it never re-checks the subject. */
 export function evaluate(o: Obligation, inputs: Inputs): Result {
-  const base: Result = { goal: o.boundBy, measure: o.measure, verdict: "unknown", bound: o.bound };
+  const base: Result = { goal: o.boundBy, measure: measureId(o.definition), verdict: "unknown", bound: o.bound };
   const input = inputs.get(o.definition.from);
   if (!input) return { ...base, reason: inputs.missing(o.definition.from) };
   base.input = input.hash;
@@ -79,5 +79,5 @@ export const failing = (results: Result[]): Result[] => results.filter((r) => r.
 /** A block, named after the goal that imposed it. */
 export function explain(r: Result): string {
   const value = r.value !== undefined ? ` (${r.value})` : "";
-  return `${r.goal}: ${r.measure} ${r.verdict}${value}${r.reason ? ` — ${r.reason}` : ""}`;
+  return `${r.goal}: ${measureKey(r.measure)} ${r.verdict}${value}${r.reason ? ` — ${r.reason}` : ""}`;
 }
