@@ -3,8 +3,7 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "graph",
   statement: "Goals form a graph with two kinds of edge, and resolution along it builds each goal's obligations by one law: holds only tighten.",
-  hold: { max: 1 }, // acceptance entries no passing test names yet
-  target: 0,
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
     edges: "serves points up and answers why: feedback flows along it. governs points down and answers where: obligations flow along it.",

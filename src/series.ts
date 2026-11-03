@@ -12,22 +12,51 @@ export type Point = { at: string; value: number; record: Hash; head?: Hash };
 
 export type SeriesOptions = {
   version?: number;
+  /** One input read under two units is two measures; name the unit to keep them apart. */
+  unit?: string;
   /** For judgments: the judge identity whose scores to read. */
   judge?: string;
   window?: { since?: string; until?: string };
 };
 
-/** "artifact:coverage.changed" with version 2 matches results keyed "artifact:coverage.changed@2 %". */
-const matches = (key: string, from: string, version?: number) =>
-  version === undefined ? key.startsWith(`${from}@`) : key.startsWith(`${from}@${version}`) && !/^\d/.test(key.slice(`${from}@${version}`.length));
+/** Which results of a measure to read: its version (the latest when omitted) and unit. */
+type Selector = { version?: number; unit?: string };
+
+/** "artifact:coverage.changed@2 %" read as `from` gives version 2 and unit "%"; another measure's key gives null. */
+function parse(key: string, from: string): { version: number; unit: string } | null {
+  if (!key.startsWith(`${from}@`)) return null;
+  const m = /^(\d+)(?: (.*))?$/.exec(key.slice(from.length + 1));
+  return m ? { version: Number(m[1]), unit: m[2] ?? "" } : null;
+}
+
+const matches = (key: string, from: string, s: Selector): boolean => {
+  const p = parse(key, from);
+  return p !== null && (s.version === undefined || p.version === s.version) && (s.unit === undefined || p.unit === s.unit);
+};
+
+/** The selector with its version settled: the one asked for, or the latest recorded. */
+function settle(records: Record[], from: string, s: Selector): Selector {
+  if (s.version !== undefined) return s;
+  let latest: number | undefined;
+  for (const r of records) {
+    for (const x of r.results) {
+      const p = matches(x.measure, from, s) ? parse(x.measure, from) : null;
+      if (p && (latest === undefined || p.version > latest)) latest = p.version;
+    }
+  }
+  return latest === undefined ? s : { ...s, version: latest };
+}
 
 /**
  * Values on the goal's landed heads, in time order. Rejected submits are
- * excluded; judgments come from judgment records keyed by judge.
+ * excluded, and only this measure's results are read: other measures on the
+ * same records do not enter it. Judgments come from judgment records, keyed by
+ * the judge identity, revision included, so two revisions never pool.
  */
 export function series(records: Record[], measure: string, options: SeriesOptions = {}): Point[] {
   const inWindow = (at: string) =>
     (!options.window?.since || at >= options.window.since) && (!options.window?.until || at <= options.window.until);
+  const select = options.judge === undefined ? settle(records, measure, options) : {};
   const points: Point[] = [];
   for (const r of records) {
     if (!inWindow(r.at)) continue;
@@ -38,23 +67,10 @@ export function series(records: Record[], measure: string, options: SeriesOption
       continue;
     }
     if (r.kind !== "land" && r.kind !== "override") continue;
-    const version = options.version ?? latestVersion(records, measure);
-    const result = r.results.find((x) => matches(x.measure, measure, version) && x.value !== undefined);
+    const result = r.results.find((x) => matches(x.measure, measure, select) && x.value !== undefined);
     if (result) points.push({ at: r.at, value: result.value!, record: recordHash(r), ...(r.head ? { head: r.head } : {}) });
   }
   return points;
-}
-
-function latestVersion(records: Record[], measure: string): number | undefined {
-  let latest: number | undefined;
-  for (const r of records) {
-    for (const x of r.results) {
-      if (!matches(x.measure, measure)) continue;
-      const v = Number(x.measure.slice(measure.length + 1).split(" ")[0]);
-      if (!Number.isNaN(v) && (latest === undefined || v > latest)) latest = v;
-    }
-  }
-  return latest;
 }
 
 // ------------------------------------------------------------------ views
@@ -115,11 +131,12 @@ export function forecast(remaining: number | null, v: Velocity | null, from: Dat
  * records on a head already landed are exactly that; until there are any, the
  * measure's declared noise stands, and with neither the band is unknown.
  */
-export function noiseBand(records: Record[], measure: string, declared?: number, version?: number): number | null {
+export function noiseBand(records: Record[], measure: string, declared?: number, selector: Selector = {}): number | null {
+  const select = settle(records, measure, selector);
   const byHead = new Map<Hash, number[]>();
   for (const r of records) {
     if (!r.head || (r.kind !== "land" && r.kind !== "override" && r.kind !== "observe")) continue;
-    const result = r.results.find((x) => matches(x.measure, measure, version ?? latestVersion(records, measure)) && x.value !== undefined);
+    const result = r.results.find((x) => matches(x.measure, measure, select) && x.value !== undefined);
     if (!result) continue;
     const list = byHead.get(r.head) ?? [];
     list.push(result.value!);
@@ -151,10 +168,11 @@ export function ratchet(goal: Goal, records: Record[], options: { window?: numbe
   const m = goal.measure;
   if (!goal.hold || !isThreshold(goal.hold) || goal.target === undefined || m?.kind !== "quantity") return null;
   const window = options.window ?? 5;
-  const points = trajectory(series(records, m.from, { version: m.version })).slice(-window);
+  const select = { version: m.version, unit: m.unit };
+  const points = trajectory(series(records, m.from, select)).slice(-window);
   if (points.length < window) return null;
 
-  const band = noiseBand(records, m.from, m.noise, m.version);
+  const band = noiseBand(records, m.from, m.noise, select);
   if (band === null) return null;
   const direction = directionOf(goal);
   const bound = direction === "up" ? goal.hold.min : goal.hold.max;

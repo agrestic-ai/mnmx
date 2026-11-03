@@ -1,15 +1,31 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { approval, goal } from "./goal.ts";
+import { hashOf, type Hash } from "./hash.ts";
 import { attest } from "./inputs.ts";
 import { recordHash, verifyChain, type Record } from "./record.ts";
 import { agreement } from "./judge.ts";
 import { ChainError, Engine } from "./engine.ts";
 import { MemoryStore, type Patch } from "./store/memory.ts";
-import type { Write } from "./store/store.ts";
+import { Contention, type Write } from "./store/store.ts";
+import { ed25519Signer } from "./signing.ts";
 import { actors, chain, clock, COVERAGE, evidence, rig } from "./testing/fixture.ts";
 import type { Landed, Rejected } from "./submit.ts";
 
 const patch = (name: string): Patch => ({ files: { [`src/${name}.ts`]: `export const ${name} = true;\n` } });
+const review = { nextReview: { at: "2026-12-01T00:00:00.000Z" } };
+
+/** A memory store that runs `during` once, while a submit is measuring: the moment another writer could act. */
+class Interleaved extends MemoryStore {
+  during: (() => Promise<void>) | null = null;
+  override async candidate(workspace: string, head: Hash | null, base: Hash, change: Patch): Promise<Hash> {
+    const candidate = await super.candidate(workspace, head, base, change);
+    const during = this.during;
+    this.during = null;
+    if (during) await during();
+    return candidate;
+  }
+}
 
 describe("submit", () => {
   it("lands a passing change, records it, and certifies the head [submit#measures-candidate records#shape records#certified inputs.attested#kept]", async () => {
@@ -235,6 +251,164 @@ describe("submit", () => {
     assert.equal(rb.kind, "land");
     assert.equal(await store.head("checkout"), cab);
   });
+
+  it("lands work only in a goal's own workspace [goal.unit#workspace]", async () => {
+    const { who, store, base, engine } = rig();
+    assert.deepEqual((await engine.read("checkout")).workspace, { name: "checkout", head: base });
+    const change = patch("w");
+    const candidate = await store.candidate("checkout", base, base, change);
+    assert.equal((await engine.submit({ requestId: "w1", goal: "checkout", base, change, actor: who.ana, why: "w", inputs: evidence(who.runner, candidate, 90) })).kind, "land");
+    assert.equal(await store.head("checkout"), candidate, "the land moved the workspace");
+
+    await assert.rejects(engine.submit({ requestId: "w2", goal: "coverage", base, change, actor: who.ana, why: "w" }), /goal "coverage" has no workspace to land in/);
+    await assert.rejects(engine.observe({ goal: "coverage", requestId: "w3", actor: who.ana, why: "w" }), /has no workspace to observe/);
+    const policy = await engine.read("coverage");
+    assert.equal(policy.workspace, undefined);
+    assert.equal(policy.certification, "none");
+  });
+
+  it("checks a change spanning goals against the union of their holds and records it on every target [submit#multi-goal]", async () => {
+    const payments = goal({ id: "payments", statement: "Payments ship from the checkout repo.", owner: "op:bo", serves: ["tests.trustworthy"], governedBy: ["ts-style"], workspace: "checkout", ...review });
+    const { who, store, base, engine } = rig([...chain(), payments]);
+    const change = patch("both");
+    const candidate = await store.candidate("checkout", base, base, change);
+    const s = { goal: ["checkout", "payments"], base, change, actor: who.builder, onBehalfOf: "op:ana", why: "both" };
+
+    // 82 clears payments' inherited min 80 but not checkout's min 85: the union binds.
+    const low = await engine.check({ ...s, requestId: "m0", inputs: evidence(who.runner, candidate, 82) });
+    assert.equal(low.verdict, "fail");
+    assert.deepEqual(low.blocks.map((b) => b.split(":")[0]), ["coverage"]);
+    assert.equal(low.results.filter((r) => r.goal === "base").length, 1, "an obligation both share is checked once");
+
+    const out = (await engine.submit({ ...s, requestId: "m1", inputs: evidence(who.runner, candidate, 90) })) as Landed;
+    assert.equal(out.kind, "land");
+    assert.deepEqual(out.records.map((r) => [r.goal, r.requestId, r.head]), [["checkout", "m1", candidate], ["payments", "m1", candidate]]);
+    for (const id of ["checkout", "payments"]) {
+      assert.equal((await engine.read(id)).certification, "certified");
+      assert.deepEqual(verifyChain(await engine.records(id), who.keys.verify), { ok: true });
+    }
+    const again = (await engine.submit({ ...s, requestId: "m1", inputs: evidence(who.runner, candidate, 90) })) as Landed;
+    assert.deepEqual(again.records.map(recordHash), out.records.map(recordHash), "a retry returns every target's record");
+    await assert.rejects(
+      engine.judge({ goal: "tests.trustworthy", requestId: "mj", subject: candidate, score: 5, actor: who.builder, onBehalfOf: "op:ana", judge: "test-reviewer@abc", why: "self" }),
+      /cannot judge it/,
+      "self-scoring is caught from either target",
+    );
+  });
+
+  it("re-measures from a fresh snapshot when another writer moves the head, never reusing a verdict [submit#retry-concurrent]", async () => {
+    /** Another writer lands just before each of the next `races` lands; each is an empty commit's worth of change. */
+    class Racing extends MemoryStore {
+      races = 0;
+      override async write(writes: Write[]): Promise<void> {
+        if (this.races > 0 && writes.some((w) => w.op === "land")) {
+          this.races--;
+          this.seed("checkout", { ...this.files("checkout", (await this.head("checkout"))!)!, [`src/other${this.races}.ts`]: "x\n" });
+        }
+        return super.write(writes);
+      }
+    }
+    const setup = (races: number) => {
+      const who = actors();
+      const store = new Racing();
+      const files = { "src/index.ts": "export const v = 1;\n" };
+      const base = store.seed("checkout", files);
+      store.races = races;
+      const engine = new Engine<Patch>({ goals: chain(), store, signer: who.engine, trust: who.keys, now: clock().now });
+      const change = patch("mine");
+      const first = hashOf({ ...files, "src/mine.ts": "export const mine = true;\n" });
+      const moved = hashOf({ ...files, "src/other0.ts": "x\n", "src/mine.ts": "export const mine = true;\n" });
+      return { who, store, base, engine, change, first, moved, s: { goal: "checkout", base, change, actor: who.ana, why: "mine" } };
+    };
+
+    {
+      const { who, store, engine, first, moved, s } = setup(1);
+      const out = (await engine.submit({ ...s, requestId: "c1", inputs: [...evidence(who.runner, first, 90), ...evidence(who.runner, moved, 90)] })) as Landed;
+      assert.equal(out.kind, "land");
+      assert.equal(out.head, moved, "carried onto the head that moved");
+      assert.equal(await store.head("checkout"), moved);
+    }
+    {
+      const { who, store, engine, first, s } = setup(1);
+      const out = (await engine.submit({ ...s, requestId: "c2", inputs: evidence(who.runner, first, 90) })) as Rejected;
+      assert.equal(out.kind, "reject", "the first attempt's pass was about a candidate that no longer exists");
+      assert.ok(out.reasons.every((r) => /unknown/.test(r) && /not this change/.test(r)));
+      assert.notEqual(await store.head("checkout"), first);
+    }
+    {
+      const { who, store, engine, s } = setup(5);
+      // Evidence for the state each attempt will measure, so only the moving head stops it.
+      const mine = { "src/mine.ts": "export const mine = true;\n" };
+      const files = (...others: number[]) => ({ "src/index.ts": "export const v = 1;\n", ...Object.fromEntries(others.map((n) => [`src/other${n}.ts`, "x\n"])), ...mine });
+      const inputs = [files(), files(4), files(4, 3)].flatMap((f) => evidence(who.runner, hashOf(f), 90));
+      await assert.rejects(engine.submit({ ...s, requestId: "c3", inputs }), (e: Error) => e instanceof Contention && /kept moving/.test(e.message));
+      assert.deepEqual(await engine.records("checkout"), [], "an exhausted retry writes nothing");
+      assert.equal(store.races, 2, "three attempts, then it stops");
+    }
+  });
+
+  it("answers who did what, for whom and why, with a query over the chains [records#audit]", async () => {
+    const { who, store, base, engine } = rig();
+    await engine.claim({ goal: "checkout", scope: "audited", actor: who.builder, onBehalfOf: "op:ana", estimate: "1h", expects: "x", why: "plan it" });
+    const low = patch("low");
+    await engine.submit({ requestId: "a1", goal: "checkout", base, change: low, actor: who.bo, why: "try it", inputs: evidence(who.runner, await store.candidate("checkout", base, base, low), 70) });
+    const change = patch("audited");
+    const candidate = await store.candidate("checkout", base, base, change);
+    await engine.submit({ requestId: "a2", goal: "checkout", base, change, actor: who.builder, onBehalfOf: "op:ana", scope: "audited", why: "land it", inputs: evidence(who.runner, candidate, 90) });
+
+    // A policy's trail reaches the workspaces it governs.
+    const trail = await engine.recordsFor("coverage");
+    assert.deepEqual(trail.filter((r) => r.onBehalfOf === "op:ana").map((r) => [r.kind, r.actor, r.why]), [
+      ["claim", who.builder.id, "plan it"],
+      ["land", who.builder.id, "land it"],
+    ]);
+    assert.deepEqual(trail.filter((r) => r.kind === "reject").map((r) => [r.actor, r.results.find((x) => x.verdict === "fail")!.goal]), [["op:bo", "coverage"]]);
+    for (const hash of trail.find((r) => r.kind === "land")!.inputs) assert.ok(await store.input(hash), "and what each verdict read");
+  });
+});
+
+describe("approvals", () => {
+  /** checkout also adopts a security sign-off that only op:sec can give. */
+  function approvals() {
+    const security = goal({ id: "security", statement: "A security reviewer signs off every change.", owner: "team:security", hold: true, measure: approval(["op:sec"]), ...review });
+    const goals = [...chain().map((g) => (g.id === "checkout" ? { ...g, governedBy: [...g.governedBy, "security"] } : g)), security];
+    const r = rig(goals);
+    const { signer: sec, publicKey } = ed25519Signer("op:sec");
+    r.who.keys.add("op:sec", publicKey);
+    return { ...r, sec, from: "approval:op:sec" };
+  }
+
+  it("passes on the verified signature of a named approver, not on a name in the payload [inputs.attested#approver-policy]", async () => {
+    const { who, store, base, engine, sec, from } = approvals();
+    const change = patch("reviewed");
+    const candidate = await store.candidate("checkout", base, base, change);
+    const s = { requestId: "a1", goal: "checkout", base, change, actor: who.ana, why: "reviewed" };
+    const signoff = (by: typeof sec) => [...evidence(who.runner, candidate, 90), attest(by, { name: from, subject: candidate, content: { approver: "op:sec", approved: true } })];
+
+    const forged = ed25519Signer("op:sec").signer; // claims to be op:sec with a key the ring does not hold
+    const preview = await engine.check({ ...s, inputs: signoff(forged) });
+    assert.equal(preview.verdict, "unknown");
+    assert.match(preview.rejectedInputs[0]!.reason, /signature not verified for op:sec/);
+
+    const out = (await engine.submit({ ...s, inputs: signoff(sec) })) as Landed;
+    assert.equal(out.kind, "land");
+    assert.equal(out.records[0]!.results.find((r) => r.goal === "security")!.verdict, "pass");
+  });
+
+  it("will not take a runner's or another person's approval for the approver's, whatever it says [inputs.attested#no-substitute]", async () => {
+    const { who, store, base, engine, from } = approvals();
+    const change = patch("unreviewed");
+    const candidate = await store.candidate("checkout", base, base, change);
+    for (const stand of [who.runner, who.bo]) {
+      const inputs = [...evidence(who.runner, candidate, 90), attest(stand, { name: from, subject: candidate, content: { approver: "op:sec", approved: true } })];
+      const preview = await engine.check({ requestId: "a2", goal: "checkout", base, change, actor: who.ana, why: "no review", inputs });
+      const result = preview.results.find((r) => r.goal === "security")!;
+      assert.equal(result.verdict, "unknown", `${stand.id} is not the approver's decision either way`);
+      assert.match(result.reason!, new RegExp(`${stand.id} cannot approve; needs one of op:sec`));
+      assert.equal((await engine.submit({ requestId: `a2-${stand.id}`, goal: "checkout", base, change, actor: who.ana, why: "no review", inputs })).kind, "reject");
+    }
+    assert.equal(await store.head("checkout"), base);
+  });
 });
 
 describe("break-glass", () => {
@@ -334,6 +508,23 @@ describe("repairs", () => {
 
     assert.equal((await engine.submit({ ...s, serves: [repair] })).kind, "land", "the override's own repair goal is real before it is adopted");
     assert.equal((await engine.submit({ ...s, serves: [repair] })).kind, "land", "and stays real once resolved, so a retry returns its outcome");
+  });
+
+  it("lands a repair while the target and health signals are still off, since only holds gate [submit#repairs-unblocked]", async () => {
+    const { who, store, engine, head, repair } = await expiredOverride();
+    const before = await engine.signals("coverage");
+    assert.ok(before.quantity!.gap! > 0, "coverage is short of its target");
+    assert.equal(before.friction.overrides.open, 1);
+
+    const change = patch("partial-fix");
+    const candidate = await store.candidate("checkout", head, head, change);
+    const s = { requestId: "o4", goal: "checkout", base: head, change, actor: who.ana, serves: [repair], why: "restore the hold, not yet the target", inputs: evidence(who.runner, candidate, 86) };
+    assert.equal((await engine.check(s)).verdict, "pass");
+    assert.equal((await engine.submit(s)).kind, "land");
+
+    const after = await engine.signals("coverage");
+    assert.ok(after.quantity!.gap! > 0, "the target is still open");
+    assert.equal(after.friction.overrides.open, 0);
   });
 });
 
@@ -438,6 +629,54 @@ describe("claims", () => {
     assert.match(records[1]!.why, /^expired:/);
     assert.equal((await engine.signals("checkout")).sizing[0]!.expired, true);
   });
+
+  /** An engine over a store that can act while a submit is measuring. */
+  function interleaved() {
+    const who = actors();
+    const time = clock();
+    const store = new Interleaved();
+    const base = store.seed("checkout", { "src/index.ts": "export const v = 1;\n" });
+    const engine = new Engine<Patch>({ goals: chain(), store, signer: who.engine, trust: who.keys, now: time.now });
+    return { who, time, store, base, engine };
+  }
+
+  it("authorizes the claim where the land commits, so a claim replaced mid-submit is never completed [claims#serialized]", async () => {
+    const { who, time, store, base, engine } = interleaved();
+    await engine.claim({ goal: "checkout", scope: "race", actor: who.ana, estimate: "1h", expects: "x", ttlHours: 2, why: "mine" });
+    const change = patch("race");
+    const candidate = await store.candidate("checkout", base, base, change);
+    store.during = async () => {
+      // While ana's submit measures, the claim lapses and bo takes the scope over.
+      time.tick(3);
+      await engine.release({ goal: "checkout", scope: "race", actor: who.bo, why: "stalled" });
+      await engine.claim({ goal: "checkout", scope: "race", actor: who.bo, estimate: "1h", expects: "x", why: "mine now" });
+    };
+    const out = (await engine.submit({ requestId: "race", goal: "checkout", base, change, actor: who.ana, scope: "race", why: "finish", inputs: evidence(who.runner, candidate, 90) })) as Rejected;
+    assert.equal(out.kind, "reject");
+    assert.match(out.reasons[0]!, /checkout\/race: held by op:bo/);
+    assert.equal(await store.head("checkout"), base, "nothing landed");
+    assert.deepEqual((await store.claimed("checkout")).map((c) => c.body.actor), ["op:bo"], "bo's claim was not completed by ana's land");
+  });
+
+  it("lets an authorized land finish across expiry, and rejects one authorized after it [claims#expiry-boundary]", async () => {
+    const { who, time, store, base, engine } = interleaved();
+    await engine.claim({ goal: "checkout", scope: "edge", actor: who.ana, estimate: "1h", expects: "x", ttlHours: 2, why: "w" });
+    const change = patch("edge");
+    const candidate = await store.candidate("checkout", base, base, change);
+    store.during = async () => time.tick(3); // expiry passes after authorization, before commit
+    const out = (await engine.submit({ requestId: "edge", goal: "checkout", base, change, actor: who.ana, scope: "edge", why: "w", inputs: evidence(who.runner, candidate, 90) })) as Landed;
+    assert.equal(out.kind, "land");
+    assert.ok(out.records[0]!.at > (await engine.records("checkout"))[0]!.claim!.expires, "committed after the claim expired");
+    assert.deepEqual(await store.claimed("checkout"), [], "and completed it");
+
+    await engine.claim({ goal: "checkout", scope: "late", actor: who.ana, estimate: "1h", expects: "x", ttlHours: 2, why: "w" });
+    time.tick(3);
+    const next = patch("late");
+    const c2 = await store.candidate("checkout", candidate, candidate, next);
+    const late = (await engine.submit({ requestId: "late", goal: "checkout", base: candidate, change: next, actor: who.ana, scope: "late", why: "w", inputs: evidence(who.runner, c2, 90) })) as Rejected;
+    assert.match(late.reasons[0]!, /claim expired/);
+    assert.equal(await store.head("checkout"), candidate);
+  });
 });
 
 describe("judgments", () => {
@@ -461,6 +700,63 @@ describe("judgments", () => {
     const a = agreement(await engine.records("tests.trustworthy"), "test-reviewer@abc");
     assert.deepEqual(a, { judge: "test-reviewer@abc", n: 1, withJudge: 0.5, amongOperators: 0 });
     assert.deepEqual((await engine.signals("tests.trustworthy")).calibration, [a]);
+  });
+
+  it("keeps what each judgment was judged against, so editing the goal never relabels it [judges#snapshot]", async () => {
+    const { who, base, engine } = rig();
+    const asked = { goal: "tests.trustworthy", subject: base, actor: who.judgeRunner, onBehalfOf: "op:ana", judge: "test-reviewer@abc", why: "w" };
+    const then = engine.graph.get("tests.trustworthy");
+    await engine.judge({ ...asked, requestId: "s1", score: 3 });
+
+    const rubric = { prompt: "./judges/tests-trustworthy-v2.md", scale: { 1: "Theatre", 5: "Catches it" } };
+    engine.reload(chain().map((g) => (g.id === "tests.trustworthy" ? { ...g, statement: "A passing run means it works in production.", criteria: rubric } : g)));
+    await engine.judge({ ...asked, requestId: "s2", score: 5 });
+
+    const [old, now] = (await engine.records("tests.trustworthy")).map((r) => r.judgment!);
+    assert.deepEqual(old!.against, { statement: then.statement, acceptance: {}, criteria: then.criteria });
+    assert.deepEqual(now!.against, { statement: "A passing run means it works in production.", acceptance: {}, criteria: rubric });
+    assert.equal(old!.judge, now!.judge, "the same judge revision: what changed is the goal, and the record says so");
+  });
+});
+
+describe("signals", () => {
+  it("exposes stalled, drift, friction, sizing, calibration and follow-up [series#signals]", async () => {
+    // A five-point scale, so a falling score reads as a trend rather than a few steps.
+    const fine = { prompt: "./judges/tests-trustworthy.md", scale: { 1: "Theatre", 2: "Thin", 3: "Happy path", 4: "Most paths", 5: "Would catch it" } };
+    const { who, time, store, base, engine } = rig(chain().map((g) => (g.id === "tests.trustworthy" ? { ...g, criteria: fine } : g)));
+    let head = base;
+    const land = async (id: string, coverage: number, more: object = {}) => {
+      const change = patch(id);
+      const candidate = await store.candidate("checkout", head, head, change);
+      const out = await engine.submit({ requestId: id, goal: "checkout", base: head, change, actor: who.ana, why: id, inputs: evidence(who.runner, candidate, coverage), ...more });
+      if (out.kind !== "reject") head = out.head;
+      return out;
+    };
+    for (const id of ["l0", "l1", "l2", "l3"]) {
+      await land(id, 86);
+      time.tick(24 * 7);
+    }
+    assert.equal((await land("low", 80)).kind, "reject");
+    await engine.claim({ goal: "checkout", scope: "tickets", actor: who.ana, estimate: "2h", expects: "fewer tickets", why: "w" });
+    time.tick(1);
+    await land("tickets", 86, { scope: "tickets", expect: { outcome: "fewer support tickets", observableBy: new Date(time.now().getTime() + 86_400_000).toISOString() } });
+    for (const score of [5, 4, 3, 2, 1]) {
+      time.tick(24 * 7);
+      await engine.judge({ goal: "tests.trustworthy", requestId: `j${time.now().getTime()}`, subject: head, score, actor: who.judgeRunner, onBehalfOf: "op:ana", judge: "test-reviewer@abc", why: "w" });
+    }
+    await engine.judge({ goal: "tests.trustworthy", requestId: "bo", subject: head, score: 1, actor: who.bo, why: "agree" });
+
+    const coverage = await engine.signals("coverage");
+    assert.equal(coverage.quantity!.gap, 9);
+    assert.ok(coverage.stalled, "a gap open with velocity flat");
+    assert.deepEqual(coverage.friction, { lands: 5, rejections: 1, rejectRate: 1 / 6, blocksByHold: { coverage: 1 }, overrides: { open: 0, oldestHours: null } });
+    assert.deepEqual(coverage.sizing, [{ scope: "tickets", estimate: "2h", hours: 1, expired: false }]);
+    assert.deepEqual(coverage.followUp.unobserved.map((u) => u.outcome), ["fewer support tickets"]);
+    assert.ok(coverage.followUp.overdueReview);
+
+    const trust = await engine.signals("tests.trustworthy");
+    assert.deepEqual(trust.drift, { falling: ["test-reviewer@abc"], holdsPass: true, drifting: true }, "scores falling while the holds that serve it pass");
+    assert.deepEqual(trust.calibration.map((c) => [c.judge, c.n, c.withJudge]), [["test-reviewer@abc", 1, 1]]);
   });
 });
 

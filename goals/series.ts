@@ -3,8 +3,7 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "series",
   statement: "Every record carries every quantity, so each goal accumulates a series per measure with no extra storage, keyed by measure version and, for judgments, by judge.",
-  hold: { max: 3 }, // acceptance entries no passing test names yet
-  target: 0,
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
     views: "Views: trajectory (values on landed heads, smoothed over a window), velocity (change per week, signed so improvement is positive) and gap (distance to a target). Rejected submits are excluded from trajectories.",

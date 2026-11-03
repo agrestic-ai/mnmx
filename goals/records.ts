@@ -3,8 +3,7 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "records",
   statement: "One record type serves as certificate, audit log, rationale store and time series, on one signed and verified chain per goal.",
-  hold: { max: 1 }, // acceptance entries no passing test names yet
-  target: 0,
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
     shape: "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",

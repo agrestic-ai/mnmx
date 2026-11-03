@@ -3,8 +3,7 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "inputs.attested",
   statement: "Measures are only as honest as what they read, so every input is attested by something other than the submitting actor and bound to the exact candidate state it describes.",
-  hold: { max: 2 }, // acceptance entries no passing test names yet
-  target: 0,
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
     attesters: "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An agent cannot hand in its own coverage file.",

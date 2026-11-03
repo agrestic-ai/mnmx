@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { Goal, Measure } from "./goal.ts";
 import type { Record } from "./record.ts";
+import { agreement } from "./judge.ts";
 import { forecast, gap, noiseBand, ratchet, series, trajectory, velocity } from "./series.ts";
 import { median, theilSen } from "./stats.ts";
 import { chain, COVERAGE } from "./testing/fixture.ts";
@@ -31,12 +32,47 @@ function land(n: number, value: number, kind: Record["kind"] = "land", head = `h
   };
 }
 
+/** A judgment record: a score by `judge` (an identity with its revision, or an operator) of one subject. */
+function judged(n: number, judge: string, score: number, subject = "h0"): Record {
+  const against = { statement: "Tests catch regressions.", acceptance: {}, criteria: { prompt: "./rubric.md", scale: { 1: "no", 5: "yes" } } };
+  return { ...land(n, 0), kind: "judgment", requestId: `j${n}-${judge}`, goal: "tests.trustworthy", results: [], judgment: { judge, subject, score, against } };
+}
+
 describe("series", () => {
   it("reads landed values in time order and skips rejections [series#views]", () => {
     const records = [land(0, 86), land(1, 50, "reject"), land(2, 88), land(3, 90, "override")];
     assert.deepEqual(series(records, COVERAGE.from).map((p) => p.value), [86, 88, 90]);
     assert.deepEqual(series(records, COVERAGE.from, { version: 1 }), []);
     assert.deepEqual(series(records, COVERAGE.from, { window: { since: day(2) } }).map((p) => p.value), [88, 90]);
+  });
+
+  it("reads only its own measure's results [series#measure-only]", () => {
+    const withOthers = (n: number, value: number): Record => {
+      const r = land(n, value);
+      const other = (measure: string) => ({ goal: "other", measure, verdict: "pass" as const, value: 999, bound: {} });
+      return { ...r, results: [other(`${COVERAGE.from}@2 lines`), other(`${COVERAGE.from}.branches@2 %`), other("artifact:coverage@2 %"), other(`${COVERAGE.from}@1 %`), ...r.results] };
+    };
+    const records = [withOthers(0, 86), judged(1, "test-reviewer@abc", 5), withOthers(2, 88)];
+    assert.deepEqual(series(records, COVERAGE.from, { version: 2, unit: "%" }).map((p) => p.value), [86, 88]);
+    assert.deepEqual(series(records, COVERAGE.from, { version: 2, unit: "lines" }).map((p) => p.value), [999, 999], "one input under two units is two measures");
+    assert.deepEqual(series(records, COVERAGE.from, { unit: "%" }).map((p) => p.value), [86, 88], "the latest version, without the older one");
+    assert.equal(noiseBand([...records, { ...withOthers(3, 87), kind: "observe", head: "h0" }], COVERAGE.from, undefined, { unit: "%" }), 1);
+  });
+
+  it("never pools two revisions of one judge [series#judge-revisions]", () => {
+    const records = [
+      judged(0, "test-reviewer@rev1", 1, "h0"),
+      judged(1, "op:ana", 1, "h0"),
+      judged(2, "test-reviewer@rev1", 1, "h1"),
+      judged(3, "test-reviewer@rev2", 5, "h1"),
+      judged(4, "op:ana", 5, "h1"),
+      judged(5, "test-reviewer@rev2", 5, "h2"),
+    ];
+    assert.deepEqual(series(records, "judgment", { judge: "test-reviewer@rev1" }).map((p) => p.value), [1, 1]);
+    assert.deepEqual(trajectory(series(records, "judgment", { judge: "test-reviewer@rev2" })).map((p) => p.value), [5, 5], "smoothing never reaches into another revision");
+    assert.deepEqual(series(records, "judgment", { judge: "test-reviewer" }), [], "an identity names its revision");
+    assert.deepEqual(agreement(records, "test-reviewer@rev1", 0), { judge: "test-reviewer@rev1", n: 2, withJudge: 0.5, amongOperators: null });
+    assert.deepEqual(agreement(records, "test-reviewer@rev2", 0), { judge: "test-reviewer@rev2", n: 1, withJudge: 1, amongOperators: null });
   });
 
   it("smooths, signs velocity by direction, and reports gaps [series#views]", () => {

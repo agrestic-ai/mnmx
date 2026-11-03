@@ -58,7 +58,13 @@ export async function judge<C>(ctx: Context<C>, req: JudgmentRequest): Promise<R
       why: req.why,
       inputs: [],
       results: [],
-      judgment: { judge: identity, subject: req.subject, score: req.score, ...(req.of ? { of: req.of } : {}) },
+      judgment: {
+        judge: identity,
+        subject: req.subject,
+        score: req.score,
+        against: { statement: goal.statement, acceptance: { ...goal.acceptance }, criteria: goal.criteria! },
+        ...(req.of ? { of: req.of } : {}),
+      },
     },
     actor: req.actor,
   });

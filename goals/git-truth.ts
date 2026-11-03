@@ -3,7 +3,7 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "git.truth",
   statement: "Git is the only source of truth: records, claims and workspaces are refs, and any database is only an index rebuilt from git.",
-  hold: { max: 0 }, // acceptance entries no passing test names yet
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
     "record-refs": "Each goal's records live on its own ref, refs/records/<goal>, as commits, so busy goals never contend.",

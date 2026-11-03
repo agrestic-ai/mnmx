@@ -3,11 +3,10 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "goal.unit",
   statement: "A goal is a statement of what should be true, with one accountable owner and up to three facets, all of which one goal may carry.",
-  hold: { max: 3 }, // acceptance entries no passing test names yet
-  target: 0,
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
-    owner: "The owner is a person, or a team or role with a named decision process.",
+    owner: "The owner is accountable: a person (op:), or a team or role (team:, role:) that decides by a process of its own. An agent, a runner, an engine or a bare name cannot own a goal, and is refused when the goal is defined.",
     facets: "The facets are hold (a bound on a mechanical measure; gates every submit it governs; was called constraint or rule), target (a number tracked over time; was called objective), and judge (a reference to a reusable evaluator, with criteria and scale owned by this goal; guides review; was called principle).",
     acceptance: "A goal may list acceptance entries, each keyed by an id unique within the goal (lowercase words joined by hyphens) and each one condition of its statement that can be checked on its own; reviewers, judges and rebuilders read them.",
     demonstrated: "A goal may hold on its acceptance entries being demonstrated: a trusted runner attests, per goal, which entries passing tests name, and the demonstrated measure counts the entries that remain. A goal file asks for it by name, and goal builds it from the goal's own entries; it is refused on a goal with none. Entries gate only through such a hold.",

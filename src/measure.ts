@@ -50,8 +50,10 @@ export function evaluate(o: Obligation, inputs: Inputs): Result {
         return result;
       }
       case "approval": {
+        // The verified signer decides, never a name in the payload. Anyone else's
+        // say-so is not the approver's decision either way, so it is unknown.
         if (!o.definition.by.includes(input.attestedBy)) {
-          return { ...base, verdict: "fail", reason: `${input.attestedBy} is not authorized; needs one of ${o.definition.by.join(", ")}` };
+          return { ...base, reason: `${input.attestedBy} cannot approve; needs one of ${o.definition.by.join(", ")}` };
         }
         return { ...base, verdict: "pass" };
       }

@@ -59,9 +59,9 @@ export default goal({
 });
 ```
 
-The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 3 }, target: 0` says three entries are not yet shown and none should be. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
+The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown, and a goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
 
-A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, or a role with a named decision process) and a **lifecycle state**, separate from how well it is doing:
+A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, `op:`, or a team or role, `team:` or `role:`, that decides by a process of its own; an agent or a runner cannot own a goal) and a **lifecycle state**, separate from how well it is doing:
 
 | State | Meaning |
 | --- | --- |
@@ -80,7 +80,7 @@ Measures come in two kinds, and the engine treats them differently:
 
 Measures are pure: same inputs, same result. Expensive or non-deterministic work (a test run) happens beforehand as an attested input. Every verdict is **pass, fail or unknown**: missing evidence or a crashed measure is unknown, and unknown never passes.
 
-**Only mechanical measures gate.** A hold whose measure reads a model judgment is refused when the goal is defined, and again at resolution for a goal built any other way. A named person's approval *is* mechanical (an authorized person's record exists for this exact change), so a required security sign-off can gate. Whether a goal can block is decidable from its file alone.
+**Only mechanical measures gate.** A hold whose measure reads a model judgment is refused when the goal is defined, and again at resolution for a goal built any other way. A named person's approval *is* mechanical (an authorized person's record exists for this exact change), so a required security sign-off can gate. The goal names who may approve, and the engine checks the attestation's verified signer against that list, never a name in its payload; an approval signed by anyone else, a runner or another person, is unknown, since it says nothing either way about the approver's decision. Whether a goal can block is decidable from its file alone.
 
 ### Judges are reusable; criteria belong to goals
 
@@ -111,7 +111,7 @@ export default goal({
 
 The judge's identity is its own id and definition commit, supplied by the harness through `judgeIdentity(reviewer, revision)`. A harness or trusted runner executes it against the project at an exact subject head, using the selected goal's statement and criteria, and returns a score with evidence and remaining gaps in the rationale. Agrestic validates the score against that goal's scale and records it on that goal's chain. Scores and agreement are scoped to the goal and subject, so sharing a judge does not mix evaluations. Whoever landed the subject may not score it. Judgments never gate or ratchet.
 
-Judge definitions and goal criteria are versioned in git. The harness loads the definitions in force before a change and retains their revisions for reproducible evaluation. Changing a judge definition starts a new judge series; changing a goal's criteria changes what that goal asks the judge to evaluate.
+Judge definitions and goal criteria are versioned in git. The harness loads the definitions in force before a change and retains their revisions for reproducible evaluation. Changing a judge definition starts a new judge series; changing a goal's criteria changes what that goal asks the judge to evaluate. Each judgment record keeps what it was judged against, the goal's statement, acceptance entries and criteria as they stood, so a later edit to the goal never relabels an old score.
 
 **Agreement is the judge's feedback.** Operators reviewing the same change record their own judgments: ordinary records, never edits to the judge's score. Agreement is tracked as an achieve-goal, `judge.agreement`, and low or falling agreement prompts a submit that refines the judge. If operators disagree with each other as much as with the judge, the goal's statement is unclear, and the refinement belongs to the goal.
 
@@ -240,10 +240,10 @@ type Record = {
 
 ## Measurement over time
 
-Every record carries every quantity, so each goal accumulates a series per measure with no extra storage. Series are keyed by measure **version** and, for judgments, by **judge**. When a measure's version changes its series starts over; the old inputs are kept by hash, so a harness can replay the new version over them to bridge the history, but the engine does not do that yet.
+Every record carries every quantity, so each goal accumulates a series per measure with no extra storage. Series are keyed by the measure's identity, its input, **version** and unit, and, for judgments, by **judge** identity, revision included: a series never reads another measure's results, and two revisions of one judge never pool. When a measure's version changes its series starts over; the old inputs are kept by hash, so a harness can replay the new version over them to bridge the history, but the engine does not do that yet.
 
 ```typescript
-series(goal, measure, { version?, judge?, window? }): { at: Time; value: number; record: Hash }[]
+series(goal, measure, { version?, unit?, judge?, window? }): { at: Time; value: number; record: Hash }[]
 ```
 
 | View | Definition | Tells you |

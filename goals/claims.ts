@@ -3,8 +3,7 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "claims",
   statement: "Work is planned as a claim, carried out privately, and landed as a submit: nothing partial ever reaches a workspace, and unfinished work is never thrown away.",
-  hold: { max: 2 }, // acceptance entries no passing test names yet
-  target: 0,
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
     names: "A claim names the goal it serves, its scope, an estimate and the observation it expects to change.",

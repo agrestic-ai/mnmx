@@ -5,7 +5,7 @@
  * record it made.
  */
 import { hashOf, type Hash } from "./hash.ts";
-import type { GoalId, Review } from "./goal.ts";
+import type { Criteria, GoalId, Review } from "./goal.ts";
 import type { Result } from "./measure.ts";
 import type { Actor, Signer, Verify } from "./signing.ts";
 
@@ -43,6 +43,11 @@ export type Judgment = {
   /** The landed head being judged. */
   subject: Hash;
   score: number;
+  /**
+   * What was judged against, as it stood: the goal's statement, acceptance
+   * entries and criteria. A later edit to the goal never relabels this score.
+   */
+  against: { statement: string; acceptance: { [entry: string]: string }; criteria: Criteria };
   /** The record this judgment corroborates or disputes, when it is a human's. */
   of?: Hash;
 };

@@ -168,6 +168,12 @@ export type HoldFor<M> = M extends { value: unknown } | DemonstratedSpec
 /** A target is a number on a quantity's scale; nothing else is tracked. */
 export type TargetFor<M> = M extends { value: unknown } | DemonstratedSpec ? number : never;
 
+/**
+ * An owner answers for a goal: a person, or a team or role that decides by a
+ * process of its own. An agent, a runner or an engine cannot.
+ */
+const OWNER = /^(op|team|role):\S+$/;
+
 /** Acceptance entry ids are lowercase words joined by hyphens, so `goal#entry` names one entry unambiguously. */
 const ENTRY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -181,7 +187,7 @@ type About = {
    * own. They gate only through a hold on the `demonstrated` measure.
    */
   acceptance?: { [entry: string]: string };
-  /** The accountable owner: a person, or a role with a named decision process. */
+  /** The accountable owner: a person (op:), or a team or role (team:, role:) with a decision process of its own. */
   owner: Actor;
   /** Why this goal exists: the goals it is in service of. Feedback flows up. */
   serves?: GoalId[];
@@ -293,6 +299,7 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
   refSafe("goal id", spec.id);
   if (!spec.statement?.trim()) fail("a goal needs a statement of what should be true");
   if (!spec.owner?.trim()) fail("every live goal has one accountable owner");
+  if (!OWNER.test(spec.owner)) fail(`owner "${spec.owner}" is not a person (op:), a team (team:) or a role (role:), so it cannot be accountable`);
   const acceptance = spec.acceptance ?? {};
   const entries = Object.keys(acceptance);
   const texts = Object.values(acceptance);

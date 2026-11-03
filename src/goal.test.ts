@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { acceptanceInput, agent, approval, demonstrated, describe as summarize, facets, goal, GoalError, measure, measureKey } from "./goal.ts";
+import { GoalGraph } from "./graph.ts";
+import { resolve } from "./resolve.ts";
 import { COVERAGE, LICENSES } from "./testing/fixture.ts";
 
 const review = { nextReview: { at: "2026-12-01T00:00:00.000Z" } };
@@ -129,6 +131,23 @@ describe("goal", () => {
     const reviewed = goal.with(review);
     // @ts-expect-error a default that is not given is still required
     assert.throws(() => reviewed({ id: "d", statement: "s" }), /accountable owner/);
+  });
+
+  it("is owned by a person, team or role, never an agent, runner or bare name [goal.unit#owner]", () => {
+    for (const owner of ["op:ana", "team:checkout", "role:security-council"]) assert.equal(goal({ id: "g", statement: "s", owner, ...review }).owner, owner);
+    for (const owner of ["agent:builder@model/prompt", "runner:ci", "engine:main", "ana", "op:", "team:has space"]) {
+      assert.throws(() => goal({ id: "g", statement: "s", owner, ...review }), /cannot be accountable/);
+    }
+  });
+
+  it("takes the harness's word for what an artifact is, and gates on it [goal.unit#harness-classifies]", () => {
+    // A score a model produced, attested as an artifact, is an artifact: the engine reads where an input comes from, never its payload.
+    const scored = { from: "artifact:review.findings", version: 1, unit: "findings", value: (x: { model: string; findings: number }) => x.findings };
+    const g = goal({ id: "review", statement: "s", owner: "op:a", hold: { max: 0 }, measure: scored, ...review });
+    const [o] = resolve(new GoalGraph([g]), "review").obligations;
+    assert.equal(o!.definition.kind, "quantity");
+    assert.deepEqual(o!.bound, { max: 0 });
+    assert.throws(() => goal({ id: "review", statement: "s", owner: "op:a", hold: { max: 0 }, measure: { ...scored, from: "judge:review.findings" }, ...review }), /judgment evidence/);
   });
 
   it("identifies a measure by definition, version and unit [goal.unit#measure-identity]", () => {

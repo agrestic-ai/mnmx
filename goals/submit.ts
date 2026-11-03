@@ -3,8 +3,7 @@ import { demonstrated, goal } from "./define.ts";
 export default goal({
   id: "submit",
   statement: "submit is the only write and check previews it: a change lands only when every hold governing its targets passes on attested evidence about the exact state it would produce.",
-  hold: { max: 3 }, // acceptance entries no passing test names yet
-  target: 0,
+  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
     "measures-candidate": "A submit resolves the holds governing its target and measures the candidate state (base + change) against each using only attested inputs.",

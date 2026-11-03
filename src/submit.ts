@@ -16,8 +16,8 @@ import { evaluateAll, explain, failing, overall, type Result } from "./measure.t
 import { landed as isLanded, type Expectation, type Override, type Record } from "./record.ts";
 import type { Resolution } from "./resolve.ts";
 import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
-import { Contention, MergeConflict, type Write } from "./store/store.ts";
-import { authority, holder } from "./claim.ts";
+import { Contention, MergeConflict, type ClaimLock, type Write } from "./store/store.ts";
+import { authority } from "./claim.ts";
 import { hours, type Context, type Entry } from "./context.ts";
 import type { Queue } from "./queue.ts";
 
@@ -88,11 +88,14 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
 
     await checkServes(ctx, goals, s);
 
-    // Eligibility, claim authority included, is decided here, inside the queue, before anything moves.
-    const { blocks } = await gates(ctx, goals, s);
-    if (blocks.length) return reject(ctx, s, goals, null, blocks);
-
     for (let attempt = 0; attempt < 3; attempt++) {
+      // Each attempt is authorized afresh, inside the queue, before anything
+      // moves. The claims it authorizes are released by their token in the
+      // same write as the land, so a claim replaced since makes the write a
+      // Contention rather than completing someone else's claim.
+      const { blocks, claims } = await gates(ctx, goals, s);
+      if (blocks.length) return reject(ctx, s, goals, null, blocks);
+
       const head = await ctx.store.head(ws);
       const m = await measure(ctx, s, goals, head);
       if ("conflict" in m) return reject(ctx, s, goals, null, [m.conflict]);
@@ -128,7 +131,10 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
         actor: s.actor,
         inputs: m.inputs.all(),
       }));
-      const writes: Write[] = [{ op: "land", workspace: ws, candidate: m.candidate, expectHead: head }, ...(s.scope ? await releases(ctx, goals, s.scope) : [])];
+      const writes: Write[] = [
+        { op: "land", workspace: ws, candidate: m.candidate, expectHead: head },
+        ...claims.map((c): Write => ({ op: "release", goal: c.body.goal, scope: c.body.scope, token: c.token })),
+      ];
 
       let records: Record[];
       try {
@@ -217,7 +223,7 @@ export const expiredOverrides = (records: Record[], now: Date) =>
  * past an override's expiry accepts only repairs; a repair must pass every
  * hold, so it cannot break glass again; a submit naming a claim must hold it.
  */
-async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<{ frozen: GoalId[]; blocks: string[] }> {
+async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<{ frozen: GoalId[]; blocks: string[]; claims: ClaimLock[] }> {
   const frozen: GoalId[] = [];
   const blocks: string[] = [];
   for (const g of goals) {
@@ -230,8 +236,9 @@ async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promi
       blocks.push(`${g.id}: a repair must pass every hold; it cannot break glass again`);
     }
   }
-  blocks.push(...(await claimProblems(ctx, goals, s)));
-  return { frozen, blocks };
+  const claims = await claimAuthority(ctx, goals, s);
+  blocks.push(...claims.blocks);
+  return { frozen, blocks, claims: claims.held };
 }
 
 /**
@@ -248,12 +255,13 @@ async function checkServes<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>):
 }
 
 /** A submit naming a claim's scope completes that claim, so it must hold it, live, on every target. */
-async function claimProblems<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<string[]> {
-  if (!s.scope) return [];
-  const out: string[] = [];
+async function claimAuthority<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<{ held: ClaimLock[]; blocks: string[] }> {
+  const out = { held: [] as ClaimLock[], blocks: [] as string[] };
+  if (!s.scope) return out;
   for (const g of goals) {
     const auth = await authority(ctx, g.id, s.scope, s.actor.id);
-    if ("reason" in auth) out.push(auth.reason);
+    if ("reason" in auth) out.blocks.push(auth.reason);
+    else out.held.push(auth.lock);
   }
   return out;
 }
@@ -377,14 +385,4 @@ async function priorOutcome<C>(ctx: Context<C>, ids: GoalId[], requestId: string
   if (!first) return null;
   if (first.kind === "reject") return { kind: "reject", records, reasons: [...new Set(records.flatMap((r) => r.reasons ?? failing(r.results).map(explain)))] };
   return { kind: first.kind as "land" | "override", head: first.head!, records };
-}
-
-/** The claims a land completes, released in the same write as the land. */
-async function releases<C>(ctx: Context<C>, goals: Goal[], scope: string): Promise<Write[]> {
-  const out: Write[] = [];
-  for (const g of goals) {
-    const lock = await holder(ctx, g.id, scope);
-    if (lock) out.push({ op: "release", goal: g.id, scope, token: lock.token });
-  }
-  return out;
 }

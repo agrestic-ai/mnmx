@@ -76,12 +76,29 @@ describe("resolve", () => {
     assert.deepEqual(loosenings(after, before), []);
   });
 
+  it("carries purpose up serves edges and obligations down governs edges [graph#edges graph#resolution]", () => {
+    const policy = goal({ id: "policy", statement: "Changed code is covered.", owner: "team:platform", hold: { min: 80 }, measure: COVERAGE, ...review });
+    const purpose = goal({ id: "purpose", statement: "Changes are safe to ship.", owner: "team:platform", ...review });
+    const service = goal({ id: "service", statement: "The service ships.", owner: "op:ana", serves: ["purpose", "policy"], governedBy: ["policy"], ...review });
+    const helper = goal({ id: "helper", statement: "A helper exists for the policy.", owner: "op:ana", serves: ["policy"], ...review });
+    const graph = new GoalGraph([policy, purpose, service, helper]);
+
+    assert.deepEqual(graph.serves("service").map((g) => g.id), ["purpose", "policy"], "serves points up: why the service exists");
+    assert.deepEqual(graph.servedBy("policy").map((g) => g.id), ["service", "helper"], "feedback reaches the policy from what serves it");
+    assert.deepEqual(graph.governs("policy").map((g) => g.id), ["service"], "governs points down: where the policy applies");
+    assert.deepEqual(graph.governedBy("service").map((g) => g.id), ["policy"]);
+
+    assert.deepEqual(resolve(graph, "service").obligations.map((o) => o.boundBy), ["policy"], "obligations flow down governs");
+    assert.deepEqual(resolve(graph, "helper").obligations, [], "serving a goal imposes nothing");
+    assert.deepEqual(resolve(graph, "purpose").obligations, [], "nor does being served");
+  });
+
   it("rejects cycles and dangling references [graph#acyclic]", () => {
-    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", governedBy: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", governedBy: ["a"], ...review })]), /governs cycle: a → b → a/);
-    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", serves: ["a"], ...review })]), /serves cycle: a → b → a/);
-    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["a"], ...review })]), /serves cycle: a → a/);
+    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", governedBy: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "op:o", governedBy: ["a"], ...review })]), /governs cycle: a → b → a/);
+    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "op:o", serves: ["a"], ...review })]), /serves cycle: a → b → a/);
+    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["a"], ...review })]), /serves cycle: a → a/);
     // Opposite edges of different kinds are not a cycle: a serves b while b is governed by a.
-    new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "o", governedBy: ["a"], ...review })]);
-    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "o", serves: ["nope"], ...review })]), /unknown goal "nope"/);
+    new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["b"], ...review }), goal({ id: "b", statement: "s", owner: "op:o", governedBy: ["a"], ...review })]);
+    assert.throws(() => new GoalGraph([goal({ id: "a", statement: "s", owner: "op:o", serves: ["nope"], ...review })]), /unknown goal "nope"/);
   });
 });

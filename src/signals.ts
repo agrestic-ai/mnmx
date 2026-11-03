@@ -57,7 +57,8 @@ export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> 
   if (goal.measure?.kind === "quantity") {
     const m = goal.measure;
     const direction = directionOf(goal);
-    const smoothed = trajectory(series(records, m.from, { version: m.version }));
+    const select = { version: m.version, unit: m.unit };
+    const smoothed = trajectory(series(records, m.from, select));
     const v = velocity(smoothed, direction);
     const remaining = goal.target !== undefined ? gap(smoothed, goal.target, direction) : null;
     quantity = {
@@ -65,7 +66,7 @@ export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> 
       trajectory: smoothed,
       velocity: v,
       gap: remaining,
-      band: noiseBand(records, m.from, m.noise, m.version),
+      band: noiseBand(records, m.from, m.noise, select),
       forecast: forecast(remaining, v, now),
       ratchet: ratchet(goal, records),
     };
