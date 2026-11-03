@@ -18,8 +18,8 @@ describe("goal", () => {
     assert.deepEqual(a.hold, {});
   });
 
-  it("can carry all three facets, hold first [goal.unit#facets goal.unit#hold-first]", () => {
-    const g = goal({
+  const reliability = () =>
+    goal({
       id: "reliability",
       statement: "The service stays up.",
       owner: "team:sre",
@@ -30,16 +30,33 @@ describe("goal", () => {
       criteria: { prompt: "./criteria.md", scale: { 1: "bad", 5: "good" } },
       ...review,
     });
+
+  it("carries a hold, a target and a judge on one goal [goal.unit#facets]", () => {
+    const g = reliability();
     assert.deepEqual(facets(g), ["hold", "achieve", "aspire"]);
-    assert.match(summarize(g), /^reliability \[active\] HOLD min 99.5 · target 99.9% · judged by reviewer/);
+    assert.deepEqual(g.hold, { min: 99.5 });
+    assert.equal(g.target, 99.9);
+    assert.equal(g.judge?.id, "reviewer");
+    assert.deepEqual(g.criteria?.scale, { 1: "bad", 5: "good" });
+    assert.deepEqual(facets(goal({ id: "plain", statement: "s", owner: "op:a", ...review })), []);
   });
 
-  it("refuses a hold without a mechanical measure [goal.unit#mechanical-gate judges#never-gate]", () => {
+  it("summarizes a goal hold first, in capitals [goal.unit#hold-first]", () => {
+    assert.match(summarize(reliability()), /^reliability \[active\] HOLD min 99.5 · target 99.9% · judged by reviewer — The service stays up\.$/);
+    const aimed = goal({ id: "aimed", statement: "s", owner: "op:a", target: 90, measure: COVERAGE, ...review });
+    assert.doesNotMatch(summarize(aimed), /HOLD/);
+    assert.match(summarize(goal({ id: "plain", statement: "s", owner: "op:a", ...review })), /^plain \[active\] statement only — s$/);
+  });
+
+  it("gates only on mechanical measures [goal.unit#mechanical-gate]", () => {
     assert.throws(
       // @ts-expect-error a hold needs a measure
       () => goal({ id: "x", statement: "s", owner: "op:a", hold: { min: 1 }, judge: agent({ id: "reviewer", model: "m", prompt: "p" }), ...review }),
       (e: Error) => e instanceof GoalError && /judge cannot gate/.test(e.message),
     );
+    const score = { from: "judge:code.story", version: 1, unit: "score", value: (s: { score: number }) => s.score };
+    assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", measure: score, hold: { min: 3 }, ...review }), /only mechanical measures gate/);
+    assert.deepEqual(goal({ id: "x", statement: "s", owner: "op:a", measure: approval(["op:sec"]), hold: true, ...review }).hold, {});
   });
 
   it("refuses a target without a quantity [goal.unit#typed-facets]", () => {
@@ -47,10 +64,23 @@ describe("goal", () => {
     assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", target: 1, measure: LICENSES, ...review }), /needs a quantity/);
   });
 
-  it("refuses an unsatisfiable threshold and a live goal with no review [goal.unit#lifecycle]", () => {
-    assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a", hold: { min: 5, max: 1 }, measure: COVERAGE, ...review }), /no value satisfies/);
-    assert.throws(() => goal({ id: "x", statement: "s", owner: "op:a" }), /needs a next review/);
-    assert.equal(goal({ id: "x", statement: "s", owner: "op:a", state: "finished" }).state, "finished");
+  it("gives every live goal a state and a next review [goal.unit#lifecycle]", () => {
+    const base = { id: "x", statement: "s", owner: "op:a" };
+    assert.equal(goal({ ...base, ...review }).state, "active");
+    for (const state of ["active", "waiting", "blocked"] as const) assert.throws(() => goal({ ...base, state }), /needs a next review/);
+    for (const state of ["finished", "stopped"] as const) assert.equal(goal({ ...base, state }).state, state);
+    assert.deepEqual(goal({ ...base, state: "waiting", nextReview: { on: "release" } }).nextReview, { on: "release" });
+    assert.deepEqual(goal({ ...base, state: "blocked", nextReview: { evidence: "a security sign-off" } }).nextReview, { evidence: "a security sign-off" });
+    assert.throws(() => goal({ ...base, nextReview: { at: "2026-13-45" } }), /not a timestamp/);
+    assert.throws(() => goal({ ...base, nextReview: { on: " " } }), /names the event/);
+  });
+
+  it("refuses bounds and targets no value can meet, and an edge named twice", () => {
+    const base = { id: "x", statement: "s", owner: "op:a", ...review };
+    assert.throws(() => goal({ ...base, hold: { min: 5, max: 1 }, measure: COVERAGE }), /no value satisfies/);
+    assert.throws(() => goal({ ...base, measure: COVERAGE, hold: { min: Number.NaN } }), /not a finite number/);
+    assert.throws(() => goal({ ...base, measure: COVERAGE, target: Infinity }), /not a finite number/);
+    assert.throws(() => goal({ ...base, serves: ["p", "p"] }), /twice/);
   });
 
   it("requires ids that can be git ref components [goal.unit#ref-ids]", () => {
@@ -78,18 +108,13 @@ describe("goal", () => {
     goal({ id: "x", statement: "s", owner: "op:a", measure: score, target: 4, ...review });
   });
 
-  it("checks reviews, bounds and acceptance entries [goal.unit#lifecycle goal.unit#acceptance]", () => {
+  it("keys acceptance entries by id and refuses malformed ones [goal.unit#acceptance]", () => {
     const base = { id: "x", statement: "s", owner: "op:a" };
-    assert.throws(() => goal({ ...base, nextReview: { at: "2026-13-45" } }), /not a timestamp/);
-    assert.throws(() => goal({ ...base, nextReview: { on: " " } }), /names the event/);
-    assert.throws(() => goal({ ...base, ...review, measure: COVERAGE, hold: { min: Number.NaN } }), /not a finite number/);
-    assert.throws(() => goal({ ...base, ...review, measure: COVERAGE, target: Infinity }), /not a finite number/);
     assert.throws(() => goal({ ...base, ...review, acceptance: { a: "a", b: "" } }), /nonempty/);
     assert.throws(() => goal({ ...base, ...review, acceptance: { a: "a", b: "a" } }), /listed twice/);
     for (const id of ["Lock", "two words", "trailing-", "x#y"]) {
       assert.throws(() => goal({ ...base, ...review, acceptance: { [id]: "a" } }), /lowercase words joined by hyphens/);
     }
-    assert.throws(() => goal({ ...base, ...review, serves: ["p", "p"] }), /twice/);
     assert.deepEqual(goal({ ...base, ...review, acceptance: { lock: "a", "no-write": "b" } }).acceptance, { lock: "a", "no-write": "b" });
     assert.deepEqual(goal({ ...base, ...review }).acceptance, {});
   });
@@ -99,7 +124,7 @@ describe("goal", () => {
       id: "claims",
       statement: "s",
       owner: "op:a",
-      acceptance: { lock: "A claim is a lock.", expiry: "Expiry ends authority.", sizing: "Estimates teach sizing." },
+      acceptance: { lock: "A claim is a lock.", expiry: "Expiry ends authority.", scopes: "Scopes are ref components." },
       hold: { max: 1 },
       target: 0,
       measure: demonstrated,

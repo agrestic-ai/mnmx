@@ -16,5 +16,5 @@ the largest module and whether it still reads as one idea. Then score 1–5:
 5. Every function is in the only file it could be in.
 
 Quote the lines that decided the score, with file and line numbers. Ignore
-test files. Judge only this quality: narrative order, duplication and fidelity
-to any design are other judges' concerns.
+test files. Judge only this quality: narrative order, duplication, fidelity
+to the design and cost are other judges' concerns.

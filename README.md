@@ -32,6 +32,7 @@ Requires Node 22.18 or later and the `git` binary. No runtime dependencies.
 - [Design](docs/design.md): one noun, two edges, one verb, one record and one law, and what exists today.
 - [Driving the engine from a harness](docs/harness.md): the three calls and what surrounds them.
 - [Reconstruction loop](docs/reconstruction/protocol.md): rebuilding the package from its own goals and what that taught the goals.
+- [Agrestic's own goals](goals/index.ts): this package's goals in its own format. `npm run self` is the harness that keeps this repository's records, observes `main`, records judges' scores and keeps `agrestic.lock` current.
 
 ## Why
 

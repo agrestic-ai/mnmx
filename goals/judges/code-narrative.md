@@ -17,5 +17,5 @@ introduced (a type, a helper, a concept). Then score 1–5:
 5. Every module is introduced before it is needed, to the end.
 
 Quote the lines that decided the score, with file and line numbers. Ignore
-test files. Judge only this quality: duplication, module size and fidelity to
-any design are other judges' concerns.
+test files. Judge only this quality: duplication, module focus, fidelity to
+the design and cost are other judges' concerns.

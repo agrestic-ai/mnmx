@@ -1,13 +1,13 @@
 import { goal } from "./define.ts";
 
-/** The names from the design. read, check and submit may be methods on an exported engine. */
-export const REQUIRED = ["goal", "resolve", "read", "check", "submit", "series"] as const;
+/** The names a harness codes against: the design's calls, and what it needs around them. */
+export const REQUIRED = ["goal", "resolve", "read", "check", "submit", "series", "ed25519Signer", "KeyRing", "attest", "GitStore", "MemoryStore"] as const;
 
 export default goal({
   id: "api.surface",
   statement:
-    "One package, @agrestic/engine, exports goal, resolve, read, check, submit and series, plus what a harness needs to sign, attest " +
-    "and store. read, check and submit may be methods of an exported engine rather than free functions.",
+    "The package exports goal, resolve, read, check, submit and series, and what a harness needs around them: ed25519Signer to sign, " +
+    "KeyRing to trust, attest to attest, and GitStore and MemoryStore to store. read, check and submit may be methods of an exported engine.",
   hold: { choice: [...REQUIRED] },
   serves: ["headless"],
   measure: {

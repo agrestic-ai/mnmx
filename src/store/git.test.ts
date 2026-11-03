@@ -39,25 +39,38 @@ describe("GitStore", () => {
   const people = actors();
   const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
 
-  it("keeps records as a chain of commits with compare-and-swap appends [git.truth#record-refs git.truth#one-append records#chain-verified]", async () => {
+  it("keeps each goal's records as commits on its own ref [git.truth#record-refs]", async () => {
     const store = new GitStore(dir);
     const { ana, engine } = actors();
-    assert.equal(await store.recordHead("g"), null);
-
-    const first = sign(body(null, "a"), ana, engine);
-    await store.write([{ op: "append", goal: "g", record: first }]);
-    const h1 = recordHash(first);
-    assert.equal(await store.recordHead("g"), h1);
-    await assert.rejects(store.write([{ op: "append", goal: "g", record: sign(body(null, "b"), ana, engine) }]), Contention);
-    const second = sign(body(h1, "b"), ana, engine);
-    await store.write([{ op: "append", goal: "g", record: second }]);
-    assert.deepEqual((await store.records("g")).map((r) => r.requestId), ["a", "b"]);
-    assert.equal(await store.recordHead("g"), recordHash(second));
-    assert.equal(git("rev-list", "--count", "refs/records/g"), "2");
-    await assert.rejects(store.write([{ op: "append", goal: "g", record: first }, { op: "append", goal: "g", record: second }]), /one append per chain/);
+    assert.equal(await store.recordHead("r"), null);
+    const first = sign(body(null, "a", "r"), ana, engine);
+    await store.write([{ op: "append", goal: "r", record: first }]);
+    const second = sign(body(recordHash(first), "b", "r"), ana, engine);
+    await store.write([{ op: "append", goal: "r", record: second }]);
+    assert.deepEqual((await store.records("r")).map((r) => r.requestId), ["a", "b"]);
+    assert.equal(await store.recordHead("r"), recordHash(second));
+    assert.equal(git("rev-list", "--count", "refs/records/r"), "2");
+    assert.equal(git("cat-file", "-t", "refs/records/r"), "commit");
+    assert.equal(await store.recordHead("other"), null, "another goal's chain is untouched");
   });
 
-  it("applies a write whole or not at all, across refs [git.truth#write git.truth#inputs-kept submit#atomic-targets inputs.attested#kept]", async () => {
+  it("accepts one append per chain from its tip, and only one winner [git.truth#one-append]", async () => {
+    const store = new GitStore(dir);
+    const { ana, engine } = actors();
+    const first = sign(body(null, "a", "o"), ana, engine);
+    await store.write([{ op: "append", goal: "o", record: first }]);
+    const h1 = recordHash(first);
+    await assert.rejects(store.write([{ op: "append", goal: "o", record: sign(body(null, "stale", "o"), ana, engine) }]), Contention, "a record naming an old tip loses");
+    const left = sign(body(h1, "left", "o"), ana, engine);
+    const right = sign(body(h1, "right", "o"), ana, engine);
+    await assert.rejects(store.write([{ op: "append", goal: "o", record: left }, { op: "append", goal: "o", record: right }]), /one append per chain/);
+    assert.equal(await store.recordHead("o"), h1, "a refused write changes nothing");
+    const results = await Promise.allSettled([store.write([{ op: "append", goal: "o", record: left }]), store.write([{ op: "append", goal: "o", record: right }])]);
+    assert.equal(results.filter((r) => r.status === "fulfilled").length, 1, "two writes from one tip: one wins");
+    assert.equal(git("rev-list", "--count", "refs/records/o"), "2");
+  });
+
+  it("applies a write whole or not at all, across refs [git.truth#write]", async () => {
     const store = new GitStore(dir);
     const { ana, engine } = actors();
     const main = (await store.head("main"))!;
@@ -84,10 +97,21 @@ describe("GitStore", () => {
     ]);
     assert.equal(await store.recordHead("g"), recordHash(record));
     assert.equal(await store.recordHead("g2"), recordHash(other));
-    assert.deepEqual(await store.input(input.hash), input, "inputs are kept by hash, so the verdict can be re-run");
+    assert.equal(await store.head("main"), main);
   });
 
-  it("makes claims first-wins refs released only with their token [git.truth#updates claims#lock claims#release]", async () => {
+  it("keeps an admitted input by its hash, in the write of the record that read it [git.truth#inputs-kept]", async () => {
+    const store = new GitStore(dir);
+    const { ana, engine, runner } = actors();
+    const main = (await store.head("main"))!;
+    const input = attest(runner, { name: "artifact:kept", subject: main, content: { kept: true } });
+    assert.equal(await store.input(input.hash), null);
+    await store.write([{ op: "append", goal: "k", record: sign({ ...body(null, "kept", "k"), inputs: [input.hash] }, ana, engine), inputs: [input] }]);
+    assert.deepEqual(await store.input(input.hash), input);
+    assert.equal(git("cat-file", "-t", `refs/inputs/${input.hash}`), "blob");
+  });
+
+  it("creates a claim ref only if absent and deletes it only if unchanged [git.truth#updates]", async () => {
     const store = new GitStore(dir);
     const body = { goal: "g", scope: "s", actor: "op:ana", onBehalfOf: "op:ana", expires: "2026-11-02T00:00:00.000Z" };
     const lock = await store.claim("g", "s", body);
@@ -99,19 +123,31 @@ describe("GitStore", () => {
     assert.deepEqual(await store.claimed("g"), []);
   });
 
-  it("writes nothing for a claim that cannot win, and refuses one that is not a ref name [claims#lock claims#ref-scopes]", async () => {
+  it("gives a claim to its first claimant as a ref, and writes nothing for one that cannot win [claims#lock]", async () => {
     const store = new GitStore(dir);
     const body = { goal: "g", scope: "t", actor: "op:ana", onBehalfOf: "op:ana", expires: "2026-11-02T00:00:00.000Z" };
     assert.ok(await store.claim("g", "t", body));
+    assert.ok(git("rev-parse", "refs/claims/g/t"));
     const objects = git("count-objects");
     assert.equal(await store.claim("g", "t", { ...body, actor: "op:bo" }), null);
     assert.equal(git("count-objects"), objects, "a losing claim leaves no dangling commit");
+    assert.deepEqual((await store.claimed("g")).filter((c) => c.body.scope === "t").map((c) => c.body.actor), ["op:ana"]);
+  });
+
+  it("refuses a claim scope that is not one ref component, before writing anything [claims#ref-scopes]", async () => {
+    const store = new GitStore(dir);
+    const body = { goal: "g", scope: "x", actor: "op:ana", onBehalfOf: "op:ana", expires: "2026-11-02T00:00:00.000Z" };
+    const objects = git("count-objects");
     await assert.rejects(store.claim("g", "has space", body), GitError);
     assert.equal(git("count-objects"), objects);
 
     const who = actors();
     const engine = new Engine<string>({ goals: chain({ workspace: "main" }), store, signer: who.engine, trust: who.keys });
-    await assert.rejects(engine.claim({ goal: "checkout", scope: "has space", actor: who.ana, estimate: "1h", expects: "x", why: "y" }), /not a valid git ref component/);
+    for (const scope of ["has space", "a/b"]) {
+      await assert.rejects(engine.claim({ goal: "checkout", scope, actor: who.ana, estimate: "1h", expects: "x", why: "y" }), /not a valid git ref component/);
+    }
+    assert.equal(git("count-objects"), objects);
+    assert.deepEqual(await store.claimed("checkout"), []);
   });
 
   it("lands a commit by moving the branch only from the expected head [git.truth#updates]", async () => {
@@ -127,7 +163,7 @@ describe("GitStore", () => {
     assert.equal(await store.head("main"), change);
   });
 
-  it("carries a change onto a moved head with merge-tree, or reports the conflict [git.truth#candidate submit#carry]", async () => {
+  it("carries a change onto a moved head with merge-tree, or reports the conflict [git.truth#candidate]", async () => {
     const store = new GitStore(dir);
     const head = (await store.head("main"))!;
     git("checkout", "-q", "-b", "feature", head);

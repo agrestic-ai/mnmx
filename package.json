@@ -15,6 +15,7 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "agrestic-source": "./src/index.ts",
       "import": "./dist/index.js"
     }
   },
@@ -30,7 +31,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-reporter=spec 'src/**/*.test.ts'",
+    "test": "node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts'",
+    "self": "node --conditions=agrestic-source scripts/self.ts",
+    "measure": "node --conditions=agrestic-source scripts/reconstruction/measure.ts",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {

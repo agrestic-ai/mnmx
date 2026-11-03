@@ -18,5 +18,5 @@ in free text (a prefix, a message) and later parsed back. Then score 1–5:
 5. Nothing extra and nothing said twice.
 
 Quote the lines that decided the score, with file and line numbers. Ignore
-test files. Judge only this quality: narrative order, module size and fidelity
-to any design are other judges' concerns.
+test files. Judge only this quality: narrative order, module focus, fidelity
+to the design and cost are other judges' concerns.

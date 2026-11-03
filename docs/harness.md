@@ -15,6 +15,11 @@ const trust = new KeyRing()
 const engine = new Engine({ goals, store: new GitStore("/srv/checkout.git"), signer: engineSigner, trust });
 ```
 
+Identities that outlive a session, such as the engine and the runner, keep
+their keys: `ed25519Signer(id, privateKeyPem)` loads a kept key, and
+`ed25519Signer(id)` makes a fresh one, returning both halves to keep. An agent
+uses a fresh key per session.
+
 The trust ring is the only authority on who exists. The accountable person on
 every record must be in it, so an agent cannot act on behalf of a name it made
 up, and every chain the engine reads is verified against it, both signatures
@@ -54,11 +59,13 @@ preview.blocks;  // ["coverage: artifact:coverage.changed@2 % fail (82) — 82 i
 ```
 
 A goal that holds on `demonstrated` reads which of its acceptance entries
-passing tests name. Tests name the entries they demonstrate in their titles as
+passing tests name. A test names the one entry it demonstrates in its title as
 `goal#entry`; the runner that ran them attests one input per such goal, named
 `acceptanceInput(goal.id)`, whose content is `{ demonstrated: entryIds }`. The
-measure counts the goal's entries missing from that list, so a tag that names
-no entry counts for nothing, and the runner should report it.
+measure counts the goal's entries missing from that list. A title that names
+several entries, or an entry that does not exist, demonstrates nothing: the
+runner leaves it out and reports it as a fault (this repository's runner is
+`scripts/runner.ts`).
 
 ## submit
 
@@ -85,8 +92,10 @@ changes only.
 - `observe` re-checks an unchanged head against today's lock.
 - `judge` records a score from a goal's judge agent or an operator.
 - `series` and `signals` read trajectories, velocity, gaps, noise bands, ratchet
-  proposals, friction, sizing, calibration and follow-ups out of the records.
-- `lockfile` writes `agrestic.lock`; `loosenings` diffs two goal sets.
+  proposals, friction, sizing, calibration and follow-ups out of the records;
+  `signals(goal).rollup` lists the goals serving it that need attention.
+- `lockfile` resolves what goes in `agrestic.lock`; `loosenings` diffs two
+  resolutions, or two lockfile entries, and `engine.loosenings` two goal sets.
 - The store keeps every attested input a verdict read, by hash
   (`store.input(hash)`), so a verdict can be re-run from the repository alone.
 

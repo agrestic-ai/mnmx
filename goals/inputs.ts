@@ -6,12 +6,12 @@ export default goal({
   hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
-    attesters: "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An agent cannot hand in its own coverage file.",
-    "approver-policy": "An approval measure names its authorized person or people in the goal. The engine checks the attestation's verified signer identity against that policy, not a name asserted inside the payload.",
-    "no-substitute": "A trusted runner or another person cannot substitute for the designated approver. Wrong-signer approval evidence is unknown, and cannot pass even when its payload says approved. This capability need not use any particular helper or export name.",
-    bound: "Inputs are content-addressed and bound to the exact candidate state they describe, so any verdict can be re-run later and must give the same answer.",
+    attesters: "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An input signed by the submitting actor or the accountable person, other than their own approval, is not admitted.",
+    "approver-policy": "An approval measure names its authorized person or people in the goal, and the engine checks the attestation's verified signer against that list, not a name asserted inside the payload.",
+    "no-substitute": "Neither a runner nor another person can stand in for a named approver: an approval signed by anyone else is unknown, whatever its payload says.",
+    bound: "Inputs are content-addressed and bound to the exact candidate state they describe; evidence about any other state is not admitted.",
     unknown: "A missing, mismatched or unverifiable input makes its measure unknown.",
-    kept: "The store keeps every admitted attestation by its hash beside the record that read it, so a verdict can be re-run from the repository alone.",
+    replay: "A verdict re-run later from the inputs its record names, read back from the store, gives the same answer.",
   },
   serves: ["compliance.monitored"],
 });

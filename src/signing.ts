@@ -6,7 +6,7 @@
  * may hold accountable. An agent generates a key per session and holds
  * nothing long-lived.
  */
-import { generateKeyPairSync, sign as edSign, verify as edVerify, createPublicKey } from "node:crypto";
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign as edSign, verify as edVerify } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 
 export type Actor = string; // "op:ana" | "agent:builder@model/prompt-hash" | "runner:ci"
@@ -28,14 +28,23 @@ export interface Trust {
 
 export const isPerson = (actor: Actor): boolean => actor.startsWith("op:");
 
-/** A fresh ed25519 key bound to an actor. Export the public half to a key ring. */
-export function ed25519Signer(id: Actor): { signer: Signer; publicKey: string } {
-  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+/**
+ * An ed25519 key bound to an actor: a fresh one, or the PEM a harness kept
+ * for an identity that outlives a session, such as a runner or an engine.
+ * Put the public half in a key ring; keep the private half only where it signs.
+ */
+export function ed25519Signer(id: Actor, privateKeyPem?: string): { signer: Signer; publicKey: string; privateKey: string } {
+  const privateKey = privateKeyPem ? createPrivateKey(privateKeyPem) : generateKeyPairSync("ed25519").privateKey;
+  if (privateKey.asymmetricKeyType !== "ed25519") throw new Error(`the key for ${id} is not an ed25519 key`);
   const signer: Signer = {
     id,
     sign: (message) => edSign(null, Buffer.from(message), privateKey).toString("base64"),
   };
-  return { signer, publicKey: publicKey.export({ type: "spki", format: "pem" }).toString() };
+  return {
+    signer,
+    publicKey: createPublicKey(privateKey).export({ type: "spki", format: "pem" }).toString(),
+    privateKey: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+  };
 }
 
 /** The set of public keys the engine trusts, by actor id. */

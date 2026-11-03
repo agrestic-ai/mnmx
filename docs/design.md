@@ -28,11 +28,11 @@ What this replaces:
 
 ## What exists
 
-Version 0.1 is the engine as a library and nothing around it: `goal` files and resolution with a lockfile; attested inputs kept by hash; `read`, `check` and `submit` over a git store and an in-memory one, where a land, its records and the claims it completes are one atomic write; claims, checkpoints, observe and judgment records, every chain verified when read; series, noise bands, ratchet proposals and signals computed from records. It has no CLI, no CI integration, no package fetching and no judge runner, and it has not yet been run against a repository other than its own. The build plan at the end says in what order the rest is earned.
+Version 0.1 is the engine as a library and nothing around it: `goal` files and resolution with a lockfile; attested inputs kept by hash; `read`, `check` and `submit` over a git store and an in-memory one, where a land, its records and the claims it completes are one atomic write; claims, checkpoints, observe and judgment records, every chain verified when read; series, noise bands, ratchet proposals and signals computed from records and rolled up the `serves` edges. It has no CLI, no CI integration, no package fetching and no judge runner, and it has not yet been run against a repository other than its own. This repository is its own first workspace: `scripts/self.ts` keeps Agrestic's records in its git, observes `main` with a trusted runner, records judges' scores, and keeps `agrestic.lock` current. The build plan at the end says in what order the rest is earned; its phases are goals in `goals/phases.ts`, each waiting on the one before.
 
 ## Goals
 
-A goal has up to three facets, and one goal can carry all three. Whether a goal can block work must be obvious at a glance, so the CLI and file format always show `hold` first and loudly.
+A goal has up to three facets, and one goal can carry all three. Whether a goal can block work must be obvious at a glance, so a goal's summary, and anything a harness shows, puts `hold` first and loudly.
 
 | Facet | Field | Effect | Was called |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ export default goal({
 });
 ```
 
-The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown, and a goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
+The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown. A test names one entry: a title that names several, or an entry that does not exist, demonstrates nothing, so each test's claim can be checked against one condition. Counting names is only worth what the tests are, so whether each test would fail with its entry broken is itself a judged goal, and a falling score while the count holds shows up as drift. With that, and a goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
 
 A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, `op:`, or a team or role, `team:` or `role:`, that decides by a process of its own; an agent or a runner cannot own a goal) and a **lifecycle state**, separate from how well it is doing:
 
@@ -194,7 +194,7 @@ A rejection is recorded too, so failed work is still feedback. A change spanning
 
 **Landing is not success.** A land records when its expected outcome should be observable and sets the goal's next review. When that comes due, a harness checks the observation and records what it learned. A before-and-after change is evidence, not proof of cause.
 
-**No self-grading.** A change is measured with the goals, bounds and judges in force *before* it. A submit that edits a test, a measure or a judge is checked against the old version, and the new one applies only to later changes. So no change can weaken its own check and benefit in the same landing.
+**No self-grading.** A change is measured with the goals, measures, bounds and judges in force *before* it. A submit that edits a goal file, a measure or a judge is checked against the old version, and the new one applies only to later changes. So no change can weaken its own check and benefit in the same landing. Tests are not part of the check: they are evidence a trusted runner gathers about the candidate, like a coverage report. A change that weakens a test is caught by the judge of whether tests demonstrate what they name, not by the gate, which is why that judge exists.
 
 ### Break-glass
 
@@ -283,16 +283,19 @@ The goal loop needs no extra machinery: records are the feedback, `serves` edges
 - Sizing: claim estimates against actual outcomes, and how many claims expire unfinished.
 - Calibration: each judge agent's agreement with operators, and operators' agreement with each other.
 - Follow-up: overdue reviews, and lands whose expected outcome was never checked.
+- Rollup: which goals serving this one, directly or transitively, are stalled, drifting, overdue, failing on their latest record or carrying an open override.
+
+The rollup is what makes a principle more than a sentence. A principle has no measure of its own, but every goal below it reports up, so the principle sees where the work done for it stands.
 
 **Steering** is ordinary work on the goals themselves: tighten or open a hold, set or move a target, add or retire a goal, reassign an owner. Each is a submit with its own record.
 
-**Evidence for loosening, checked mechanically.** The engine detects a loosening by diffing the resolved rules at base and head. A loosening must cite records (for example, a hold that blocked 14 changes, 12 later overridden) and carry the owner's approval. The hold checks that both exist; the owner decides whether the evidence persuades.
+**Evidence for loosening, checked mechanically.** The engine detects a loosening by diffing the resolved rules at base and head, as resolutions or as two versions of `agrestic.lock`. A loosening should cite records (for example, a hold that blocked 14 changes, 12 later overridden) and carry the owner's approval; a policy can hold on both, with an approval measure for the owner's sign-off. The owner decides whether the evidence persuades.
 
 Collaboration falls out of the same pieces: many actors claim and submit to one goal, the merge queue orders them, and every record names who did what.
 
 ## Build plan
 
-Start by observing, not owning: the first version runs inside existing CI and writes records, and each later phase has to be earned by what the records show. One package, `@agrestic/engine`, exports `goal`, `resolve`, `read`, `check`, `submit` and `series`; a CLI, a GitHub check and a thin SDK or MCP adapter for harnesses wrap it.
+Start by observing, not owning: the first version runs inside existing CI and writes records, and each later phase has to be earned by what the records show. One package, `@agrestic/engine`, exports `goal`, `resolve`, `read`, `check`, `submit` and `series`, with what a harness needs to sign, trust, attest and store; a CLI, a GitHub check and a thin SDK or MCP adapter for harnesses wrap it, each in a package of its own, so the engine stays headless. Each phase below is a goal in `goals/phases.ts` whose acceptance entries are its *done when*.
 
 1. **Observe.** `goal` files, `resolve` with lockfile, and `check` as a CI status writing signed records; holds report but don't block. One real chain: base → TypeScript style → one service. *Done when:* every pilot merge has a record, missing evidence reports unknown, and 100% of sampled verdicts replay identically.
 2. **Gate.** Holds block through existing branch protection and its merge queue; break-glass with the repair-only freeze; the base package's holds on goals themselves. *Done when:* false blocks stay under 2% of pull requests for four weeks, with no unrecorded merges, and every block names the goal that imposed it.
@@ -306,4 +309,4 @@ Start by observing, not owning: the first version runs inside existing CI and wr
 - **Protected effects beyond git** (deploys, spending, shared budgets): they need conditional authorization and idempotent adapters; add them when a pilot needs one.
 - **Ranking and latent-space goals:** they need phase 4–5 data to be more than guesswork.
 - **Single-date ETA forecasts**, and **automatic tightening**: bounds move only through accepted submits.
-- **Forcing every hold to serve an aspire-goal:** it invites filler goals, so the CLI warns instead.
+- **Forcing every hold to serve an aspire-goal:** it invites filler goals, so a harness may warn instead.

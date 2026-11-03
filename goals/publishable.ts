@@ -2,16 +2,22 @@ import { goal } from "./define.ts";
 
 export default goal({
   id: "publishable",
-  statement: "The package is publishable as-is: named @agrestic/engine, an ES module with typed exports, built to dist, MIT licensed.",
+  statement:
+    "The package can be published as it stands: named @agrestic/engine, an ES module under the MIT license, " +
+    "whose build writes the entry point and type declarations its package.json names.",
   hold: { choice: { name: "@agrestic/engine", type: "module", license: "MIT" } },
-  serves: ["headless"],
+  serves: ["phase.observe"],
   measure: {
-    from: "artifact:package",
+    from: "artifact:publish",
     version: 1,
-    check: (pkg: Record<string, unknown>, want: Record<string, string>) => {
-      const wrong = Object.entries(want).filter(([k, v]) => pkg[k] !== v).map(([k, v]) => `${k} should be ${v}, is ${String(pkg[k])}`);
-      if (!pkg["exports"] && !pkg["main"]) wrong.push("no exports or main");
-      if (!pkg["types"] && !JSON.stringify(pkg["exports"] ?? {}).includes("types")) wrong.push("no types entry");
+    check: (found: { package: Record<string, unknown>; entry: string | null; types: string | null; built: { entry: boolean; types: boolean } }, want: Record<string, string>) => {
+      const wrong = Object.entries(want)
+        .filter(([k, v]) => found.package[k] !== v)
+        .map(([k, v]) => `${k} should be ${v}, is ${String(found.package[k])}`);
+      if (!found.entry) wrong.push("package.json names no entry point");
+      else if (!found.built.entry) wrong.push(`the build did not write ${found.entry}`);
+      if (!found.types) wrong.push("package.json names no type declarations");
+      else if (!found.built.types) wrong.push(`the build did not write ${found.types}`);
       return wrong.length ? { pass: false, reason: wrong.join("; ") } : true;
     },
   },

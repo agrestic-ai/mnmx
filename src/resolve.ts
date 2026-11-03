@@ -182,8 +182,14 @@ export function serializeObligation(o: Obligation): SerializedObligation {
   return out;
 }
 
-/** Steering is a diff of resolved rules: did head loosen anything base imposed? */
-export function loosenings(base: Resolution, head: Resolution): Array<{ measure: MeasureKey; from: Bound; to: Bound | null }> {
+/** Rules as resolved: a resolution, or a lockfile's entry for one goal. */
+type Rules = { obligations: ReadonlyArray<{ measure: MeasureKey; bound: Bound }> };
+
+/**
+ * Steering is a diff of resolved rules: what `head` loosens of `base`, as
+ * thresholds relaxed, choices opened and obligations dropped.
+ */
+export function loosenings(base: Rules, head: Rules): Array<{ measure: MeasureKey; from: Bound; to: Bound | null }> {
   const out: Array<{ measure: MeasureKey; from: Bound; to: Bound | null }> = [];
   const after = new Map(head.obligations.map((o) => [o.measure, o]));
   for (const before of base.obligations) {

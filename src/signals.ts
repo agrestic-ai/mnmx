@@ -1,12 +1,14 @@
 /**
  * The goal loop needs no extra machinery: records are the feedback, and these
- * are the signals a goal exposes along its serves edges. Steering is ordinary
- * work on the goals below.
+ * are the signals a goal exposes along its serves edges. Each goal computes its
+ * own, and rolls up which of the goals serving it need attention, so a goal
+ * with no measure of its own, such as a principle, still sees the work done
+ * for it. Steering is ordinary work on the goals below.
  */
 import type { Hash } from "./hash.ts";
-import type { GoalId } from "./goal.ts";
+import type { Goal, GoalId } from "./goal.ts";
 import { failing } from "./measure.ts";
-import { recordHash, type Record } from "./record.ts";
+import { landed, recordHash, type Record } from "./record.ts";
 import { agreement, type Agreement } from "./judge.ts";
 import { directionOf, forecast, gap, noiseBand, ratchet, series, trajectory, velocity, type Point, type Proposal, type Velocity } from "./series.ts";
 import { openOverrides } from "./submit.ts";
@@ -46,9 +48,57 @@ export type Signals = {
     /** Lands whose expected outcome was never checked. */
     unobserved: Array<{ record: Hash; outcome: string; observableBy: string }>;
   };
+  /** The goals serving this one, directly or transitively, that need attention, by what is wrong. */
+  rollup: Rollup;
 };
 
+export type Rollup = {
+  stalled: GoalId[];
+  drifting: GoalId[];
+  overdue: GoalId[];
+  /** Their latest land, override or observe has a failing result of theirs. */
+  failing: GoalId[];
+  /** An open override bypasses their hold, or, for a workspace goal, landed on it. */
+  overridden: GoalId[];
+};
+
+type Own = Omit<Signals, "rollup">;
+
 export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> {
+  const goal = ctx.graph.get(id, "signals");
+  const rollup: Rollup = { stalled: [], drifting: [], overdue: [], failing: [], overridden: [] };
+  for (const g of below(ctx, goal.id)) {
+    const s = await own(ctx, g.id);
+    if (s.stalled) rollup.stalled.push(g.id);
+    if (s.drift.drifting) rollup.drifting.push(g.id);
+    if (s.followUp.overdueReview) rollup.overdue.push(g.id);
+    const records = await ctx.recordsFor(g.id);
+    if (failingNow(g, records)) rollup.failing.push(g.id);
+    if (openOverrides(records).some((o) => g.workspace !== undefined || o.override.holds.includes(g.id))) rollup.overridden.push(g.id);
+  }
+  return { ...(await own(ctx, goal.id)), rollup };
+}
+
+/** Every goal that serves this one, directly or transitively, each once, in id order. */
+function below<C>(ctx: Context<C>, id: GoalId): Goal[] {
+  const seen = new Map<GoalId, Goal>();
+  const stack = [...ctx.graph.servedBy(id)];
+  while (stack.length) {
+    const g = stack.pop()!;
+    if (seen.has(g.id)) continue;
+    seen.set(g.id, g);
+    stack.push(...ctx.graph.servedBy(g.id));
+  }
+  return [...seen.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** A workspace goal fails on any of its results; any other goal on the results named after it. */
+function failingNow(g: Goal, records: Record[]): boolean {
+  const last = [...records].reverse().find((r) => landed(r) || r.kind === "observe");
+  return !!last && failing(last.results).some((r) => g.workspace !== undefined || r.goal === g.id);
+}
+
+async function own<C>(ctx: Context<C>, id: GoalId): Promise<Own> {
   const goal = ctx.graph.get(id, "signals");
   const now = ctx.now();
   const records = await ctx.recordsFor(goal.id);
@@ -96,7 +146,7 @@ async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[]): Promise
   const holds = ctx.graph.servedBy(id).filter((g) => g.hold);
   let holdsPass = holds.length > 0;
   for (const h of holds) {
-    const last = [...(await ctx.recordsFor(h.id))].reverse().find((r) => r.kind === "land" || r.kind === "observe");
+    const last = [...(await ctx.recordsFor(h.id))].reverse().find((r) => landed(r) || r.kind === "observe");
     if (!last || failing(last.results).length) holdsPass = false;
   }
   return { falling, holdsPass, drifting: falling.length > 0 && holdsPass };

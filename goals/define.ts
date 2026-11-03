@@ -1,6 +1,6 @@
 /**
- * Every Agrestic goal has one owner and is looked at monthly, so each goal
- * file states only what is its own.
+ * Every Agrestic goal has one owner and one shared review date, so each goal
+ * file states only what is its own. Moving the date is a change to this file.
  */
 import { goal as base } from "@agrestic/engine";
 

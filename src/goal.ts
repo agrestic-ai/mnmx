@@ -388,7 +388,7 @@ export function facets(g: Goal): Facet[] {
   return out;
 }
 
-/** One line, as the CLI shows it: the hold leads, loudly. */
+/** One line, as read returns it and a harness shows it: the hold leads, loudly. */
 export function describe(g: Goal): string {
   const parts: string[] = [];
   if (g.hold) parts.push(`HOLD ${describeBound(g.hold)}`);
