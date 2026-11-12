@@ -1,0 +1,1 @@
+import f from './index.js'; import assert from 'node:assert/strict'; assert.deepEqual(f(['-abc','42','--no-cache','x']),{_:['x'],a:true,b:true,c:42,cache:false}); assert.deepEqual(f(['--name','12'],{alias:{name:'n'},string:'n'}),{_:[],name:'12',n:'12'});

@@ -1,0 +1,13 @@
++ set -eu
+++ dirname /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/rosetta/iteration-2/evaluation/reproduce.sh
++ cd /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/rosetta/iteration-2/evaluation/../..
+++ mktemp -d /tmp/replay-original.XXXXXX
++ original_dir=/tmp/replay-original.c2eUGe
++ trap 'rm -rf "$original_dir"' EXIT
++ node iteration-2/evaluation/stable-probes.mjs iteration-2/frozen
++ tar -xzf evaluator/original-snapshot.tar.gz -C /tmp/replay-original.c2eUGe
++ node iteration-2/evaluation/original-adapter.mjs /tmp/replay-original.c2eUGe
++ node iteration-2/evaluation/independent-probes.mjs /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/rosetta/iteration-2/frozen/index.js
++ node iteration-2/evaluation/original-extra-runner.mjs /tmp/replay-original.c2eUGe
++ rm -rf /tmp/replay-original.c2eUGe
+

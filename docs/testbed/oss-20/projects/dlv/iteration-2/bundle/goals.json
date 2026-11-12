@@ -1,0 +1,28 @@
+[
+  {
+    "id": "dlv-core",
+    "statement": "Read dotted string paths or arrays of string/number segments without mutation. Missing or undefined terminal values return the optional default (undefined if omitted); terminal null, false, zero and empty string remain values. Nullish intermediate/root values safely yield the default. Empty array path returns root. Undefined path throws TypeError (chosen compatibility contract despite README conflict).",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "nested": "Read dotted nested path: 7.",
+      "array-path": "Array segments preserve literal dots: 8.",
+      "missing": "Missing path uses default: fallback.",
+      "undefined": "Explicit undefined uses default: 9.",
+      "falsy": "Defined falsy terminal values survive: original values.",
+      "null-root": "Nullish roots and intermediate are safe: default.",
+      "reference": "Return nested value by reference: same identity.",
+      "empty-path": "Empty array returns root: same root.",
+      "invalid-path": "Undefined path fails: TypeError.",
+      "no-default": "Absent default remains undefined: undefined."
+    }
+  }
+]

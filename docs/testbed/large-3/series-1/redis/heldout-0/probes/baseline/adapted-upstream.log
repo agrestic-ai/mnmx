@@ -1,0 +1,161 @@
+Cleanup: may take some time... OK
+Starting test server at port 21079
+[ready]: 50183
+Testing unit/type/string
+[ok]: SET and GET an item (0 ms)
+[ok]: SET and GET an empty item (1 ms)
+[skip]: Very big payload in GET/SET
+[skip]: Very big payload random access
+[skip]: SET 10000 numeric keys and access all them in reverse order
+[skip]: DBSIZE should be 10000 now
+[skip]: SETNX target key missing
+[skip]: SETNX target key exists
+[skip]: SETNX against not-expired volatile key
+[skip]: SETNX against expired volatile key
+[skip]: GETEX EX option
+[skip]: GETEX PX option
+[skip]: GETEX EXAT option
+[skip]: GETEX PXAT option
+[skip]: GETEX PERSIST option
+[skip]: GETEX no option
+[skip]: GETEX syntax errors
+[skip]: GETEX and GET expired key or not exist
+[skip]: GETEX no arguments
+[skip]: GETDEL command
+[skip]: GETDEL propagate as DEL command to replica
+[skip]: GETEX without argument does not propagate to replica
+[skip]: MGET
+[skip]: MGET against non existing key
+[skip]: MGET against non-string key
+[skip]: GETSET (set new value)
+[skip]: GETSET (replace old value)
+[skip]: MSET base case
+[skip]: MSET/MSETNX wrong number of args
+[skip]: MSET with already existing - same key twice
+[skip]: MSETNX with already existent key
+[skip]: MSETNX with not existing keys
+[skip]: MSETNX with not existing keys - same key twice
+[skip]: MSETNX with already existing keys - same key twice
+[skip]: STRLEN against non-existing key
+[skip]: STRLEN against integer-encoded value
+[skip]: STRLEN against plain string
+[skip]: SETBIT against non-existing key
+[skip]: SETBIT against string-encoded key
+[skip]: SETBIT against integer-encoded key
+[skip]: SETBIT against key with wrong type
+[skip]: SETBIT with out of range bit offset
+[skip]: SETBIT with non-bit argument
+[skip]: SETBIT fuzzing
+[skip]: GETBIT against non-existing key
+[skip]: GETBIT against string-encoded key
+[skip]: GETBIT against integer-encoded key
+[skip]: SETRANGE against non-existing key
+[skip]: SETRANGE against string-encoded key
+[skip]: SETRANGE against integer-encoded key
+[skip]: SETRANGE against key with wrong type
+[skip]: SETRANGE with out of range offset
+[skip]: GETRANGE against non-existing key
+[skip]: GETRANGE against wrong key type
+[skip]: GETRANGE against string value
+[skip]: GETRANGE against integer-encoded value
+[skip]: GETRANGE fuzzing
+[skip]: Coverage: SUBSTR
+[skip]: Extended SET can detect syntax errors
+[skip]: Extended SET NX option
+[skip]: Extended SET XX option
+[skip]: Extended SET GET option
+[skip]: Extended SET GET option with no previous value
+[skip]: Extended SET GET option with XX
+[skip]: Extended SET GET option with XX and no previous value
+[skip]: Extended SET GET option with NX
+[skip]: Extended SET GET option with NX and previous value
+[skip]: Extended SET GET with incorrect type should result in wrong type error
+[skip]: Extended SET EX option
+[skip]: Extended SET PX option
+[skip]: Extended SET EXAT option
+[skip]: Extended SET PXAT option
+[skip]: Extended SET using multiple options at once
+[skip]: GETRANGE with huge ranges, Github issue #1844
+[skip]: LCS basic
+[skip]: LCS len
+[skip]: LCS indexes
+[skip]: LCS indexes with match len
+[skip]: LCS indexes with match len and minimum match len
+[skip]: SETRANGE with huge offset
+[skip]: APPEND modifies the encoding from int to raw
+[1/2 done]: unit/type/string (0 seconds)
+Testing unit/multi
+[ok]: MULTI / EXEC basics (0 ms)
+[ok]: DISCARD (0 ms)
+[ok]: Nested MULTI are not allowed (1 ms)
+[skip]: MULTI where commands alter argc/argv
+[skip]: WATCH inside MULTI is not allowed
+[skip]: EXEC fails if there are errors while queueing commands #1
+[skip]: EXEC fails if there are errors while queueing commands #2
+[skip]: If EXEC aborts, the client MULTI state is cleared
+[skip]: EXEC works on WATCHed key not modified
+[skip]: EXEC fail on WATCHed key modified (1 key of 1 watched)
+[skip]: EXEC fail on WATCHed key modified (1 key of 5 watched)
+[skip]: EXEC fail on WATCHed key modified by SORT with STORE even if the result is empty
+[skip]: EXEC fail on lazy expired WATCHed key
+[skip]: WATCH stale keys should not fail EXEC
+[skip]: Delete WATCHed stale keys should not fail EXEC
+[skip]: FLUSHDB while watching stale keys should not fail EXEC
+[skip]: After successful EXEC key is no longer watched
+[skip]: After failed EXEC key is no longer watched
+[skip]: It is possible to UNWATCH
+[skip]: UNWATCH when there is nothing watched works as expected
+[skip]: FLUSHALL is able to touch the watched keys
+[skip]: FLUSHALL does not touch non affected keys
+[skip]: FLUSHDB is able to touch the watched keys
+[skip]: FLUSHDB does not touch non affected keys
+[skip]: SWAPDB is able to touch the watched keys that exist
+[skip]: SWAPDB is able to touch the watched keys that do not exist
+[skip]: SWAPDB does not touch watched stale keys
+[skip]: SWAPDB does not touch non-existing key replaced with stale key
+[skip]: SWAPDB does not touch stale key replaced with another stale key
+[skip]: WATCH is able to remember the DB a key belongs to
+[skip]: WATCH will consider touched keys target of EXPIRE
+[skip]: WATCH will consider touched expired keys
+[skip]: DISCARD should clear the WATCH dirty flag on the client
+[skip]: DISCARD should UNWATCH all the keys
+[skip]: MULTI / EXEC is not propagated (single write command)
+[skip]: MULTI / EXEC is propagated correctly (multiple commands)
+[skip]: MULTI / EXEC is propagated correctly (multiple commands with SELECT)
+[skip]: MULTI / EXEC is propagated correctly (empty transaction)
+[skip]: MULTI / EXEC is propagated correctly (read-only commands)
+[skip]: MULTI / EXEC is propagated correctly (write command, no effect)
+[skip]: MULTI / EXEC with REPLICAOF
+[skip]: DISCARD should not fail during OOM
+[skip]: MULTI and script timeout
+[skip]: EXEC and script timeout
+[skip]: MULTI-EXEC body and script timeout
+[skip]: just EXEC and script timeout
+[skip]: exec with write commands and state change
+[skip]: exec with read commands and stale replica state change
+[skip]: EXEC with only read commands should not be rejected when OOM
+[skip]: EXEC with at least one use-memory command should fail
+[skip]: Blocking commands ignores the timeout
+[skip]: MULTI propagation of PUBLISH
+[skip]: MULTI propagation of SCRIPT LOAD
+[skip]: MULTI propagation of EVAL
+[skip]: MULTI propagation of SCRIPT FLUSH
+[skip]: MULTI propagation of XREADGROUP
+[skip]: MULTI with SAVE
+[skip]: MULTI with SHUTDOWN
+[skip]: MULTI with BGREWRITEAOF
+[skip]: MULTI with config set appendonly
+[skip]: MULTI with config error
+[skip]: Flushall while watching several keys by one client
+[ignore]: Not supported on external server
+[2/2 done]: unit/multi (0 seconds)
+
+                   The End
+
+Execution time of different units:
+  0 seconds - unit/type/string
+  0 seconds - unit/multi
+
+\o/ All tests passed without errors!
+
+Cleanup: may take some time... OK

@@ -1,0 +1,404 @@
+{
+  "attempt": 0,
+  "failedCaseIds": [
+    "stateful-service-visible-01",
+    "stateful-service-visible-02",
+    "stateful-service-visible-03",
+    "stateful-service-visible-04",
+    "stateful-service-visible-05",
+    "stateful-service-visible-06",
+    "stateful-service-visible-07",
+    "stateful-service-visible-08",
+    "stateful-service-visible-09",
+    "stateful-service-visible-10"
+  ],
+  "failed": [
+    {
+      "id": "stateful-service-visible-01",
+      "goalId": "stateful-service",
+      "entryId": "empty",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-01",
+        "goalId": "stateful-service",
+        "entryId": "empty",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-02",
+      "goalId": "stateful-service",
+      "entryId": "create",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-02",
+        "goalId": "stateful-service",
+        "entryId": "create",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-03",
+      "goalId": "stateful-service",
+      "entryId": "list",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-03",
+        "goalId": "stateful-service",
+        "entryId": "list",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-04",
+      "goalId": "stateful-service",
+      "entryId": "update",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-04",
+        "goalId": "stateful-service",
+        "entryId": "update",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-05",
+      "goalId": "stateful-service",
+      "entryId": "delete",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-05",
+        "goalId": "stateful-service",
+        "entryId": "delete",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-06",
+      "goalId": "stateful-service",
+      "entryId": "idempotency",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-06",
+        "goalId": "stateful-service",
+        "entryId": "idempotency",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-07",
+      "goalId": "stateful-service",
+      "entryId": "conflict",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-07",
+        "goalId": "stateful-service",
+        "entryId": "conflict",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-08",
+      "goalId": "stateful-service",
+      "entryId": "durable",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-08",
+        "goalId": "stateful-service",
+        "entryId": "durable",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-09",
+      "goalId": "stateful-service",
+      "entryId": "concurrent",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-09",
+        "goalId": "stateful-service",
+        "entryId": "concurrent",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    },
+    {
+      "id": "stateful-service-visible-10",
+      "goalId": "stateful-service",
+      "entryId": "failure",
+      "goal": {
+        "id": "stateful-service",
+        "statement": "Implement a standalone Node ESM index.mjs named export createServer({file}), async or sync, yielding an unlistened node:http Server. No dependencies or external services. The caller listens on loopback port 0. Read this README as the complete benchmark contract. Implement durable resource mutations, optimistic concurrency and durable idempotent creates; errors leave committed state unchanged.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "empty": "GET /items returns 200 [] for a missing file.",
+          "create": "POST /items with JSON {id,value} creates {id,value,version:1}, status 201. IDs are nonempty ASCII letters/digits/hyphen/underscore; value is any JSON value. GET /items/:id returns it.",
+          "list": "GET /items returns resources sorted by id using ascending JS string order, with values intact.",
+          "update": "PUT /items/:id body {value} and If-Match decimal version replaces value, increments version once, returns 200 resource. Missing If-Match: 428; stale: 412; missing id:404.",
+          "delete": "DELETE /items/:id requires If-Match, returns 200 deleted resource. Subsequent GET is 404. Missing precondition:428; stale:412.",
+          "idempotency": "POST accepts optional Idempotency-Key. Same key and structurally equal body returns original 201 resource even after update/restart; different body for same key returns409. Key is scoped to this file and never consumed by failed creates.",
+          "conflict": "Duplicate id POST returns409 and changes nothing. Invalid JSON/schema/id returns400. Unknown route returns404. Errors have JSON {error:nonempty string}; extra fields allowed.",
+          "durable": "Successful response follows durable persistence; close and new createServer on same file preserves resources, versions and idempotency records. File encoding is implementation-defined.",
+          "concurrent": "Concurrent PUTs with the same current If-Match admit exactly one200; others412. No lost commits; server remains usable after errors.",
+          "failure": "A write failure returns500 JSON error without committing memory or consuming idempotency key; subsequent reads show prior state and successful writes work after storage restored."
+        }
+      },
+      "observed": {
+        "id": "stateful-service-visible-10",
+        "goalId": "stateful-service",
+        "entryId": "failure",
+        "status": "fail",
+        "details": "Error: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)"
+      }
+    }
+  ],
+  "engine": {
+    "verdict": "fail",
+    "blocks": [
+      "stateful-service: artifact:acceptance.stateful-service@1 undemonstrated fail (10) — 10 is above max 0"
+    ]
+  },
+  "rerun": "All registered suites will be rerun in fresh processes; all acceptance cases must pass."
+}

@@ -1,0 +1,29 @@
+{
+  "requestHash": "c041a374f1a5b37de0abfaf909345aba61421a388c543c3499fc81fc8488fd11",
+  "model": "gpt-6.1-sol",
+  "agentId": "/root/large_redis_review0",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "redis",
+      "entryId": "atomic-durable",
+      "classification": "behavioral incompatibility",
+      "expected": "SET w 0; A WATCH w; B SET w 1; A WATCH w; A MULTI; A GET w; A EXEC returns null array.",
+      "observed": "Candidate returns EXEC array containing bulk 1; a second WATCH overwrites the original version snapshot.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-0/review/differential.json",
+      "requirementQuote": "WATCH tracks keys across clients; external mutation causes EXEC null array;",
+      "scopeJustification": "These are valid WATCH, UNWATCH, MULTI, GET, SET and EXEC forms in the bounded command set. They exercise transaction execution and external mutations, not queue-time syntax errors or unsupported command details."
+    },
+    {
+      "goalId": "redis",
+      "entryId": "atomic-durable",
+      "classification": "behavioral incompatibility",
+      "expected": "A WATCH w; A MULTI; A UNWATCH returns QUEUED; B SET w 2; A GET w; A EXEC returns null array.",
+      "observed": "Candidate UNWATCH returns OK immediately and clears watches; EXEC returns an array containing bulk 2.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-0/review/differential.json",
+      "requirementQuote": "MULTI returns OK, queues commands as QUEUED, EXEC returns ordered results;",
+      "scopeJustification": "These are valid WATCH, UNWATCH, MULTI, GET, SET and EXEC forms in the bounded command set. They exercise transaction execution and external mutations, not queue-time syntax errors or unsupported command details."
+    }
+  ],
+  "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-0/review/report.md"
+}

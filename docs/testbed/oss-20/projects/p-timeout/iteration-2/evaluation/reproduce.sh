@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+original=$(mktemp -d)
+tar -xzf "$project/evaluator/original-snapshot.tar.gz" -C "$original"
+node "$project/iteration-2/evaluation/stable-probes.mjs" "$project/iteration-2/frozen"
+node "$project/iteration-2/evaluation/stable-probes.mjs" "$original"
+node "$project/iteration-2/evaluation/independent-probes.mjs" "$project/iteration-2/frozen"
+node "$project/iteration-2/evaluation/independent-probes.mjs" "$original"

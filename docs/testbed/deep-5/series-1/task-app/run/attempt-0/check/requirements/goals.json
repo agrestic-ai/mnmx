@@ -1,0 +1,28 @@
+[
+  {
+    "id": "task-app",
+    "statement": "Build the interactive task application defined in README.md, including the synchronous controller contract and browser interface.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "add": "Trim titles; ignore blank additions; preserve duplicate titles and insertion order with unique stable string IDs.",
+      "edit": "Use one transient edit session: begin, draft, commit trimmed title, cancel unchanged; blank commit deletes; editing another item replaces the session.",
+      "completion": "Toggle individual tasks and set all completed, including tasks hidden by a filter; derive counts and allCompleted correctly.",
+      "filter": "All/active/completed select visible tasks in insertion order without deleting tasks; changing task completion immediately changes membership.",
+      "delete": "Remove by ID and clear completed in all filters; missing IDs and operations with no state change are no-ops.",
+      "persist": "Persist committed tasks and filter synchronously through supplied storage, reload faithfully with stable IDs, excluding edit state and undo history.",
+      "undo": "Undo the latest actual committed task mutation exactly once, preserving current filter; no-op, edit draft/cancel and filter changes do not consume or replace undo; undo itself persists.",
+      "snapshot": "snapshot returns detached data with exact documented fields; separate controllers without shared storage remain isolated.",
+      "recovery": "Malformed or invalid persisted records reset to empty/all without throwing; subsequent normal mutations and reload work.",
+      "ui": "Provide index.html and a local module script plus the documented accessible interactive browser UI. Automated checks establish static delivery only; separate browser review establishes functionality."
+    }
+  }
+]

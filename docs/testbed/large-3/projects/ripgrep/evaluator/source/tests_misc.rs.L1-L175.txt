@@ -1,0 +1,175 @@
+use crate::hay::SHERLOCK;
+use crate::util::{cmd_exists, sort_lines, Dir, TestCommand};
+
+// This file contains "miscellaneous" tests that were either written before
+// features were tracked more explicitly, or were simply written without
+// linking them to a specific issue number. We should try to minimize the
+// addition of more tests in this file and instead add them to either the
+// regression test suite or the feature test suite (found in regression.rs and
+// feature.rs, respectively).
+
+rgtest!(single_file, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+
+    let expected = "\
+For the Doctor Watsons of this world, as opposed to the Sherlock
+be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.arg("Sherlock").arg("sherlock").stdout());
+});
+
+rgtest!(dir, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+
+    let expected = "\
+sherlock:For the Doctor Watsons of this world, as opposed to the Sherlock
+sherlock:be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.arg("Sherlock").stdout());
+});
+
+rgtest!(line_numbers, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+
+    let expected = "\
+1:For the Doctor Watsons of this world, as opposed to the Sherlock
+3:be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.arg("-n").arg("Sherlock").arg("sherlock").stdout());
+});
+
+rgtest!(columns, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("--column").arg("Sherlock").arg("sherlock");
+
+    let expected = "\
+1:57:For the Doctor Watsons of this world, as opposed to the Sherlock
+3:49:be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(with_filename, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("-H").arg("Sherlock").arg("sherlock");
+
+    let expected = "\
+sherlock:For the Doctor Watsons of this world, as opposed to the Sherlock
+sherlock:be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(with_heading, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.args(&[
+        // This forces the issue since --with-filename is disabled by default
+        // when searching one file.
+        "--with-filename",
+        "--heading",
+        "Sherlock",
+        "sherlock",
+    ]);
+
+    let expected = "\
+sherlock
+For the Doctor Watsons of this world, as opposed to the Sherlock
+be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(with_heading_default, |dir: Dir, mut cmd: TestCommand| {
+    // Search two or more and get --with-filename enabled by default.
+    // Use -j1 to get deterministic results.
+    dir.create("sherlock", SHERLOCK);
+    dir.create("foo", "Sherlock Holmes lives on Baker Street.");
+    cmd.arg("-j1").arg("--heading").arg("Sherlock");
+
+    let expected = "\
+foo
+Sherlock Holmes lives on Baker Street.
+
+sherlock
+For the Doctor Watsons of this world, as opposed to the Sherlock
+be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(sort_lines(expected), sort_lines(&cmd.stdout()));
+});
+
+rgtest!(inverted, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("-v").arg("Sherlock").arg("sherlock");
+
+    let expected = "\
+Holmeses, success in the province of detective work must always
+can extract a clew from a wisp of straw or a flake of cigar ash;
+but Doctor Watson has to have it taken out for him and dusted,
+and exhibited clearly, with a label attached.
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(inverted_line_numbers, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("-n").arg("-v").arg("Sherlock").arg("sherlock");
+
+    let expected = "\
+2:Holmeses, success in the province of detective work must always
+4:can extract a clew from a wisp of straw or a flake of cigar ash;
+5:but Doctor Watson has to have it taken out for him and dusted,
+6:and exhibited clearly, with a label attached.
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(case_insensitive, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("-i").arg("sherlock").arg("sherlock");
+
+    let expected = "\
+For the Doctor Watsons of this world, as opposed to the Sherlock
+be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(word, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("-w").arg("as").arg("sherlock");
+
+    let expected = "\
+For the Doctor Watsons of this world, as opposed to the Sherlock
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(word_period, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("haystack", "...");
+    cmd.arg("-ow").arg(".").arg("haystack");
+
+    let expected = "\
+.
+.
+.
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(line, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.args(&[
+        "-x",
+        "Watson|and exhibited clearly, with a label attached.",
+        "sherlock",
+    ]);
+
+    let expected = "\
+and exhibited clearly, with a label attached.
+";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(literal, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    dir.create("file", "blib\n()\nblab\n");

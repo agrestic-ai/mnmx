@@ -1,0 +1,2 @@
+const pad=(v,n=2)=>String(v).padStart(n,'0');
+export default function tinydate(pattern, custom={}) { const dict={YYYY:d=>pad(d.getFullYear(),4),YY:d=>pad(d.getFullYear()%100),MM:d=>pad(d.getMonth()+1),DD:d=>pad(d.getDate()),HH:d=>pad(d.getHours()),mm:d=>pad(d.getMinutes()),ss:d=>pad(d.getSeconds()),fff:d=>pad(d.getMilliseconds(),3),...custom}; return (date=new Date())=>pattern.replace(/\{([^{}]+)\}/g,(_,key)=>String(dict[key](date))); }

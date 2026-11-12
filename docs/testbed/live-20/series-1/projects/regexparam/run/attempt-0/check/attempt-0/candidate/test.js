@@ -1,0 +1,1 @@
+import {parse,inject} from './index.js'; import assert from 'node:assert/strict'; const p=parse('/user/:id?'); assert.deepEqual(p.keys,['id']); assert.ok(p.pattern.test('/user')); assert.equal(p.pattern.exec('/user/42')[1],'42'); assert.equal(inject('/user/:id?',{}),'/user'); assert.ok(!parse('/foo',true).pattern.test('/foobar'));

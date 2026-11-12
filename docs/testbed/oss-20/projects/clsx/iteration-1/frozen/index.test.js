@@ -1,0 +1,2 @@
+import clsx,{clsx as named} from './index.js'; import {test} from 'node:test'; import assert from 'node:assert/strict';
+test('recursively assembles class terms without mutation',()=>{const x=['a',[2,0,false,{b:true,c:0}], ' a ']; const snapshot=structuredClone(x); assert.equal(clsx(x,'a',-3),'a 2 b  a  a -3'); assert.deepEqual(x,snapshot); assert.equal(clsx,named); assert.equal(clsx(null,false,{},[]),'');});

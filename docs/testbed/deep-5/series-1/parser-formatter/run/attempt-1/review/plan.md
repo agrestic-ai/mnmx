@@ -1,0 +1,2 @@
+Review plan: Read full frozen requirement bundle and scope, inspect frozen candidate and visible results, rerun visible suite, independently test regression and nearby scoped inputs; write evidence and verdict.
+Ordering deviation: reviewer misunderstood plan.md prerequisite and read candidate before writing this plan; all requirement bundle files were read first. No other-attempt content or heldout/evaluator/original/workspace was read.

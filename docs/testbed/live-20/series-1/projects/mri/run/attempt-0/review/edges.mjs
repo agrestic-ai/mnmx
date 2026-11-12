@@ -1,0 +1,2 @@
+import * as ns from "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/live-review-mri-e5oaz6_z/candidate/index.js"; import {isDeepStrictEqual} from 'node:util'; const m=ns.default||ns; function check(name,actual,expected){ console.log(JSON.stringify({name,pass:isDeepStrictEqual(actual,expected),actual,expected})); }
+check('empty assigned string',m(['--x='],{string:'x'}),{_:[],x:''}); check('boolean alias false',m(['-b=false'],{alias:{bool:'b'},boolean:'bool'}),{_:[],bool:false,b:false});

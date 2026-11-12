@@ -1,0 +1,86 @@
+[
+  {
+    "id": "C01",
+    "goalId": "p-retry-success",
+    "entryId": "success",
+    "scenario": "The first successful result returns unchanged and attempts start at 1.",
+    "expected": "The first successful result returns unchanged and attempts start at 1."
+  },
+  {
+    "id": "C02",
+    "goalId": "p-retry-retry",
+    "entryId": "retry",
+    "scenario": "retries N permits N additional calls; attempts are numbered consecutively.",
+    "expected": "retries N permits N additional calls; attempts are numbered consecutively."
+  },
+  {
+    "id": "C03",
+    "goalId": "p-retry-exhaust",
+    "entryId": "exhaust",
+    "scenario": "Exhaustion rejects with the last original error after retries+1 attempts.",
+    "expected": "Exhaustion rejects with the last original error after retries+1 attempts."
+  },
+  {
+    "id": "C04",
+    "goalId": "p-retry-zero",
+    "entryId": "zero",
+    "scenario": "Zero retries executes once and reports failure without retry.",
+    "expected": "Zero retries executes once and reports failure without retry."
+  },
+  {
+    "id": "C05",
+    "goalId": "p-retry-abort-error",
+    "entryId": "abort-error",
+    "scenario": "Throwing AbortError stops retrying and rejects with its wrapped original Error.",
+    "expected": "Throwing AbortError stops retrying and rejects with its wrapped original Error."
+  },
+  {
+    "id": "C06",
+    "goalId": "p-retry-hook",
+    "entryId": "hook",
+    "scenario": "onFailedAttempt receives failure context and is awaited before the next attempt.",
+    "expected": "onFailedAttempt receives failure context and is awaited before the next attempt."
+  },
+  {
+    "id": "C07",
+    "goalId": "p-retry-policy",
+    "entryId": "policy",
+    "scenario": "shouldRetry false stops further attempts and retains the original error.",
+    "expected": "shouldRetry false stops further attempts and retains the original error."
+  },
+  {
+    "id": "C08",
+    "goalId": "p-retry-signal",
+    "entryId": "signal",
+    "scenario": "Already aborted signal rejects its reason without calling input.",
+    "expected": "Already aborted signal rejects its reason without calling input."
+  },
+  {
+    "id": "C09",
+    "goalId": "p-retry-validate",
+    "entryId": "validate",
+    "scenario": "Invalid retries reject TypeError before calling input.",
+    "expected": "Invalid retries reject TypeError before calling input."
+  },
+  {
+    "id": "C10",
+    "goalId": "p-retry-wrapper",
+    "entryId": "wrapper",
+    "scenario": "makeRetriable preserves arguments and receiver for every attempt.",
+    "expected": "makeRetriable preserves arguments and receiver for every attempt."
+  },
+  {
+    "id": "C11",
+    "goalId": "p-retry-type-error",
+    "entryId": "type-error",
+    "scenario": "Ordinary non-network TypeError is not retried.",
+    "expected": "Ordinary non-network TypeError is not retried."
+  },
+  {
+    "id": "C12",
+    "goalId": "p-retry-retry",
+    "entryId": "retry",
+    "scenario": "Backoff delay postpones a retry; minTimeout controls first delay.",
+    "expected": "All stated assertions hold."
+  }
+]

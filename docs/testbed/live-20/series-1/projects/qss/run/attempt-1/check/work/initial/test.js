@@ -1,0 +1,1 @@
+import {encode,decode} from './index.js'; import assert from 'node:assert/strict'; assert.equal(encode({a:['x y',2],b:null},'?'),'?a=x%20y&a=2&b=null'); assert.deepEqual(decode('a=0&a=false&b=%2B'),{a:[0,false],b:'+'});

@@ -1,0 +1,90 @@
+{
+  "attempt": 0,
+  "failedCaseIds": [
+    "h-text-edit",
+    "h-svg-text"
+  ],
+  "failed": [
+    {
+      "id": "h-text-edit",
+      "goalId": "excalidraw",
+      "entryId": "text",
+      "scenario": "Double-click editing updates existing text identity",
+      "expected": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+      "goal": {
+        "id": "excalidraw",
+        "statement": "Build the scoped, recognizable Excalidraw-compatible browser editor described in README.md.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "shapes": "Create visible rectangle, ellipse, diamond, directed line and arrow using drag gestures; retain dimensions, order, and normalized reverse-drag bounds.",
+          "text": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+          "selection": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes.",
+          "history": "Undo and redo creation and deletion, restoring stable element identities and correct content.",
+          "view": "Zoom in/out/reset and pan using hand or Space-drag visibly change viewport without mutating scene geometry.",
+          "scene": "Open standard v2 .excalidraw files replacing the scene; save compatible JSON preserving imported IDs, geometry, ordering, and stroke style.",
+          "svg": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing."
+        }
+      },
+      "observed": {
+        "id": "h-text-edit",
+        "goalId": "excalidraw",
+        "entryId": "text",
+        "status": "fail",
+        "details": "Expected values to be strictly equal:\n\n0 !== 1\n"
+      }
+    },
+    {
+      "id": "h-svg-text",
+      "goalId": "excalidraw",
+      "entryId": "svg",
+      "scenario": "SVG exports imported ellipse and visible text artwork",
+      "expected": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing.",
+      "goal": {
+        "id": "excalidraw",
+        "statement": "Build the scoped, recognizable Excalidraw-compatible browser editor described in README.md.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "shapes": "Create visible rectangle, ellipse, diamond, directed line and arrow using drag gestures; retain dimensions, order, and normalized reverse-drag bounds.",
+          "text": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+          "selection": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes.",
+          "history": "Undo and redo creation and deletion, restoring stable element identities and correct content.",
+          "view": "Zoom in/out/reset and pan using hand or Space-drag visibly change viewport without mutating scene geometry.",
+          "scene": "Open standard v2 .excalidraw files replacing the scene; save compatible JSON preserving imported IDs, geometry, ordering, and stroke style.",
+          "svg": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing."
+        }
+      },
+      "observed": {
+        "id": "h-svg-text",
+        "goalId": "excalidraw",
+        "entryId": "svg",
+        "status": "fail",
+        "details": "The input did not match the regular expression /Vector output/. Input:\n\n'<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-10 -10 580 410\" width=\"580\" height=\"410\"><g data-id=\"svg-fixture\" opacity=\"1\"><ellipse cx=\"490\" cy=\"345\" rx=\"70\" ry=\"45\" stroke=\"#1e1e1e\" stroke-width=\"2\" fill=\"none\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></g></svg>'\n"
+      }
+    }
+  ],
+  "engine": {
+    "verdict": "fail",
+    "blocks": [
+      "excalidraw: artifact:acceptance.excalidraw@1 undemonstrated fail (2) — 2 is above max 0"
+    ]
+  },
+  "rerun": "All registered suites will be rerun in fresh processes; all acceptance cases must pass."
+}

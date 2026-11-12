@@ -1,0 +1,2 @@
+import * as ns from "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/live-review-tinydate-8gcjc8k3/candidate/index.js"; import {isDeepStrictEqual} from 'node:util'; const m=ns.default||ns; function check(name,actual,expected){ console.log(JSON.stringify({name,pass:isDeepStrictEqual(actual,expected),actual,expected})); }
+check('repeated custom calls',m('{X}-{X}',{X:d=>d.getDate()})(new Date(2024,0,3)),'3-3');check('millisecond and year boundary',m('{YY}/{MM}/{DD} {fff}')(new Date(2000,0,1,0,0,0,1)),'00/01/01 001');

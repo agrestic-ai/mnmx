@@ -1,0 +1,1 @@
+Read all fixed bundle files before candidate inspection. Review implementation and mechanical results; run visible checks and independent probes covering acceptance and scope. Service loopback failures under sandbox are infrastructure evidence, not defects. Cite only grounded in-scope failures. Do not modify candidate.

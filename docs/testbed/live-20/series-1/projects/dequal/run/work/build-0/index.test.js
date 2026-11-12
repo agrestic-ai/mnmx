@@ -1,0 +1,4 @@
+import {test} from 'node:test'; import assert from 'node:assert/strict'; import {dequal} from './index.js';
+test('scalars and structural objects',()=>{assert.ok(dequal(NaN,NaN)); assert.ok(dequal(0,-0)); assert.ok(dequal({a:1,b:[2]},{b:[2],a:1})); assert.ok(!dequal({a:undefined},{})); assert.ok(!dequal([1,2],[2,1])); assert.ok(!dequal([],{}));});
+test('unordered collections and binary',()=>{assert.ok(dequal(new Set([{a:1},2]),new Set([2,{a:1}]))); assert.ok(dequal(new Map([[{x:1},{y:2}]]),new Map([[{x:1},{y:2}]]))); assert.ok(!dequal(new Map([[{x:1},2]]),new Map([[{x:1},3]]))); assert.ok(dequal(new Uint8Array([1,2]),new Uint8Array([1,2]))); assert.ok(!dequal(new Uint8Array([1]),new Uint8Array([2]))); assert.ok(!dequal(new Uint8Array([1]),new Uint8Array([1]).buffer));});
+test('dates and regexps',()=>{assert.ok(dequal(new Date(1),new Date(1))); assert.ok(!dequal(new Date(1),new Date(2))); assert.ok(dequal(/a/gi,/a/gi)); assert.ok(!dequal(/a/g,/a/i));});

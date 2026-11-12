@@ -1,0 +1,9 @@
+Independent review: PASS, no actionable acceptance findings.
+
+Read every fixed bundle file before candidate inspection; wrote plan first. Inspected app.js and candidate screenshot. The static editor uses local SVG artwork with toolbar, contextual panel, selection handles and zoom/history controls; screenshot shows usable central canvas. Every candidate file SHA-256 matches the specifically authorized attempt-1 artifact file manifest (identity.json). No other previous-attempt content was inspected.
+
+Real-browser comparison against pinned original http://127.0.0.1:4318: both candidate and original passed Unicode multiline creation and replacement by double-click/Meta+A/Escape with stable identity. Both passed rectangle duplication with distinct identity and deletion after clicking the duplicated rectangle's actual visible top border. Downloaded scene evidence is in browser-evidence.json; candidate.png and original.png capture selected duplicates.
+
+The supplied mechanical results pass 11 of 12 visible checks. Its remaining v-duplicate-delete failure is an evaluator coordinate assumption, not an acceptance defect: the visible test clicks (610,400), while the candidate's duplicated rectangle spans x=420..620,y=320..470. That point is inside an unfilled rectangle, ten pixels left of its actual right border. README guarantees selection by visible border; neither README nor acceptance specifies duplicate displacement or interior selection. Candidate duplication uses a permissible 20-pixel displacement. Geometry-aware selection/deletion passed independently. No blocker is grounded by this failure.
+
+Harness used a temporary candidate copy and fresh browser contexts; browser and temporary server/copy were closed and removed in finally. Pinned original server was left running. Findings: [].

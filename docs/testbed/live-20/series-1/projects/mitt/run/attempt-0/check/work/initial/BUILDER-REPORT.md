@@ -1,0 +1,1 @@
+Implemented the scoped synchronous emitter with public Map storage and snapshot dispatch. off(type) deletes the map entry, as permitted by the clarification. Wildcard mutation timing and emitting the wildcard event itself are outside scope.

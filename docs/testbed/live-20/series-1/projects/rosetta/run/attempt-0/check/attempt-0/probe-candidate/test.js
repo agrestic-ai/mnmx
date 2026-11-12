@@ -1,0 +1,1 @@
+import f from './index.js'; import assert from 'node:assert/strict'; const r=f({en:{a:'Hi {{ who.name }}',n:0}}); r.locale('en'); assert.equal(r.t('a',{who:{name:'Jo'}}),'Hi Jo'); assert.equal(r.t('n'),0); r.set('en',{b:'ok'}); assert.equal(r.t('b'),'ok');

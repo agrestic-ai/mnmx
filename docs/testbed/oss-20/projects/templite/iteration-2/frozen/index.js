@@ -1,0 +1,1 @@
+export default function templite(template, values) { return template.replace(/{{(.*?)}}/g, (_, path) => { let val=values; for (const key of path.trim().split('.')) { if (val == null) return ''; val=val[key]; } return val == null ? '' : String(val); }); }

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createBuilder} from '../check/attempt-0/candidate/index.mjs';
+let calls=[], failing=false; const failure=new Error('sentinel');
+const nodes=[{id:'root',source:'r',deps:['a','b','a']},{id:'a',source:'a'},{id:'b',source:'b',deps:['a']},{id:'unrelated',source:'u'},{id:'bad',source:'bad',deps:['bad']}];
+const ctx=createBuilder({nodes,compile:async ({id,source,dependencies})=>{calls.push(id); if(failing&&id==='root') throw failure; const out=source.toLowerCase()+dependencies.map(d=>d.output).join(''); dependencies.splice(0,dependencies.length,{id:'bad',output:'evil'}); await Promise.resolve(); return out;}});
+nodes[0].deps.push('bad'); nodes[1].source='changed'; assert.deepEqual(ctx.snapshot(),{});
+let r=await ctx.build(['root','a','root']); assert.deepEqual(r.built,['a','b','root']); assert.deepEqual(calls,r.built); assert.deepEqual(Object.keys(r.outputs),['root','a']);
+r.outputs.root='bad'; r.built.push('bad'); const initial=ctx.snapshot(); assert.equal(initial.root,'rabaa'); initial.root='bad';
+await ctx.build(['unrelated']); r=await ctx.build(['root']); assert.deepEqual(r.reused,['a','b','root']);
+ctx.update('a',{source:'A'}); r=await ctx.build(['root']); assert.deepEqual(r.built,['a']); assert.deepEqual(r.reused,['b','root']);
+const deps=['b','a']; ctx.update('root',{deps}); deps.push('missing'); r=await ctx.build(['root']); assert.deepEqual(r.built,['root']);
+ctx.update('a',{source:'new'}); failing=true; const before=ctx.snapshot(); await assert.rejects(ctx.build(['root']),e=>e===failure); assert.deepEqual(ctx.snapshot(),before); failing=false; r=await ctx.build(['root']); assert.deepEqual(r.built,['a','b','root']);
+ctx.update('root',{deps:['a','missing']}); calls=[]; await assert.rejects(ctx.build(['root']),{code:'MISSING_NODE'}); assert.deepEqual(calls,[]); ctx.add({id:'missing',source:'m',deps:['root']}); await assert.rejects(ctx.build(['root']),{code:'CYCLE'}); assert.deepEqual(calls,[]); ctx.update('missing',{deps:[]}); await ctx.build(['root']);
+ctx.remove('missing'); calls=[]; await assert.rejects(ctx.build(['root']),{code:'MISSING_NODE'}); assert.deepEqual(calls,[]); ctx.add({id:'missing',source:'readded'}); r=await ctx.build(['root']); assert.ok(r.built.includes('missing'));
+assert.deepEqual(await ctx.build([]),{outputs:{},built:[],reused:[]}); assert.deepEqual(ctx.snapshot(),{}); r=await ctx.build(['unrelated']); assert.deepEqual(r.reused,['unrelated']);
+const special=createBuilder({nodes:[{id:'__proto__',source:'x'},{id:'constructor',source:'y'}],compile:({source})=>source}); r=await special.build(['__proto__','constructor']); assert.equal(Object.getPrototypeOf(r.outputs),Object.prototype); assert.equal(Object.hasOwn(r.outputs,'__proto__'),true); assert.equal(special.snapshot().__proto__,'x');
+ctx.dispose(); ctx.dispose(); await assert.rejects(ctx.build([]),{code:'DISPOSED'});
+console.log('PASS builder independent traversal, repeated deps, sequential async, cache retention, output keys, rollback, validation, repair, mutation isolation, special IDs, empty/dispose assertions');

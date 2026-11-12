@@ -1,0 +1,2 @@
+import {flattie} from './index.js'; import {test} from 'node:test'; import assert from 'node:assert/strict';
+test('flattens nested arrays and preserves selected leaves',()=>{const fn=()=>{}, input={a:[,null,{x:0}],b:false,c:'',d:fn,empty:{}}; assert.deepEqual(flattie(input),{'a.2.x':0,b:false,c:'',d:fn}); assert.deepEqual(flattie(input,'/',true),{'a/0':undefined,'a/1':null,'a/2/x':0,b:false,c:'',d:fn}); assert.equal(input.a.length,3); assert.deepEqual(flattie(null),{}); assert.deepEqual(flattie([1,[2]]),{'0':1,'1.0':2});});

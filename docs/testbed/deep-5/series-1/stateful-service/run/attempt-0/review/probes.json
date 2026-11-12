@@ -1,0 +1,124 @@
+[
+  {
+    "test": "allowed ASCII id __proto__",
+    "create": {
+      "status": 201,
+      "body": {
+        "id": "__proto__",
+        "value": null,
+        "version": 1
+      }
+    },
+    "update": {
+      "status": 200,
+      "body": {
+        "id": "__proto__",
+        "value": false,
+        "version": 2
+      }
+    }
+  },
+  {
+    "test": "allowed ASCII id constructor",
+    "create": {
+      "status": 201,
+      "body": {
+        "id": "constructor",
+        "value": null,
+        "version": 1
+      }
+    },
+    "update": {
+      "status": 200,
+      "body": {
+        "id": "constructor",
+        "value": false,
+        "version": 2
+      }
+    }
+  },
+  {
+    "test": "allowed ASCII id prototype",
+    "create": {
+      "status": 201,
+      "body": {
+        "id": "prototype",
+        "value": null,
+        "version": 1
+      }
+    },
+    "update": {
+      "status": 200,
+      "body": {
+        "id": "prototype",
+        "value": false,
+        "version": 2
+      }
+    }
+  },
+  {
+    "test": "allowed ASCII id a-b_0",
+    "create": {
+      "status": 201,
+      "body": {
+        "id": "a-b_0",
+        "value": null,
+        "version": 1
+      }
+    },
+    "update": {
+      "status": 200,
+      "body": {
+        "id": "a-b_0",
+        "value": false,
+        "version": 2
+      }
+    }
+  },
+  {
+    "test": "existence precedes precondition",
+    "observed": {
+      "status": 404,
+      "body": {
+        "error": "Not found"
+      }
+    }
+  },
+  {
+    "test": "extra schema keys",
+    "observed": {
+      "status": 400,
+      "body": {
+        "error": "Invalid body"
+      }
+    }
+  },
+  {
+    "test": "malformed precondition",
+    "observed": {
+      "status": 400,
+      "body": {
+        "error": "Invalid If-Match"
+      }
+    }
+  },
+  {
+    "test": "UTF-8 JSON split across HTTP chunks",
+    "expected": {
+      "status": 201,
+      "body": {
+        "id": "unicode",
+        "value": "😀",
+        "version": 1
+      }
+    },
+    "observed": {
+      "status": 201,
+      "body": {
+        "id": "unicode",
+        "value": "���",
+        "version": 1
+      }
+    }
+  }
+]

@@ -1,0 +1,1 @@
+import t from './index.js';import {strictEqual as eq} from 'node:assert';import {test} from 'node:test';test('interpolation',()=>{eq(t('x {{ a.0 }} {{b}} {{z}}',{a:['<b>'],b:false}),'x <b> false ');eq(t('{{x}} {{x}}',{x:0}),'0 0')});

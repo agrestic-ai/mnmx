@@ -1,0 +1,1 @@
+Implemented recursive equality for the scoped acyclic values. Collection matching uses deep key and value comparison and ignores order. Sparse arrays and invalid dates were not specified; ordinary key comparison and timestamp equality respectively apply.

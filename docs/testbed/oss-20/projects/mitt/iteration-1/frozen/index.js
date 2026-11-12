@@ -1,0 +1,3 @@
+export default function mitt(all = new Map()) {
+  return { all, on(type, handler) { const list = all.get(type); if (list) list.push(handler); else all.set(type, [handler]); }, off(type, handler) { if (handler === undefined) { all.delete(type); return; } const list = all.get(type); if (!list) return; const index = list.indexOf(handler); if (index !== -1) list.splice(index, 1); }, emit(type, event) { const handlers = all.get(type); if (handlers) for (const handler of handlers.slice()) handler(event); const wildcard = all.get('*'); if (wildcard) for (const handler of wildcard.slice()) handler(type, event); } };
+}

@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import pTimeout,{TimeoutError} from './index.js';
+test('settlement, fallback and cancellation',async()=>{assert.equal(await pTimeout(Promise.resolve(2),{milliseconds:50}),2);let cancelled=false;const p=new Promise(()=>{});p.cancel=()=>cancelled=true;await assert.rejects(pTimeout(p,{milliseconds:2}),TimeoutError);assert.equal(cancelled,true);assert.equal(await pTimeout(p,{milliseconds:2,fallback:()=>4}),4)});
+test('clear and validation',async()=>{let resolve;const input=new Promise(r=>resolve=r);const p=pTimeout(input,{milliseconds:2});p.clear();setTimeout(()=>resolve(3),5);assert.equal(await p,3);await assert.rejects(pTimeout(input,{milliseconds:0}),TypeError)});

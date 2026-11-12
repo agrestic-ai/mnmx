@@ -1,0 +1,34 @@
+{
+  "kind": "recorded-feedback-assisted-repair",
+  "builderModel": "gpt-6.1-terra",
+  "requiredFailedCaseIds": [
+    "regexparam-C10"
+  ],
+  "originalFiles": {
+    "BUILDER-REPORT.md": "393cae827230242da5c21a474a903dbcc3c9b3a057f81e6474b5601d6ca0141f",
+    "index.js": "320c467b6d0fd6a01063466035ec175442f46ac3be048d2c6dbcafec2cc6f2bc",
+    "index.test.js": "4a3478bae623c05d63253762490c680a827509d339e81e269ef72496388e9665",
+    "package.json": "e752c067cb66eda7400950f88d154af466b2da84828c54dd8a4996f73bb04369"
+  },
+  "requirements": {
+    "goals.json": "07bec0f501e6004a65cece9188313c0759a0fca8c3714567479275877e659b2c",
+    "README.md": "70cdc0431a2ca851905fd8bc3633d1c191b1234fb6bd930dfd586aced6d6c17d"
+  },
+  "changes": [
+    {
+      "path": "index.js",
+      "beforeSha256": "320c467b6d0fd6a01063466035ec175442f46ac3be048d2c6dbcafec2cc6f2bc",
+      "content": "export function parse(input, loose=false) { if (input instanceof RegExp) return {keys:false,pattern:input}; let keys=[], source=''; for (const segment of input.split('/').filter(Boolean)) { if (segment[0]==='*') { keys.push('*'); source+=segment.endsWith('?')?'(?:/(.*))?':'/(.*)'; } else if (segment[0]===':') { const match=segment.match(/^:([^?.]+)(\\?)?(.*)$/); let [,name,optional,suffix]=match; keys.push(name); let part='([^/]+?)'+suffix.replace(/\\./g,'\\\\.'); source+=optional?'(?:/'+part+')?':'/'+part; } else source+='/'+segment; } if (!source) source='/'; return {keys,pattern:new RegExp('^'+(source==='/'?'/?':source)+'(?:/)?'+(loose?'(?=$|/)':'$'),'i')}; }\nexport function inject(route,values) { return route.split('/').map(segment=> { if (segment[0]==='*') { let v=values['*']; return v==null?null:String(v); } if (segment[0]===':') { let [,key,optional,suffix]=segment.match(/^:([^?.]+)(\\?)?(.*)$/); let v=values[key]; return v==null ? (optional?null:':'+key+suffix) : String(v)+suffix; } return segment; }).filter(s=>s!==null).join('/'); }\n"
+    },
+    {
+      "path": "index.test.js",
+      "beforeSha256": "4a3478bae623c05d63253762490c680a827509d339e81e269ef72496388e9665",
+      "content": "import {test} from 'node:test';\nimport assert from 'node:assert/strict';\nimport {parse,inject} from './index.js';\ntest('scoped behavior',()=>{\nlet p=parse('/users/:id/:file?.mp4'); assert.deepEqual(p.keys,['id','file']); assert.ok(p.pattern.test('/users/12/a.mp4')); assert.ok(p.pattern.test('/users/12')); assert.ok(!p.pattern.test('/users/12/a.txt')); assert.ok(parse('/foo',true).pattern.test('/foo/bar')); assert.ok(!parse('/foo',true).pattern.test('/foobar')); assert.equal(inject('/a/:id/:opt?/*/',{id:'x','*':'y/z'}),'/a/x/y/z/'); let re=/a/; assert.equal(parse(re).pattern,re);\n});\n\ntest('injection removes missing optional and wildcard segments without adding a slash',()=>{\n  assert.equal(inject('/a/:id/:opt?', {}), '/a/:id');\n  assert.equal(inject('/a/:id/*', {}), '/a/:id');\n  assert.equal(inject('/a/:id/:opt?/*/', {}), '/a/:id/');\n  assert.equal(inject('/a/:id/:opt?.json/end', {}), '/a/:id/end');\n});\n"
+    },
+    {
+      "path": "REPAIR-REPORT.md",
+      "beforeSha256": null,
+      "content": "# Repair report\n\nChanged injection to remove absent optional and wildcard segments using a distinct sentinel, preserving only trailing slashes present in the route. Required missing parameters continue to retain their markers.\n\nAdded regression coverage for missing final optional and wildcard segments, an explicit trailing slash, and a missing optional segment before a static segment.\n\nValidation: bundled Node.js `node --test` passed both local tests. `npm test` could not run because npm is not on PATH; its configured command is `node --test`.\n"
+    }
+  ]
+}

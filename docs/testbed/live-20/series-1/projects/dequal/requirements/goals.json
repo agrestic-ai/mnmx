@@ -1,0 +1,28 @@
+[
+  {
+    "id": "dequal-core",
+    "statement": "Compare acyclic supported values recursively without mutation. Scalars use strict equality plus NaN equals NaN (0 equals -0); functions compare identity. Plain objects compare own enumerable string keys independent of insertion order, distinguishing absent and undefined keys. Arrays compare length and order. Dates compare timestamp; regexps compare source/flags. Sets and Maps compare contents without insertion-order sensitivity using deep value equality including object keys. Compare same-type ArrayBuffers, Uint8Array and full-buffer DataViews by byte content. Different supported container types are unequal.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "scalars": "Strict scalars plus NaN and signed zero: true/false.",
+      "objects": "Key order irrelevant: true.",
+      "missing": "Missing differs from undefined: false.",
+      "arrays": "Array order and length matter: false.",
+      "dates": "Timestamp equality: true/false.",
+      "regexp": "Compare source and flags: true/false.",
+      "sets": "Deep unordered set values: true/false.",
+      "maps": "Deep unordered map keys and values: true/false.",
+      "binary": "Binary content differs: true/false.",
+      "identity-types": "Function identity and type boundaries: true/false."
+    }
+  }
+]

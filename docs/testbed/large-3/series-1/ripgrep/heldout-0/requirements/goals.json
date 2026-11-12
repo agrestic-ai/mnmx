@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ripgrep-cli",
+    "statement": "Recreate the bounded ripgrep 14.1.1 command-line behavior specified in README; expose node index.mjs with actual rg arguments, no custom API.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "core": "Recursively search directory operands, default current directory when no paths and stdin is a terminal, and explicit regular files. Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching. Emit matching complete lines once each, including final lines without a newline (output adds newline).",
+      "filters": "Support -i case-insensitive, -v inverted lines, -w Unicode word boundaries, -x whole-line matching; combinations compose. Default matching is case-sensitive.",
+      "patterns": "Support -F literal patterns, repeated -e patterns as OR, and -- to end option parsing. Patterns are regex by default.",
+      "output": "Support -n line numbers, -c matched-line counts (omit zero-match files), -l files with matches, --files-without-match files without matches, -H filename prefix, -I suppress filenames, -o nonempty matching substrings. Explicit . traversal prefixes paths with ./; multiple files/recursive output prefixes filenames by default; single explicit file does not. --sort path makes file output deterministic.",
+      "context": "Support -A N, -B N and -C N context, merge overlapping groups and separate disjoint groups by --. With -n, matching lines use colon and context lines hyphen between number and content; without -n context lines have no prefix for a single file.",
+      "walk": "During recursive traversal skip hidden entries and respect .ignore; --hidden includes hidden entries, --no-ignore disables ignore rules. -g glob includes or excludes paths (leading ! excludes); support ** and extension globs. Explicit file operands are searchable even when hidden/ignored. Respect .gitignore within a .git-marked repository.",
+      "streams": "When no path operands and piped stdin exists, search stdin; explicit - also searches stdin. -H names stdin <stdin>. Empty input produces no match; Unicode UTF-8 text is supported. Recursively encountered NUL-containing small binary files are skipped; -a treats NUL as ordinary content and preserves it in output.",
+      "exits": "Return 0 when selected lines/files exist, 1 for no selections, 2 for invalid regex, unknown option or inaccessible explicit path. Errors write nonempty stderr; successful ordinary searches have empty stderr. Support -q suppressing stdout with match/no-match status. Diagnostic wording is not prescribed."
+    }
+  }
+]

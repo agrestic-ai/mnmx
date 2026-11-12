@@ -1,0 +1,662 @@
+[
+  {
+    "name": "unicode \\w+",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "\\w+",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "1:cat́\n2:café\n3:１２٣\n4:αβ\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "1:cat́\n2:café\n3:１２٣\n4:αβ\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "unicode \\d+",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "\\d+",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "3:１２٣\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "3:１２٣\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "unicode \\W+",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "\\W+",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "5:!\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "5:!\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "unicode [\\W]+",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "[\\W]+",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "5:!\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "1:cat́\n2:café\n3:１２٣\n4:αβ\n5:!\n",
+      "stderr": ""
+    },
+    "equal": false
+  },
+  {
+    "name": "unicode [\\D]+",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "[\\D]+",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "1:cat́\n2:café\n4:αβ\n5:!\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "1:cat́\n2:café\n3:１２٣\n4:αβ\n5:!\n",
+      "stderr": ""
+    },
+    "equal": false
+  },
+  {
+    "name": "unicode \\bcat\\b",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "\\bcat\\b",
+      "a"
+    ],
+    "reference": {
+      "status": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "1:cat́\n",
+      "stderr": ""
+    },
+    "equal": false
+  },
+  {
+    "name": "unicode \\p{Greek}+",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "\\p{Greek}+",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "4:αβ\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 2,
+      "stdout": "",
+      "stderr": "invalid regex: Invalid regular expression: /\\p{Greek}+/gu: Invalid property name\n"
+    },
+    "equal": false
+  },
+  {
+    "name": "unicode [[:alpha:]]+",
+    "files": {
+      "a": "cat́\ncafé\n１２٣\nαβ\n!\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "[[:alpha:]]+",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "1:cat́\n2:café\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 2,
+      "stdout": "",
+      "stderr": "invalid regex: Invalid regular expression: /[[:alpha:]]+/gu: Lone quantifier brackets\n"
+    },
+    "equal": false
+  },
+  {
+    "name": "word ['-w']",
+    "files": {
+      "a": "cat́\ncat!\ncat‌\nCAT\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-w",
+      "cat",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "cat!\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "cat!\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "word ['-wi']",
+    "files": {
+      "a": "cat́\ncat!\ncat‌\nCAT\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-wi",
+      "cat",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "cat!\nCAT\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "cat!\nCAT\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "word ['-wo']",
+    "files": {
+      "a": "cat́\ncat!\ncat‌\nCAT\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-wo",
+      "cat",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "cat\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "word ['-wv']",
+    "files": {
+      "a": "cat́\ncat!\ncat‌\nCAT\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-wv",
+      "cat",
+      "a"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "cat́\ncat‌\nCAT\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "cat́\ncat‌\nCAT\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "context ['-n', '-C', '1']",
+    "files": {
+      "a": "zero\ncat cat\nafter\nfar\nend\ncat\nlast\n",
+      "b": "before\ncat\nafter\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "-C",
+      "1",
+      "cat",
+      "a",
+      "b"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "a-1-zero\na:2:cat cat\na-3-after\n--\na-5-end\na:6:cat\na-7-last\n--\nb-1-before\nb:2:cat\nb-3-after\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "a-1-zero\na:2:cat cat\na-3-after\n--\na-5-end\na:6:cat\na-7-last\n--\nb-1-before\nb:2:cat\nb-3-after\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "context ['-on', '-C', '1']",
+    "files": {
+      "a": "zero\ncat cat\nafter\nfar\nend\ncat\nlast\n",
+      "b": "before\ncat\nafter\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-on",
+      "-C",
+      "1",
+      "cat",
+      "a",
+      "b"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "a-1-zero\na:2:cat\na:2:cat\na-3-after\n--\na-5-end\na:6:cat\na-7-last\n--\nb-1-before\nb:2:cat\nb-3-after\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "a-1-zero\na:2:cat\na:2:cat\na-3-after\n--\na-5-end\na:6:cat\na-7-last\n--\nb-1-before\nb:2:cat\nb-3-after\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "context ['-oI', '-A', '1']",
+    "files": {
+      "a": "zero\ncat cat\nafter\nfar\nend\ncat\nlast\n",
+      "b": "before\ncat\nafter\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-oI",
+      "-A",
+      "1",
+      "cat",
+      "a",
+      "b"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "cat\ncat\nafter\n--\ncat\nlast\n--\ncat\nafter\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "cat\ncat\nafter\n--\ncat\nlast\n--\ncat\nafter\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "context ['-o', '-B', '1']",
+    "files": {
+      "a": "zero\ncat cat\nafter\nfar\nend\ncat\nlast\n",
+      "b": "before\ncat\nafter\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-o",
+      "-B",
+      "1",
+      "cat",
+      "a",
+      "b"
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "a-zero\na:cat\na:cat\n--\na-end\na:cat\n--\nb-before\nb:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "a-zero\na:cat\na:cat\n--\na-end\na:cat\n--\nb-before\nb:cat\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "ignore '/skip.txt\\n'",
+    "files": {
+      ".ignore": "/skip.txt\n",
+      "skip.txt": "cat\n",
+      "sub/skip.txt": "cat\n",
+      "skip/a": "cat\n",
+      "sub/skip/a": "cat\n",
+      "keep": "cat\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--sort",
+      "path",
+      "cat",
+      "."
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip/a:cat\n./sub/skip/a:cat\n./sub/skip.txt:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip/a:cat\n./sub/skip/a:cat\n./sub/skip.txt:cat\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "ignore 'skip/\\n'",
+    "files": {
+      ".ignore": "skip/\n",
+      "skip.txt": "cat\n",
+      "sub/skip.txt": "cat\n",
+      "skip/a": "cat\n",
+      "sub/skip/a": "cat\n",
+      "keep": "cat\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--sort",
+      "path",
+      "cat",
+      "."
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip.txt:cat\n./sub/skip.txt:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip.txt:cat\n./sub/skip.txt:cat\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "ignore '/skip/\\n'",
+    "files": {
+      ".ignore": "/skip/\n",
+      "skip.txt": "cat\n",
+      "sub/skip.txt": "cat\n",
+      "skip/a": "cat\n",
+      "sub/skip/a": "cat\n",
+      "keep": "cat\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--sort",
+      "path",
+      "cat",
+      "."
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip.txt:cat\n./sub/skip/a:cat\n./sub/skip.txt:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip.txt:cat\n./sub/skip/a:cat\n./sub/skip.txt:cat\n",
+      "stderr": ""
+    },
+    "equal": true
+  },
+  {
+    "name": "ignore 'sub/skip.txt\\n'",
+    "files": {
+      ".ignore": "sub/skip.txt\n",
+      "skip.txt": "cat\n",
+      "sub/skip.txt": "cat\n",
+      "skip/a": "cat\n",
+      "sub/skip/a": "cat\n",
+      "keep": "cat\n"
+    },
+    "args": [
+      "--sort",
+      "path",
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--sort",
+      "path",
+      "cat",
+      "."
+    ],
+    "reference": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip/a:cat\n./skip.txt:cat\n./sub/skip/a:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "./keep:cat\n./skip/a:cat\n./skip.txt:cat\n./sub/skip/a:cat\n",
+      "stderr": ""
+    },
+    "equal": true
+  }
+]

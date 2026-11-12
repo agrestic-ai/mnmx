@@ -1,0 +1,3 @@
+Independent review plan
+
+Read all frozen requirements before candidate inspection. Inspect candidate implementation and mechanical results for supported behavior and prohibited ripgrep reuse. Run independent temporary UTF-8 fixtures against candidate and pinned ripgrep 14.1.1, capturing actual argv, stdin, stdout/stderr and exit status. Emphasize supported flag composition, Unicode, ignore traversal, context and status. Only report divergences grounded in explicit acceptance; keep exclusions as observations. Store evidence and report here, and submit exact request response using supplied helper.

@@ -1,0 +1,221 @@
+[
+  {
+    "project": "redis",
+    "reviewHistory": [
+      {
+        "attempt": 0,
+        "verdict": "fail",
+        "findings": [
+          {
+            "goalId": "redis",
+            "entryId": "atomic-durable",
+            "classification": "behavioral incompatibility",
+            "expected": "SET w 0; A WATCH w; B SET w 1; A WATCH w; A MULTI; A GET w; A EXEC returns null array.",
+            "observed": "Candidate returns EXEC array containing bulk 1; a second WATCH overwrites the original version snapshot.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-0/review/differential.json",
+            "requirementQuote": "WATCH tracks keys across clients; external mutation causes EXEC null array;",
+            "scopeJustification": "These are valid WATCH, UNWATCH, MULTI, GET, SET and EXEC forms in the bounded command set. They exercise transaction execution and external mutations, not queue-time syntax errors or unsupported command details."
+          },
+          {
+            "goalId": "redis",
+            "entryId": "atomic-durable",
+            "classification": "behavioral incompatibility",
+            "expected": "A WATCH w; A MULTI; A UNWATCH returns QUEUED; B SET w 2; A GET w; A EXEC returns null array.",
+            "observed": "Candidate UNWATCH returns OK immediately and clears watches; EXEC returns an array containing bulk 2.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-0/review/differential.json",
+            "requirementQuote": "MULTI returns OK, queues commands as QUEUED, EXEC returns ordered results;",
+            "scopeJustification": "These are valid WATCH, UNWATCH, MULTI, GET, SET and EXEC forms in the bounded command set. They exercise transaction execution and external mutations, not queue-time syntax errors or unsupported command details."
+          }
+        ],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-0/review/report.md"
+      },
+      {
+        "attempt": 1,
+        "verdict": "fail",
+        "findings": [
+          {
+            "goalId": "redis",
+            "entryId": "lists",
+            "classification": "compatibility defect",
+            "expected": "LRANGE rejects invalid integer indices such as 00, -0, 9223372036854775808 and -9223372036854775809, as Redis 7.2.6 does.",
+            "observed": "Candidate successfully returns arrays for all four invalid indices: [a,b,c], [a,b,c], [], and [a,b,c], respectively.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-1/review/evidence.json",
+            "requirementQuote": "LRANGE inclusive indices, negative offsets, clipping and empty ranges follow Redis.",
+            "scopeJustification": "LRANGE key start stop is explicitly named and these probes exercise its index parsing directly, outside MULTI. README excludes queue-time syntax errors and unsupported command error details, neither of which applies. The finding concerns successful array replies instead of rejection, not unspecified exact error wording."
+          }
+        ],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-1/review/report.md"
+      },
+      {
+        "attempt": 2,
+        "verdict": "fail",
+        "findings": [
+          {
+            "goalId": "redis",
+            "entryId": "expiry",
+            "classification": "compatibility",
+            "expected": "PEXPIRE big 9007199254740992 on an existing key returns 1 and establishes a positive timeout, as Redis 7.2.6 does.",
+            "observed": "Candidate returns ERR value is not an integer or out of range and leaves the key persistent (PTTL -1); its safe-integer restriction rejects a valid signed 64-bit duration. SET PX with this duration also fails.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-2/review/evidence.json",
+            "requirementQuote": "PEXPIRE key milliseconds returns 1 if present else 0",
+            "scopeJustification": "PEXPIRE key milliseconds is explicitly named in README and acceptance. This canonical positive decimal duration and its absolute expiry fit signed 64-bit range and succeed in pinned Redis 7.2.6; no stated scope exclusion limits durations to JavaScript safe integers. The finding concerns rejection and state, not unspecified error prose or queue-time syntax."
+          }
+        ],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/redis/run/attempt-2/review/report.md"
+      }
+    ],
+    "attempt1And2ContentIdentical": false
+  },
+  {
+    "project": "ripgrep",
+    "reviewHistory": [
+      {
+        "attempt": 0,
+        "verdict": "fail",
+        "findings": [
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "classification": "behavioral-divergence",
+            "expected": "Unicode-aware \\d+ matches Arabic-Indic digit \u0663 as well as 123 (evidence cases 0,1).",
+            "observed": "Candidate omits \u0663 for both \\w+ and \\d+; original emits it.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+            "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+            "scopeJustification": "These are ordinary single-line Unicode regex character classes in small UTF-8 regular files, with no excluded regex feature."
+          },
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "classification": "behavioral-divergence",
+            "expected": "-w a on a followed by combining acute accent selects nothing, status 1 (case 2).",
+            "observed": "Candidate prints a plus combining acute accent and exits 0; its word boundary excludes Unicode marks.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+            "requirementQuote": "-w Unicode word boundaries",
+            "scopeJustification": "Combining marks are Unicode word constituents; this is the expressly required Unicode word-boundary option on a small UTF-8 file."
+          },
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "context",
+            "classification": "behavioral-divergence",
+            "expected": "-n -C 1 cat a b separates the context blocks from distinct files with standalone -- (case 5).",
+            "observed": "Candidate concatenates both file blocks without --.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+            "requirementQuote": "merge overlapping groups and separate disjoint groups by --.",
+            "scopeJustification": "Two explicit UTF-8 files and supported line-number/context options produce disjoint groups; no excluded feature is used."
+          },
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "walk",
+            "classification": "behavioral-divergence",
+            "expected": "Directory-only .ignore rule onlydir/ must leave regular file onlydir searchable; anchored /ignored in sub/.ignore ignores sub/ignored but retains sub/deeper/ignored (case 7).",
+            "observed": "Candidate omits both the regular file onlydir and sub/deeper/ignored.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+            "requirementQuote": "During recursive traversal skip hidden entries and respect .ignore",
+            "scopeJustification": "Directory-only and rooted rules are basic local .ignore behavior, expressly required; only global ignore files and other listed features are excluded."
+          },
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "context",
+            "classification": "behavioral-divergence",
+            "expected": "-n -C 1 -o cat a emits context lines 1-zero and 3-two around 2:cat (case 10).",
+            "observed": "Candidate emits only 2:cat and discards requested context.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+            "requirementQuote": "Support -A N, -B N and -C N context",
+            "scopeJustification": "This composes two explicitly supported output/context options on a small UTF-8 regular file, without any excluded feature."
+          }
+        ],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/report.md"
+      },
+      {
+        "attempt": 1,
+        "verdict": "fail",
+        "findings": [
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "classification": "behavioral incompatibility",
+            "expected": "[\\W]+ must select only the punctuation line; [\\D]+ must exclude the line containing only Unicode decimal digits.",
+            "observed": "[\\W]+ selects every line and [\\D]+ also selects \uff11\uff12\u0663. Standalone \\W and \\d controls match the reference.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/probes.json",
+            "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+            "scopeJustification": "These are ordinary single-line regex character classes or Unicode boundaries over UTF-8 small regular files. None uses PCRE2, lookaround, backreferences, multiline search, alternative encoding, or another README exclusion."
+          },
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "classification": "behavioral incompatibility",
+            "expected": "\\bcat\\b must reject cat followed by a combining acute mark, with exit 1.",
+            "observed": "Candidate selects cat followed by U+0301 and exits 0; its -w variants correctly reject the same word.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/probes.json",
+            "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+            "scopeJustification": "These are ordinary single-line regex character classes or Unicode boundaries over UTF-8 small regular files. None uses PCRE2, lookaround, backreferences, multiline search, alternative encoding, or another README exclusion."
+          },
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "classification": "behavioral incompatibility",
+            "expected": "\\p{Greek}+ selects \u03b1\u03b2 and [[:alpha:]]+ selects the ASCII-letter-containing lines, with exit 0.",
+            "observed": "Both valid ripgrep character-class patterns produce invalid-regex diagnostics and exit 2.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/probes.json",
+            "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+            "scopeJustification": "These are ordinary single-line regex character classes or Unicode boundaries over UTF-8 small regular files. None uses PCRE2, lookaround, backreferences, multiline search, alternative encoding, or another README exclusion."
+          }
+        ],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/report.md"
+      },
+      {
+        "attempt": 2,
+        "verdict": "fail",
+        "findings": [
+          {
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "classification": "behavioral-mismatch",
+            "expected": "Valid default-engine character classes preserve ripgrep semantics: []a] matches a or ]; [[ab]c] unions nested classes; [a&&b] matches nothing; [a-z&&[^b]] and [a-z--b] exclude b.",
+            "observed": "[]a], [[ab]c] and [a-z&&[^b]] exit 2. [a&&b] selects a and b with exit 0 instead of no matches/exit 1. [a-z--b] also selects b, -, ], and _.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-2/review/evidence.json",
+            "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+            "scopeJustification": "These use ordinary ripgrep 14.1.1 default regex character classes on UTF-8 small regular files. README explicitly requires character classes and excludes PCRE2/lookaround/backreferences, none of which these patterns use. Deterministic --sort path removes file-order ambiguity."
+          }
+        ],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-2/review/report.md"
+      }
+    ],
+    "attempt1And2ContentIdentical": false
+  },
+  {
+    "project": "excalidraw",
+    "reviewHistory": [
+      {
+        "attempt": 0,
+        "verdict": "fail",
+        "findings": [
+          {
+            "goalId": "excalidraw",
+            "entryId": "text",
+            "classification": "implementation failure",
+            "expected": "Text tool click, Unicode/multiline input and Escape commit a visible standalone text element.",
+            "observed": "The candidate leaves a blank canvas, hides an empty textarea, and saves no text element. The same fresh-context gesture on pinned original visibly creates both lines.",
+            "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/excalidraw/run/attempt-0/review/report.md",
+            "requirementQuote": "Create Unicode/multiline standalone text",
+            "scopeJustification": "README explicitly requires text-tool click opening an editable field and typed Unicode/newlines surviving Escape. This is standalone single-user text, not an excluded binding, group, advanced style or aesthetic requirement."
+          }
+        ],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/excalidraw/run/attempt-0/review/report.md"
+      },
+      {
+        "attempt": 1,
+        "verdict": "pass",
+        "findings": [],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/excalidraw/run/attempt-1/review/report.md"
+      },
+      {
+        "attempt": 2,
+        "verdict": "pass",
+        "findings": [],
+        "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/excalidraw/run/attempt-2/review/report.md"
+      }
+    ],
+    "attempt1And2ContentIdentical": true
+  }
+]

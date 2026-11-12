@@ -1,0 +1,1 @@
+import tinydate from './index.js';import {strictEqual as eq,throws} from 'node:assert';import {test} from 'node:test';test('dates',()=>{const d=new Date(2024,0,2,3,4,5,6);eq(tinydate('{YYYY}-{MM}-{DD} {HH}:{mm}:{ss}.{fff}')(d),'2024-01-02 03:04:05.006');eq(tinydate('{YY}',{YY:()=>7})(d),'7');throws(()=>tinydate('{bad}')(d),TypeError)});

@@ -1,0 +1,1 @@
+Implemented recursive class construction without mutating inputs. Enumerable object keys include inherited enumerable keys, consistent with the stated enumerable-key requirement. Cycles and exotic objects are outside scope.

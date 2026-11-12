@@ -1,0 +1,9 @@
+Verdict: pass. No actionable findings.
+
+Read the complete fixed bundle (README.md, goals.json, example.excalidraw) before candidate examination and wrote plan.md first. Candidate was served from a temporary copy by a generic static server. Independent headless Chromium gestures used the same fresh-context flows against original http://127.0.0.1:4318 and frozen candidate; results are candidate-results.json and original-results.json. No candidate changes.
+
+Independent comparisons passed Unicode multiline text creation (雪 café / Second 🦋), double-click replacement (替換 / Δelta) retaining the same element ID, Cmd+D fresh IDs, deletion selected using the duplicate's actual exported border geometry, deletion undo/redo, zoom and hand pan without geometry mutation, standard scene import/save ID/geometry/red stroke preservation, and standalone vector SVG export. Inspected text-candidate.png, text-original.png, view-candidate.png, and view-original.png: artwork is recognizable, replacement text is visible, and pan/zoom placement agrees; font and roughness differences are permitted qualitative differences.
+
+Mechanical results additionally pass shapes, move, resize, creation history, view, import and SVG. Its v-duplicate-delete failure is not an actionable scoped defect: independent actual-border deletion succeeds on candidate and original, and acceptance requires duplication with fresh ID and selected deletion, without prescribing duplicate placement. The fixed coordinate assumption does not establish selected deletion failure.
+
+Evidence files in this directory: review.mjs (independent real UI checks), candidate-results.json, original-results.json, four inspected screenshots, and export-candidate.svg/export-original.svg. Broader acceptance assessment combines independent comparison with permitted visible mechanical evidence; excluded advanced editor behaviors were not treated as requirements.

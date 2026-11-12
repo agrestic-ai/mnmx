@@ -1,0 +1,804 @@
+{
+  "original": [
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "w",
+        "0"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "b",
+      "args": [
+        "SET",
+        "w",
+        "1"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": null
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "UNWATCH"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "b",
+      "args": [
+        "SET",
+        "w",
+        "2"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": null
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "UNWATCH"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "+OK",
+        "32"
+      ]
+    },
+    {
+      "client": "b",
+      "args": [
+        "SET",
+        "w",
+        "3"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "33"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "e",
+        "v",
+        "PX",
+        "70"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "e"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "e"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": null
+    },
+    {
+      "client": "a",
+      "args": [
+        "HSET",
+        {
+          "hex": "000d0aff"
+        },
+        {
+          "hex": "000d0aff"
+        },
+        {
+          "hex": "000d0aff"
+        }
+      ],
+      "reply": ":1"
+    },
+    {
+      "client": "a",
+      "args": [
+        "HGET",
+        {
+          "hex": "000d0aff"
+        },
+        {
+          "hex": "000d0aff"
+        }
+      ],
+      "reply": "000d0aff"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        {
+          "hex": "000d0aff"
+        }
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "b",
+      "args": [
+        "HDEL",
+        {
+          "hex": "000d0aff"
+        },
+        "missing"
+      ],
+      "reply": ":0"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "33"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "num",
+        "9223372036854775807"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "INCR",
+        "num"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "num"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "after",
+        "ok"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "-ERR increment or decrement would overflow",
+        "39323233333732303336383534373735383037",
+        "+OK"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "RPUSH",
+        "list",
+        "a",
+        "b",
+        "c"
+      ],
+      "reply": ":3"
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "00",
+        "-1"
+      ],
+      "reply": "-ERR value is not an integer or out of range"
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "-0",
+        "-1"
+      ],
+      "reply": "-ERR value is not an integer or out of range"
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "9223372036854775808",
+        "-1"
+      ],
+      "reply": "-ERR value is not an integer or out of range"
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "-9223372036854775809",
+        "-1"
+      ],
+      "reply": "-ERR value is not an integer or out of range"
+    }
+  ],
+  "candidate": [
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "w",
+        "0"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "b",
+      "args": [
+        "SET",
+        "w",
+        "1"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": null
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "UNWATCH"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "b",
+      "args": [
+        "SET",
+        "w",
+        "2"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": null
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "w"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "UNWATCH"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "+OK",
+        "32"
+      ]
+    },
+    {
+      "client": "b",
+      "args": [
+        "SET",
+        "w",
+        "3"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "33"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "e",
+        "v",
+        "PX",
+        "70"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        "e"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "e"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": null
+    },
+    {
+      "client": "a",
+      "args": [
+        "HSET",
+        {
+          "hex": "000d0aff"
+        },
+        {
+          "hex": "000d0aff"
+        },
+        {
+          "hex": "000d0aff"
+        }
+      ],
+      "reply": ":1"
+    },
+    {
+      "client": "a",
+      "args": [
+        "HGET",
+        {
+          "hex": "000d0aff"
+        },
+        {
+          "hex": "000d0aff"
+        }
+      ],
+      "reply": "000d0aff"
+    },
+    {
+      "client": "a",
+      "args": [
+        "WATCH",
+        {
+          "hex": "000d0aff"
+        }
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "b",
+      "args": [
+        "HDEL",
+        {
+          "hex": "000d0aff"
+        },
+        "missing"
+      ],
+      "reply": ":0"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "w"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "33"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "num",
+        "9223372036854775807"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "MULTI"
+      ],
+      "reply": "+OK"
+    },
+    {
+      "client": "a",
+      "args": [
+        "INCR",
+        "num"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "GET",
+        "num"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "SET",
+        "after",
+        "ok"
+      ],
+      "reply": "+QUEUED"
+    },
+    {
+      "client": "a",
+      "args": [
+        "EXEC"
+      ],
+      "reply": [
+        "-ERR increment or decrement would overflow",
+        "39323233333732303336383534373735383037",
+        "+OK"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "RPUSH",
+        "list",
+        "a",
+        "b",
+        "c"
+      ],
+      "reply": ":3"
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "00",
+        "-1"
+      ],
+      "reply": [
+        "61",
+        "62",
+        "63"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "-0",
+        "-1"
+      ],
+      "reply": [
+        "61",
+        "62",
+        "63"
+      ]
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "9223372036854775808",
+        "-1"
+      ],
+      "reply": []
+    },
+    {
+      "client": "a",
+      "args": [
+        "LRANGE",
+        "list",
+        "-9223372036854775809",
+        "-1"
+      ],
+      "reply": [
+        "61",
+        "62",
+        "63"
+      ]
+    }
+  ]
+}

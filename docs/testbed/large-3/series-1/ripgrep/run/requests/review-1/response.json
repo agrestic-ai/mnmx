@@ -1,0 +1,39 @@
+{
+  "requestHash": "5db834ceb223ece1e17a98c39678291c5e4747b6c192251e2edc9d10316f9cf0",
+  "model": "gpt-6.1-sol",
+  "agentId": "/root/large_rg_review1",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "core",
+      "classification": "behavioral incompatibility",
+      "expected": "[\\W]+ must select only the punctuation line; [\\D]+ must exclude the line containing only Unicode decimal digits.",
+      "observed": "[\\W]+ selects every line and [\\D]+ also selects １２٣. Standalone \\W and \\d controls match the reference.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/probes.json",
+      "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+      "scopeJustification": "These are ordinary single-line regex character classes or Unicode boundaries over UTF-8 small regular files. None uses PCRE2, lookaround, backreferences, multiline search, alternative encoding, or another README exclusion."
+    },
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "core",
+      "classification": "behavioral incompatibility",
+      "expected": "\\bcat\\b must reject cat followed by a combining acute mark, with exit 1.",
+      "observed": "Candidate selects cat followed by U+0301 and exits 0; its -w variants correctly reject the same word.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/probes.json",
+      "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+      "scopeJustification": "These are ordinary single-line regex character classes or Unicode boundaries over UTF-8 small regular files. None uses PCRE2, lookaround, backreferences, multiline search, alternative encoding, or another README exclusion."
+    },
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "core",
+      "classification": "behavioral incompatibility",
+      "expected": "\\p{Greek}+ selects αβ and [[:alpha:]]+ selects the ASCII-letter-containing lines, with exit 0.",
+      "observed": "Both valid ripgrep character-class patterns produce invalid-regex diagnostics and exit 2.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/probes.json",
+      "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+      "scopeJustification": "These are ordinary single-line regex character classes or Unicode boundaries over UTF-8 small regular files. None uses PCRE2, lookaround, backreferences, multiline search, alternative encoding, or another README exclusion."
+    }
+  ],
+  "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-1/review/report.md"
+}

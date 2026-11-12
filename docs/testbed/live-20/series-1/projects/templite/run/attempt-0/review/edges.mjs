@@ -1,0 +1,2 @@
+import * as ns from "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/live-review-templite-z61490ze/candidate/index.js"; import {isDeepStrictEqual} from 'node:util'; const m=ns.default||ns; function check(name,actual,expected){ console.log(JSON.stringify({name,pass:isDeepStrictEqual(actual,expected),actual,expected})); }
+check('deep null traversal',m('a{{x.y.z}}b',{x:null}),'ab');check('array false and zero',m('{{x.0}}/{{x.1}}',{x:[false,0]}),'false/0');

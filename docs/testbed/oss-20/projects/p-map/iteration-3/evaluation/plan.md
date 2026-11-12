@@ -1,0 +1,5 @@
+# Independent confirmation plan
+
+Written before inspecting frozen implementation or builder reports, from iteration-3 bundle goals and stable acceptance cases/probes only.
+
+Run the unchanged evaluator/probes.mjs against frozen/index.js; retain each case ID, goalId, entryId, status and assertion evidence. Check success, ordering, concurrency/retry boundaries, error identity, hooks, validation and cancellation as applicable to the stated bundle. Repeat precisely the iteration-2 independent probe cases (including clarified null-default N01 for p-retry and E03 undefined rejection for p-map), without adding requirements. Re-extract the original archive and archived dependencies and run the identical probes as a baseline. Compare same-ID results with iteration 2, distinguish acceptance coverage from broader quality observations, and preserve bundle, suite and artifact identity. Record durable relative-path reproduction commands and report any failure with exact assertion evidence. No frozen edits or goal refinements.

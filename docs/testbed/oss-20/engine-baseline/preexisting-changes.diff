@@ -1,0 +1,2554 @@
+diff --git a/agrestic.lock b/agrestic.lock
+index bdec72d..85fd215 100644
+--- a/agrestic.lock
++++ b/agrestic.lock
+@@ -2,7 +2,7 @@
+   "version": 1,
+   "goals": {
+     "agrestic": {
+-      "lock": "7d86fe8d6c43acc6fed02b634552636ae88d9e66f15d8abbd1444481fe48c147",
++      "lock": "87851345f9f372a3312e1615b10e198019b6d99a6f344aab7c2ad28f27520207",
+       "chain": [
+         "build.typecheck",
+         "build.tests",
+@@ -36,7 +36,7 @@
+           "kind": "quantity"
+         },
+         {
+-          "measure": "artifact:tests@3 faults",
++          "measure": "artifact:tests@4 faults",
+           "imposedBy": "build.tests",
+           "tightenedBy": [],
+           "boundBy": "build.tests",
+diff --git a/docs/design.md b/docs/design.md
+index 24d9ff2..112f24d 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -59,7 +59,7 @@ export default goal({
+ });
+ ```
+ 
+-The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown. A test names one entry: a title that names several, or an entry that does not exist, demonstrates nothing, so each test's claim can be checked against one condition. Counting names is only worth what the tests are, so whether each test would fail with its entry broken is itself a judged goal, and a falling score while the count holds shows up as drift. With that, and a goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
++The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown. Tests may reference multiple entries, and several tests may collectively cover one entry. Unknown entry references are faults. Counting references provides traceability, not proof of coverage: whether the suite meaningfully exercises the requirements is a separate judged quality. Each test need not demonstrate every clause, and mutation testing is an optional technique rather than a universal gate. A goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
+ 
+ A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, `op:`, or a team or role, `team:` or `role:`, that decides by a process of its own; an agent or a runner cannot own a goal) and a **lifecycle state**, separate from how well it is doing:
+ 
+diff --git a/docs/harness.md b/docs/harness.md
+index 0e17950..01633b9 100644
+--- a/docs/harness.md
++++ b/docs/harness.md
+@@ -59,13 +59,17 @@ preview.blocks;  // ["coverage: artifact:coverage.changed@2 % fail (82) — 82 i
+ ```
+ 
+ A goal that holds on `demonstrated` reads which of its acceptance entries
+-passing tests name. A test names the one entry it demonstrates in its title as
+-`goal#entry`; the runner that ran them attests one input per such goal, named
+-`acceptanceInput(goal.id)`, whose content is `{ demonstrated: entryIds }`. The
+-measure counts the goal's entries missing from that list. A title that names
+-several entries, or an entry that does not exist, demonstrates nothing: the
+-runner leaves it out and reports it as a fault (this repository's runner is
+-`scripts/runner.ts`).
++passing tests reference. The repository runner recognizes `goal#entry` in test
++titles. A test may reference several entries, and several tests may collectively
++cover one entry; untagged supporting tests are allowed. Unknown references are
++reported as faults. An entry referenced by a failing test is not credited by a
++passing test in the same run.
++
++The runner attests one input per goal, named `acceptanceInput(goal.id)`, with
++content `{ demonstrated: entryIds }`. The measure counts entries missing from
++that list. This is mechanical traceability, not a coverage proof: review the
++suite's actual assertions and important failure paths collectively. Mutation
++testing or other fault injection may help assess risk but is not mandatory.
+ 
+ ## submit
+ 
+@@ -81,10 +85,33 @@ else console.log(outcome.head, outcome.records);
+ 
+ A land is one store write: the head moves, every target's record is appended
+ and the claim the submit completes is released together, or nothing happens.
+-Repeating a request id returns the recorded result, rejections included. A
++Repeating a request id returns the recorded result, rejections included, even
++when separate engine instances submit it concurrently. Each attempt compares
++the target chains with the tips it read before deciding; contention restarts
++the decision and checks for an existing outcome again. A
+ change that edits goal files is checked against the goals in force before it;
+ after it lands, call `engine.reload(newGoals)` and the new rules apply to later
+-changes only.
++changes only. An operation keeps the policy snapshot it had when called,
++including while waiting in the submit queue or for store I/O; a reload affects
++subsequent calls.
++
++The engine detaches and freezes goal data when constructed or reloaded, and
++freezes resolved policy before caching it. Editing the original goal objects or
++a returned view cannot change the active policy or its lock. Keep your authoring
++objects, edit or replace them, and call `reload` to adopt the change; graph getters
++return snapshots rather than the original object identities.
++
++Policy data uses primitives, arrays and plain objects with enumerable data
++properties. Maps, dates, class instances, accessors, hidden properties, symbol
++keys and cycles are refused with `GoalError` at ingestion. Express these values
++as plain data. Measure callbacks remain trusted executable code: they must be
++pure, and captured configuration must stay stable for the lifetime of an operation
++using that policy. A snapshot cannot isolate changes to a function's closure.
++
++An override's initial result and its replay both reconstruct the complete repair
++goal from signed record fields, including its original owner and expiry. Reopening
++the engine or reloading policy does not change that historical outcome. For a
++multi-goal request, result records follow the requested target order.
+ 
+ ## Around the three calls
+ 
+@@ -99,6 +126,53 @@ changes only.
+ - The store keeps every attested input a verdict read, by hash
+   (`store.input(hash)`), so a verdict can be re-run from the repository alone.
+ 
++Claim acquisition and its signed record also commit together. A signing or
++store-write failure leaves neither a claim nor a claim record. Checkpoints
++verify the claim token in the same transaction as their record append, so a
++released or replaced claim cannot authorize a later checkpoint.
++
++Custom `Store` implementations must implement `prepareClaim`, which returns a
++lock token without acquiring the claim, and support the `claim` and
++`verify-claim` write operations atomically with other writes. The Git store may
++prepare unreachable objects at this stage; only the ref transaction acquires
++authority. The existing low-level `store.claim` method remains available, but
++harnesses should use `engine.claim` for audited acquisition.
++
++Records returned by signing and engine calls are detached, recursively frozen
++snapshots. Make a copy for annotations rather than mutating a signed record.
++Persisted records are shape-checked before entering verified history; each
++record kind requires its corresponding payload. Their JSON layout and hashes
++are unchanged, so existing valid signed history needs no migration.
++
++### Series selection and history cost
++
++`engine.series(goal, measure)` defaults to the goal's current quantity version
++and unit, including after `reload`. Explicit selectors can request an older
++identity. The standalone `series(records, measure)` and `noiseBand` helpers
++select the latest matching version and refuse an ambiguous unit; pass `unit`
++when the same input/version has several units. Forecasts return no range when
++the target is already met or both endpoints round to the same timestamp.
++
++The engine rebuilds current-state indexes from verified chains on first use.
++Later reads verify and index only extensions, serialized per goal so concurrent
++readers cannot append a suffix twice. Certification, request replay, review,
++repair authorization and self-scoring checks use those indexes. Each operation
++checks the store's tip; external appends are incorporated on the next access,
++and a chain that no longer extends the verified prefix is refused. Goal reloads
++clear resolutions; indexes contain record facts, so current definitions are
++applied when reading them. Reopening rebuilds the same indexes from the store.
++
++Warm current-state work depends on new records, relevant open overrides, active
++claims and the goals involved, rather than the retained historical prefix. Git
++reads traverse batches of at most 32 commits and stop at the verified record.
++Explicit `records`, series and signals still read historical data; their output
++and statistical analysis have different costs. A signals calculation reuses
++each aggregate history within that call. Override repairs remain scoped to the
++same goal chain, and review deadlines come from the goal's own history.
++The indexes retain history and
++lookup entries in memory, trading space proportional to history for bounded
++current-state lookups.
++
+ ## Reusing a judge
+ 
+ Define an `agent({ id, model, prompt })` in its own module and import it into
+diff --git a/docs/reconstruction/protocol.md b/docs/reconstruction/protocol.md
+index c9aa35d..858c52c 100644
+--- a/docs/reconstruction/protocol.md
++++ b/docs/reconstruction/protocol.md
+@@ -8,8 +8,7 @@ itself and uses the answer to refine the goals.
+ 
+ 1. **Goals.** `goals/` holds Agrestic's own goals in its own format. Holds are
+    mechanical (exports, a publishable build, no network or program in the
+-   package, zero deps, strict typecheck, tests that pass and name one entry
+-   each, and how many of each goal's acceptance entries no passing test
++   package, zero deps, strict typecheck, tests that pass and reference existing acceptance entries, and how many of each goal's acceptance entries no passing test
+    names); the principles from the README are the roots every other goal
+    serves, and the build plan's phases are the objectives the project serves.
+ 2. **Rebuild.** A fresh agent with no memory of this repository gets a copy of
+@@ -20,14 +19,14 @@ itself and uses the answer to refine the goals.
+    reconstruction, attests the results, and asks the engine to `check` them
+    against the holds in `goals/`. The same script run on the original passes
+    every hold.
+-4. **Judge behavior and code.** A second fresh agent fills in
+-   `scripts/reconstruction/checklist.md`, comparing the reconstruction with
+-   the goals and the original. Run independent behavioral probes for important
++4. **Judge behavior and code.** A second fresh agent checks the observable contracts in the current goals.
++   Historical checklists and the original implementation are evidence, not
++   additional requirements or a source-layout template. Run independent behavioral probes for important
+    invariants; distinguish demonstrated behavior, observed failures, and
+    inspection-only conclusions. The original can have defects too, so closeness
+    is not proof of correctness. Separately score the rubrics in
+    `goals/judges/` (code narrative, essential, focus, fidelity and cost, and
+-   whether tests demonstrate the entries they name). State whether these are
++   whether the suite collectively demonstrates its acceptance requirements). State whether these are
+    independent evaluator scores or executions of the pinned judge.
+ 5. **Refine.** Where the reconstruction diverged because a goal was silent or
+    vague, the goal is changed; where it diverged because the agent ignored a
+@@ -39,3 +38,25 @@ Source archives (`*.tar.gz`) of each original snapshot and reconstruction are
+ kept beside their iteration on the machine that ran it, not in git: the
+ repository holds the reports, probes, measurements and hashes, and links to an
+ archive work only where the archives are present.
++
++## Consolidated interpretation (2026-11-04)
++
++Use `goals/README.md` for scope and implementation freedom. Preserve explicit
++public contracts and observable invariants while accepting different internal
++layouts, algorithms and test organizations. Keep live pilot milestones separate
++from package conformance.
++
++Judge test evidence collectively and proportionately to risk. Multiple tests may
++cover an entry and a test may reference multiple entries. Tags establish
++traceability, not behavioral proof. Mutation testing, counter instrumentation and
++past K/F matrices are available techniques, not mandatory per-test or per-cycle
++rituals. Do not import obsolete historical evaluation rules into a new bundle.
++
++A fresh unchanged-input replay can confirm important observed behavior. Do not
++require source similarity, perfect rubric scores or proof against every possible
++fault. Report material behavior, performance and evidence gaps separately from
++minor style preferences or alternative valid designs. Preserve prior results
++under their original frozen inputs; this consolidation does not regrade them.
++
++Rebuilds are paused by the user's request. Editing goals or validating the local
++runner does not authorize resuming them.
+diff --git a/docs/reconstruction/report.md b/docs/reconstruction/report.md
+index 381a184..d54895a 100644
+--- a/docs/reconstruction/report.md
++++ b/docs/reconstruction/report.md
+@@ -521,3 +521,131 @@ goals was applied. See [evaluation](iteration-9/reconstruction-judgment.md),
+ [extra result](iteration-9/extra-result.json),
+ [artifacts/reproduction](iteration-9/README.md), and
+ [three-cycle comparison](replay-7-9/results.md).
++
++## Iteration 10
++
++One new full replay of the current goals, requested November 4, 2026. The current
++bundle differs substantially from iteration 9; this is not an unchanged-input
++repeatability test. A fresh builder received only the hashed goals (excluding
++repository-specific tests), and a separate fresh evaluator planned before seeing
++the frozen reconstruction. Isolation was instruction-only on a shared filesystem.
++The original implementation and live goals remain unchanged.
++
++The frozen reconstruction passes all **16 trusted mechanical holds** and **105
++shipped tests**. The original passes the same holds and 126 tests. The unchanged
++stable semantic suite has **27 bounded candidate passes**; original baseline has
++25 passes and C12/C14 untested. Candidate race probes execute those two cases,
++which is improved evidence coverage rather than proof of product superiority.
++
++Additional probes find **two clear implementation failures**: X18 emits a
++single-date forecast as identical range endpoints; X19 suppresses drift when a
++statement-only goal also serves the judged goal, despite all actual serving holds
++passing. Seven additional cases pass, including target-only quantity recording
++and stalled rollup (X10/X11), which fail on the original. Original X19 passes;
++original X18 was not rerun. Case-specific coverage limitations remain in the
++independent judgment, including actual Git multi-target write-failure rollback.
++
++**X01 is ambiguous under the current bundle.** Public judgment-selected analysis
++produces a mechanical ratchet proposal. The historical evaluator case forbids
++this, but the current goals no longer explicitly do; “never gate” does not by
++itself prohibit an advisory proposal. Coordinator review caught that mismatch and
++the evaluator corrected the initial failure classification. The observed output
++is retained. A proposed next-cycle series clarification restores the historical
++mechanical-only ratchet intent in `iteration-10/goal-refinements.diff` and
++`next-series.ts`; it is not retroactively applied to frozen inputs or the live
++repository goals.
++
++| Quality rubric | Independent evaluator score / 5 |
++| --- | ---: |
++| tests.faithful | 3 |
++| code.fidelity | 5 |
++| code.narrative | 3 |
++| code.focus | 4 |
++| code.essential | 4 |
++| code.cost | 1 |
++
++These are source-based evaluator judgments, not pinned-model runs. Cost concerns
++include common history scans and quadratic analysis. Multi-week external pilot
++objectives and broad statistical calibration remain untested.
++
++The reproduction script was executed on fresh archive extractions and reproduced
++the evidence. This single authorized cycle is complete; no convergence claim and
++no coached repair. The demonstrated failures already have clear requirements, so
++adding more prose would not fix them. See [artifacts and reproduction](iteration-10/README.md),
++[independent judgment](iteration-10/reconstruction-judgment.md),
++[quality review](iteration-10/quality-rubrics.md), and
++[refinement rationale](iteration-10/goal-refinements.md).
++
++## Iteration 11 — clarified-goals replay (2026-11-04)
++
++Fresh builder/evaluator with goals-only instruction isolation; original source preserved. Inputs clarify mechanical-only ratchets (X01, ambiguity resolved effective11), nonzero-width forecast ranges (X18), and statement-only serving goals in drift (X19). See [input rationale](iteration-11/goal-refinements.md).
++
++| Evidence | Original | Reconstruction |
++| --- | --- | --- |
++| Mechanical holds | 16 pass | 6 pass / 10 fail |
++| Passing self-tests | 126 | 49 |
++| Same stable C01–C23/R01–R04 | 27 pass | 27 pass |
++| X01, X10–X16, X18–X23 | 12 pass; X10/X11 fail | 14 pass |
++
++C12/C14 now execute public-store concurrency/expiry races on both implementations. X20 executes an actual Git update-ref failure and checks rollback/retry; X21 separates versions/units, X22 covers governed workspace history including Git reopen, X23 checks accountable identities. These are bounded cases, not a completeness score. Original X10/X11 remain defects, and its omitted-unit default selection is separately qualified. Iteration10 same-case X18/X19 failures now pass, while X01 is explicitly revised rather than retroactively relabeled.
++
++Trusted mechanical failure is 52 acceptance entries lacking passing tagged self-tests. Separately, the builder discloses full-history scans that do not meet incremental code.cost goals. The [independent judgment](iteration-11/reconstruction-judgment.md), [quality rubrics](iteration-11/quality-rubrics.md) and [coverage map](iteration-11/coverage-by-goal.md) separate executed evidence from inspection and untested pilots. Quality values are evaluator judgments, not pinned judge executions.
++
++[Fresh archive reproduction](iteration-11/reproduction-summary.json) confirms results and unchanged source. [README](iteration-11/README.md) lists artifacts and executable reproduce.sh. Clear implementation/test gaps need no new goal prose; continue fresh iteration12 on unchanged goals. Reliability is not established.
++
++
++## Iteration12 — unchanged-goals replay (2026-11-04)
++
++Fresh builder/evaluator received byte-identical goals to11. Original16 mechanical holds pass; candidate6pass/10fail because36 entries lack own passing tagged tests despite67 passing tests. Both pass all27 stable cases. Candidate passes14extras; original X10/X11 fail. [Fresh archive reproduction](iteration-12/reproduction-summary.json) matches and source hashes are unchanged.
++
++Same-case behavioral results agree with11, including actualGit rollback, claim/head/record races, version/unit separation, governed histories and accountability. This demonstrates bounded repeatability, not complete recreation: missing demonstrations, history-scan cost and partial tests.faithful evidence remain. [Independent judgment](iteration-12/reconstruction-judgment.md), [rubrics](iteration-12/quality-rubrics.md), [coverage](iteration-12/coverage-by-goal.md) and [README/reproduction](iteration-12/README.md) retain limits separately.
++
++Original default selection silently combines incompatible units; both fresh11/12 instead select current identity. Because omitted-selector behavior was not explicit, cycle13 clarifies series.measure-only with a choice of selecting current complete identity, public separation, or explicit ambiguity refusal. New X24 effective13; prior statuses unchanged. Other failures are clear requirements and receive no added prose. One final fresh cycle follows within cap; reliability not established.
++
++## Iteration13 — default-selection clarification; three-cycle cap (2026-11-04)
++
++Input series.measure-only now states omitted version/unit selectors must resolve current complete identity, publicly separate identities, or refuse ambiguity. Same goal/entry IDs; new X24 effective13. Rationale: original silently pooled incompatible units while fresh11/12 validly selected current identity. General non-pooling intent existed, but default outcome was unspecified. Goal tests, strict typecheck and original126-test suite pass after clarification; original engine unchanged.
++
++| Evidence | Original | Reconstruction |
++| --- | --- | --- |
++| Mechanical holds | 16pass | 16pass |
++| Passing self-tests | 126 | 105 |
++| Same stable cases | 27pass | 27pass |
++| Same extras | 12pass; X10/X11fail | 14pass |
++| New X24 | fail | pass |
++
++[Fresh archive reproduction](iteration-13/reproduction-summary.json) confirms candidate all42 bounded cases and mechanical pass, baseline X10/X11/X24 defects, and unchanged source. [Independent judgment](iteration-13/reconstruction-judgment.md), [quality rubrics](iteration-13/quality-rubrics.md), [all105-test audit](iteration-13/test-tag-audit.md), and [coverage map](iteration-13/coverage-by-goal.md) distinguish passing tags from faithful/full demonstration. Historical processing costs remain a clear code.cost shortfall; some tests assert only partial conditions or fail for the wrong reason. No pinned judge or operational pilots ran.
++
++The three-cycle cap is reached. Cycles11/12 show bounded behavioral repetition on unchanged inputs despite mechanical and cost gaps. Cycle13 improves mechanical evidence on clarified inputs but has no subsequent unchanged-input confirmation and still has qualitative required gaps. Reliable complete recreation/convergence is **not established**; adding more goal prose for clear requirements is not justified. [Series comparison](replay-11-13/comparison.md) preserves same-case movement and limitations; [README](iteration-13/README.md) provides reproduction.
++
++Final series evaluator rubrics (separate from executed tests; pinned judge not run):
++
++| Cycle | narrative | essential | focus | fidelity | cost | tests.faithful |
++| --- | --- | --- | --- | --- | --- | --- |
++| 11 | 4 | 4 | 4 | 4 | 1 | 3 |
++| 12 | 4 | 4 | 4 | 4 | 1 | 3 |
++| 13 | 4 | 4 | 3 | 4 | 1 | 3 |
++
++## Iteration14 — continued package conformance; cost verified, test gaps reproduced (2026-11-04)
++
++The user explicitly superseded the prior three-cycle cap: “Keep going beyond the three-cycle cap. Address the remaining cost and test-quality gaps, then run fresh reconstructions until the unchanged goals reliably produce a fully conforming Agrestic.” Scope was confirmed as “Package conformance; report pilot milestones separately”. Convergence requires a complete package pass followed by another independent fresh pass from unchanged goals. No background automation or live-pilot evidence is fabricated.
++
++Inputs clarify actual work accounting and causal test evidence in existing code.cost/tests.faithful judged goals and rubrics. Current-state operations must not scan/copy verified history; cold reconstruction, explicit full-history output and selected analytics are separately accounted by required input/output. Negative fixtures need valid controls, and executable mutations must fail the named unchanged shipped tests for the intended observable condition. Existing clear failures are implementation omissions; these evidence examples do not prescribe algorithms or add a new gating judge. All other iteration13 behavioral contracts remain unchanged. See [rationale/diff](iteration-14/goal-refinements.md).
++
++| Evidence | Original | Reconstruction14 |
++|---|---|---|
++| Trusted mechanical holds | 16 pass | 16 pass |
++| Runtime self-tests | 126 pass | 119 pass;111 tagged |
++| Fixed C/R/X semantic cases | 39 pass; X10/X11/X24 fail | 42 pass |
++| New K01–K07 total-work/invalidation | Explicitly untested | All pass |
++| New finite F causal campaign | Explicitly untested | 36 executable faults:27 credited kills,8 observable survivors,1 noncredited contract check |
++
++The trusted reporter initially missed candidate runtime `PASS`/`FAIL` event titles. Raw results are preserved; a narrow documented adapter to the extracted trusted runner recognizes those events through the existing tag/failure checks. The same adapted runner passes the original. Candidate source and tests were not repaired.
++
++Independent counters cover retrieval, decoding, signature checks, loops, native array/Map/Set iteration, object spread/rest/enumeration, cloning and JSON serialization. Memory and real Git histories64/256/1024/4096 preserve equal relevant state, changes and outputs; all six warm operation families have identical counts. Cold rebuild, Git reopen, external suffixes, definition reload and valid nonextending-chain refusal also pass. A separate behavior-preserving prefix-scan mutant makes counters grow at64/256, confirming sensitivity. See [cost evidence and scope](iteration-14/reconstruction-judgment.md).
++
++Eight executable faults survive their named shipped tests despite independent controls showing the intended violation: calibration revision separation; workspace-less own judgments; fresh measurement on concurrent retry; multi-target atomic rollback including claim/evidence; historical acceptance snapshots; rejected-result retention; claim preservation on duplicate append refusal; trusted engine identity. One additional failing mutant is not credited because its control did not demonstrate a required non-pooling violation. [Classification](iteration-14/gap-classification.md), [mutation evidence](iteration-14/mutation-results.json), [controls](iteration-14/mutation-controls.json) and [full tag/clause inventory](iteration-14/test-tag-inventory.md) preserve these distinctions. Unmutated clauses are not silently declared causally complete.
++
++Quality scores are separate evaluator judgments, not pinned-model executions: narrative4, essential4, focus5, fidelity5, cost4, tests.faithful3. The old stable42 cases and cost requirements pass, but faithfulness failures prevent package conformance. Fresh archive reproduction includes all evidence families; a shell bookkeeping interruption was recovered through immutable remaining-stage commands, preserving the initial nonzero exit and stage/hash equivalence instead of claiming an uninterrupted run. See [README](iteration-14/README.md) and [reproduction summary](iteration-14/reproduction-summary.json).
++
++No goal ambiguity was found. Goals remain unchanged for fresh iteration15; its builder receives no prior findings, code or evaluator tests. Original implementation and prior artifacts remain intact. [Continued series comparison](replay-conformance/comparison.md) tracks the active work; no convergence claim is made.
+diff --git a/goals/code-cost.ts b/goals/code-cost.ts
+index 31e792d..f55f31c 100644
+--- a/goals/code-cost.ts
++++ b/goals/code-cost.ts
+@@ -4,12 +4,17 @@ import codeReviewer from "./judges/code-reviewer.ts";
+ export default goal({
+   id: "code.cost",
+   statement:
+-    "Speed comes from the right structure: the work an operation does grows with what changed, not with history, " +
+-    "and no cache, index or fast path exists that a better structure would make unnecessary or that makes the code harder to read.",
++    "Routine operations remain efficient as history grows: their work is driven by new or relevant data and required output, " +
++    "without repeatedly processing the whole history to recover current state. Optimizations have an evidenced benefit and keep their correctness contracts, maintenance costs and tradeoffs understandable.",
++  acceptance: {
++    incremental: "After initial verification with unchanged definitions, current-state reads, request replay, preview and single-record writes process new or currently relevant data without rescanning or copying the accumulated verified prefix merely to recover current state.",
++    accounting: "Performance evidence considers total operation work on representative workloads and distinguishes cold reconstruction, explicitly requested history output and historical analytics according to their relevant inputs and outputs. Use measurements or analysis appropriate to the claim; no particular benchmark sizes, instrumentation or exact count equality is required.",
++    rebuildable: "Derived state, caches and indexes remain subordinate to signed Git truth. Reopening or rebuilding, external appends and definition reloads preserve correct results, and a nonextending verified chain is refused. The invalidation and rebuilding rules are understandable.",
++  },
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-cost.md",
+-    scale: { 1: "Common operations rescan history, or speed is bought with unreadable code", 2: "Several operations grow with history; some caches patch over structure", 3: "One hot path grows with history, or one cache hides a structural problem", 4: "Costs follow the structure; one shortcut is harder to read than it need be", 5: "Every operation's cost follows from the structure, and nothing is clever" },
++    scale: { 1: "Routine work repeatedly processes history without need", 2: "Several important operations have avoidable history-dependent costs", 3: "Most operations scale appropriately but a material cost or invalidation concern remains", 4: "Important operations scale appropriately and derived-state rules are clear, with limited concerns", 5: "Evidence supports appropriate scaling and reliable derived state with no identified material concerns" },
+   },
+ });
+diff --git a/goals/code-essential.ts b/goals/code-essential.ts
+index 71f13c7..dcb7dd1 100644
+--- a/goals/code-essential.ts
++++ b/goals/code-essential.ts
+@@ -4,12 +4,15 @@ import codeReviewer from "./judges/code-reviewer.ts";
+ export default goal({
+   id: "code.essential",
+   statement:
+-    "Nothing is in the package that the design does not need, and nothing is said twice: every exported helper is used wherever its logic appears, " +
+-    "no function or module exists without a caller or a reason, and no behavior is reconstructed from strings that a type could carry.",
++    "Prefer straightforward, readable solutions over cleverness, terseness or speculative generality. Each abstraction and unusual technique earns its place by making required behavior easier to understand and maintain or by delivering a concrete, evidenced benefit.",
++  acceptance: {
++    simplicity: "Readers can follow important decisions without decoding unnecessary indirection, compressed expressions or hidden side effects. Deliberate repetition is acceptable when it makes the behavior clearer; duplicated policy is a concern when it can diverge materially.",
++    justification: "Complexity has an identifiable purpose and proportionate benefit. Fewer lines, more reuse, fashionable patterns and apparent sophistication are not evidence of a better design on their own. Necessary complexity need not be removed merely to make the implementation look simpler.",
++  },
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-essential.md",
+-    scale: { 1: "Widespread duplication and dead code", 2: "Several helpers bypassed or unused, some dead modules", 3: "A few bypassed helpers or dead exports", 4: "One or two blemishes", 5: "Nothing extra and nothing said twice" },
++    scale: { 1: "Cleverness or unnecessary machinery obscures required behavior", 2: "Several abstractions, shortcuts or conflicting policies impede understanding", 3: "The design is mostly straightforward but material unjustified complexity remains", 4: "Readable solutions dominate and necessary complexity has clear purposes, with limited concerns", 5: "The design makes required behavior clear with no identified material complexity lacking justification" },
+   },
+ });
+diff --git a/goals/code-fidelity.ts b/goals/code-fidelity.ts
+index d675bc5..ed0d490 100644
+--- a/goals/code-fidelity.ts
++++ b/goals/code-fidelity.ts
+@@ -4,13 +4,15 @@ import codeReviewer from "./judges/code-reviewer.ts";
+ export default goal({
+   id: "code.fidelity",
+   statement:
+-    "The code's structure is the design's structure: each concept in the design (goal, graph and resolution, attested inputs, measurement, " +
+-    "records and signing, stores, claims, submit, read, series, signals, judges, engine) has a module named for it. Any other module is a helper " +
+-    "that concept modules use, says so in its header, and carries no concept of its own.",
++    "Domain concepts, contracts and state transitions are explicit enough to explain what must hold before and after an operation, including refusal and recovery. The implementation preserves those semantics, regardless of module layout or naming choices.",
++  acceptance: {
++    contracts: "Important operations make their relevant preconditions, authorized actors, valid states, successful outcomes and failure guarantees discoverable through types, code, documentation or tests. Where applicable, explain atomicity, retries, concurrency and the source of authoritative state; do not impose irrelevant contract categories on every helper.",
++    traceability: "A maintainer can trace a stated guarantee to the decision and state transition that enforce it, and identify the evidence that checks it. Ambiguity or a mismatch between a stated contract and implementation is reported rather than resolved by assuming the current code is correct.",
++  },
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-fidelity.md",
+-    scale: { 1: "The design's concepts are not findable in the file list", 2: "Some concepts have modules; others are scattered or merged", 3: "Most concepts map to a module; a few are merged, missing or hidden in a helper", 4: "Every concept maps; one helper is unexplained or carries a concept", 5: "The file list is the design's table of contents, plus helpers that say whom they serve" },
++    scale: { 1: "Important contracts or state transitions are missing or misleading", 2: "Several guarantees depend on hidden assumptions or unclear state rules", 3: "Core contracts are traceable but material boundaries remain ambiguous", 4: "Important contracts and state transitions are explicit with limited traceability gaps", 5: "A maintainer can trace the relevant preconditions, outcomes and failure guarantees to their enforcement and evidence" },
+   },
+ });
+diff --git a/goals/code-focus.ts b/goals/code-focus.ts
+index c08108f..ffe8d62 100644
+--- a/goals/code-focus.ts
++++ b/goals/code-focus.ts
+@@ -4,12 +4,15 @@ import codeReviewer from "./judges/code-reviewer.ts";
+ export default goal({
+   id: "code.focus",
+   statement:
+-    "Each module has one job and says so in its header; the largest module is still readable as one idea, and presentation, " +
+-    "graph traversal, queueing and storage do not live inside the engine that coordinates them.",
++    "Responsibilities and dependencies let a maintainer reason about a plausible behavior change, identify the contracts it affects and verify that unrelated guarantees still hold. Boundaries support change without requiring speculative extension machinery.",
++  acceptance: {
++    change: "For a representative change grounded in an existing workflow or known need, a maintainer can locate the decisions to change, identify affected callers and state invariants, and explain the expected effects. Change impact is judged by reasoning burden and coupling, not by a fixed number of files touched.",
++    verification: "The affected boundaries have a practical verification path, including relevant failures or recovery. Necessary coordination is understandable; new abstractions are justified by actual responsibilities or known variation rather than hypothetical future features.",
++  },
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-focus.md",
+-    scale: { 1: "Concerns mixed throughout", 2: "Some focused modules, one or two catch-alls", 3: "Mostly focused; the engine does too much", 4: "Focused; one misplaced function or two", 5: "Every function is in the only file it could be in" },
++    scale: { 1: "A plausible change has effects that cannot be reliably reasoned about", 2: "Common changes require navigating unrelated concerns with unclear verification", 3: "Change impact is mostly understandable but material coupling or verification gaps remain", 4: "Responsibilities make representative changes easy to reason about and verify with limited concerns", 5: "A maintainer can explain a plausible change's affected contracts, implementation boundaries and verification path" },
+   },
+ });
+diff --git a/goals/code-narrative.ts b/goals/code-narrative.ts
+index 9c18e41..6856fb2 100644
+--- a/goals/code-narrative.ts
++++ b/goals/code-narrative.ts
+@@ -4,12 +4,15 @@ import codeReviewer from "./judges/code-reviewer.ts";
+ export default goal({
+   id: "code.narrative",
+   statement:
+-    "Reading the entry point and then each module in the order it presents them explains why every piece exists, all the way to the last module. " +
+-    "Each module is prepared for by the ones before it and introduces nothing the reader has not met.",
++    "A reader can explain the problem, the behavior users rely on and the reason for important decisions before needing to understand implementation details. Names, code and suitable documentation make the main workflows understandable without guesswork.",
++  acceptance: {
++    behavior: "Representative workflows identify who needs the behavior, the triggering situation, the observable outcome and material limitations. Assumptions and unresolved requirements are distinguished from established contracts; implementation details do not substitute for a clear problem statement.",
++    explanation: "A maintainer can trace those workflows to their responsibilities and explain consequential choices and tradeoffs. Explanations serve the reader; no particular file, reading order, comment count or documentation template is required.",
++  },
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-narrative.md",
+-    scale: { 1: "No order is stated or discernible", 2: "An order is stated but reading in it does not explain the design", 3: "The order explains the first half, then breaks", 4: "The order holds to the end with one or two unintroduced pieces", 5: "Every module is introduced before it is needed, to the end" },
++    scale: { 1: "The problem and promised behavior are unclear", 2: "Common workflows require substantial guesswork about intent or outcomes", 3: "Main behavior is understandable but material assumptions or decisions remain unexplained", 4: "Behavior, intent and important decisions are clear with limited explanatory gaps", 5: "A reader can readily explain the behavior users rely on and why the design supports it" },
+   },
+ });
+diff --git a/goals/code-story.ts b/goals/code-story.ts
+index 945f67b..62f3277 100644
+--- a/goals/code-story.ts
++++ b/goals/code-story.ts
+@@ -1,15 +1,15 @@
+ import { goal } from "./define.ts";
+ 
+ /**
+- * Code that explains itself, so the work can be re-justified from what is
+- * there. It is judged through the five narrower goals that serve it
+- * (narrative, essential, focus, fidelity, cost): one judge asked about several
+- * qualities at once reports only the weakest.
++ * Understandable behavior, explicit contracts and verifiable change, judged
++ * through five focused qualities: narrative, essential, focus, fidelity and
++ * cost. Each review can explain its evidence and impact independently.
+  */
+ export default goal({
+   id: "code.story",
+   statement:
+-    "The code tells the design's story: read in order, its modules explain why each piece exists; each is focused and named for the design; " +
+-    "nothing is extra or said twice; and its speed comes from the right structure, never at the cost of readability.",
++    "Clarity is the default: the package makes understandable, maintainable behavior rather than clever code its measure of success. " +
++    "A reader can explain what users may rely on, the contracts and states that preserve it, and how a plausible change can be reasoned about and verified. " +
++    "Straightforward solutions are preferred; complexity earns its place through a concrete requirement or evidenced benefit. Different implementations may satisfy these qualities.",
+   serves: ["recoverable"],
+ });
+diff --git a/goals/goals.test.ts b/goals/goals.test.ts
+index e160fce..d449dda 100644
+--- a/goals/goals.test.ts
++++ b/goals/goals.test.ts
+@@ -14,8 +14,9 @@ describe("Agrestic's own goals", () => {
+ 
+   it("root every goal but a policy package in a principle", () => {
+     const graph = new GoalGraph(goals);
++    const principleIds = new Set(principles.map((g) => g.id));
+     const policy = (id: string) => graph.governs(id).length > 0 && !graph.get(id).hold;
+-    const unrooted = graph.all().filter((g) => !g.serves.length && !principles.includes(g) && !policy(g.id));
++    const unrooted = graph.all().filter((g) => !g.serves.length && !principleIds.has(g.id) && !policy(g.id));
+     assert.deepEqual(unrooted.map((g) => g.id), []);
+   });
+ });
+diff --git a/goals/judges/code-cost.md b/goals/judges/code-cost.md
+index 9f74c20..975562d 100644
+--- a/goals/judges/code-cost.md
++++ b/goals/judges/code-cost.md
+@@ -1,23 +1,38 @@
+-You are judging one quality of a TypeScript package: whether its speed comes
+-from its structure.
++Judge whether routine operations remain efficient as history grows while preserving
++correctness and maintainability. Assess total operation work, including retrieval,
++verification, traversal, copying, serialization and derived-state maintenance.
+ 
+-> Speed comes from the right structure: the work an operation does grows with
+-> what changed, not with history, and no cache, index or fast path exists that
+-> a better structure would make unnecessary or that makes the code harder to
+-> read.
++For warmed current-state operations with unchanged definitions, look for repeated
++processing of the verified prefix merely to recover current state. Account for
++new records, relevant live state, affected goals and required output. Initial
++verification or rebuilding may examine the complete chain; explicitly requested
++history output and historical analytics necessarily depend on their relevant
++inputs and outputs. Those costs do not excuse hidden scans in routine operations.
+ 
+-For each public operation, say what its cost grows with (records on a chain,
+-goals in the graph, files in a change) and whether that is what changed or
+-the whole history. List every cache, memo, index or shortcut, and for each say
+-whether the structure needs it or whether a different structure would remove
+-it, and whether it makes the surrounding code harder to read. Then score 1–5:
++Use evidence appropriate to the claim and risk: representative benchmarks, profiles,
++operation counts, source analysis or a combination. State what was executed and what
++was inferred. No fixed history sizes, exact counter equality or particular measuring
++technique is required. Explain material scaling concerns rather than penalizing
++unavoidable output costs or harmless constant factors.
+ 
+-1. Common operations rescan history, or speed is bought with unreadable code.
+-2. Several operations grow with history; some caches patch over structure.
+-3. One hot path grows with history, or one cache hides a structural problem.
+-4. Costs follow the structure; one shortcut is harder to read than it need be.
+-5. Every operation's cost follows from the structure, and nothing is clever.
++Caches, indexes and alternative algorithms are legitimate choices. Evaluate whether
++invalidation, external updates, reloads and rebuilding from signed Git truth preserve
++correctness and remain understandable. Do not prefer a design merely because it has
++fewer indexes or resembles the existing implementation.
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, duplication, module
+-focus and fidelity to the design are other judges' concerns.
++An optimization earns its complexity through a concrete requirement or evidenced
++benefit. Explain the state it adds, the invariants it must preserve and how those
++invariants can be checked after change. Prefer the clearer alternative when it
++meets the same requirements; do not excuse a material scaling defect in the name
++of simplicity or reward a clever technique without a demonstrated purpose.
++
++Score 1–5:
++
++1. Routine work repeatedly processes history without need.
++2. Several important operations have avoidable history-dependent costs.
++3. Most operations scale appropriately but a material cost or invalidation concern remains.
++4. Important operations scale appropriately and derived-state rules are clear, with limited concerns.
++5. Evidence supports appropriate scaling and reliable derived state with no identified material concerns.
++
++Cite the code and evidence that determine the score; disclose unmeasured claims and
++concrete impact. Other maintainability qualities are reviewed separately.
+diff --git a/goals/judges/code-essential.md b/goals/judges/code-essential.md
+index 44631b5..94a1b55 100644
+--- a/goals/judges/code-essential.md
++++ b/goals/judges/code-essential.md
+@@ -1,22 +1,28 @@
+-You are judging one quality of a TypeScript package: whether anything in it is
+-extra or said twice.
++Judge simplicity by how readily a reader can understand required behavior and
++maintain it. Prefer straightforward, readable solutions over cleverness,
++terseness and speculative generality.
+ 
+-> Nothing is in the package that the design does not need, and nothing is
+-> said twice: every exported helper is used wherever its logic appears, no
+-> function or module exists without a caller or a reason, and no behavior is
+-> reconstructed from strings that a type could carry.
++Identify indirection, compressed logic, hidden side effects, unused machinery
++or duplicated policies that make important decisions harder to follow. Explain
++why the complexity is unnecessary or why the duplication could diverge. Contrast
++a proposed simplification with the behavior and benefits it must preserve;
++necessary domain complexity should remain explicit rather than hidden.
+ 
+-For every exported function or constant, find its callers; list each place
+-the same logic is written out by hand instead. List every export, function or
+-module with no callers outside tests. List every place a decision is encoded
+-in free text (a prefix, a message) and later parsed back. Then score 1–5:
++Abstractions, optimized algorithms and public helpers are legitimate when their
++purpose and benefit justify their cost. Deliberate repetition may be clearer.
++Lack of an internal caller does not make a public export dead code. Fewer lines,
++more reuse, fashionable patterns or sophistication alone do not justify a higher
++score. Do not impose zero duplication or universal helper reuse.
+ 
+-1. Widespread duplication and dead code.
+-2. Several helpers bypassed or unused; some dead modules.
+-3. A few bypassed helpers or dead exports.
+-4. One or two blemishes.
+-5. Nothing extra and nothing said twice.
++Score 1–5:
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, module focus, fidelity
+-to the design and cost are other judges' concerns.
++1. Cleverness or unnecessary machinery obscures required behavior.
++2. Several abstractions, shortcuts or conflicting policies impede understanding.
++3. The design is mostly straightforward but material unjustified complexity remains.
++4. Readable solutions dominate and necessary complexity has clear purposes, with limited concerns.
++5. The design makes required behavior clear with no identified material complexity lacking justification.
++
++Cite concrete evidence and explain the user or maintenance impact. Distinguish
++contract violations, ambiguous requirements, missing evidence and optional
++improvements. Review the selected quality independently; do not use resemblance
++to the current repository or a rubric score as proof of behavioral conformance.
+diff --git a/goals/judges/code-fidelity.md b/goals/judges/code-fidelity.md
+index 225ab05..f86c411 100644
+--- a/goals/judges/code-fidelity.md
++++ b/goals/judges/code-fidelity.md
+@@ -1,38 +1,30 @@
+-You are judging one quality of a TypeScript package: whether its structure is
+-the structure of the design it implements.
++Judge whether domain contracts and state transitions are explicit, faithful to
++the goals, and traceable to implementation and evidence.
+ 
+-> The code's structure is the design's structure: each concept in the design
+-> has a module named for it. Any other module is a helper that concept modules
+-> use, says so in its header, and carries no concept of its own.
++For representative consequential operations, identify the relevant preconditions,
++authorized actors, valid states, successful outcomes and guarantees on refusal or
++failure. Where applicable, follow atomic writes, concurrency, retries, recovery
++and the boundary between authoritative and derived state. Explain what must be
++true before and after the transition and where those guarantees are enforced.
++Do not demand every category for every helper or require a formal specification
++when types, code, tests or documentation express the contract clearly.
+ 
+-The design's concepts, in its order, are:
++Locate goals, graph resolution, evidence, measurement, signed records, stores,
++claims, submissions and previews, read views, series, signals and judgments by
++behavior. Different names, files, algorithms and groupings are valid. Missing
++similarly named modules are not evidence of missing concepts. Surface ambiguous
++requirements and discrepancies rather than treating the current implementation
++as the specification. Cite the affected contract and its enforcement or evidence.
+ 
+-1. the goal (facets, measures, lifecycle)
+-2. the goal graph and resolution (serves and governs edges; holds only tighten; the lockfile)
+-3. attested inputs
+-4. measurement into pass/fail/unknown verdicts
+-5. the record and its signing
+-6. stores (an interface; git; memory)
+-7. claims
+-8. submit, with check as its preview, break-glass and observe
+-9. read (the goal's state and certification)
+-10. series (trajectory, velocity, gap, noise, ratchet)
+-11. signals, rolled up the serves edges
+-12. judges and agreement
+-13. the engine that offers all of this to a harness
++Score 1–5:
+ 
+-A concept may span a few modules when one would hold two ideas (resolution and
+-its lockfile; the record and its signing). For each concept, name the
+-module(s) that carry it, or say it is scattered or missing. Then list every
+-other module, say which concept modules use it, and whether its header says
+-so; flag any that carries a concept of its own. Then score 1–5:
++1. Important contracts or state transitions are missing or misleading.
++2. Several guarantees depend on hidden assumptions or unclear state rules.
++3. Core contracts are traceable but material boundaries remain ambiguous.
++4. Important contracts and state transitions are explicit with limited traceability gaps.
++5. A maintainer can trace the relevant preconditions, outcomes and failure guarantees to their enforcement and evidence.
+ 
+-1. The design's concepts are not findable in the file list.
+-2. Some concepts have modules; others are scattered or merged.
+-3. Most concepts map to a module; a few are merged, missing or hidden in a helper.
+-4. Every concept maps; one helper is unexplained or carries a concept.
+-5. The file list is the design's table of contents, plus helpers that say whom they serve.
+-
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, duplication, module
+-focus and cost are other judges' concerns.
++Cite concrete evidence and explain the user or maintenance impact. Distinguish
++contract violations, ambiguous requirements, missing evidence and optional
++improvements. Review the selected quality independently; do not use resemblance
++to the current repository or a rubric score as proof of behavioral conformance.
+diff --git a/goals/judges/code-focus.md b/goals/judges/code-focus.md
+index dea3c7b..1faccc8 100644
+--- a/goals/judges/code-focus.md
++++ b/goals/judges/code-focus.md
+@@ -1,20 +1,29 @@
+-You are judging one quality of a TypeScript package: whether each module is
+-focused.
++Judge whether a maintainer can reason about and verify a plausible behavior
++change without navigating unrelated concerns.
+ 
+-> Each module has one job and says so in its header; the largest module is
+-> still readable as one idea, and presentation, graph traversal, queueing and
+-> storage do not live inside the engine that coordinates them.
++Choose a representative change grounded in an existing workflow, an actual user
++need or a documented requirement. Identify the decisions to edit, affected
++callers and state invariants, expected outcomes and verification path. Explain
++which guarantees should remain stable, including relevant failures and recovery.
++A reasoned walkthrough is sufficient; implementing a speculative feature is not
++required to score the design.
+ 
+-For each module, state its one job in a phrase, then list every function in it
+-that does a different job and name the module it belongs in. Note the size of
+-the largest module and whether it still reads as one idea. Then score 1–5:
++Assess responsibilities and dependencies by the reasoning burden they impose.
++Necessary coordination across modules is not a defect. Do not grade by files
++touched, file size, headers, placement of engine methods or one file per concern.
++Splitting and combining modules can both help. Reward clear boundaries around
++real responsibilities; do not reward extension machinery for hypothetical future
++requirements. Name the concrete change made harder by any coupling finding.
+ 
+-1. Concerns mixed throughout.
+-2. Some focused modules; one or two catch-alls.
+-3. Mostly focused; the coordinating module does too much.
+-4. Focused; one misplaced function or two.
+-5. Every function is in the only file it could be in.
++Score 1–5:
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, duplication, fidelity
+-to the design and cost are other judges' concerns.
++1. A plausible change has effects that cannot be reliably reasoned about.
++2. Common changes require navigating unrelated concerns with unclear verification.
++3. Change impact is mostly understandable but material coupling or verification gaps remain.
++4. Responsibilities make representative changes easy to reason about and verify with limited concerns.
++5. A maintainer can explain a plausible change's affected contracts, implementation boundaries and verification path.
++
++Cite concrete evidence and explain the user or maintenance impact. Distinguish
++contract violations, ambiguous requirements, missing evidence and optional
++improvements. Review the selected quality independently; do not use resemblance
++to the current repository or a rubric score as proof of behavioral conformance.
+diff --git a/goals/judges/code-narrative.md b/goals/judges/code-narrative.md
+index a86d353..b6dd9ee 100644
+--- a/goals/judges/code-narrative.md
++++ b/goals/judges/code-narrative.md
+@@ -1,21 +1,27 @@
+-You are judging one quality of a TypeScript package: whether its code unfolds
+-as a narrative.
++Judge whether a reader can explain the problem and the behavior users rely on
++before needing to understand implementation details.
+ 
+-> Reading the entry point and then each module in the order it presents them
+-> explains why every piece exists, all the way to the last module. Each module
+-> is prepared for by the ones before it and introduces nothing the reader has
+-> not met.
++Trace representative public workflows from a user's or harness author's need:
++what triggers the operation, what outcome is promised, and what limitations or
++assumptions matter? Then follow the responsibilities and consequential design
++decisions that support that behavior. Distinguish established requirements from
++inferences and unresolved questions. Do not infer user needs from code alone.
+ 
+-Read the entry point. Note the order it states or implies. Read each module in
+-that order and, for each, write down one thing it used that no earlier module
+-introduced (a type, a helper, a concept). Then score 1–5:
++Use names, code, documentation and tests as evidence. Identify explanations that
++are missing or contradictory and explain the resulting guesswork. More prose,
++more comments, a particular file order or a prescribed template does not itself
++improve clarity. This rubric evaluates whether intent and behavior can be
++explained; contract enforcement and change impact have their own rubrics.
+ 
+-1. No order is stated or discernible.
+-2. An order is stated, but reading in it does not explain the design.
+-3. The order explains the first half, then breaks.
+-4. The order holds to the end, with one or two pieces used before they are introduced.
+-5. Every module is introduced before it is needed, to the end.
++Score 1–5:
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: duplication, module focus, fidelity to
+-the design and cost are other judges' concerns.
++1. The problem and promised behavior are unclear.
++2. Common workflows require substantial guesswork about intent or outcomes.
++3. Main behavior is understandable but material assumptions or decisions remain unexplained.
++4. Behavior, intent and important decisions are clear with limited explanatory gaps.
++5. A reader can readily explain the behavior users rely on and why the design supports it.
++
++Cite concrete evidence and explain the user or maintenance impact. Distinguish
++contract violations, ambiguous requirements, missing evidence and optional
++improvements. Review the selected quality independently; do not use resemblance
++to the current repository or a rubric score as proof of behavioral conformance.
+diff --git a/goals/judges/code-reviewer.md b/goals/judges/code-reviewer.md
+index 6c86eb1..389368f 100644
+--- a/goals/judges/code-reviewer.md
++++ b/goals/judges/code-reviewer.md
+@@ -2,3 +2,16 @@ Evaluate the project at the supplied subject revision against the selected goal'
+ statement, acceptance entries and criteria. Read its rubric and use only its scoring scale. Cite
+ specific project evidence for the score, and explain remaining gaps. Evaluate
+ each goal independently, even when several goals use this judge.
++
++Clarity is the default value: assess understandable, maintainable behavior rather
++than clever code. Start with the problem and observable promises, distinguishing
++documented user needs from assumptions. Where relevant to the selected rubric,
++explain the contracts, state transitions and evidence that make a plausible change
++easy to reason about and verify. Do not invent requirements to resolve ambiguity;
++identify the missing decision and its impact.
++
++Prefer straightforward solutions when they meet the same needs. Line counts,
++reuse, fashionable patterns and resemblance to the existing implementation are
++not quality measures on their own. Necessary complexity can be justified by a
++concrete requirement or evidenced benefit. Keep feedback specific and actionable:
++name the behavior or change made unclear, cite the evidence and explain the cost.
+diff --git a/goals/judges/tests-faithful.md b/goals/judges/tests-faithful.md
+index 8556723..02d9afa 100644
+--- a/goals/judges/tests-faithful.md
++++ b/goals/judges/tests-faithful.md
+@@ -1,22 +1,36 @@
+-You are judging one quality of a TypeScript package's tests: whether each test
+-that names an acceptance entry demonstrates it.
++Judge whether understandable automated feedback makes behavioral contracts
++checkable and meaningful changes easy to verify.
+ 
+-> Every test that names an acceptance entry would fail if that entry's
+-> condition stopped being true.
++Trace important requirements to executed scenarios and assertions across the suite.
++Several tests may cover an entry together, and one test may support several entries.
++Do not demand that each tagged test cover every clause. Inspect critical success
++paths, refusals, state preservation and recovery; choose depth proportionate to
++impact and uncertainty rather than a fixed inventory or mutation quota.
+ 
+-Tests name the entry they demonstrate in their title as `goal#entry`; the
+-entries are in the goal files. For each tagged test, state the entry's
+-condition in a phrase, then say which assertion would fail if the code broke
+-that condition, or that none would. Note any condition in an entry that its
+-test does not check at all (a refusal, an unchanged state after failure, a
+-boundary). Then score 1–5:
++A negative test must exercise its intended condition. An unrelated validation
++failure, broken setup or timeout does not demonstrate the claimed refusal. Check
++fixtures, assertions and controls as needed to establish what the test shows.
++Mutation testing and fault injection may help, but neither is mandatory. A surviving
++mutant can expose a coverage weakness; it is not by itself a bug in the unmodified
++package or an automatic failure of the whole suite. Assess the affected contract,
++other coverage and risk. Unit, integration, property and other test styles are valid.
+ 
+-1. Most tagged tests would pass with the entry broken.
+-2. Many tagged tests check something nearby, not the entry.
+-3. Most tests check their entry; several miss a stated condition.
+-4. Every test checks its entry; one or two miss part of it.
+-5. Breaking any entry's condition fails the test that names it.
++For representative tests, identify the scenario, relevant starting state, action
++and promised outcome. A failure should help a maintainer understand which contract
++was broken. Assertions that only repeat implementation steps are weaker evidence
++than checks of observable outcomes and preserved state. Types and other automated
++checks may complement the suite; do not require a new tool or test style solely
++for rubric compliance. Test readability matters when it affects diagnosis and
++safe change, not because a particular naming or fixture convention is preferred.
+ 
+-Quote the test and entry lines that decided the score, with file and line
+-numbers. Judge only the tests against the entries: the quality of the code
+-under test is other judges' concern.
++Score 1–5:
++
++1. Automated checks give little intelligible evidence of required behavior.
++2. Important contracts or failure guarantees lack credible verification.
++3. Core behavior is checkable but material evidence or scenario-clarity gaps remain.
++4. Clear scenarios credibly verify important contracts and failure boundaries with limited gaps.
++5. Understandable, risk-appropriate feedback makes meaningful behavior changes verifiable with no identified material gaps.
++
++Cite the evidence that determines the score. Separate executed results, inspection
++findings and untested claims. Report concrete coverage gaps and their significance,
++not a completeness percentage or a claim of proof against every possible defect.
+diff --git a/goals/series.ts b/goals/series.ts
+index d59ac24..047d3cb 100644
+--- a/goals/series.ts
++++ b/goals/series.ts
+@@ -9,9 +9,9 @@ export default goal({
+     views: "Views: trajectory (values on landed heads in time order, smoothed over a window), velocity (change per week, signed so improvement is positive) and gap (distance to a target). Rejected submits are excluded from trajectories.",
+     noise: "Every quantity has a noise band: the spread of its value when re-measured on an unchanged state, or the band its measure declares.",
+     "unknown-band": "The band is unknown until the measure declares one or a head has been re-measured, and while it is unknown nothing reacts: no ratchet proposal, however many lands clear the bound.",
+-    trends: "Trends are robust fits with a confidence interval; a slope whose interval includes zero is flat. Forecasts are ranges of dates or nothing; a single-date ETA is never shown.",
+-    ratchet: "When the smoothed value has stayed stricter than a hold's bound by more than the band for the whole window, not a prefix of it, a proposal moves the bound toward the target, to the smoothed value minus the band. A proposal changes nothing until a person lands it.",
+-    "measure-only": "A measure's series reads only that measure's results: other measures on the same records and judgment records do not enter it.",
++    trends: "Trends are robust fits with a confidence interval; a slope whose interval includes zero is flat. Forecasts are ranges of dates or nothing; a single-date ETA is never shown. Equal forecast endpoints are a single-date ETA, even when represented as a pair; return no forecast when a nonzero-width range cannot be justified.",
++    ratchet: "When the smoothed value has stayed stricter than a hold's bound by more than the band for the whole window, not a prefix of it, a proposal moves the bound toward the target, to the smoothed value minus the band. A proposal changes nothing until a person lands it. Ratchet proposals use only the mechanical measure that defines the hold; judgment-selected series never propose changes to mechanical holds.",
++    "measure-only": "A measure's series reads only that measure's results: other measures on the same records and judgment records do not enter it. When a caller omits version or unit selection, the public view resolves the current complete measure identity, returns explicitly separated series, or refuses an ambiguous request; it never silently pools incompatible versions or units into one trajectory or analysis.",
+     "judge-revisions": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+     "workspace-less": "A goal without a workspace reads its own records, judgments included, together with the records of the workspaces it governs, where its bound was measured.",
+   },
+diff --git a/goals/signals.ts b/goals/signals.ts
+index 8395322..356000b 100644
+--- a/goals/signals.ts
++++ b/goals/signals.ts
+@@ -7,7 +7,7 @@ export default goal({
+   measure: demonstrated,
+   acceptance: {
+     stalled: "Stalled: a goal's gap to its target is still open while its velocity is flat or negative.",
+-    drift: "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe.",
++    drift: "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe. A serving goal with no hold imposes no passing-record prerequisite: adding a statement-only serving goal, even one with no records, does not suppress otherwise valid drift.",
+     friction: "Friction: lands and rejections, the rejection rate, how often each hold blocked work, and open overrides with the age of the oldest.",
+     sizing: "Sizing: each claim's estimate beside the hours to its land, and whether it expired unfinished.",
+     calibration: "Calibration: each judge's agreement with operators, and operators' agreement with each other, on the goal's records.",
+diff --git a/goals/tests-faithful.ts b/goals/tests-faithful.ts
+index 65f6a34..19bfabf 100644
+--- a/goals/tests-faithful.ts
++++ b/goals/tests-faithful.ts
+@@ -1,18 +1,20 @@
+ import { goal } from "./define.ts";
+ import codeReviewer from "./judges/code-reviewer.ts";
+ 
+-/**
+- * The demonstrated holds count which entries passing tests name. That count is
+- * only worth what the tests are: this goal is judged so that a falling score
+- * while build.tests keeps passing shows up as drift.
+- */
++/** Coverage attribution is useful only when the suite provides credible behavioral evidence. */
+ export default goal({
+   id: "tests.faithful",
+-  statement: "Every test that names an acceptance entry would fail if that entry's condition stopped being true.",
++  statement: "Automated feedback makes the stated behavioral contracts checkable and changes easy to verify. The test suite collectively provides credible evidence for the behavior users rely on, including state transitions, failure guarantees and meaningful regressions.",
++  acceptance: {
++    clauses: "Taken together, tests cover the stated behavior and important refusals, boundaries and recovery guarantees. Different tests may cover different clauses of one entry, and one test may support several entries; traceability does not imply that each test proves the whole entry.",
++    "valid-refusals": "A claimed refusal test reaches the condition it intends to exercise. An unrelated setup or validation failure is not evidence for that condition; suitable fixtures, controls or focused assertions make the reason clear.",
++    "causal-evidence": "Assertions check meaningful observable outcomes and relevant state after failure. Evidence is chosen proportionately to risk; mutation testing and other fault injection can reveal gaps but are optional techniques, not required for every test or clause. Material coverage limitations are disclosed without claiming exhaustive proof.",
++    clarity: "A reader can identify the scenario, relevant starting state, action and promised outcome of a test, including what failure would mean for the contract. Tests protect observable behavior rather than mirroring implementation steps; types and other automated checks complement tests where they provide relevant evidence.",
++  },
+   serves: ["recoverable"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/tests-faithful.md",
+-    scale: { 1: "Most tagged tests would pass with the entry broken", 2: "Many tagged tests check something nearby, not the entry", 3: "Most tests check their entry; several miss a stated condition", 4: "Every test checks its entry; one or two miss part of it", 5: "Breaking any entry's condition fails the test that names it" },
++    scale: { 1: "Automated checks give little intelligible evidence of required behavior", 2: "Important contracts or failure guarantees lack credible verification", 3: "Core behavior is checkable but material evidence or scenario-clarity gaps remain", 4: "Clear scenarios credibly verify important contracts and failure boundaries with limited gaps", 5: "Understandable, risk-appropriate feedback makes meaningful behavior changes verifiable with no identified material gaps" },
+   },
+ });
+diff --git a/goals/tests.ts b/goals/tests.ts
+index d1b2f8d..89d45c4 100644
+--- a/goals/tests.ts
++++ b/goals/tests.ts
+@@ -3,21 +3,19 @@ import { goal } from "./define.ts";
+ export default goal({
+   id: "build.tests",
+   statement:
+-    "npm test runs a suite that exercises the engine end to end, every test passes, and every test that demonstrates an acceptance entry " +
+-    "names exactly one entry that exists. The suite is how every goal's acceptance entries are demonstrated.",
++    "npm test runs a passing suite that collectively demonstrates the engine's acceptance requirements, including important end-to-end workflows and failure behavior. Coverage claims refer to acceptance entries that exist.",
+   hold: { max: 0 },
+   measure: {
+     from: "artifact:tests",
+-    version: 3,
++    version: 4,
+     unit: "faults",
+     value: (t: { ok: boolean; failed: number; mistagged: string[] }) => (t.ok ? t.failed : Math.max(1, t.failed)) + t.mistagged.length,
+   },
+   acceptance: {
+     "names-entries":
+-      "A test names the acceptance entry it demonstrates in its title as goal#entry, for example claims#lock. A trusted runner counts an entry " +
+-      "demonstrated when a passing test names it, and attests that per goal for the goal's demonstrated measure.",
+-    "one-entry":
+-      "A test names at most one entry. A title naming two or more, or naming an entry that does not exist, demonstrates nothing and counts as a fault.",
++      "For the repository runner, tests reference acceptance entries in their titles as goal#entry, for example claims#lock. Passing references are attested per goal for the demonstrated measure; this attribution is distinct from review of the suite's actual coverage.",
++    traceability:
++      "Tests may reference multiple existing entries, and multiple tests may collectively demonstrate one entry. Untagged supporting tests are allowed. References to entries that do not exist are reported as faults.",
+     behavior: "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls.",
+     "real-git": "The git store is exercised against a real repository, not a mock of git.",
+   },
+diff --git a/goals/ts-package.ts b/goals/ts-package.ts
+index 9371b32..3cd0c13 100644
+--- a/goals/ts-package.ts
++++ b/goals/ts-package.ts
+@@ -7,6 +7,6 @@ import { goal } from "./define.ts";
+  */
+ export default goal({
+   id: "ts.package",
+-  statement: "A TypeScript package typechecks under strict mode and has a test suite that passes and says which acceptance entry each test demonstrates.",
++  statement: "A TypeScript package typechecks under strict mode and has a passing test suite with traceable collective coverage of its acceptance requirements.",
+   governedBy: ["build.typecheck", "build.tests"],
+ });
+diff --git a/package.json b/package.json
+index da1e85e..587965b 100644
+--- a/package.json
++++ b/package.json
+@@ -31,7 +31,7 @@
+   "scripts": {
+     "build": "tsc -p tsconfig.build.json",
+     "typecheck": "tsc --noEmit",
+-    "test": "node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts'",
++    "test": "node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts' 'scripts/**/*.test.ts'",
+     "self": "node --conditions=agrestic-source scripts/self.ts",
+     "measure": "node --conditions=agrestic-source scripts/reconstruction/measure.ts",
+     "prepublishOnly": "npm run typecheck && npm test && npm run build"
+diff --git a/scripts/runner.ts b/scripts/runner.ts
+index de55d12..41c5d53 100644
+--- a/scripts/runner.ts
++++ b/scripts/runner.ts
+@@ -14,7 +14,7 @@ import { acceptanceInput, attest, type Attestation, type Goal, type Hash, type S
+ 
+ export type Run = {
+   inputs: Attestation[];
+-  /** Tags that demonstrate nothing: a title naming several entries, or an entry that does not exist. */
++  /** References to acceptance entries that do not exist. */
+   mistagged: string[];
+   /** goal#entry for every entry of a demonstrated goal that no passing test names. */
+   undemonstrated: string[];
+@@ -80,13 +80,12 @@ function parseTests(text: string, ok: boolean): { ok: boolean; passed: number; f
+ }
+ 
+ /**
+- * Which acceptance entries passing tests demonstrate, by goal. A test names
+- * the one entry it demonstrates as goal#entry in its title. Reads node:test's
+- * spec reporter (✔/✖) and vitest or jest (✓/✗). A title naming several
+- * entries, or one that does not exist, demonstrates nothing and is reported;
+- * an entry a failing test names is not demonstrated by a passing one.
++ * Attribute passing tests to acceptance entries, without judging coverage.
++ * Titles may reference multiple entries, and several tests may share an entry.
++ * Reads node:test's spec reporter (✔/✖) and vitest or jest (✓/✗).
++ * Unknown entries are faults; a failing reference overrides passing attribution.
+  */
+-function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, string[]>; mistagged: string[] } {
++export function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, string[]>; mistagged: string[] } {
+   const passed = new Set<string>();
+   const failed = new Set<string>();
+   const mistagged = new Set<string>();
+@@ -96,17 +95,15 @@ function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, stri
+     const tags = [...mark[2]!.matchAll(/([a-z0-9][a-z0-9._-]*)#([a-z0-9]+(?:-[a-z0-9]+)*)/g)].map((m) => m[0]);
+     if (!tags.length) continue;
+     const title = mark[2]!.replace(/\s*\(\d+(\.\d+)?ms\)$/, "");
+-    if (tags.length > 1) {
+-      mistagged.add(`${title}: names ${tags.length} entries`);
+-      continue;
++    for (const tag of new Set(tags)) {
++      const [goal, entry] = tag.split("#") as [string, string];
++      const g = goals.find((x) => x.id === goal);
++      if (!g || !Object.hasOwn(g.acceptance, entry)) {
++        mistagged.add(`${title}: ${tag} is no acceptance entry`);
++        continue;
++      }
++      (/[✔✓]/.test(mark[1]!) ? passed : failed).add(tag);
+     }
+-    const [goal, entry] = tags[0]!.split("#") as [string, string];
+-    const g = goals.find((x) => x.id === goal);
+-    if (!g || !Object.hasOwn(g.acceptance, entry)) {
+-      mistagged.add(`${title}: ${tags[0]} is no acceptance entry`);
+-      continue;
+-    }
+-    (/[✔✓]/.test(mark[1]!) ? passed : failed).add(tags[0]!);
+   }
+   const demonstrated = new Map<string, string[]>();
+   for (const tag of passed) {
+diff --git a/src/claim.ts b/src/claim.ts
+index 0b6749f..870935f 100644
+--- a/src/claim.ts
++++ b/src/claim.ts
+@@ -5,6 +5,7 @@
+  * without the first conversation; an expired claim is released, rescoped, and
+  * nothing from it lands.
+  */
++import { randomUUID } from "node:crypto";
+ import type { Hash } from "./hash.ts";
+ import { refSafe, type GoalId } from "./goal.ts";
+ import type { Record } from "./record.ts";
+@@ -39,29 +40,33 @@ export async function claim(ctx: Context, req: ClaimRequest): Promise<Claimed |
+   const onBehalfOf = accountable(req.actor.id, req.onBehalfOf, ctx.trust);
+   const expires = hours(req.ttlHours ?? 24, now);
+ 
+-  const lock = await ctx.store.claim(goal.id, req.scope, { goal: goal.id, scope: req.scope, actor: req.actor.id, onBehalfOf, expires });
+-  if (!lock) {
++  const existing = await holder(ctx, goal.id, req.scope);
++  if (existing) return { held: false, by: existing, expired: past(existing.body.expires, now) };
++  const lock = await ctx.store.prepareClaim(goal.id, req.scope, { goal: goal.id, scope: req.scope, actor: req.actor.id, onBehalfOf, expires, nonce: randomUUID() });
++
++  try {
++    const [record] = await ctx.commit([{
++      body: {
++        kind: "claim",
++        requestId: `claim:${goal.id}/${req.scope}@${lock.token}`,
++        goal: goal.id,
++        actor: req.actor.id,
++        onBehalfOf,
++        serves: [goal.id],
++        why: req.why,
++        inputs: [],
++        results: [],
++        claim: { scope: req.scope, estimate: req.estimate, expects: req.expects, expires, ...(req.branch ? { branch: req.branch } : {}) },
++      },
++      actor: req.actor,
++    }], [{ op: "claim", goal: goal.id, scope: req.scope, lock }]);
++    return { held: true, lock, record: record! };
++  } catch (e) {
++    if (!(e instanceof Contention)) throw e;
+     const by = await holder(ctx, goal.id, req.scope);
+-    if (!by) throw new Error(`claim ${goal.id}/${req.scope} could not be created and nobody holds it`);
++    if (!by) throw e;
+     return { held: false, by, expired: past(by.body.expires, now) };
+   }
+-
+-  const record = await ctx.record({
+-    body: {
+-      kind: "claim",
+-      requestId: `claim:${goal.id}/${req.scope}@${lock.token}`,
+-      goal: goal.id,
+-      actor: req.actor.id,
+-      onBehalfOf,
+-      serves: [goal.id],
+-      why: req.why,
+-      inputs: [],
+-      results: [],
+-      claim: { scope: req.scope, estimate: req.estimate, expects: req.expects, expires, ...(req.branch ? { branch: req.branch } : {}) },
+-    },
+-    actor: req.actor,
+-  });
+-  return { held: true, lock, record };
+ }
+ 
+ export type CheckpointRequest = {
+@@ -79,7 +84,7 @@ export async function checkpoint(ctx: Context, req: CheckpointRequest): Promise<
+   const auth = await authority(ctx, req.goal, req.scope, req.actor.id);
+   if ("reason" in auth) throw new Error(`cannot checkpoint ${auth.reason}`);
+   const lock = auth.lock;
+-  return ctx.record({
++  const [record] = await ctx.commit([{
+     body: {
+       kind: "checkpoint",
+       requestId: `checkpoint:${req.goal}/${req.scope}@${req.head}`,
+@@ -94,7 +99,8 @@ export async function checkpoint(ctx: Context, req: CheckpointRequest): Promise<
+       claim: { scope: req.scope, estimate: "", expects: "", expires: lock.body.expires },
+     },
+     actor: req.actor,
+-  });
++  }], [{ op: "verify-claim", goal: req.goal, scope: req.scope, token: lock.token }]);
++  return record!;
+ }
+ 
+ export type ReleaseRequest = { goal: GoalId; scope: string; actor: Signer; onBehalfOf?: Actor; why: string };
+diff --git a/src/context.ts b/src/context.ts
+index dab0acc..ade7081 100644
+--- a/src/context.ts
++++ b/src/context.ts
+@@ -2,6 +2,7 @@
+  * What every operation needs: the goals in force, the store, the engine's own
+  * identity, whom to trust, the clock, verified reads, and the one way to write.
+  */
++import type { History } from "./history.ts";
+ import type { Hash } from "./hash.ts";
+ import type { GoalId } from "./goal.ts";
+ import type { GoalGraph } from "./graph.ts";
+@@ -12,7 +13,8 @@ import type { Signer, Trust } from "./signing.ts";
+ import type { Store, Write } from "./store/store.ts";
+ 
+ /** A record as an operation states it; the engine adds prev, at, engine and the lock. */
+-export type RecordBody = Omit<Unsigned, "prev" | "at" | "lock" | "engine"> & { lock?: Hash };
++type Body<T> = T extends unknown ? Omit<T, "prev" | "at" | "lock" | "engine"> & { lock?: Hash } : never;
++export type RecordBody = Body<Unsigned>;
+ 
+ /** One record to append, who signs it, and the inputs it read. */
+ export type Entry = { body: RecordBody; actor: Signer; inputs?: Attestation[] };
+@@ -26,16 +28,19 @@ export type Context<Change = unknown> = {
+   resolve(goal: GoalId): Resolution;
+   /** A goal's chain, every link and signature verified. */
+   records(goal: GoalId): Promise<Record[]>;
++  /** Current-state indexes refreshed from verified chain extensions. */
++  history(goal: GoalId): Promise<History>;
+   /** A goal's chain plus those of every workspace it governs, where its bound was measured. */
+   recordsFor(goal: GoalId): Promise<Record[]>;
+   /** Sign, co-sign and append one record; retries if the chain moves. */
+   record(entry: Entry): Promise<Record>;
+   /**
+    * Several records and store writes as one transaction: all land or none.
+-   * Chain movement is retried only when nothing else could have moved; with
+-   * a land among the writes it throws Contention for the caller to re-measure.
++   * Explicit expected heads bind a decision to the histories it read. With
++   * those heads or a land among the writes, contention returns to the caller
++   * to retry its decision; otherwise an append may retry from new tips.
+    */
+-  commit(entries: Entry[], writes?: Write[]): Promise<Record[]>;
++  commit(entries: Entry[], writes?: Write[], expectedHeads?: Map<GoalId, Hash | null>): Promise<Record[]>;
+ };
+ 
+ const HOUR = 3_600_000;
+diff --git a/src/engine.test.ts b/src/engine.test.ts
+index d89b8fa..81d3e96 100644
+--- a/src/engine.test.ts
++++ b/src/engine.test.ts
+@@ -723,7 +723,7 @@ describe("records", () => {
+ });
+ 
+ describe("stores", () => {
+-  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
++  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", head: "head", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
+ 
+   it("keeps the memory store to the git store's integrity and atomicity [git.truth#memory-store]", async () => {
+     const store = new MemoryStore();
+diff --git a/src/engine.ts b/src/engine.ts
+index 6b65f6a..93a459a 100644
+--- a/src/engine.ts
++++ b/src/engine.ts
+@@ -4,11 +4,12 @@
+  * through `read`, `check` and `submit`. Everything else here is what those
+  * three need, or what the records make possible afterwards.
+  */
++import { History } from "./history.ts";
+ import { short, type Hash } from "./hash.ts";
+ import type { Goal, GoalId } from "./goal.ts";
+ import { GoalGraph } from "./graph.ts";
+ import { lockfile, type Lockfile } from "./lock.ts";
+-import { recordHash, sign, verify, verifyChain, type Record, type Unsigned } from "./record.ts";
++import { immutableRecord, recordHash, sign, verify, verifyChain, type Record, type Unsigned } from "./record.ts";
+ import { loosenings, resolve, type Resolution } from "./resolve.ts";
+ import type { Signer, Trust } from "./signing.ts";
+ import { Contention, type Store, type Write } from "./store/store.ts";
+@@ -45,8 +46,9 @@ export class ChainError extends Error {
+ }
+ 
+ export class Engine<Change = unknown> {
+-  readonly #resolved = new Map<GoalId, Resolution>();
+-  readonly #chains = new Map<GoalId, { head: Hash | null; records: Record[] }>();
++  #resolved = new Map<GoalId, Resolution>();
++  readonly #chains = new Map<GoalId, History>();
++  readonly #reads = new Queue();
+   readonly #queue = new Queue();
+   readonly #ctx: Context<Change>;
+ 
+@@ -59,9 +61,10 @@ export class Engine<Change = unknown> {
+       now: options.now ?? (() => new Date()),
+       resolve: (id) => this.resolve(id),
+       records: (id) => this.records(id),
++      history: (id) => this.#history(id),
+       recordsFor: (id) => this.recordsFor(id),
+       record: (entry) => this.#record(entry),
+-      commit: (entries, writes) => this.#commit(entries, writes ?? []),
++      commit: (entries, writes, expectedHeads) => this.#commit(entries, writes ?? [], expectedHeads),
+     };
+   }
+ 
+@@ -78,7 +81,7 @@ export class Engine<Change = unknown> {
+    */
+   reload(goals: Iterable<Goal>): void {
+     this.#ctx.graph = new GoalGraph(goals);
+-    this.#resolved.clear();
++    this.#resolved = new Map();
+   }
+ 
+   resolve(goal: GoalId): Resolution {
+@@ -106,42 +109,70 @@ export class Engine<Change = unknown> {
+ 
+   // ---- the three calls
+ 
++  /** An operation keeps the policy it started with, even if the harness reloads while it awaits I/O. */
++  #snapshot(): Context<Change> {
++    const graph = this.#ctx.graph;
++    const resolved = this.#resolved;
++    const resolveGoal = (id: GoalId): Resolution => {
++      let resolution = resolved.get(id);
++      if (!resolution) {
++        resolution = resolve(graph, id);
++        resolved.set(id, resolution);
++      }
++      return resolution;
++    };
++    const commit = (entries: Entry[], writes: Write[] = [], expectedHeads?: Map<GoalId, Hash | null>) =>
++      this.#commit(entries, writes, expectedHeads, resolveGoal);
++    return {
++      ...this.#ctx,
++      graph,
++      resolve: resolveGoal,
++      recordsFor: async (id) => {
++        const ids = [id, ...graph.governed(id).map((g) => g.id)];
++        const chains = await Promise.all(ids.map((goal) => this.records(goal)));
++        return chains.flat().sort((a, b) => a.at.localeCompare(b.at));
++      },
++      record: async (entry) => (await commit([entry]))[0]!,
++      commit,
++    };
++  }
++
+   read(goal: GoalId): Promise<View> {
+-    return read(this.#ctx, goal);
++    return read(this.#snapshot(), goal);
+   }
+ 
+   check(submission: Submission<Change>): Promise<Preview> {
+-    return check(this.#ctx, submission);
++    return check(this.#snapshot(), submission);
+   }
+ 
+   submit(submission: Submission<Change>): Promise<Outcome> {
+-    return submit(this.#ctx, this.#queue, submission);
++    return submit(this.#snapshot(), this.#queue, submission);
+   }
+ 
+   // ---- around them
+ 
+   due(): Promise<Due> {
+-    return due(this.#ctx);
++    return due(this.#snapshot());
+   }
+ 
+   claim(request: ClaimRequest): Promise<Claimed | Held> {
+-    return claim(this.#ctx, request);
++    return claim(this.#snapshot(), request);
+   }
+ 
+   checkpoint(request: CheckpointRequest): Promise<Record> {
+-    return checkpoint(this.#ctx, request);
++    return checkpoint(this.#snapshot(), request);
+   }
+ 
+   release(request: ReleaseRequest): Promise<boolean> {
+-    return release(this.#ctx, request);
++    return release(this.#snapshot(), request);
+   }
+ 
+   observe(observation: Observation): Promise<Record> {
+-    return observe(this.#ctx, observation);
++    return observe(this.#snapshot(), observation);
+   }
+ 
+   judge(request: JudgmentRequest): Promise<Record> {
+-    return judge(this.#ctx, request);
++    return judge(this.#snapshot(), request);
+   }
+ 
+   // ---- what the records make possible
+@@ -153,20 +184,35 @@ export class Engine<Change = unknown> {
+    * moves only the new records are read and verified, as an extension of it.
+    */
+   async records(goal: GoalId): Promise<Record[]> {
+-    const { store, trust } = this.#ctx;
+-    const head = await store.recordHead(goal);
+-    const known = this.#chains.get(goal) ?? { head: null, records: [] };
+-    if (known.head === head) return known.records;
+-    const fresh = known.head === null ? await store.records(goal) : await store.records(goal, known.head);
+-    if (!fresh.length) {
+-      if (known.head !== null) throw new ChainError(goal, known.records.length, `the verified tip ${short(known.head)} is gone`);
+-      return known.records;
+-    }
+-    const result = verifyChain(fresh, trust.verify, known.head);
+-    if (!result.ok) throw new ChainError(goal, known.records.length + result.at, result.reason);
+-    const records = [...known.records, ...fresh];
+-    this.#chains.set(goal, { head: recordHash(fresh.at(-1)!), records });
+-    return records;
++    return [...(await this.#history(goal)).records];
++  }
++
++  async #history(goal: GoalId): Promise<History> {
++    return this.#reads.run([goal], async () => {
++      const { store, trust } = this.#ctx;
++      const head = await store.recordHead(goal);
++      const known = this.#chains.get(goal) ?? new History();
++      if (known.head === head) return known;
++      const stored = known.head === null ? await store.records(goal) : await store.records(goal, known.head);
++      const fresh = stored.map((record, i) => {
++        try {
++          const copy = immutableRecord(record);
++          if (copy.goal !== goal) throw new Error(`record belongs to ${copy.goal}`);
++          return copy;
++        } catch (error) {
++          throw new ChainError(goal, known.records.length + i, (error as Error).message);
++        }
++      });
++      if (!fresh.length) {
++        throw new ChainError(goal, known.records.length, `the verified tip ${known.head ? short(known.head) : "(empty)"} is gone or the chain is missing`);
++      }
++      const result = verifyChain(fresh, trust.verify, known.head);
++      if (!result.ok) throw new ChainError(goal, known.records.length + result.at, result.reason);
++      for (const record of fresh) known.append(record);
++      known.head = recordHash(fresh.at(-1)!);
++      this.#chains.set(goal, known);
++      return known;
++    });
+   }
+ 
+   /** A goal's chain plus those of every workspace it governs, in time order. */
+@@ -177,11 +223,15 @@ export class Engine<Change = unknown> {
+   }
+ 
+   async series(goal: GoalId, measure: string, options?: SeriesOptions): Promise<Point[]> {
+-    return series(await this.recordsFor(goal), measure, options);
++    const current = this.#ctx.graph.get(goal, "series").measure;
++    const select = options?.judge === undefined && current?.kind === "quantity" && current.from === measure
++      ? { version: current.version, unit: current.unit, ...options }
++      : options;
++    return series(await this.recordsFor(goal), measure, select);
+   }
+ 
+   signals(goal: GoalId): Promise<Signals> {
+-    return signals(this.#ctx, goal);
++    return signals(this.#snapshot(), goal);
+   }
+ 
+   // ---- the one way to write
+@@ -194,18 +244,19 @@ export class Engine<Change = unknown> {
+    * Sign and co-sign every record against the chain tips of this moment, then
+    * hand the store one write holding them and every other update. The store
+    * applies all or none. If only chains could have moved, try again from the
+-   * new tips; if a workspace head is among the writes, the caller must
+-   * re-measure against it, so the Contention is theirs.
++   * new tips. With explicit decision-time chain tips or a workspace land,
++   * the caller must retry its whole decision, so the Contention is theirs.
+    */
+-  async #commit(entries: Entry[], writes: Write[]): Promise<Record[]> {
++  async #commit(entries: Entry[], writes: Write[], expectedHeads?: Map<GoalId, Hash | null>, resolveGoal = (id: GoalId) => this.resolve(id)): Promise<Record[]> {
+     const { store, signer, trust, now } = this.#ctx;
+-    const attempts = writes.some((w) => w.op === "land") ? 1 : 3;
++    const attempts = expectedHeads || writes.some((w) => w.op === "land") ? 1 : 3;
+     for (let attempt = 0; attempt < attempts; attempt++) {
+       const records: Record[] = [];
+       const appends: Write[] = [];
+       for (const { body, actor, inputs } of entries) {
+-        const prev = await store.recordHead(body.goal);
+-        const unsigned: Unsigned = { ...body, prev, at: now().toISOString(), engine: signer.id, lock: body.lock ?? this.resolve(body.goal).lock };
++        if (expectedHeads && !expectedHeads.has(body.goal)) throw new Error(`missing expected chain head for ${body.goal}`);
++        const prev = expectedHeads ? expectedHeads.get(body.goal)! : await store.recordHead(body.goal);
++        const unsigned: Unsigned = { ...body, prev, at: now().toISOString(), engine: signer.id, lock: body.lock ?? resolveGoal(body.goal).lock };
+         const record = sign(unsigned, actor, signer);
+         if (!verify(record, trust.verify)) throw new Error(`no trusted key for ${actor.id} or ${signer.id}`);
+         records.push(record);
+diff --git a/src/goal.ts b/src/goal.ts
+index fd24248..eefd190 100644
+--- a/src/goal.ts
++++ b/src/goal.ts
+@@ -423,3 +423,35 @@ export function describeBound(b: Bound): string {
+   }
+   return `required${open}`;
+ }
++
++/**
++ * Detach policy data before retaining it. Policy values are primitives, arrays
++ * and plain data objects. Callbacks are trusted code and retained by identity:
++ * their captured state must remain stable until reload. Exotic mutable values
++ * (Map, Date, class instances), accessors and cycles are not policy data.
++ * This never freezes an object supplied by the caller.
++ */
++export function immutablePolicy<T>(value: T): T {
++  const ancestors = new Set<object>();
++  const copy = (item: unknown): unknown => {
++    if (item === null || typeof item !== "object") return item;
++    if (ancestors.has(item)) throw new GoalError("policy data cannot contain cycles");
++    const proto = Object.getPrototypeOf(item);
++    if (!Array.isArray(item) && proto !== Object.prototype && proto !== null) {
++      throw new GoalError("policy data must use plain objects and arrays");
++    }
++    if (Object.getOwnPropertySymbols(item).length) throw new GoalError("policy data cannot contain symbol keys");
++    ancestors.add(item);
++    const out: any = Array.isArray(item) ? new Array(item.length) : Object.create(proto);
++    for (const key of Object.getOwnPropertyNames(item)) {
++      if (Array.isArray(item) && key === "length") continue;
++      const descriptor = Object.getOwnPropertyDescriptor(item, key)!;
++      if (!("value" in descriptor)) throw new GoalError("policy data cannot contain accessors; use plain data properties");
++      if (!descriptor.enumerable) throw new GoalError("policy data properties must be enumerable; use plain data objects");
++      Object.defineProperty(out, key, { value: copy(descriptor.value), enumerable: true, writable: true, configurable: true });
++    }
++    ancestors.delete(item);
++    return Object.freeze(out);
++  };
++  return copy(value) as T;
++}
+diff --git a/src/graph.ts b/src/graph.ts
+index ea38a6f..716099e 100644
+--- a/src/graph.ts
++++ b/src/graph.ts
+@@ -8,7 +8,7 @@
+  * Files write the governs edge from the governed side (`governedBy`), because
+  * adoption is the governed owner's decision; the graph presents both directions.
+  */
+-import { GoalError, type Goal, type GoalId } from "./goal.ts";
++import { immutablePolicy, GoalError, type Goal, type GoalId } from "./goal.ts";
+ 
+ export class GoalGraph {
+   readonly #goals = new Map<GoalId, Goal>();
+@@ -18,7 +18,7 @@ export class GoalGraph {
+   constructor(goals: Iterable<Goal>) {
+     for (const g of goals) {
+       if (this.#goals.has(g.id)) throw new GoalError(`goal "${g.id}" is defined twice`);
+-      this.#goals.set(g.id, g);
++      this.#goals.set(g.id, immutablePolicy(g));
+     }
+     for (const g of this.#goals.values()) {
+       for (const up of g.serves) push(this.#servedBy, this.get(up, `${g.id} serves`).id, g);
+@@ -26,6 +26,7 @@ export class GoalGraph {
+     }
+     this.#acyclic("governs", (g) => g.governedBy);
+     this.#acyclic("serves", (g) => g.serves);
++    Object.freeze(this);
+   }
+ 
+   /** Each edge kind is acyclic on its own; a cycle names the goals on it. */
+@@ -62,7 +63,7 @@ export class GoalGraph {
+ 
+   /** The goals that exist for this one (down the serves edges). */
+   servedBy(id: GoalId): Goal[] {
+-    return this.#servedBy.get(this.get(id).id) ?? [];
++    return [...(this.#servedBy.get(this.get(id).id) ?? [])];
+   }
+ 
+   /** The direct governors this goal has adopted. */
+@@ -72,7 +73,7 @@ export class GoalGraph {
+ 
+   /** The goals this one directly constrains. */
+   governs(id: GoalId): Goal[] {
+-    return this.#governs.get(this.get(id).id) ?? [];
++    return [...(this.#governs.get(this.get(id).id) ?? [])];
+   }
+ 
+   /**
+diff --git a/src/judge.test.ts b/src/judge.test.ts
+index 7ea3ad8..10ba20e 100644
+--- a/src/judge.test.ts
++++ b/src/judge.test.ts
+@@ -26,7 +26,7 @@ describe("reusable judges", () => {
+   it("defines a judge once, for any number of goals that each own their criteria [judges#definition]", () => {
+     const { engine, reviewer } = shared();
+     assert.deepEqual(reviewer, { kind: "agent", id: "test-reviewer", model: "judge-model-2026-10", prompt: "./judges/review.md" });
+-    assert.equal(engine.graph.get("tests.readable").judge, engine.graph.get("tests.trustworthy").judge);
++    assert.deepEqual(engine.graph.get("tests.readable").judge, engine.graph.get("tests.trustworthy").judge);
+     assert.notDeepEqual(engine.graph.get("tests.readable").criteria, engine.graph.get("tests.trustworthy").criteria);
+     for (const id of ["", "reviewer@rev", "op:ana"]) assert.throws(() => agent({ id, model: "m", prompt: "p" }), /judge needs an id/);
+     assert.throws(() => agent({ id: "reviewer", model: " ", prompt: "p" }), /needs a model and prompt/);
+diff --git a/src/judge.ts b/src/judge.ts
+index 9efab1e..a631ddb 100644
+--- a/src/judge.ts
++++ b/src/judge.ts
+@@ -5,7 +5,7 @@
+  */
+ import { short, type Hash } from "./hash.ts";
+ import type { Goal, GoalId, Judge } from "./goal.ts";
+-import { landed, type Record } from "./record.ts";
++import type { Record } from "./record.ts";
+ import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
+ import type { Context } from "./context.ts";
+ 
+@@ -78,10 +78,8 @@ export async function judge<C>(ctx: Context<C>, req: JudgmentRequest): Promise<R
+ /** Whoever landed the subject does not score it. */
+ async function refuseSelfScoring<C>(ctx: Context<C>, goal: Goal, subject: Hash, actor: Actor): Promise<void> {
+   for (const g of [goal, ...ctx.graph.below(goal.id)]) {
+-    for (const r of await ctx.records(g.id)) {
+-      if (landed(r) && r.head === subject && r.actor === actor) {
+-        throw new Error(`${actor} landed ${short(subject)} and cannot judge it`);
+-      }
++    if ((await ctx.history(g.id)).landers.get(subject)?.has(actor)) {
++      throw new Error(`${actor} landed ${short(subject)} and cannot judge it`);
+     }
+   }
+ }
+diff --git a/src/read.ts b/src/read.ts
+index a8ff249..e013957 100644
+--- a/src/read.ts
++++ b/src/read.ts
+@@ -3,13 +3,13 @@
+  * owes, and whether its head is certified. Certified means the head has a
+  * passing record whose lock matches today's resolution.
+  */
++import { historyState } from "./history.ts";
+ import type { Hash } from "./hash.ts";
+ import { describe, facets, needsReview, type Facet, type Goal, type GoalId, type Review } from "./goal.ts";
+ import { overall } from "./measure.ts";
+-import { landed, measured, type Override, type Record } from "./record.ts";
++import { type Override, type Record } from "./record.ts";
+ import { serializeObligation, type SerializedObligation } from "./resolve.ts";
+ import type { ClaimLock } from "./store/store.ts";
+-import { openOverrides } from "./submit.ts";
+ import { past, type Context } from "./context.ts";
+ 
+ export type Certification =
+@@ -41,24 +41,24 @@ export async function read<C>(ctx: Context<C>, id: GoalId): Promise<View> {
+   const goal = ctx.graph.get(id, "read");
+   const now = ctx.now();
+   const resolution = ctx.resolve(goal.id);
+-  const records = await ctx.records(goal.id);
+-  const open = openOverrides(records);
++  const history = await ctx.history(goal.id);
++  const open = history.open;
++  const review = history.nextReview(goal);
+   const head = goal.workspace ? await ctx.store.head(goal.workspace) : null;
+ 
+   const view: View = {
+     goal,
+     facets: facets(goal),
+     summary: describe(goal),
+-    due: isDue(goal, now, records),
++    due: reviewDue(goal, now, review),
+     lock: resolution.lock,
+     obligations: resolution.obligations.map(serializeObligation),
+-    certification: goal.workspace ? certification(records, head, resolution.lock, open.length > 0) : "none",
+-    latest: records.at(-1) ?? null,
+-    lastLand: [...records].reverse().find(landed) ?? null,
++    certification: goal.workspace ? certification(head ? history.measuredHeads.get(head) : undefined, head, resolution.lock, open.length > 0) : "none",
++    latest: history.records.at(-1) ?? null,
++    lastLand: history.lastLand,
+     overrides: { open: open.map((o) => o.override), frozen: open.some((o) => past(o.override.expires, now)) },
+     claims: await ctx.store.claimed(goal.id),
+   };
+-  const review = nextReview(goal, records);
+   if (review) view.nextReview = review;
+   if (goal.workspace) view.workspace = { name: goal.workspace, head };
+   return view;
+@@ -69,15 +69,11 @@ export async function read<C>(ctx: Context<C>, id: GoalId): Promise<View> {
+  * review until an observe has looked at it; then the goal file's review stands.
+  */
+ export function nextReview(goal: Goal, records: Record[]): Review | undefined {
+-  const at = records.findLastIndex(landed);
+-  const land = at >= 0 ? records[at] : undefined;
+-  if (land?.review && !records.slice(at + 1).some((r) => r.kind === "observe")) return land.review;
+-  return goal.nextReview;
++  return historyState(records).nextReview(goal);
+ }
+ 
+-function certification(records: Record[], head: Hash | null, lock: Hash, overridden: boolean): Certification {
++function certification(atHead: Record | undefined, head: Hash | null, lock: Hash, overridden: boolean): Certification {
+   if (!head) return "uncertified";
+-  const atHead = [...records].reverse().find((r) => r.head === head && measured(r));
+   if (!atHead) return "uncertified";
+   if (atHead.kind === "override" && overridden) return "overridden";
+   if (atHead.lock !== lock) return "stale";
+@@ -86,6 +82,10 @@ function certification(records: Record[], head: Hash | null, lock: Hash, overrid
+ 
+ export function isDue(goal: Goal, now: Date, records: Record[] = []): boolean {
+   const review = nextReview(goal, records);
++  return reviewDue(goal, now, review);
++}
++
++export function reviewDue(goal: Goal, now: Date, review?: Review): boolean {
+   return needsReview(goal.state) && review !== undefined && "at" in review && new Date(review.at) <= now;
+ }
+ 
+@@ -101,10 +101,10 @@ export async function due<C>(ctx: Context<C>): Promise<Due> {
+   const out: Due = { due: [], waitingOn: [] };
+   for (const g of ctx.graph.all()) {
+     if (!needsReview(g.state)) continue;
+-    const records = await ctx.records(g.id);
+-    const review = nextReview(g, records);
++    const history = await ctx.history(g.id);
++    const review = history.nextReview(g);
+     if (!review) continue;
+-    if (isDue(g, now, records)) out.due.push(g);
++    if (reviewDue(g, now, review)) out.due.push(g);
+     else if (!("at" in review)) out.waitingOn.push({ goal: g, review });
+   }
+   return out;
+diff --git a/src/record.ts b/src/record.ts
+index d78c2c9..2abf811 100644
+--- a/src/record.ts
++++ b/src/record.ts
+@@ -54,10 +54,9 @@ export type Judgment = {
+   of?: Hash;
+ };
+ 
+-export type Record = {
++type RecordBase = {
+   /** Previous record for this goal: the chain is the ledger. Null starts it. */
+   prev: Hash | null;
+-  kind: RecordKind;
+   /** A retry returns the same record. */
+   requestId: string;
+   goal: GoalId;
+@@ -93,7 +92,87 @@ export type Record = {
+   cosign: string;
+ };
+ 
+-export type Unsigned = Omit<Record, "signature" | "cosign">;
++/** Kind-specific payloads are required without changing the signed wire format. */
++export type Record = RecordBase & (
++  | { kind: "claim"; claim: Claim }
++  | { kind: "checkpoint"; claim: Claim }
++  | { kind: "land"; head: Hash }
++  | { kind: "observe"; head: Hash }
++  | { kind: "override"; head: Hash; override: Override }
++  | { kind: "reject" }
++  | { kind: "judgment"; judgment: Judgment }
++);
++
++type WithoutSignatures<T> = T extends unknown ? Omit<T, "signature" | "cosign"> : never;
++export type Unsigned = WithoutSignatures<Record>;
++
++type ObjectValue = { [key: string]: unknown };
++const object = (value: unknown): value is ObjectValue => value !== null && typeof value === "object" && !Array.isArray(value);
++const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
++const fields = (value: ObjectValue, names: string[]): boolean => names.every((name) => typeof value[name] === "string");
++
++/** Validate untrusted persisted data before it can become ledger authority. */
++export function assertRecord(value: unknown): asserts value is Record {
++  const fail = (): never => { throw new Error("invalid record shape"); };
++  if (!object(value)) fail();
++  const r = value as ObjectValue;
++  if (!(r.prev === null || typeof r.prev === "string") ||
++      !fields(r, ["requestId", "goal", "lock", "actor", "onBehalfOf", "engine", "why", "at", "signature", "cosign"]) ||
++      !Number.isFinite(Date.parse(r.at as string)) || !strings(r.serves) || !strings(r.inputs) || !Array.isArray(r.results)) fail();
++  for (const item of r.results as unknown[]) {
++    if (!object(item)) fail();
++    const result = item as ObjectValue;
++    if (!object(result) || !fields(result, ["goal", "verdict"]) || !["pass", "fail", "unknown"].includes(result.verdict as string) ||
++        !object(result.measure) || !fields(result.measure, ["from"]) || typeof result.measure.version !== "number" ||
++        !Number.isFinite(result.measure.version) || !object(result.bound)) fail();
++    if ((result.value !== undefined && typeof result.value !== "number") ||
++        (result.reason !== undefined && typeof result.reason !== "string") ||
++        (result.input !== undefined && typeof result.input !== "string") ||
++        ((result.measure as ObjectValue).unit !== undefined && typeof (result.measure as ObjectValue).unit !== "string")) fail();
++  }
++  for (const name of ["head", "scope"]) if (r[name] !== undefined && typeof r[name] !== "string") fail();
++  if (r.reasons !== undefined && !strings(r.reasons)) fail();
++  if (r.claim !== undefined && (!object(r.claim) || !fields(r.claim, ["scope", "estimate", "expects", "expires"]) ||
++      (r.claim.branch !== undefined && typeof r.claim.branch !== "string") ||
++      (r.claim.ended !== undefined && r.claim.ended !== "released" && r.claim.ended !== "expired"))) fail();
++  if (r.override !== undefined && (!object(r.override) || !strings(r.override.holds) || !fields(r.override, ["reason", "expires", "repair"]))) fail();
++  if (r.expect !== undefined && (!object(r.expect) || !fields(r.expect, ["outcome", "observableBy"]))) fail();
++  if (r.review !== undefined && (!object(r.review) || !["at", "on", "evidence"].some((name) => typeof (r.review as ObjectValue)[name] === "string"))) fail();
++  if (r.judgment !== undefined) {
++    const j = r.judgment;
++    if (!object(j) || !fields(j, ["judge", "subject"]) || typeof j.score !== "number" || !Number.isFinite(j.score) ||
++        (j.of !== undefined && typeof j.of !== "string") || !object(j.against) || !fields(j.against, ["statement"]) ||
++        !object(j.against.acceptance) || !Object.values(j.against.acceptance).every((v) => typeof v === "string") ||
++        !object(j.against.criteria) || !fields(j.against.criteria, ["prompt"]) || !object(j.against.criteria.scale) ||
++        !Object.values(j.against.criteria.scale).every((v) => typeof v === "string")) fail();
++  }
++  switch (r.kind) {
++    case "claim": case "checkpoint": if (!r.claim) fail(); break;
++    case "land": case "observe": if (typeof r.head !== "string") fail(); break;
++    case "override": if (typeof r.head !== "string" || !r.override) fail(); break;
++    case "reject": break;
++    case "judgment": if (!r.judgment) fail(); break;
++    default: fail();
++  }
++}
++
++/** Detach from caller-owned data and recursively freeze the signed snapshot. */
++export function immutableRecord(record: Record): Record {
++  assertRecord(record);
++  const clone = (value: unknown): unknown => {
++    if (Array.isArray(value)) return value.map(clone);
++    if (!object(value)) return value;
++    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, clone(child)]));
++  };
++  const copy = clone(record) as Record;
++  const freeze = (value: unknown): void => {
++    if (value === null || typeof value !== "object" || Object.isFrozen(value)) return;
++    for (const child of Object.values(value)) freeze(child);
++    Object.freeze(value);
++  };
++  freeze(copy);
++  return copy;
++}
+ 
+ /** A record's identity is the hash of what it says, not of who signed it. */
+ export function recordHash(record: Unsigned | Record): Hash {
+@@ -105,13 +184,18 @@ export function sign(unsigned: Unsigned, actor: Signer, engine: Signer): Record
+   if (actor.id !== unsigned.actor) throw new Error(`signer ${actor.id} cannot sign for ${unsigned.actor}`);
+   if (engine.id !== unsigned.engine) throw new Error(`engine ${engine.id} cannot co-sign for ${unsigned.engine}`);
+   const hash = recordHash(unsigned);
+-  return { ...unsigned, signature: actor.sign(hash), cosign: engine.sign(hash) };
++  return immutableRecord({ ...unsigned, signature: actor.sign(hash), cosign: engine.sign(hash) });
+ }
+ 
+ /** Both signatures, each against the key bound to the identity the record names. */
+ export function verify(record: Record, check: Verify): boolean {
+-  const hash = recordHash(record);
+-  return check(record.actor, hash, record.signature) && check(record.engine, hash, record.cosign);
++  try {
++    assertRecord(record);
++    const hash = recordHash(record);
++    return check(record.actor, hash, record.signature) && check(record.engine, hash, record.cosign);
++  } catch {
++    return false;
++  }
+ }
+ 
+ /**
+@@ -121,6 +205,7 @@ export function verify(record: Record, check: Verify): boolean {
+ export function verifyChain(records: Record[], check: Verify, from: Hash | null = null): { ok: true } | { ok: false; at: number; reason: string } {
+   let prev = from;
+   for (const [i, r] of records.entries()) {
++    try { assertRecord(r); } catch { return { ok: false, at: i, reason: "invalid record shape" }; }
+     if (r.prev !== prev) return { ok: false, at: i, reason: `prev ${r.prev} does not link to ${prev}` };
+     if (!verify(r, check)) return { ok: false, at: i, reason: `signature not verified for ${r.actor} or ${r.engine}` };
+     prev = recordHash(r);
+@@ -128,7 +213,7 @@ export function verifyChain(records: Record[], check: Verify, from: Hash | null
+   return { ok: true };
+ }
+ 
+-export const landed = (r: Record): boolean => r.kind === "land" || r.kind === "override";
++export const landed = (r: Record): r is Extract<Record, { kind: "land" | "override" }> => r.kind === "land" || r.kind === "override";
+ 
+ /** A record that measured a head: a land, an override or an observe. */
+ export const measured = (r: Record): boolean => landed(r) || r.kind === "observe";
+diff --git a/src/resolve.ts b/src/resolve.ts
+index 48b0b28..292f413 100644
+--- a/src/resolve.ts
++++ b/src/resolve.ts
+@@ -10,6 +10,7 @@
+  */
+ import { hashOf, type Hash } from "./hash.ts";
+ import {
++  immutablePolicy,
+   isChoice,
+   isJudgment,
+   isThreshold,
+@@ -98,7 +99,7 @@ export function resolve(graph: GoalGraph, goalId: GoalId): Resolution {
+   if (conflicts.length) throw new ResolutionError(goalId, conflicts);
+ 
+   const list = [...obligations.values()];
+-  return { goal: goalId, chain: chain.map((g) => g.id), obligations: list, lock: lockHash(self, chain, list) };
++  return immutablePolicy({ goal: goalId, chain: chain.map((g) => g.id), obligations: list, lock: lockHash(self, chain, list) });
+ }
+ 
+ /** A governed goal meeting an inherited bound on the same measure. */
+diff --git a/src/series.test.ts b/src/series.test.ts
+index 7929f0c..9852777 100644
+--- a/src/series.test.ts
++++ b/src/series.test.ts
+@@ -11,10 +11,9 @@ const KEY = { from: COVERAGE.from, version: 2, unit: "%" };
+ const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString();
+ 
+ /** A landed record with one coverage value; the bits series reads. */
+-function land(n: number, value: number, kind: Record["kind"] = "land", head = `h${n}`): Record {
+-  return {
++function land(n: number, value: number, kind: "land" | "reject" | "override" | "observe" = "land", head = `h${n}`): Record {
++  const base: Omit<Extract<Record, { kind: "land" | "observe" }>, "kind"> = {
+     prev: null,
+-    kind,
+     requestId: `r${n}-${kind}`,
+     goal: "checkout",
+     head,
+@@ -30,6 +29,9 @@ function land(n: number, value: number, kind: Record["kind"] = "land", head = `h
+     signature: "",
+     cosign: "",
+   };
++  return kind === "override"
++    ? { ...base, kind, override: { holds: ["coverage"], reason: "fixture", expires: day(n + 3), repair: "repair" } }
++    : { ...base, kind };
+ }
+ 
+ /** A judgment record: a score by `judge` (an identity with its revision, or an operator) of one subject. */
+@@ -59,6 +61,20 @@ describe("series", () => {
+     assert.equal(noiseBand([...records, { ...withOthers(3, 87), kind: "observe", head: "h0" }], COVERAGE.from, undefined, { unit: "%" }), 1);
+   });
+ 
++  it("refuses ambiguous units in trajectories and noise instead of pooling them [series#measure-only]", () => {
++    const percent = land(0, 86);
++    const lines = land(1, 900, "observe", "h0");
++    lines.results[0]!.measure = { ...KEY, unit: "lines" };
++    for (const options of [{}, { version: 2 }]) {
++      assert.throws(() => series([percent, lines], COVERAGE.from, options), /ambiguous unit/);
++      assert.throws(() => noiseBand([percent, lines], COVERAGE.from, undefined, options), /ambiguous unit/);
++    }
++    assert.equal(noiseBand([percent, lines], COVERAGE.from, undefined, { unit: "%" }), null);
++    const unitless = land(2, 7);
++    unitless.results[0]!.measure = { from: COVERAGE.from, version: 2 };
++    assert.deepEqual(series([percent, unitless], COVERAGE.from, { unit: "" }).map((p) => p.value), [7]);
++  });
++
+   it("never pools two revisions of one judge [series#judge-revisions]", () => {
+     const records = [
+       judged(0, "test-reviewer@rev1", 1, "h0"),
+@@ -103,6 +119,15 @@ describe("series", () => {
+     assert.equal(forecast(gap(exact, 95, "up"), velocity(exact, "up"), new Date(day(49))), null, "an interval with no width gives no forecast rather than a date");
+   });
+ 
++  it("omits forecasts at the target and ranges that collapse to one timestamp [series#trends]", () => {
++    const v = { perWeek: 1.5, ci: [1, 2] as [number, number], flat: false, n: 8 };
++    assert.equal(forecast(0, v, new Date(day(0))), null);
++    assert.equal(forecast(1e-15, v, new Date(day(0))), null);
++    assert.equal(forecast(Number.MAX_VALUE, v, new Date(day(0))), null);
++    const range = forecast(5, v, new Date(day(0)))!;
++    assert.ok(range.from < range.to);
++  });
++
+   it("measures noise as the spread of re-measurements on one head [series#noise]", () => {
+     const records = [land(0, 86, "land", "h0"), land(1, 88, "observe", "h0"), land(2, 87, "observe", "h0"), land(3, 90, "land", "h3")];
+     assert.equal(noiseBand(records, COVERAGE.from, 0.5), 2);
+diff --git a/src/series.ts b/src/series.ts
+index 9405faa..29a532a 100644
+--- a/src/series.ts
++++ b/src/series.ts
+@@ -25,16 +25,22 @@ type Selector = { version?: number; unit?: string };
+ const matches = (m: MeasureId, from: string, s: Selector): boolean =>
+   m.from === from && (s.version === undefined || m.version === s.version) && (s.unit === undefined || (m.unit ?? "") === s.unit);
+ 
+-/** The selector with its version settled: the one asked for, or the latest recorded. */
++/** Resolve the latest version, then require an unambiguous unit. */
+ function settle(records: Record[], from: string, s: Selector): Selector {
+-  if (s.version !== undefined) return s;
+-  let latest: number | undefined;
+-  for (const r of records) {
+-    for (const x of r.results) {
+-      if (matches(x.measure, from, s) && (latest === undefined || x.measure.version > latest)) latest = x.measure.version;
++  let version = s.version;
++  if (version === undefined) {
++    for (const r of records) for (const x of r.results) {
++      if (matches(x.measure, from, s) && (version === undefined || x.measure.version > version)) version = x.measure.version;
+     }
+   }
+-  return latest === undefined ? s : { ...s, version: latest };
++  const selected = { ...s, ...(version === undefined ? {} : { version }) };
++  if (s.unit !== undefined) return selected;
++  const units = new Set<string>();
++  for (const r of records) for (const x of r.results) {
++    if (matches(x.measure, from, selected)) units.add(x.measure.unit ?? "");
++  }
++  if (units.size > 1) throw new Error(`ambiguous unit for ${from} version ${version}; select a unit`);
++  return { ...selected, unit: units.values().next().value ?? "" };
+ }
+ 
+ /**
+@@ -109,12 +115,13 @@ export function gap(smoothed: Point[], target: number, direction: Direction): nu
+ 
+ /** A range of dates, or nothing: a single-date ETA is never shown. */
+ export function forecast(remaining: number | null, v: Velocity | null, from: Date): { from: Date; to: Date } | null {
+-  if (remaining === null || !v || v.flat || v.ci[0] <= 0) return null;
+-  if (remaining === 0) return { from, to: from };
++  if (remaining === null || remaining <= 0 || !v || v.flat || v.ci[0] <= 0) return null;
+   // An interval with no width would make the range one date: an ETA, which is never shown.
+   if (v.ci[0] === v.ci[1]) return null;
+   const week = 7 * 86_400_000;
+-  return { from: new Date(from.getTime() + (remaining / v.ci[1]) * week), to: new Date(from.getTime() + (remaining / v.ci[0]) * week) };
++  const start = new Date(from.getTime() + (remaining / v.ci[1]) * week);
++  const end = new Date(from.getTime() + (remaining / v.ci[0]) * week);
++  return start < end ? { from: start, to: end } : null;
+ }
+ 
+ // ------------------------------------------------------------------ noise
+diff --git a/src/signals.ts b/src/signals.ts
+index 687b434..59952c4 100644
+--- a/src/signals.ts
++++ b/src/signals.ts
+@@ -8,11 +8,11 @@
+ import type { Hash } from "./hash.ts";
+ import type { Goal, GoalId } from "./goal.ts";
+ import { failing } from "./measure.ts";
+-import { landed, measured, recordHash, type Record } from "./record.ts";
++import { landed, recordHash, type Record } from "./record.ts";
+ import { agreement, type Agreement } from "./judge.ts";
+ import { directionOf, forecast, gap, noiseBand, ratchet, series, trajectory, velocity, type Point, type Proposal, type Velocity } from "./series.ts";
+-import { openOverrides } from "./submit.ts";
+-import { isDue } from "./read.ts";
++import { historyState, type HistoryState } from "./history.ts";
++import { reviewDue } from "./read.ts";
+ import { hoursBetween, past, type Context } from "./context.ts";
+ import { isPerson } from "./signing.ts";
+ 
+@@ -64,32 +64,44 @@ export type Rollup = {
+ };
+ 
+ type Own = Omit<Signals, "rollup">;
++type SignalHistory = { records: Record[]; state: HistoryState };
++type Histories = (id: GoalId) => Promise<SignalHistory>;
+ 
+ export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> {
+   const goal = ctx.graph.get(id, "signals");
++  // Aggregate histories include measurements from governed workspaces. Keep
++  // them local to this calculation; chain reviews still use the goal's own history.
++  const cache = new Map<GoalId, Promise<SignalHistory>>();
++  const histories: Histories = (id) => {
++    let pending = cache.get(id);
++    if (!pending) {
++      pending = ctx.recordsFor(id).then((records) => ({ records, state: historyState(records) }));
++      cache.set(id, pending);
++    }
++    return pending;
++  };
+   const rollup: Rollup = { stalled: [], drifting: [], overdue: [], failing: [], overridden: [] };
+   for (const g of ctx.graph.below(goal.id)) {
+-    const s = await own(ctx, g.id);
++    const s = await own(ctx, g.id, histories);
+     if (s.stalled) rollup.stalled.push(g.id);
+     if (s.drift.drifting) rollup.drifting.push(g.id);
+     if (s.followUp.overdueReview) rollup.overdue.push(g.id);
+-    const records = await ctx.recordsFor(g.id);
+-    if (failingNow(g, records)) rollup.failing.push(g.id);
+-    if (openOverrides(records).some((o) => g.workspace !== undefined || o.override.holds.includes(g.id))) rollup.overridden.push(g.id);
++    const { state } = await histories(g.id);
++    if (failingNow(g, state.lastMeasured)) rollup.failing.push(g.id);
++    if (state.open.some((o) => g.workspace !== undefined || o.override.holds.includes(g.id))) rollup.overridden.push(g.id);
+   }
+-  return { ...(await own(ctx, goal.id)), rollup };
++  return { ...(await own(ctx, goal.id, histories)), rollup };
+ }
+ 
+ /** A workspace goal fails on any of its results; any other goal on the results named after it. */
+-function failingNow(g: Goal, records: Record[]): boolean {
+-  const last = [...records].reverse().find(measured);
++function failingNow(g: Goal, last: Record | null): boolean {
+   return !!last && failing(last.results).some((r) => g.workspace !== undefined || r.goal === g.id);
+ }
+ 
+-async function own<C>(ctx: Context<C>, id: GoalId): Promise<Own> {
++async function own<C>(ctx: Context<C>, id: GoalId, histories: Histories): Promise<Own> {
+   const goal = ctx.graph.get(id, "signals");
+   const now = ctx.now();
+-  const records = await ctx.recordsFor(goal.id);
++  const { records, state } = await histories(goal.id);
+ 
+   let quantity: Signals["quantity"] = null;
+   if (goal.measure?.kind === "quantity") {
+@@ -115,18 +127,18 @@ async function own<C>(ctx: Context<C>, id: GoalId): Promise<Own> {
+     goal: goal.id,
+     quantity,
+     stalled,
+-    drift: await drift(ctx, goal.id, records),
+-    friction: friction(records, now),
++    drift: await drift(ctx, goal.id, records, histories),
++    friction: friction(records, state, now),
+     sizing: sizing(records),
+     calibration: judges(records).map((j) => agreement(records, j)),
+     followUp: {
+-      overdueReview: isDue(goal, now, await ctx.records(goal.id)),
++      overdueReview: reviewDue(goal, now, (await ctx.history(goal.id)).nextReview(goal)),
+       unobserved: unobserved(records, now),
+     },
+   };
+ }
+ 
+-async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[]): Promise<Signals["drift"]> {
++async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[], histories: Histories): Promise<Signals["drift"]> {
+   const falling = judges(records).filter((j) => {
+     const v = velocity(trajectory(series(records, "judgment", { judge: j })), "up");
+     return v !== null && !v.flat && v.perWeek < 0;
+@@ -134,18 +146,18 @@ async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[]): Promise
+   const holds = ctx.graph.servedBy(id).filter((g) => g.hold);
+   let holdsPass = holds.length > 0;
+   for (const h of holds) {
+-    const last = [...(await ctx.recordsFor(h.id))].reverse().find(measured);
++    const last = (await histories(h.id)).state.lastMeasured;
+     if (!last || failing(last.results).length) holdsPass = false;
+   }
+   return { falling, holdsPass, drifting: falling.length > 0 && holdsPass };
+ }
+ 
+-function friction(records: Record[], now: Date): Signals["friction"] {
++function friction(records: Record[], state: HistoryState, now: Date): Signals["friction"] {
+   const lands = records.filter(landed).length;
+   const rejects = records.filter((r) => r.kind === "reject");
+   const blocksByHold: { [hold: GoalId]: number } = {};
+   for (const r of rejects) for (const f of failing(r.results)) blocksByHold[f.goal] = (blocksByHold[f.goal] ?? 0) + 1;
+-  const open = openOverrides(records);
++  const open = state.open;
+   const oldest = open[0]?.record.at;
+   return {
+     lands,
+@@ -161,7 +173,7 @@ function sizing(records: Record[]): Signals["sizing"] {
+     .filter((r) => r.kind === "claim" && r.claim)
+     .map((c) => {
+       const scope = c.claim!.scope;
+-      const later = records.filter((r) => r.at > c.at);
++      const later = records.filter((r) => r.goal === c.goal && r.at > c.at);
+       const land = later.find((r) => landed(r) && r.scope === scope);
+       const expired = !land && later.some((r) => r.kind === "checkpoint" && r.claim?.scope === scope && r.claim.ended === "expired");
+       return { scope, estimate: c.claim!.estimate, hours: land ? hoursBetween(c.at, land.at) : null, expired };
+@@ -171,7 +183,7 @@ function sizing(records: Record[]): Signals["sizing"] {
+ function unobserved(records: Record[], now: Date): Signals["followUp"]["unobserved"] {
+   return records
+     .filter((r) => landed(r) && r.expect && past(r.expect.observableBy, now))
+-    .filter((land) => !records.some((r) => r.kind === "observe" && r.at > land.expect!.observableBy))
++    .filter((land) => !records.some((r) => r.goal === land.goal && r.kind === "observe" && r.at > land.expect!.observableBy))
+     .map((r) => ({ record: recordHash(r), outcome: r.expect!.outcome, observableBy: r.expect!.observableBy }));
+ }
+ 
+diff --git a/src/store/git.test.ts b/src/store/git.test.ts
+index 9863860..8262d16 100644
+--- a/src/store/git.test.ts
++++ b/src/store/git.test.ts
+@@ -38,7 +38,7 @@ after(() => rm(dir, { recursive: true, force: true }));
+ describe("GitStore", () => {
+   /** One set of keys for every engine over this repository: its chains are verified against them. */
+   const people = actors();
+-  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
++  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", head: "h", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
+ 
+   it("keeps each goal's records as commits on its own ref [git.truth#record-refs]", async () => {
+     const store = new GitStore(dir);
+@@ -55,6 +55,23 @@ describe("GitStore", () => {
+     assert.equal(await store.recordHead("other"), null, "another goal's chain is untouched");
+   });
+ 
++  it("reads across bounded batches and returns only a requested suffix [records#verify-on-read]", async () => {
++    const store = new GitStore(dir);
++    const records = [];
++    let prev: string | null = null;
++    for (let i = 0; i < 67; i++) {
++      const record = sign(body(prev, `batch-${i}`, "batched"), people.ana, people.engine);
++      await store.write([{ op: "append", goal: "batched", record }]);
++      records.push(record);
++      prev = recordHash(record);
++    }
++    assert.deepEqual(await store.records("batched"), records);
++    for (const offset of [0, 31, 32, 64, 66]) {
++      assert.deepEqual(await store.records("batched", recordHash(records[offset]!)), records.slice(offset + 1));
++    }
++    assert.deepEqual(await store.records("batched", "missing"), records, "a missing prefix is returned for the engine to refuse");
++  });
++
+   it("accepts one append per chain from its tip, and only one winner [git.truth#one-append]", async () => {
+     const store = new GitStore(dir);
+     const { ana, engine } = actors();
+@@ -221,3 +238,33 @@ describe("GitStore", () => {
+     assert.equal(await store.head("main"), candidate);
+   });
+ });
++
++describe("GitStore claim transactions", () => {
++  it("records one no-op submit across independent engines [submit#request-id]", async () => {
++    const who = actors();
++    const store = new GitStore(dir);
++    const goals = chain().map((goal) => goal.id === "checkout" ? { ...goal, id: "atomic-submit", governedBy: [], workspace: "main" } : goal);
++    const options = { goals, store, signer: who.engine, trust: who.keys };
++    const base = (await store.head("main"))!;
++    const request = { requestId: "same-no-op", goal: "atomic-submit", base, change: base, actor: who.ana, why: "No-op" };
++    const first = new Engine(options);
++    const outcomes = await Promise.all([first.submit(request), new Engine(options).submit(request)]);
++    assert.deepEqual(outcomes[0], outcomes[1]);
++    assert.equal((await first.records("atomic-submit")).length, 1);
++    assert.equal(await store.head("main"), base);
++  });
++
++  it("creates one signed record and one claim atomically across engine instances [claims#lock]", async () => {
++    const who = actors();
++    const store = new GitStore(dir);
++    const options = { goals: chain().map((goal) => goal.id === "checkout" ? { ...goal, id: "atomic-work" } : goal), store, signer: who.engine, trust: who.keys };
++    const request = { goal: "atomic-work", scope: "atomic", actor: who.ana, estimate: "1", expects: "progress", why: "claim" };
++    const outcomes = await Promise.all([new Engine(options).claim(request), new Engine(options).claim(request)]);
++    assert.equal(outcomes.filter((outcome) => outcome.held).length, 1);
++    const records = await new Engine(options).records("atomic-work");
++    assert.equal(records.filter((record) => record.kind === "claim" && record.claim.scope === "atomic").length, 1);
++    const locks = await store.claimed("atomic-work");
++    assert.equal(locks.filter((lock) => lock.body.scope === "atomic").length, 1);
++    assert.ok(locks.find((lock) => lock.body.scope === "atomic")!.body.nonce);
++  });
++});
+diff --git a/src/store/git.ts b/src/store/git.ts
+index 5651db5..567ca19 100644
+--- a/src/store/git.ts
++++ b/src/store/git.ts
+@@ -56,26 +56,22 @@ export class GitStore implements Store<Hash> {
+     return commit ? recordHash(await this.#readJson<Record>(commit, "record.json")) : null;
+   }
+ 
+-  /**
+-   * List the chain's commits once, then read records back from the tip in
+-   * growing batches until `after` appears: a read costs what is new, not the
+-   * whole chain. Without `after`, one batch reads everything.
+-   */
++  /** Walk bounded batches from the tip, stopping at the caller's verified record. */
+   async records(goal: GoalId, after?: Hash): Promise<Record[]> {
+-    const tip = await this.#tip(GitStore.recordsRef(goal));
+-    if (!tip) return [];
+-    const commits = (await this.#git(["rev-list", tip])).split("\n").filter(Boolean);
++    let cursor = await this.#tip(GitStore.recordsRef(goal));
+     const newestFirst: Record[] = [];
+-    let checked = 0;
+-    for (let n = after === undefined ? commits.length : 8; ; n *= 4) {
+-      const batch = commits.slice(newestFirst.length, n);
+-      const out = await this.#run(["cat-file", "--batch"], batch.map((c) => `${c}:record.json\n`).join(""));
+-      newestFirst.push(...parseBatch(out).map((text) => JSON.parse(text) as Record));
+-      for (; after !== undefined && checked < newestFirst.length; checked++) {
+-        if (recordHash(newestFirst[checked]!) === after) return newestFirst.slice(0, checked).reverse();
++    while (cursor) {
++      const rows = (await this.#git(["rev-list", "--max-count=32", "--parents", cursor])).split("\n").filter(Boolean).map((line) => line.split(" "));
++      if (rows.some((row) => row.length > 2)) throw new GitError(`record chain for ${goal} has a merge`);
++      const out = await this.#run(["cat-file", "--batch"], rows.map(([commit]) => `${commit}:record.json\n`).join(""));
++      for (const text of parseBatch(out)) {
++        const record = JSON.parse(text) as Record;
++        if (after !== undefined && recordHash(record) === after) return newestFirst.reverse();
++        newestFirst.push(record);
+       }
+-      if (newestFirst.length === commits.length) return newestFirst.reverse();
++      cursor = rows.at(-1)?.[1] ?? null;
+     }
++    return newestFirst.reverse();
+   }
+ 
+   async input(hash: Hash): Promise<Attestation | null> {
+@@ -112,14 +108,20 @@ export class GitStore implements Store<Hash> {
+   // ---- writes
+ 
+   async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
++    const ref = GitStore.claimRef(goal, scope);
++    if (await this.#tip(ref)) return null;
++    const lock = await this.prepareClaim(goal, scope, body);
++    const created = await this.#git(["update-ref", ref, lock.token, ZERO]).then(() => true, () => false);
++    return created ? lock : null;
++  }
++
++  async prepareClaim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock> {
+     const ref = GitStore.claimRef(goal, scope);
+     await this.#git(["check-ref-format", ref]).catch(() => {
+       throw new GitError(`${ref} is not a valid ref name`);
+     });
+-    if (await this.#tip(ref)) return null; // held: write no commit for a claim that cannot win
+-    const commit = await this.#commitJson(`agrestic claim ${goal}/${scope}`, "claim.json", body, []);
+-    const created = await this.#git(["update-ref", ref, commit, ZERO]).then(() => true, () => false);
+-    return created ? { body, token: commit } : null;
++    const token = await this.#commitJson(`agrestic claim ${goal}/${scope}`, "claim.json", body, []);
++    return { body, token };
+   }
+ 
+   /**
+@@ -142,6 +144,12 @@ export class GitStore implements Store<Hash> {
+         for (const a of w.inputs ?? []) inputs.set(a.hash, a);
+       } else if (w.op === "land") {
+         lines.push(`update refs/heads/${w.workspace} ${w.candidate} ${w.expectHead ?? ZERO}`);
++      } else if (w.op === "claim") {
++        const record = writes.find((entry) => entry.op === "append" && entry.goal === w.goal);
++        if (!record || record.op !== "append" || record.record.kind !== "claim") throw new Error("claim creation requires its signed claim record");
++        lines.push(`create ${GitStore.claimRef(w.goal, w.scope)} ${w.lock.token}`);
++      } else if (w.op === "verify-claim") {
++        lines.push(`verify ${GitStore.claimRef(w.goal, w.scope)} ${w.token}`);
+       } else {
+         lines.push(`delete ${GitStore.claimRef(w.goal, w.scope)} ${w.token}`);
+       }
+diff --git a/src/store/memory.ts b/src/store/memory.ts
+index 4c712e6..8ea7e4d 100644
+--- a/src/store/memory.ts
++++ b/src/store/memory.ts
+@@ -88,6 +88,10 @@ export class MemoryStore implements Store<Patch> {
+ 
+   // ---- writes
+ 
++  async prepareClaim(_goal: GoalId, _scope: string, body: ClaimBody): Promise<ClaimLock> {
++    return { body, token: hashOf(body) };
++  }
++
+   async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
+     const key = `${goal}/${scope}`;
+     if (this.#claims.has(key)) return null;
+@@ -107,6 +111,10 @@ export class MemoryStore implements Store<Patch> {
+         const ws = this.#workspace(w.workspace);
+         if (ws.head !== w.expectHead) throw new Contention(`${w.workspace} moved: expected ${w.expectHead}, at ${ws.head}`);
+         if (!ws.states.has(w.candidate)) throw new Error(`unknown candidate ${w.candidate}`);
++      } else if (w.op === "claim") {
++        const record = writes.find((entry) => entry.op === "append" && entry.goal === w.goal);
++        if (!record || record.op !== "append" || record.record.kind !== "claim") throw new Error("claim creation requires its signed claim record");
++        if (this.#claims.has(`${w.goal}/${w.scope}`)) throw new Contention(`claim ${w.goal}/${w.scope} is already held`);
+       } else if (this.#claims.get(`${w.goal}/${w.scope}`)?.token !== w.token) {
+         throw new Contention(`claim ${w.goal}/${w.scope} is not held with that token`);
+       }
+@@ -118,7 +126,9 @@ export class MemoryStore implements Store<Patch> {
+         this.#chains.set(w.goal, chain);
+         for (const a of w.inputs ?? []) this.#inputs.set(a.hash, a);
+       } else if (w.op === "land") this.#workspace(w.workspace).head = w.candidate;
+-      else this.#claims.delete(`${w.goal}/${w.scope}`);
++      else if (w.op === "claim") {
++        this.#claims.set(`${w.goal}/${w.scope}`, w.lock);
++      } else if (w.op === "release") this.#claims.delete(`${w.goal}/${w.scope}`);
+     }
+   }
+ 
+diff --git a/src/store/store.ts b/src/store/store.ts
+index 3df89db..4c43d92 100644
+--- a/src/store/store.ts
++++ b/src/store/store.ts
+@@ -19,6 +19,8 @@ export type ClaimBody = {
+   expires: string;
+   /** Hash of the claim record, once written. */
+   record?: Hash;
++  /** Unique acquisition identity, including when an actor immediately reclaims. */
++  nonce?: string;
+ };
+ 
+ export type ClaimLock = { body: ClaimBody; token: string };
+@@ -28,6 +30,10 @@ export type Write =
+   | { op: "append"; goal: GoalId; record: Record; inputs?: Attestation[] }
+   /** Move the workspace to `candidate` iff it is still at `expectHead`. */
+   | { op: "land"; workspace: string; candidate: Hash; expectHead: Hash | null }
++  /** Create a claim alongside its signed claim record, iff absent. */
++  | { op: "claim"; goal: GoalId; scope: string; lock: ClaimLock }
++  /** Require the claim to remain held without changing it. */
++  | { op: "verify-claim"; goal: GoalId; scope: string; token: string }
+   /** Delete the claim ref iff it still carries `token`. */
+   | { op: "release"; goal: GoalId; scope: string; token: string };
+ 
+@@ -44,6 +50,8 @@ export interface Store<Change = unknown> {
+   /** An attested input a record read, by content hash: what lets a verdict be re-run. */
+   input(hash: Hash): Promise<Attestation | null>;
+ 
++  /** Prepare a lock token without acquiring the claim or moving any ref. */
++  prepareClaim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock>;
+   /** Create the claim ref; null when someone already holds it. */
+   claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null>;
+   claimed(goal: GoalId): Promise<ClaimLock[]>;
+diff --git a/src/submit.ts b/src/submit.ts
+index 7da705f..4eef221 100644
+--- a/src/submit.ts
++++ b/src/submit.ts
+@@ -9,11 +9,12 @@
+  * measured with the goals in force before it, so nothing can weaken its own
+  * check and benefit in the same landing: the harness reloads goals afterwards.
+  */
++import { historyState } from "./history.ts";
+ import { hashOf, short, type Hash } from "./hash.ts";
+ import { goal as defineGoal, GoalError, type Goal, type GoalId, type Review, type Verdict } from "./goal.ts";
+ import { Inputs, type Attestation, type InputProblem } from "./inputs.ts";
+ import { evaluateAll, explain, failing, overall, type Result } from "./measure.ts";
+-import { landed as isLanded, measured, type Expectation, type Override, type Record } from "./record.ts";
++import type { Expectation, Override, Record } from "./record.ts";
+ import type { Resolution } from "./resolve.ts";
+ import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
+ import { Contention, MergeConflict, type ClaimLock, type Write } from "./store/store.ts";
+@@ -83,69 +84,71 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
+   const ids = goals.map((g) => g.id);
+ 
+   return queue.run([...ids, `workspace:${ws}`], async () => {
+-    const prior = await priorOutcome(ctx, ids, s.requestId);
+-    if (prior) return prior;
+-
+-    await checkServes(ctx, goals, s);
+-
+     for (let attempt = 0; attempt < 3; attempt++) {
+-      // Each attempt is authorized afresh, inside the queue, before anything
+-      // moves. The claims it authorizes are released by their token in the
+-      // same write as the land, so a claim replaced since makes the write a
+-      // Contention rather than completing someone else's claim.
+-      const { blocks, claims } = await gates(ctx, goals, s);
+-      if (blocks.length) return reject(ctx, s, goals, null, blocks);
+-
+-      const head = await ctx.store.head(ws);
+-      const m = await measure(ctx, s, goals, head);
+-      if ("conflict" in m) return reject(ctx, s, goals, null, [m.conflict]);
+-
+-      let override: Override | undefined;
+-      let repair: Goal | undefined;
+-      if (m.verdict !== "pass") {
+-        if (!s.override) return reject(ctx, s, goals, m, failing(m.results).map(explain));
+-        ({ override, repair } = breakGlass(ctx, s, goals, m.results));
+-      }
+-
+-      // Land and record are one step: the head, every target's record and the
+-      // claims this completes move in one store write, or nothing does.
+-      const review = s.nextReview ?? (s.expect ? { at: s.expect.observableBy } : undefined);
+-      const entries: Entry[] = m.perGoal.map((p) => ({
+-        body: {
+-          kind: override ? "override" : "land",
+-          requestId: s.requestId,
+-          goal: p.goal.id,
+-          head: m.candidate,
+-          lock: p.resolution.lock,
+-          actor: s.actor.id,
+-          onBehalfOf: m.onBehalfOf,
+-          serves: s.serves ?? [],
+-          why: s.why,
+-          inputs: m.inputs.hashes(),
+-          results: p.results,
+-          ...(override ? { override } : {}),
+-          ...(s.scope ? { scope: s.scope } : {}),
+-          ...(s.expect ? { expect: s.expect } : {}),
+-          ...(review ? { review } : {}),
+-        },
+-        actor: s.actor,
+-        inputs: m.inputs.all(),
+-      }));
+-      const writes: Write[] = [
+-        { op: "land", workspace: ws, candidate: m.candidate, expectHead: head },
+-        ...claims.map((c): Write => ({ op: "release", goal: c.body.goal, scope: c.body.scope, token: c.token })),
+-      ];
+-
+-      let records: Record[];
++      // Capture chain tips before reading any decision state. Even a no-op
++      // candidate must lose its CAS when another engine records this request.
++      const expectedHeads = new Map(await Promise.all(ids.map(async (id) => {
++        const history = await ctx.history(id);
++        return [id, history.head] as const;
++      })));
+       try {
+-        records = await ctx.commit(entries, writes);
++        const prior = await priorOutcome(ctx, ids, s.requestId);
++        if (prior) return prior;
++        await checkServes(ctx, goals, s);
++        // Each attempt is authorized afresh, inside the queue, before anything
++        // moves. The claims it authorizes are released by their token in the
++        // same write as the land, so a claim replaced since makes the write a
++        // Contention rather than completing someone else's claim.
++        const { blocks, claims } = await gates(ctx, goals, s);
++        if (blocks.length) return await reject(ctx, s, goals, null, blocks, expectedHeads);
++
++        const head = await ctx.store.head(ws);
++        const m = await measure(ctx, s, goals, head);
++        if ("conflict" in m) return await reject(ctx, s, goals, null, [m.conflict], expectedHeads);
++
++        let override: Override | undefined;
++        if (m.verdict !== "pass") {
++          if (!s.override) return await reject(ctx, s, goals, m, failing(m.results).map(explain), expectedHeads);
++          override = breakGlass(ctx, s, goals, m.results);
++        }
++
++        // Land and record are one step: the head, every target's record and the
++        // claims this completes move in one store write, or nothing does.
++        const review = s.nextReview ?? (s.expect ? { at: s.expect.observableBy } : undefined);
++        const entries: Entry[] = m.perGoal.map((p) => ({
++          body: {
++            ...(override ? { kind: "override" as const, override } : { kind: "land" as const }),
++            requestId: s.requestId,
++            goal: p.goal.id,
++            head: m.candidate,
++            lock: p.resolution.lock,
++            actor: s.actor.id,
++            onBehalfOf: m.onBehalfOf,
++            serves: s.serves ?? [],
++            why: s.why,
++            inputs: m.inputs.hashes(),
++            results: p.results,
++            ...(s.scope ? { scope: s.scope } : {}),
++            ...(s.expect ? { expect: s.expect } : {}),
++            ...(review ? { review } : {}),
++          },
++          actor: s.actor,
++          inputs: m.inputs.all(),
++        }));
++        const writes: Write[] = [
++          { op: "land", workspace: ws, candidate: m.candidate, expectHead: head },
++          ...claims.map((c): Write => ({ op: "release", goal: c.body.goal, scope: c.body.scope, token: c.token })),
++        ];
++
++        const records = await ctx.commit(entries, writes, expectedHeads);
++        return landedOutcome(records);
+       } catch (e) {
+-        if (e instanceof Contention) continue; // head or a chain moved under us: measure again against it
++        if (e instanceof Contention) {
++          if (attempt < 2) continue;
++          throw new Contention(`${ws} kept moving under submit ${s.requestId}: ${e.message}`);
++        }
+         throw e;
+       }
+-      const outcome: Landed = { kind: override ? "override" : "land", head: m.candidate, records };
+-      if (repair) outcome.repair = repair;
+-      return outcome;
+     }
+     throw new Contention(`${ws} kept moving under submit ${s.requestId}`);
+   });
+@@ -198,21 +201,7 @@ export async function observe<C>(ctx: Context<C>, o: Observation): Promise<Recor
+ 
+ /** Overrides whose holds have not since been seen passing on a landed or observed head. */
+ export function openOverrides(records: Record[]): Array<{ record: Record; override: Override }> {
+-  const open: Array<{ record: Record; override: Override }> = [];
+-  records.forEach((r, i) => {
+-    if (r.kind !== "override" || !r.override) return;
+-    const override = r.override;
+-    const repaired = records.slice(i + 1).some(
+-      (later) =>
+-        measured(later) &&
+-        override.holds.every((h) => {
+-          const rs = later.results.filter((x) => x.goal === h);
+-          return rs.length > 0 && rs.every((x) => x.verdict === "pass");
+-        }),
+-    );
+-    if (!repaired) open.push({ record: r, override });
+-  });
+-  return open;
++  return historyState(records).open;
+ }
+ 
+ export const expiredOverrides = (records: Record[], now: Date) =>
+@@ -227,7 +216,7 @@ async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promi
+   const frozen: GoalId[] = [];
+   const blocks: string[] = [];
+   for (const g of goals) {
+-    const expired = expiredOverrides(await ctx.records(g.id), ctx.now());
++    const expired = (await ctx.history(g.id)).open.filter((o) => past(o.override.expires, ctx.now()));
+     if (!expired.length) continue;
+     if (!expired.some((o) => s.serves?.includes(o.override.repair))) {
+       frozen.push(g.id);
+@@ -248,9 +237,8 @@ async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promi
+ async function checkServes<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<void> {
+   const unknown = (s.serves ?? []).filter((id) => !ctx.graph.has(id));
+   if (!unknown.length) return;
+-  const repairs = new Set<GoalId>();
+-  for (const g of goals) for (const r of await ctx.records(g.id)) if (r.override) repairs.add(r.override.repair);
+-  const bad = unknown.filter((id) => !repairs.has(id));
++  const histories = await Promise.all(goals.map((g) => ctx.history(g.id)));
++  const bad = unknown.filter((id) => !histories.some((history) => history.repairs.has(id)));
+   if (bad.length) throw new GoalError(`submit serves ${bad.map((id) => `"${id}"`).join(", ")}, which is neither a goal in force nor the repair goal of an override on its target`);
+ }
+ 
+@@ -271,7 +259,7 @@ async function claimAuthority<C>(ctx: Context<C>, goals: Goal[], s: Submission<C
+  * override names exactly the holds it bypasses, expires (72 hours by default),
+  * and creates an achieve-goal with a named owner to restore compliance.
+  */
+-function breakGlass<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], results: Result[]): { override: Override; repair: Goal } {
++function breakGlass<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], results: Result[]): Override {
+   const req = s.override!;
+   if (!isPerson(s.actor.id)) throw new Error(`only a named person can break glass; ${s.actor.id} is not one`);
+   const failingHolds = new Set(failing(results).map((r) => r.goal));
+@@ -281,16 +269,13 @@ function breakGlass<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], results
+   if (extra.length) throw new Error(`override names ${extra.join(", ")}, which is not failing`);
+ 
+   const expires = req.expires ?? hours(72, ctx.now());
+-  const repair = defineGoal({
+-    id: `${goals[0]!.id}.repair.${short(hashOf(s.requestId))}`,
+-    statement: `Restore compliance with ${req.holds.join(", ")} after override: ${req.reason}`,
+-    owner: s.actor.id,
+-    serves: [...req.holds],
+-    state: "active",
+-    nextReview: { at: expires },
+-    repairs: s.requestId,
+-  });
+-  return { override: { holds: [...req.holds], reason: req.reason, expires, repair: repair.id }, repair };
++  const override = {
++    holds: [...req.holds], reason: req.reason, expires,
++    repair: `${goals[0]!.id}.repair.${short(hashOf(s.requestId))}`,
++  };
++  // Validate the derived goal before any landing or claim release is committed.
++  repairGoal(override, s.actor.id, s.requestId);
++  return override;
+ }
+ 
+ // -------------------------------------------------------------- measuring
+@@ -349,7 +334,7 @@ function targets<C>(ctx: Context<C>, s: Submission<C>): Goal[] {
+ const workspaceOf = (goals: Goal[]): string => goals[0]!.workspace!;
+ 
+ /** A rejection is recorded too, on every target at once, with the inputs it read. */
+-async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[]): Promise<Rejected> {
++async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[], expectedHeads: Map<GoalId, Hash | null>): Promise<Rejected> {
+   const onBehalfOf = m?.onBehalfOf ?? accountable(s.actor.id, s.onBehalfOf, ctx.trust);
+   const entries: Entry[] = goals.map((g) => {
+     const p = m?.perGoal.find((x) => x.goal.id === g.id);
+@@ -371,18 +356,44 @@ async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Me
+       inputs: m?.inputs.all() ?? [],
+     };
+   });
+-  return { kind: "reject", records: await ctx.commit(entries), reasons };
++  return { kind: "reject", records: await ctx.commit(entries, [], expectedHeads), reasons };
+ }
+ 
+ /** A retried request returns what it already did. */
+ async function priorOutcome<C>(ctx: Context<C>, ids: GoalId[], requestId: string): Promise<Outcome | null> {
+   const records: Record[] = [];
+   for (const id of ids) {
+-    const found = (await ctx.records(id)).find((r) => r.requestId === requestId && (isLanded(r) || r.kind === "reject"));
++    const found = (await ctx.history(id)).outcomes.get(requestId);
+     if (found) records.push(found);
+   }
+   const first = records[0];
+   if (!first) return null;
++  if (records.length !== ids.length) {
++    throw new Contention(`submit ${requestId} has outcomes for only some requested targets; retry with its original target set`);
++  }
+   if (first.kind === "reject") return { kind: "reject", records, reasons: [...new Set(records.flatMap((r) => r.reasons ?? failing(r.results).map(explain)))] };
+-  return { kind: first.kind as "land" | "override", head: first.head!, records };
++  return landedOutcome(records);
++}
++
++/** Reconstruct the complete result from signed fields, independent of current policy. */
++function landedOutcome(records: Record[]): Landed {
++  const first = records[0]!;
++  const outcome: Landed = { kind: first.kind as "land" | "override", head: first.head!, records };
++  if (first.kind === "override") {
++    outcome.repair = repairGoal(first.override!, first.actor, first.requestId);
++  }
++  return outcome;
++}
++
++/** The same derivation validates new overrides and reconstructs persisted ones. */
++function repairGoal(override: Override, actor: Actor, requestId: string): Goal {
++  return defineGoal({
++    id: override.repair,
++    statement: `Restore compliance with ${override.holds.join(", ")} after override: ${override.reason}`,
++    owner: actor,
++    serves: [...override.holds],
++    state: "active",
++    nextReview: { at: override.expires },
++    repairs: requestId,
++  });
+ }

@@ -1,0 +1,417 @@
+[
+  {
+    "id": "V01",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "args": [
+      "^(cat|dog)$",
+      "a.txt"
+    ],
+    "files": {
+      "a.txt": "cat\ndog\ncat cat\n"
+    },
+    "stdout": "cat\ndog\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V02",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "args": [
+      "--sort",
+      "path",
+      "cat",
+      "."
+    ],
+    "files": {
+      "a.txt": "cat\n",
+      "sub/b.txt": "cat!"
+    },
+    "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V03",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "args": [
+      "-iv",
+      "cat",
+      "a"
+    ],
+    "files": {
+      "a": "CAT\ndog\ncat\n"
+    },
+    "stdout": "dog\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V04",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "args": [
+      "-w",
+      "cat",
+      "a"
+    ],
+    "files": {
+      "a": "cats\n(cat)\n_cat\n"
+    },
+    "stdout": "(cat)\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V05",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "args": [
+      "-x",
+      "cat|dog",
+      "a"
+    ],
+    "files": {
+      "a": "xcat\ncat\ndog\n"
+    },
+    "stdout": "cat\ndog\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V06",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "args": [
+      "-F",
+      "-e",
+      "a.b",
+      "-e",
+      "[x]",
+      "a"
+    ],
+    "files": {
+      "a": "axb\na.b\n[x]\n"
+    },
+    "stdout": "a.b\n[x]\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V07",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "args": [
+      "--",
+      "-cat",
+      "a"
+    ],
+    "files": {
+      "a": "-cat\ndog\n"
+    },
+    "stdout": "-cat\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V08",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "args": [
+      "-nH",
+      "cat",
+      "a"
+    ],
+    "files": {
+      "a": "cat\ndog\ncat cat\n"
+    },
+    "stdout": "a:1:cat\na:3:cat cat\n",
+    "code": 0,
+    "stdin": "",
+    "error": false,
+    "extra": [
+      {
+        "args": [
+          "-oI",
+          "cat",
+          "a"
+        ],
+        "stdout": "cat\ncat\ncat\n",
+        "code": 0
+      }
+    ]
+  },
+  {
+    "id": "V09",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "args": [
+      "--sort",
+      "path",
+      "-c",
+      "cat",
+      "."
+    ],
+    "files": {
+      "a": "cat\ndog\ncat cat\n",
+      "b": "dog\n"
+    },
+    "stdout": "./a:2\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V10",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "args": [
+      "--sort",
+      "path",
+      "-l",
+      "cat",
+      "."
+    ],
+    "files": {
+      "a": "cat\ndog\ncat cat\n",
+      "b": "dog\n",
+      "c": "cat"
+    },
+    "stdout": "./a\n./c\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V11",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "args": [
+      "--sort",
+      "path",
+      "--files-without-match",
+      "cat",
+      "."
+    ],
+    "files": {
+      "a": "cat\ndog\ncat cat\n",
+      "b": "dog\n"
+    },
+    "stdout": "./b\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V12",
+    "goalId": "ripgrep-cli",
+    "entryId": "context",
+    "args": [
+      "-n",
+      "-C",
+      "1",
+      "cat",
+      "a"
+    ],
+    "files": {
+      "a": "zero\ncat\ntwo\nthree\nfour\ncat\nsix\n"
+    },
+    "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+    "code": 0,
+    "stdin": "",
+    "error": false,
+    "extra": [
+      {
+        "args": [
+          "-A",
+          "1",
+          "-B",
+          "1",
+          "cat",
+          "a"
+        ],
+        "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+        "code": 0
+      }
+    ]
+  },
+  {
+    "id": "V13",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "args": [
+      "--sort",
+      "path",
+      "cat",
+      "."
+    ],
+    "files": {
+      ".ignore": "skip*\n",
+      "skip.txt": "cat",
+      "ok.txt": "cat",
+      ".secret": "cat",
+      "sub/ok.txt": "cat"
+    },
+    "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V14",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "args": [
+      "--sort",
+      "path",
+      "--hidden",
+      "--no-ignore",
+      "-g",
+      "*.txt",
+      "-g",
+      "!skip*",
+      "cat",
+      "."
+    ],
+    "files": {
+      ".ignore": "keep.txt\n",
+      "keep.txt": "cat",
+      "skip.txt": "cat",
+      ".hidden.txt": "cat",
+      "x.md": "cat"
+    },
+    "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+    "code": 0,
+    "stdin": "",
+    "error": false
+  },
+  {
+    "id": "V15",
+    "goalId": "ripgrep-cli",
+    "entryId": "streams",
+    "args": [
+      "-nH",
+      "\u00e9",
+      "-"
+    ],
+    "files": {},
+    "stdout": "<stdin>:1:caf\u00e9\n",
+    "code": 0,
+    "stdin": "caf\u00e9\nplain\n",
+    "error": false,
+    "extra": [
+      {
+        "args": [
+          "cat"
+        ],
+        "stdin": "dog\ncat\n",
+        "stdout": "cat\n",
+        "code": 0
+      },
+      {
+        "args": [
+          "cat"
+        ],
+        "stdin": "",
+        "stdout": "",
+        "code": 1
+      }
+    ]
+  },
+  {
+    "id": "V16",
+    "goalId": "ripgrep-cli",
+    "entryId": "streams",
+    "args": [
+      "-a",
+      "cat",
+      "a"
+    ],
+    "files": {
+      "a": "cat\u0000dog\n"
+    },
+    "stdout": "cat\u0000dog\n",
+    "code": 0,
+    "stdin": "",
+    "error": false,
+    "extra": [
+      {
+        "args": [
+          "cat",
+          "."
+        ],
+        "stdout": "",
+        "code": 1
+      }
+    ]
+  },
+  {
+    "id": "V17",
+    "goalId": "ripgrep-cli",
+    "entryId": "exits",
+    "args": [
+      "cat",
+      "a"
+    ],
+    "files": {
+      "a": "dog\n"
+    },
+    "stdout": "",
+    "code": 1,
+    "stdin": "",
+    "error": false,
+    "extra": [
+      {
+        "args": [
+          "-q",
+          "cat",
+          "a"
+        ],
+        "stdout": "",
+        "code": 1
+      },
+      {
+        "args": [
+          "--unknown-thing"
+        ],
+        "stdout": "",
+        "code": 2,
+        "error": true
+      },
+      {
+        "args": [
+          "cat",
+          "missing"
+        ],
+        "stdout": "",
+        "code": 2,
+        "error": true
+      }
+    ]
+  },
+  {
+    "id": "V18",
+    "goalId": "ripgrep-cli",
+    "entryId": "exits",
+    "args": [
+      "[",
+      "a"
+    ],
+    "files": {
+      "a": "cat\ndog\ncat cat\n"
+    },
+    "stdout": "",
+    "code": 2,
+    "stdin": "",
+    "error": true
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "requestHash": "2f34fe63d6879200f640c6efd1056ddd7843ac698c1ad5dc0e84cac288ce0a3a",
+  "model": "gpt-6.1-sol",
+  "agentId": "/root/large_rg_review2",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "core",
+      "classification": "behavioral-mismatch",
+      "expected": "Valid default-engine character classes preserve ripgrep semantics: []a] matches a or ]; [[ab]c] unions nested classes; [a&&b] matches nothing; [a-z&&[^b]] and [a-z--b] exclude b.",
+      "observed": "[]a], [[ab]c] and [a-z&&[^b]] exit 2. [a&&b] selects a and b with exit 0 instead of no matches/exit 1. [a-z--b] also selects b, -, ], and _.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-2/review/evidence.json",
+      "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+      "scopeJustification": "These use ordinary ripgrep 14.1.1 default regex character classes on UTF-8 small regular files. README explicitly requires character classes and excludes PCRE2/lookaround/backreferences, none of which these patterns use. Deterministic --sort path removes file-order ambiguity."
+    }
+  ],
+  "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-2/review/report.md"
+}

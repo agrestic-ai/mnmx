@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import pRetry,{AbortError,makeRetriable} from './index.js';
+test('retries, context and exhaustion',async()=>{const seen=[];assert.equal(await pRetry(n=>{if(n<3)throw Error('x');return n},{retries:2,minTimeout:1,onFailedAttempt:async c=>{seen.push([c.attemptNumber,c.retriesLeft,c.retriesConsumed,c.retryDelay])}}),3);assert.deepEqual(seen,[[1,2,0,1],[2,1,1,2]]);const e=Error('last');let n=0;await assert.rejects(pRetry(()=>{n++;throw e},{retries:1,minTimeout:1}),x=>x===e);assert.equal(n,2)});
+test('abort, policy, type errors and receiver',async()=>{const e=Error('no');await assert.rejects(pRetry(()=>{throw new AbortError(e)}),x=>x===e);await assert.rejects(pRetry(()=>{throw e},{shouldRetry:()=>false}),x=>x===e);await assert.rejects(pRetry(()=>{throw new TypeError('bad')}),TypeError);const obj={x:3,f:makeRetriable(function(v){return this.x+v})};assert.equal(await obj.f(2),5);await assert.rejects(pRetry(()=>1,{retries:-1}),TypeError)});

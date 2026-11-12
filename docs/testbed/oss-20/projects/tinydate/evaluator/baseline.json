@@ -1,0 +1,88 @@
+{
+  "project": "tinydate",
+  "phase": "original-baseline",
+  "runtime": "v26.13.0",
+  "commands": [
+    "node /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/tinydate/evaluator/original-adapter.mjs /tmp/agrestic-bootstrap-b/tinydate"
+  ],
+  "upstreamTests": "Not executed: independent source-API suite executed without historical devDependencies.",
+  "adapter": "original-adapter.mjs; source ESM loader, see evidence-map.md",
+  "originalSnapshotSha256": "da81bcec6b133332dd982901c17d8521e5f69e5139ca3a7ca5a13776e17bb066",
+  "results": [
+    {
+      "id": "tinydate-C01",
+      "goalId": "tinydate-format",
+      "entryId": "date-tokens",
+      "status": "pass",
+      "detail": "YYYY, YY, MM and DD render local calendar values padded to token width for modern four-digit years."
+    },
+    {
+      "id": "tinydate-C02",
+      "goalId": "tinydate-format",
+      "entryId": "time-tokens",
+      "status": "pass",
+      "detail": "HH mm ss use local 24-hour values and fff uses three-digit milliseconds."
+    },
+    {
+      "id": "tinydate-C03",
+      "goalId": "tinydate-format",
+      "entryId": "literal-text",
+      "status": "pass",
+      "detail": "Literal text and unbraced token names remain unchanged, including empty templates."
+    },
+    {
+      "id": "tinydate-C04",
+      "goalId": "tinydate-format",
+      "entryId": "repeat-tokens",
+      "status": "pass",
+      "detail": "Repeated tokens all render."
+    },
+    {
+      "id": "tinydate-C05",
+      "goalId": "tinydate-format",
+      "entryId": "reuse-renderer",
+      "status": "pass",
+      "detail": "The same renderer uses each supplied Date rather than retaining the first date."
+    },
+    {
+      "id": "tinydate-C06",
+      "goalId": "tinydate-custom",
+      "entryId": "custom-token",
+      "status": "pass",
+      "detail": "Custom dictionary functions receive the Date and may add tokens."
+    },
+    {
+      "id": "tinydate-C07",
+      "goalId": "tinydate-custom",
+      "entryId": "override-token",
+      "status": "pass",
+      "detail": "Custom dictionary may override built-in tokens and controls its own padding."
+    },
+    {
+      "id": "tinydate-C08",
+      "goalId": "tinydate-custom",
+      "entryId": "isolated-custom",
+      "status": "pass",
+      "detail": "Custom token override does not affect another formatter."
+    },
+    {
+      "id": "tinydate-C09",
+      "goalId": "tinydate-format",
+      "entryId": "unknown-token",
+      "status": "pass",
+      "detail": "A recognized braced token absent from built-ins and custom dictionary throws TypeError when rendering."
+    },
+    {
+      "id": "tinydate-C10",
+      "goalId": "tinydate-format",
+      "entryId": "default-now",
+      "status": "pass",
+      "detail": "Calling renderer without a date uses current local date/time."
+    }
+  ],
+  "summary": {
+    "pass": 10,
+    "fail": 0,
+    "unsupported": 0
+  }
+}

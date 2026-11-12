@@ -1,0 +1,3 @@
+import {test} from 'node:test'; import assert from 'node:assert/strict'; import {dset} from './index.js';
+test('creates, reuses, replaces, and keeps references', () => { const o = {a:{old:1}, p:3}, a=o.a, ref={x:1}; assert.equal(dset(o,'a.list.0.name',ref),undefined); assert.equal(o.a,a); assert.equal(o.a.old,1); assert.equal(o.a.list[0].name,ref); dset(o,['p','x'],false); assert.deepEqual(o.p,{x:false}); dset(o,'a',ref); assert.equal(o.a,ref); });
+test('unsafe paths and empty path', () => { const o = {}; for (const k of ['__proto__','constructor','prototype']) dset(o,['safe',k,'polluted'],true); assert.equal({}.polluted,undefined); assert.deepEqual(o,{safe:{}}); dset(o,[],2); assert.deepEqual(o,{safe:{}}); dset(o,'u',undefined); assert.ok(Object.hasOwn(o,'u')); });

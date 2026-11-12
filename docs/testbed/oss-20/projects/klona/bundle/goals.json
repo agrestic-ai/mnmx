@@ -1,0 +1,28 @@
+[
+  {
+    "id": "klona-core",
+    "statement": "Deep clone acyclic ordinary objects and arrays, Date, RegExp (including lastIndex), Map keys and values, Set elements, ArrayBuffer and typed arrays. Nested mutable values become independent copies, retaining values and container types; primitives including null/undefined and functions pass through unchanged. Clone an own enumerable __proto__ key as a safe data property.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "nested": "Deep clone mixed object arrays: equal independent clone.",
+      "primitives": "Pass through primitive values: same values.",
+      "functions": "Functions retain identity: same function.",
+      "date": "Copy timestamp: equal distinct Date.",
+      "regexp": "Copy expression flags and lastIndex: equal distinct RegExp.",
+      "map": "Deep clone keys and values: independent key and value.",
+      "set": "Deep clone set elements: independent element.",
+      "typed-array": "Copy typed array bytes independently: same typed values.",
+      "array-buffer": "Copy backing buffer: independent bytes.",
+      "proto-key": "Copy unsafe-looking own key safely: own data without pollution."
+    }
+  }
+]

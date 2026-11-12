@@ -1,0 +1,1 @@
+import {encode,decode} from './index.js';import {deepStrictEqual as eq,throws} from 'node:assert';import {test} from 'node:test';test('query values',()=>{eq(encode({a:['x y',2],b:undefined,c:null},'?'),'?a=x%20y&a=2&c=null');eq(decode('a=0&a=false&x=%E2%9C%93&b'),{a:[0,false],x:'✓',b:''});throws(()=>decode('x=%ZZ'),URIError)});

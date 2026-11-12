@@ -1,0 +1,1 @@
+Review the bounded named Redis forms against Redis 7.2.6. Inspect frozen implementation and visible mechanical results, then independently compare stateful WATCH/MULTI/UNWATCH sequences and nearby expiry, binary, and error-state behavior using isolated TCP processes. Record probes and evidence here; only acceptance-grounded differences block.

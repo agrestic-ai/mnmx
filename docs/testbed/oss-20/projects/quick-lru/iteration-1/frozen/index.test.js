@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import QuickLRU from './index.js';
+test('values, order, capacity and resize',()=>{assert.throws(()=>new QuickLRU({maxSize:0}),TypeError);const removed=[];const c=new QuickLRU({maxSize:3,onEviction:(k,v)=>removed.push([k,v])});const o={};c.set(o,undefined).set('b',2).set('c',3);assert.equal(c.has(o),true);assert.deepEqual([...c.keys()],[o,'b','c']);assert.deepEqual([...c.entriesDescending()],[['c',3],['b',2],[o,undefined]]);c.set('d',4);assert.equal(c.has(o),false);c.resize(2);assert.deepEqual([...c],[['c',3],['d',4]]);c.evict(10);assert.equal(c.size,1);assert.equal(removed.length,3);c.clear();assert.equal(c.size,0)});
+test('expiry and callbacks',async()=>{const removed=[];const c=new QuickLRU({maxSize:3,maxAge:5,onEviction:(...x)=>removed.push(x)});c.set('a',1).set('b',2,{maxAge:Infinity});assert.equal(c.expiresIn('b'),Infinity);await new Promise(r=>setTimeout(r,15));assert.equal(c.get('a'),undefined);assert.deepEqual(removed,[['a',1]]);let got;c.forEach((v,k,cache)=>got=[v,k,cache]);assert.deepEqual(got,[2,'b',c])});

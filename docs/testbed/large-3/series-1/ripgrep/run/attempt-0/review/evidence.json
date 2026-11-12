@@ -1,0 +1,803 @@
+[
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "\\w+",
+      "u"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "1:café\n2:cafe\n3:á\n4:٣\n5:123\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "1:café\n2:cafe\n3:á\n5:123\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "\\d+",
+      "u"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "٣\n123\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "123\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-w",
+      "a",
+      "u"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "á\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "cat",
+      "cr"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "cat\r\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "cat\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-x",
+      "cat",
+      "cr"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "cat\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "-C",
+      "1",
+      "cat",
+      "a",
+      "b"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "a-1-zero\na:2:cat\na-3-two\n--\nb:1:cat\nb-2-end\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "a-1-zero\na:2:cat\na-3-two\nb:1:cat\nb-2-end\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--sort",
+      "path",
+      "cat",
+      "b",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "b:cat\na:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "b:cat\na:cat\n",
+      "stderr": ""
+    },
+    "same": true
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--sort",
+      "path",
+      "cat",
+      "."
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "./a:cat\n./b:cat\n./cr:cat\r\n./onlydir:cat\n./sub/c:cat\n./sub/deeper/ignored:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "./a:cat\n./b:cat\n./cr:cat\n./sub/c:cat\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-g",
+      "*.txt",
+      "cat",
+      "."
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "same": true
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-o",
+      "-v",
+      "cat",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "zero\ntwo\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "-C",
+      "1",
+      "-o",
+      "cat",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "1-zero\n2:cat\n3-two\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "2:cat\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-c",
+      "-v",
+      "cat",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "2\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "2\n",
+      "stderr": ""
+    },
+    "same": true
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-e",
+      "ca",
+      "-e",
+      "cat",
+      "-o",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "ca\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "cat\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-w",
+      "-o",
+      "a|café",
+      "u"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "café\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "café\na\n",
+      "stderr": ""
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-q",
+      "cat",
+      "missing",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": "rg: missing: No such file or directory (os error 2)\n"
+    },
+    "candidate": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "cannot access missing: ENOENT: no such file or directory, stat 'missing'\n"
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--files-without-match",
+      "zzz",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "a\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "a\n",
+      "stderr": ""
+    },
+    "same": true
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-i",
+      "é",
+      "u"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "café\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "café\n",
+      "stderr": ""
+    },
+    "same": true
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "[[:alpha:]]+",
+      "u"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "café\ncafe\ná\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid regex: Invalid regular expression: /[[:alpha:]]+/gu: Lone quantifier brackets\n"
+    },
+    "same": false
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "-n",
+      "-A",
+      "1",
+      "-B",
+      "1",
+      "cat",
+      "a"
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "1-zero\n2:cat\n3-two\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "1-zero\n2:cat\n3-two\n",
+      "stderr": ""
+    },
+    "same": true
+  },
+  {
+    "argv": [
+      "--color",
+      "never",
+      "--no-heading",
+      "--no-config",
+      "--no-ignore-global",
+      "--no-ignore-parent",
+      "--no-mmap",
+      "--hidden",
+      "--no-ignore",
+      "-g",
+      "**/ignored",
+      "cat",
+      "."
+    ],
+    "cwd": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review0-6lcv1kdr",
+    "fixtures": {
+      "u": "café\ncafe\ná\n٣\n123\n",
+      "cr": "cat\r\ndog\r\n",
+      "a": "zero\ncat\ntwo\n",
+      "b": "cat\nend\n",
+      ".ignore": "onlydir/\n",
+      "onlydir": "cat\n",
+      "sub/c": "cat\n",
+      "sub/.ignore": "/ignored\n",
+      "sub/ignored": "cat\n",
+      "sub/deeper/ignored": "cat\n"
+    },
+    "stdin": "",
+    "original": {
+      "exit": 0,
+      "stdout": "./sub/ignored:cat\n./sub/deeper/ignored:cat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "stdout": "./sub/deeper/ignored:cat\n./sub/ignored:cat\n",
+      "stderr": ""
+    },
+    "same": false
+  }
+]

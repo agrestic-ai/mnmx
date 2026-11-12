@@ -1,0 +1,6 @@
+export class TimeoutError extends Error {constructor(message){super(message);this.name='TimeoutError';}}
+export default function pTimeout(input,options={}) {const {milliseconds, fallback, message, signal, customTimers={setTimeout,clearTimeout}}=options; let timer, abort; let clear=()=>{if(timer!==undefined){customTimers.clearTimeout(timer);timer=undefined;}};
+ const result=new Promise((resolve,reject)=>{if(signal?.aborted){reject(signal.reason);return;} if(typeof milliseconds!=='number'||Number.isNaN(milliseconds)||milliseconds<=0){reject(new TypeError('milliseconds must be positive'));return;}
+ let settled=false; const finish=(fn,value)=>{if(settled)return;settled=true;clear();signal?.removeEventListener('abort',abort);fn(value);}; abort=()=>finish(reject,signal.reason);signal?.addEventListener('abort',abort,{once:true});
+ if(milliseconds!==Infinity) timer=customTimers.setTimeout(()=>{timer=undefined; if(settled)return; input?.cancel?.(); if(fallback){try{finish(resolve,fallback());}catch(error){finish(reject,error);}}else if(message===false)finish(resolve,undefined);else finish(reject,message instanceof Error?message:new TimeoutError(message??`Promise timed out after ${milliseconds} milliseconds`));},milliseconds);
+ Promise.resolve(input).then(value=>finish(resolve,value),error=>finish(reject,error)); }); result.clear=clear; return result;}

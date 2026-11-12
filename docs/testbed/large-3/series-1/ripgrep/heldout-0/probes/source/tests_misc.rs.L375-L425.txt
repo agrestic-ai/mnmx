@@ -1,0 +1,51 @@
+});
+
+rgtest!(count, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("--count").arg("Sherlock");
+
+    let expected = "sherlock:2\n";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(count_matches, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("--count-matches").arg("the");
+
+    let expected = "sherlock:4\n";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(count_matches_inverted, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("--count-matches").arg("--invert-match").arg("Sherlock");
+
+    let expected = "sherlock:4\n";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(count_matches_via_only, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("--count").arg("--only-matching").arg("the");
+
+    let expected = "sherlock:4\n";
+    eqnice!(expected, cmd.stdout());
+});
+
+rgtest!(include_zero, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.args(&["--count", "--include-zero", "nada"]);
+    cmd.assert_err();
+
+    let output = cmd.raw_output();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let expected = "sherlock:0\n";
+
+    eqnice!(expected, stdout);
+});
+
+rgtest!(include_zero_override, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.args(&["--count", "--include-zero", "--no-include-zero", "nada"]);
+    cmd.assert_err();
+

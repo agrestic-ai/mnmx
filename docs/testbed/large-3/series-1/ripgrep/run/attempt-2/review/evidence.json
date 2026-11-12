@@ -1,0 +1,700 @@
+{
+  "fixture": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-review2-o10xc1mu",
+  "results": [
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[\\w]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[\\W]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "4:-\n5:]\n12: \n13:!\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "4:-\n5:]\n12: \n13:!\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[^\\W]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[\\D]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n4:-\n5:]\n6:é\n7:é\n8:́\n9:中\n11:_\n12: \n13:!\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n4:-\n5:]\n6:é\n7:é\n8:́\n9:中\n11:_\n12: \n13:!\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[^\\S]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "12: \n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "12: \n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[a\\W]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n4:-\n5:]\n12: \n13:!\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n4:-\n5:]\n12: \n13:!\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[a-z\\W]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n4:-\n5:]\n7:é\n12: \n13:!\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n4:-\n5:]\n7:é\n12: \n13:!\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[]a]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n5:]\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 2,
+        "stdout": "",
+        "stderr": "invalid regex: empty character class\n"
+      },
+      "equal": false
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[-a]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n4:-\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n4:-\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[a-]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n4:-\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n4:-\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[a&&b]",
+        "a"
+      ],
+      "expected": {
+        "code": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "equal": false
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[a-z&&[^b]]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n3:c\n7:é\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 2,
+        "stdout": "",
+        "stderr": "invalid regex: Invalid regular expression: /[a-z&&[^b]]/gu: Lone quantifier brackets\n"
+      },
+      "equal": false
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[a-z--b]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n3:c\n7:é\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n4:-\n5:]\n7:é\n11:_\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": false
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[[ab]c]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n14:ab\n15:aa\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 2,
+        "stdout": "",
+        "stderr": "invalid regex: Invalid regular expression: /[[ab]c]/gu: Lone quantifier brackets\n"
+      },
+      "equal": false
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[[:alpha:]]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n7:é\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n7:é\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[[:^alpha:]]",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "4:-\n5:]\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n12: \n13:!\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "4:-\n5:]\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n12: \n13:!\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "[\\p{Greek}]",
+        "a"
+      ],
+      "expected": {
+        "code": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "\\b",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n8:́\n9:中\n10:١\n11:_\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "\\B",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "4:-\n5:]\n7:é\n12: \n13:!\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "4:-\n5:]\n7:é\n12: \n13:!\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "\\b́",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "8:́\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "8:́\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "e\\b",
+        "a"
+      ],
+      "expected": {
+        "code": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "\\p{L}",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n9:中\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "1:a\n2:b\n3:c\n6:é\n7:é\n9:中\n14:ab\n15:aa\n16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-wn",
+        "e",
+        "a"
+      ],
+      "expected": {
+        "code": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-wn",
+        "́",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "8:́\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "8:́\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-wn",
+        "é",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "6:é\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "6:é\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-wn",
+        "中",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "9:中\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "9:中\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-wn",
+        "_",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "11:_\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "11:_\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-wn",
+        "foo",
+        "a"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "16:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "16:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-on",
+        "-C",
+        "1",
+        "foo",
+        "a",
+        "b"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "a-15-aa\na:16:foo\n--\nb-1-before\nb:2:foo\nb-3-after\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "a-15-aa\na:16:foo\n--\nb-1-before\nb:2:foo\nb-3-after\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-on",
+        "-A",
+        "1",
+        "foo",
+        "a",
+        "b"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "a:16:foo\n--\nb:2:foo\nb-3-after\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "a:16:foo\n--\nb:2:foo\nb-3-after\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-ovn",
+        "-C",
+        "1",
+        "foo",
+        "a",
+        "b"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "a:1:a\na:2:b\na:3:c\na:4:-\na:5:]\na:6:é\na:7:é\na:8:́\na:9:中\na:10:١\na:11:_\na:12: \na:13:!\na:14:ab\na:15:aa\na-16-foo\n--\nb:1:before\nb-2-foo\nb:3:after\nb:4:end\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "a:1:a\na:2:b\na:3:c\na:4:-\na:5:]\na:6:é\na:7:é\na:8:́\na:9:中\na:10:١\na:11:_\na:12: \na:13:!\na:14:ab\na:15:aa\na-16-foo\n--\nb:1:before\nb-2-foo\nb:3:after\nb:4:end\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "-n",
+        "-C",
+        "1",
+        "foo",
+        "a",
+        "b"
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "a-15-aa\na:16:foo\n--\nb-1-before\nb:2:foo\nb-3-after\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "a-15-aa\na:16:foo\n--\nb-1-before\nb:2:foo\nb-3-after\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "--sort",
+        "path",
+        "foo",
+        "."
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "./a:foo\n./b:foo\n./sub/y:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "./a:foo\n./b:foo\n./sub/y:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    },
+    {
+      "args": [
+        "--sort",
+        "path",
+        "--sort",
+        "path",
+        "--hidden",
+        "foo",
+        "."
+      ],
+      "expected": {
+        "code": 0,
+        "stdout": "./a:foo\n./b:foo\n./sub/y:foo\n",
+        "stderr": ""
+      },
+      "observed": {
+        "code": 0,
+        "stdout": "./a:foo\n./b:foo\n./sub/y:foo\n",
+        "stderr": ""
+      },
+      "equal": true
+    }
+  ]
+}

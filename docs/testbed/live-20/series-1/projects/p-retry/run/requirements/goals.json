@@ -1,0 +1,189 @@
+[
+  {
+    "id": "p-retry-success",
+    "statement": "The first successful result returns unchanged and attempts start at 1.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "success": "The first successful result returns unchanged and attempts start at 1."
+    }
+  },
+  {
+    "id": "p-retry-retry",
+    "statement": "retries N permits N additional calls; attempts are numbered consecutively.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "retry": "retries N permits N additional calls; attempts are numbered consecutively."
+    }
+  },
+  {
+    "id": "p-retry-exhaust",
+    "statement": "Exhaustion rejects with the last original error after retries+1 attempts.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "exhaust": "Exhaustion rejects with the last original error after retries+1 attempts."
+    }
+  },
+  {
+    "id": "p-retry-zero",
+    "statement": "Zero retries executes once and reports failure without retry.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "zero": "Zero retries executes once and reports failure without retry."
+    }
+  },
+  {
+    "id": "p-retry-abort-error",
+    "statement": "Throwing AbortError stops retrying and rejects with its wrapped original Error.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "abort-error": "Throwing AbortError stops retrying and rejects with its wrapped original Error."
+    }
+  },
+  {
+    "id": "p-retry-hook",
+    "statement": "onFailedAttempt receives failure context and is awaited before the next attempt.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "hook": "onFailedAttempt receives failure context and is awaited before the next attempt."
+    }
+  },
+  {
+    "id": "p-retry-policy",
+    "statement": "shouldRetry false stops further attempts and retains the original error.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "policy": "shouldRetry false stops further attempts and retains the original error."
+    }
+  },
+  {
+    "id": "p-retry-signal",
+    "statement": "Already aborted signal rejects its reason without calling input.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "signal": "Already aborted signal rejects its reason without calling input."
+    }
+  },
+  {
+    "id": "p-retry-validate",
+    "statement": "Invalid retries reject TypeError before calling input.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "validate": "Invalid retries reject TypeError before calling input."
+    }
+  },
+  {
+    "id": "p-retry-wrapper",
+    "statement": "makeRetriable preserves arguments and receiver for every attempt.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "wrapper": "makeRetriable preserves arguments and receiver for every attempt."
+    }
+  },
+  {
+    "id": "p-retry-type-error",
+    "statement": "Ordinary non-network TypeError is not retried.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "type-error": "Ordinary non-network TypeError is not retried."
+    }
+  }
+]

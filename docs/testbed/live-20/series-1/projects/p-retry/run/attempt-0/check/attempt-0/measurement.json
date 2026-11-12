@@ -1,0 +1,541 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "efc82a0da42c0ca516a988a329685c60a279b99cacfee5ad83dfa0654395d992",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "C01",
+            "goalId": "p-retry-success",
+            "entryId": "success",
+            "scenario": "The first successful result returns unchanged and attempts start at 1.",
+            "expected": "The first successful result returns unchanged and attempts start at 1."
+          },
+          {
+            "id": "C02",
+            "goalId": "p-retry-retry",
+            "entryId": "retry",
+            "scenario": "retries N permits N additional calls; attempts are numbered consecutively.",
+            "expected": "retries N permits N additional calls; attempts are numbered consecutively."
+          },
+          {
+            "id": "C03",
+            "goalId": "p-retry-exhaust",
+            "entryId": "exhaust",
+            "scenario": "Exhaustion rejects with the last original error after retries+1 attempts.",
+            "expected": "Exhaustion rejects with the last original error after retries+1 attempts."
+          },
+          {
+            "id": "C04",
+            "goalId": "p-retry-zero",
+            "entryId": "zero",
+            "scenario": "Zero retries executes once and reports failure without retry.",
+            "expected": "Zero retries executes once and reports failure without retry."
+          },
+          {
+            "id": "C05",
+            "goalId": "p-retry-abort-error",
+            "entryId": "abort-error",
+            "scenario": "Throwing AbortError stops retrying and rejects with its wrapped original Error.",
+            "expected": "Throwing AbortError stops retrying and rejects with its wrapped original Error."
+          },
+          {
+            "id": "C06",
+            "goalId": "p-retry-hook",
+            "entryId": "hook",
+            "scenario": "onFailedAttempt receives failure context and is awaited before the next attempt.",
+            "expected": "onFailedAttempt receives failure context and is awaited before the next attempt."
+          },
+          {
+            "id": "C07",
+            "goalId": "p-retry-policy",
+            "entryId": "policy",
+            "scenario": "shouldRetry false stops further attempts and retains the original error.",
+            "expected": "shouldRetry false stops further attempts and retains the original error."
+          },
+          {
+            "id": "C08",
+            "goalId": "p-retry-signal",
+            "entryId": "signal",
+            "scenario": "Already aborted signal rejects its reason without calling input.",
+            "expected": "Already aborted signal rejects its reason without calling input."
+          },
+          {
+            "id": "C09",
+            "goalId": "p-retry-validate",
+            "entryId": "validate",
+            "scenario": "Invalid retries reject TypeError before calling input.",
+            "expected": "Invalid retries reject TypeError before calling input."
+          },
+          {
+            "id": "C10",
+            "goalId": "p-retry-wrapper",
+            "entryId": "wrapper",
+            "scenario": "makeRetriable preserves arguments and receiver for every attempt.",
+            "expected": "makeRetriable preserves arguments and receiver for every attempt."
+          },
+          {
+            "id": "C11",
+            "goalId": "p-retry-type-error",
+            "entryId": "type-error",
+            "scenario": "Ordinary non-network TypeError is not retried.",
+            "expected": "Ordinary non-network TypeError is not retried."
+          },
+          {
+            "id": "C12",
+            "goalId": "p-retry-retry",
+            "entryId": "retry",
+            "scenario": "Backoff delay postpones a retry; minTimeout controls first delay.",
+            "expected": "All stated assertions hold."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/live-20/series-1/projects/p-retry/suite/stable-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "extra",
+        "cases": [
+          {
+            "id": "E01",
+            "goalId": "p-retry-hook",
+            "entryId": "hook",
+            "scenario": "Rejected failure hook stops attempts with hook error",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E02",
+            "goalId": "p-retry-policy",
+            "entryId": "policy",
+            "scenario": "Asynchronous false policy prevents retry",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E03",
+            "goalId": "p-retry-validate",
+            "entryId": "validate",
+            "scenario": "Boolean, NaN and negative Infinity retries reject before input",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E04",
+            "goalId": "p-retry-retry",
+            "entryId": "retry",
+            "scenario": "Infinity retries permits successful first attempt",
+            "expected": "Returns 7 without a retry."
+          },
+          {
+            "id": "N01",
+            "goalId": "p-retry-validate",
+            "entryId": "validate",
+            "scenario": "null retries selects default 10",
+            "expected": "Input fails attempts 1 through 10 then succeeds attempt 11 when minTimeout is 0."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/live-20/series-1/projects/p-retry/suite/combined-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "42a554232dd7148e37a4fa73f4c3b68ac0399e8aec73db00d9ef416864da95ef",
+        "index.js": "4d81b3785ab3e8ad82674ad973b624260123a4547328c0576bbd65a1c5d0ec7a",
+        "package.json": "919bc09faa2c325658dcd723473401018722c63ae59afa2b78548ce7bd7866b7",
+        "test.js": "f6f644f2242141e3d695385aaf445b8ae31c2ce70daaf41c4ab31041bbd0fc09"
+      },
+      "sha256": "b0dd47e907812c00ca91e4a45a64409ab44ed0848d2b0138e44f14bb96996f27"
+    },
+    "requirements": {
+      "goals.json": "925d94788f27b32c68489aa363ef93a51a69b7a62a5446469585891e2cfd94dd",
+      "README.md": "91d9f6d590d0c25445e3b4e35faecccba3f933919641d543b01514f44b527729"
+    },
+    "probes": {
+      "combined-probes.mjs": "01b9a845be0386d8fba1a314d65021ce3b83a411f7da431150aac414af0e243c",
+      "extra-cases.json": "428c33524b2eb51bdc80216b06df60e5c14f12702a2d95aec570a71954818854",
+      "extra-probes.mjs": "070c3bfa165c61ae1bf41edab3d0c8338e0aa686c6569e15658fe25854f0d26a",
+      "null-probes.mjs": "58f69bc0b0d642bdc7beb4b1a1149f258a8301101ce90493ea2c71d4cec885c8",
+      "stable-cases.json": "09d1dfa72ef8318ce5d5131defb62598eb6e603b00812b443c7f649a4a01feed",
+      "stable-probes.mjs": "80a65879731b941ea9f3560ab5b9e6f1a5cb082c46359058d5a304771cb0a7fc"
+    },
+    "resultsSha256": "1c33859621d734eae6568814013c2a1c20a8a481de595c7cbf05d642c7f8c0ed",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "1b0bbc376797d2d96e5996d45396f6f32763b9eb131fe15cc7c0f177e4f8ef0d",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "8883159b0a17c64c8715fb31266f4415168a281acc6a224e159fe14c77f074a7",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "dd1b4bedd32cfbd4ad059d8144105c0459a4647eaa0926aa7f47bcc6aae9ec43",
+      "graph.ts": "1241ef90798eb66d1e29e7c518e56ce502007bc42878d2969eab6db97c7ed6bd",
+      "hash.ts": "0ddf31dd74c7e6651d38d984687a10a635216c9c4930646c79f697795479a16a",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "b9bf61d093bb627b5cef9bbfd578cc90c6af59d5cdb663ab2d91c97692cf0e1a",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "ca6de7be6d24f9dcb46a2d1de156929995ff2a62bd7134947daa65c26e0a647f",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "681d655da5e89e3101386777003291f85c84dfe5ad99e2f6d9f1d6dd84b881e9",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "942369ed7604ab8165ba2e371c86ea7d29bd045bf0cdf9669ffe42ebfde33645",
+      "resolve.test.ts": "d59bf5b7f1951ce9919e1612d05361a3f1c5f247eb51f230a04f038489d00f87",
+      "resolve.ts": "2c2de6b059c8e27652ad6377aa32b8c1564b0be1a1fe6bd09087a04187643975",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "a0982258031f46cae4c29105784c5edb81354a6f0e37e7003a097b564039fa25",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "d3a46ccdeaf87a31f52bb937b3d383423de40b56bd3daf2e9a94cda9486db0ab",
+    "replaySha256": "bc04b9304b647974d5ea8dd8f889506892902201ad9e657d1d9032150a45347f"
+  },
+  "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+  "verdict": "pass",
+  "blocks": [],
+  "results": [
+    {
+      "goal": "p-retry-success",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-success",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "b4e11a6d44eb923be1dc9a893e58d512106b639c51fa7c7035952fa729aa3e01",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-retry",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-retry",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "e2f0792dd2d3cc0232b9624f7d0040b7e25882854a3de8e5f7d1760b0d599fee",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-exhaust",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-exhaust",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "ff1125288348f591fe6a5f9452f1d569efdac2de3f15810814b615746706a3b4",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-zero",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-zero",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "88353993abef18de5145b849360419ef2136502260234e3524bc2898942b7645",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-abort-error",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-abort-error",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "8e6de18dbca489b510322482ef097857377072da5af813a02a6080e367f151bd",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-hook",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-hook",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "1fac13c174bf9ddb3f1bd4dfa873fe305cb6ed20115e74fc337ff8fc862febdf",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-policy",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-policy",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "c2a3c9aff8fd916fd0f793a32b1ba77476b97437294cdc356a56590ed8ddb9f2",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-signal",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-signal",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "7daa482524f54f99c0f68e238703676bb6a2a7937b87f7cc1e4de239f70aaa29",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-validate",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-validate",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-wrapper",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-wrapper",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "f992db06f07c76df9176c92220869b5e7e52bdcf7f133817f12a4b4940e02e90",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-type-error",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-type-error",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "174405c4437cde3dffe0494bb2238f39e2f8592ce1c70240f917c7e3ed5a1dbc",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "p-retry-success": [
+      "success"
+    ],
+    "p-retry-retry": [
+      "retry"
+    ],
+    "p-retry-exhaust": [
+      "exhaust"
+    ],
+    "p-retry-zero": [
+      "zero"
+    ],
+    "p-retry-abort-error": [
+      "abort-error"
+    ],
+    "p-retry-hook": [
+      "hook"
+    ],
+    "p-retry-policy": [
+      "policy"
+    ],
+    "p-retry-signal": [
+      "signal"
+    ],
+    "p-retry-validate": [
+      "validate"
+    ],
+    "p-retry-wrapper": [
+      "wrapper"
+    ],
+    "p-retry-type-error": [
+      "type-error"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.p-retry-success",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "b4e11a6d44eb923be1dc9a893e58d512106b639c51fa7c7035952fa729aa3e01",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "1I9+Wudfbs13rpNobWELrrsmvENHqo7yPoPrlBWfK2gbkjQ4ZK12ePhmy+CRDviYtc9HXH0RMJgd1gyzjwZgBQ==",
+      "content": {
+        "demonstrated": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-retry",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "e2f0792dd2d3cc0232b9624f7d0040b7e25882854a3de8e5f7d1760b0d599fee",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "OZsgdgyNGRhX4UWvjXN64QiLCBQAH+iPqBRPloHWPytqoJvWxTmbClzwfgZBDADM/KHpMvX3kLicVflnaeSAAA==",
+      "content": {
+        "demonstrated": [
+          "retry"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-exhaust",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "ff1125288348f591fe6a5f9452f1d569efdac2de3f15810814b615746706a3b4",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "IaPKxb6Hl9Q5OekxmGgX4r/YxZtJDnw5dNvAV0V6bE98pFRTjnyZQhMiDPCHtEkOYRUM6JRK8EU6OZC1f5iuBw==",
+      "content": {
+        "demonstrated": [
+          "exhaust"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-zero",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "88353993abef18de5145b849360419ef2136502260234e3524bc2898942b7645",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "6BeR6vNg2c3riybFYF0VFQEafpiqP7GXioA9j+o/Bx0IN/vKTSYhX3zc/XSDccSNxAtAoJ+VNYDkpf3cfNVDCw==",
+      "content": {
+        "demonstrated": [
+          "zero"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-abort-error",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "8e6de18dbca489b510322482ef097857377072da5af813a02a6080e367f151bd",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "Uqqf/K8u99SkZJmZM/SusnN8tdCAEiqBbQufPCkLAKSsElGvdUL+9uy6DTZjLUJrHPIlJGpYJv+/vDj3V06/BA==",
+      "content": {
+        "demonstrated": [
+          "abort-error"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-hook",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "1fac13c174bf9ddb3f1bd4dfa873fe305cb6ed20115e74fc337ff8fc862febdf",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "ohJktAU8IrFc0OjQTaVhp7jHzyaGGrBqRlG4cTjQRj3d9pEqCkW0gBDhMJ1+B8XBqWeuH14CcXNXcAI7/FDbCw==",
+      "content": {
+        "demonstrated": [
+          "hook"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-policy",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "c2a3c9aff8fd916fd0f793a32b1ba77476b97437294cdc356a56590ed8ddb9f2",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "dIwSL3dDdU7aHf2UjbZPy5DNMuGlYOoqqZXD9i8NK5DlCgY2NczcpBI+omwxdURb8U5JeFKrYcPFwpuCQybSAQ==",
+      "content": {
+        "demonstrated": [
+          "policy"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-signal",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "7daa482524f54f99c0f68e238703676bb6a2a7937b87f7cc1e4de239f70aaa29",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "vlbdxkwg1GDRnH7H+dBhU+4+ZeG9TTW9RSrGOxW5+wr+gOnP3uX8d7OtgL+Ebqd2P8MIe3GkNdDofMlLkr7ZCQ==",
+      "content": {
+        "demonstrated": [
+          "signal"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-validate",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "EzXEHSalHbxpPN5yHO9lQvCD393Bf2sO+AZEeNecX1mEC49XlFa4RtBrr8u6lvrrFwB3AJq/iAf1Av5XbMmODA==",
+      "content": {
+        "demonstrated": [
+          "validate"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-wrapper",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "f992db06f07c76df9176c92220869b5e7e52bdcf7f133817f12a4b4940e02e90",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "btpO4LBCjXWvRDqFPVjsY7pRoG5IAg81pVy0j4OMWfbq59oSSsr+Sc6hQs/ucTF41YUgMtFd/001iyix9uEbAg==",
+      "content": {
+        "demonstrated": [
+          "wrapper"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-type-error",
+      "subject": "da8a9e76a079c7cda4b0e6c5b02d41fa921df9f853d5d9402eec18078e394baf",
+      "hash": "174405c4437cde3dffe0494bb2238f39e2f8592ce1c70240f917c7e3ed5a1dbc",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "0ir8qMcBfWbstXjnFMugB630hBK0G4vsT7wwoMo4VeFdmr+HnZza+/MeSJNmNcfsW66+IWPHO5OyzqG3eKT/Aw==",
+      "content": {
+        "demonstrated": [
+          "type-error"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAuesGH1cQlOb2pk3Usje5UioG48FcvxI1vHsHZXu7nU8=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

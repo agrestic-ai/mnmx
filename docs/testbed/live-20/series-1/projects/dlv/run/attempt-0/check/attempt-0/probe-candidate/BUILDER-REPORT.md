@@ -1,0 +1,1 @@
+Implemented normal JavaScript property lookup with dotted and array paths. Undefined paths explicitly throw as required; empty array paths return the root subject to the stated undefined fallback rule.

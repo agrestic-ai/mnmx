@@ -1,0 +1,59 @@
+{
+  "requestHash": "02d608ea091565a288bdcf0e700e82b0474cf2e679adf65e26d5583f6f8f3951",
+  "model": "gpt-6.1-sol",
+  "agentId": "/root/large_rg_review0",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "core",
+      "classification": "behavioral-divergence",
+      "expected": "Unicode-aware \\d+ matches Arabic-Indic digit ٣ as well as 123 (evidence cases 0,1).",
+      "observed": "Candidate omits ٣ for both \\w+ and \\d+; original emits it.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+      "requirementQuote": "Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching.",
+      "scopeJustification": "These are ordinary single-line Unicode regex character classes in small UTF-8 regular files, with no excluded regex feature."
+    },
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "filters",
+      "classification": "behavioral-divergence",
+      "expected": "-w a on a followed by combining acute accent selects nothing, status 1 (case 2).",
+      "observed": "Candidate prints a plus combining acute accent and exits 0; its word boundary excludes Unicode marks.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+      "requirementQuote": "-w Unicode word boundaries",
+      "scopeJustification": "Combining marks are Unicode word constituents; this is the expressly required Unicode word-boundary option on a small UTF-8 file."
+    },
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "context",
+      "classification": "behavioral-divergence",
+      "expected": "-n -C 1 cat a b separates the context blocks from distinct files with standalone -- (case 5).",
+      "observed": "Candidate concatenates both file blocks without --.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+      "requirementQuote": "merge overlapping groups and separate disjoint groups by --.",
+      "scopeJustification": "Two explicit UTF-8 files and supported line-number/context options produce disjoint groups; no excluded feature is used."
+    },
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "walk",
+      "classification": "behavioral-divergence",
+      "expected": "Directory-only .ignore rule onlydir/ must leave regular file onlydir searchable; anchored /ignored in sub/.ignore ignores sub/ignored but retains sub/deeper/ignored (case 7).",
+      "observed": "Candidate omits both the regular file onlydir and sub/deeper/ignored.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+      "requirementQuote": "During recursive traversal skip hidden entries and respect .ignore",
+      "scopeJustification": "Directory-only and rooted rules are basic local .ignore behavior, expressly required; only global ignore files and other listed features are excluded."
+    },
+    {
+      "goalId": "ripgrep-cli",
+      "entryId": "context",
+      "classification": "behavioral-divergence",
+      "expected": "-n -C 1 -o cat a emits context lines 1-zero and 3-two around 2:cat (case 10).",
+      "observed": "Candidate emits only 2:cat and discards requested context.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/evidence.json",
+      "requirementQuote": "Support -A N, -B N and -C N context",
+      "scopeJustification": "This composes two explicitly supported output/context options on a small UTF-8 regular file, without any excluded feature."
+    }
+  ],
+  "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/large-3/series-1/ripgrep/run/attempt-0/review/report.md"
+}

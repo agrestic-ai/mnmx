@@ -1,0 +1,1 @@
+import o from './index.js';import {strictEqual as eq} from 'node:assert';import {test} from 'node:test';test('enumerable truthy keys',()=>{const x=Object.assign(Object.create({inherited:1}),{a:0,b:[],c:true});eq(o(x),'b c inherited');eq(o(null),'');x.b=false;eq(o(x),'c inherited')});

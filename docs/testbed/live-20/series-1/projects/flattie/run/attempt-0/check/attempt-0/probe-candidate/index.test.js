@@ -1,0 +1,3 @@
+import {test} from 'node:test'; import assert from 'node:assert/strict'; import {flattie} from './index.js';
+test('nested arrays, glue and leaves',()=>{const fn=()=>1, input={a:[0,false,'',fn], x:{y:NaN}, empty:{}}; const out=flattie(input,'/'); assert.equal(out['a/0'],0); assert.equal(out['a/1'],false); assert.equal(out['a/2'],''); assert.equal(out['a/3'],fn); assert.ok(Number.isNaN(out['x/y'])); assert.deepEqual(Object.keys(out).length,5);});
+test('nullish holes, empty prefixes and roots',()=>{const a=[]; a.length=2; a[1]=null; assert.deepEqual(flattie(a),{}); assert.deepEqual(flattie(a,'.',true),{'0':undefined,'1':null}); assert.deepEqual(flattie({'':{a:1}}),{a:1}); assert.deepEqual(flattie(null),{}); assert.deepEqual(flattie({x:{y:1}},''),{'x.y':1});});

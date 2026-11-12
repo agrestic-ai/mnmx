@@ -1,0 +1,1 @@
+export default function dlv(object, path, defaultValue) { if (path === undefined) throw new TypeError('path is required'); const parts = Array.isArray(path) ? path : path.split('.'); let value=object; for (const part of parts) { if (value == null) return defaultValue; value=value[part]; } return value === undefined ? defaultValue : value; }

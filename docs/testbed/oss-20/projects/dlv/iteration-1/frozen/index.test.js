@@ -1,0 +1,2 @@
+import dlv from './index.js'; import {test} from 'node:test'; import assert from 'node:assert/strict';
+test('resolves paths and defaults while retaining falsy values',()=>{ const obj={a:{b:7,'x.y':8},z:0,n:null,f:false,s:''}; assert.equal(dlv(obj,'a.b'),7); assert.equal(dlv(obj,['a','x.y']),8); assert.equal(dlv(obj,'a.missing',9),9); for(const k of ['z','n','f','s']) assert.equal(dlv(obj,k,9),obj[k]); assert.equal(dlv(obj,[]),obj); assert.equal(dlv(null,'a',1),1); assert.throws(()=>dlv(obj),TypeError); });

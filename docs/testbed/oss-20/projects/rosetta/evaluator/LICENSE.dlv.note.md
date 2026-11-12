@@ -1,0 +1,1 @@
+Pinned dlv repository contains no standalone license file. Its package.json declares MIT and README.md links MIT license for developit. Both exact originals are preserved in dlv-snapshot.tar.gz. Original author in package.json: Jason Miller. No license text was fabricated.

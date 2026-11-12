@@ -1,0 +1,19 @@
+{
+  "requestHash": "a09aed7b58a3209a6c9701add1b3fb03bce9b611b768a3ccaecbae75850f7510",
+  "model": "gpt-6.1-sol",
+  "agentId": "/root/deep_review_b0",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "parser-formatter",
+      "classification": "implementation",
+      "entryId": "roundtrip",
+      "requirementQuote": "including empty containers and keys requiring quotes.",
+      "expected": "stringify({\"a\\u007fb\":1}) emits a quoted key with DEL escaped so parse returns the original own key and value.",
+      "observed": "stringify emits a literal U+007F inside the quoted key; parse immediately throws SyntaxError at line 1, column 4.",
+      "scopeJustification": "README requires preservation of all enumerable own string keys, permits quoted keys using string escape rules, and specifically forbids unescaped U+007F in strings. This key is neither dangerous nor an unsupported value; escaping DEL as \\u007f is part of the specified subset.",
+      "evidence": "/Users/kyle/Code/agrestic/docs/testbed/deep-5/series-1/parser-formatter/run/attempt-0/review/probes.json"
+    }
+  ],
+  "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/deep-5/series-1/parser-formatter/run/attempt-0/review/report.md"
+}

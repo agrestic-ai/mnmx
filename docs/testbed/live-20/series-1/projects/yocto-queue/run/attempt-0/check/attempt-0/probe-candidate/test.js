@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import Queue from './index.js';
+test('FIFO, values and non-destructive iteration',()=>{const q=new Queue();const object={};assert.equal(q.dequeue(),undefined);for(const x of [undefined,null,false,object])q.enqueue(x);assert.deepEqual([...q],[undefined,null,false,object]);assert.equal(q.size,4);assert.equal(q.peek(),undefined);assert.deepEqual([...q.drain()],[undefined,null,false,object]);assert.equal(q.size,0)});
+test('partial drain and reuse',()=>{const q=new Queue();q.enqueue(1);q.enqueue(2);const iter=q.drain();assert.equal(iter.next().value,1);iter.return();assert.equal(q.size,1);q.clear();q.enqueue(3);assert.equal(q.dequeue(),3);q.enqueue(4);assert.equal(q.dequeue(),4)});

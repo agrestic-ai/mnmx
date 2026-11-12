@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';const api=await import(pathToFileURL(process.argv[2]+'/index.js'));const results=[];async function test(name,fn){try{await fn();results.push({name,pass:true})}catch(e){results.push({name,pass:false,error:e.stack});process.exitCode=1}}
+await test('generator mapping with object identities',async()=>{const a={},b={};function* g(){yield a;yield b}const l=api.default(1);assert.deepEqual(await l.map(g(),(v,i)=>[v,i]),[[a,0],[b,1]])});await test('Infinity plus rejected thenable releases queue',async()=>{const l=api.default(Infinity), e=new Error('x');await assert.rejects(l(()=>({then(_,reject){reject(e)}})),x=>x===e);assert.equal(await l(x=>x,7),7)});
+console.log(JSON.stringify(results,null,2));

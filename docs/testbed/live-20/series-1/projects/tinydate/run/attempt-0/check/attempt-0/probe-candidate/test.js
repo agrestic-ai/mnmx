@@ -1,0 +1,1 @@
+import f from './index.js'; import assert from 'node:assert/strict'; const d=new Date(2020,0,2,3,4,5,6); assert.equal(f('{YYYY}-{MM}-{DD} {HH}:{mm}:{ss}.{fff}')(d),'2020-01-02 03:04:05.006'); assert.equal(f('{YY}',{YY:()=>7})(d),'7');

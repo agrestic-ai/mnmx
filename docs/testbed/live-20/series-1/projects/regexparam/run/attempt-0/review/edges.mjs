@@ -1,0 +1,2 @@
+import * as ns from "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/live-review-regexparam-_0vjyjan/candidate/index.js"; import {isDeepStrictEqual} from 'node:util'; const m=ns.default||ns; function check(name,actual,expected){ console.log(JSON.stringify({name,pass:isDeepStrictEqual(actual,expected),actual,expected})); }
+check('literal static dot',m.parse('/v1.0').pattern.test('/v1X0'),false); check('two named parameters',m.parse('/a/:x/:y').pattern.exec('/a/1/2')?.slice(1),['1','2']); check('optional absent injection',m.inject('/a/:x?/:y',{y:'b'}),'/a/b');

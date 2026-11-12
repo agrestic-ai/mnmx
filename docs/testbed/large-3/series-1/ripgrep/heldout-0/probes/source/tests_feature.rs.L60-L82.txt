@@ -1,0 +1,23 @@
+For the Doctor Watsons of this world, as opposed to the Sherlock
+Holmeses, success in the province of detective work must always
+be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.arg("-fpat").arg("sherlock").stdout());
+});
+
+// See: https://github.com/BurntSushi/ripgrep/issues/7
+rgtest!(f7_stdin, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+
+    let expected = "\
+sherlock:For the Doctor Watsons of this world, as opposed to the Sherlock
+sherlock:be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.arg("-f-").pipe(b"Sherlock"));
+});
+
+// See: https://github.com/BurntSushi/ripgrep/issues/20
+rgtest!(f20_no_filename, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    cmd.arg("--no-filename");
+

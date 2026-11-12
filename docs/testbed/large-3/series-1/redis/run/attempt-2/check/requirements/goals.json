@@ -1,0 +1,26 @@
+[
+  {
+    "id": "redis",
+    "statement": "Implement a bounded Redis 7.2.6-compatible standalone RESP2 server. See README for launch and scope. No Redis server/library implementation as backend.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "wire": "Serve TCP RESP2 with binary-safe bulk strings, null bulk, integer, simple string, error and nested arrays; fragmented requests and pipelines preserve order. PING [message] and ECHO message work. Commands are case insensitive. Interoperate with redis-cli in RESP2 mode.",
+      "strings": "SET key value [NX|XX] [PX milliseconds] returns OK or null when condition fails. GET returns bytes or null. MSET atomically sets pairs; MGET returns bytes/null including null for non-string. INCR uses signed 64-bit integer decimal arithmetic; invalid integers return ERR value is not an integer or out of range without mutation. Overflow returns ERR increment or decrement would overflow and preserves value.",
+      "keys": "DEL counts existing unique keys; EXISTS counts each argument including repeats; TYPE returns none/string/hash/list/set. Wrong data type returns WRONGTYPE Operation against a key holding the wrong kind of value. GET wrong arity returns ERR wrong number of arguments for 'get' command. Empty aggregate keys disappear.",
+      "hashes": "HSET key field value [field value ...] counts new fields, HGET returns bytes/null, HGETALL alternating field/value array (order unrestricted), HDEL counts deleted fields. Missing keys act empty; overwrites preserve other fields.",
+      "lists": "LPUSH/RPUSH key element [element ...] return length; LPUSH applies elements leftward in argument order. LRANGE inclusive indices, negative offsets, clipping and empty ranges follow Redis. LPOP/RPOP return removed bulk or null. Missing keys act empty.",
+      "sets": "SADD/SREM key member [member ...] count additions/removals once; SCARD cardinality; SMEMBERS unordered array. Binary distinct members remain distinct; missing keys act empty.",
+      "expiry": "PEXPIRE key milliseconds returns 1 if present else 0; PTTL returns -2 missing, -1 persistent, or remaining milliseconds. SET clears prior expiry unless PX supplied. PERSIST removes a timeout and returns 1 only when removed. Expired keys behave absent; nonpositive expiry deletes immediately.",
+      "atomic-durable": "MULTI returns OK, queues commands as QUEUED, EXEC returns ordered results; DISCARD drops queued work. Nested MULTI errors ERR MULTI calls can not be nested. WATCH tracks keys across clients; external mutation causes EXEC null array; UNWATCH clears watches. SAVE returns OK after writing durable state under --dir; orderly termination and relaunch preserve all data types and expiry deadlines. Persistence encoding is free."
+    }
+  }
+]

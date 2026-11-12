@@ -1,0 +1,11 @@
+curl -L --fail https://download.redis.io/releases/redis-7.2.6.tar.gz -o evaluator/source/redis-7.2.6.tar.gz
+# SHA-256 verified and retained in source/identity.json
+tar -xzf evaluator/source/redis-7.2.6.tar.gz -C /tmp
+make -C /tmp/redis-7.2.6 -j4 MALLOC=libc BUILD_TLS=no
+# adapter template retained in source/original-adapter.mjs, copied to /tmp/redis-original-adapter/index.mjs
+node evaluator/visible.mjs /tmp/redis-original-adapter > evaluator/baseline-visible.json
+node evaluator/heldout.mjs /tmp/redis-original-adapter > evaluator/baseline-heldout.json
+node evaluator/upstream.mjs /tmp/redis-original-adapter /tmp/redis-7.2.6 > evaluator/baseline/upstream.log 2>&1
+# All TCP runs used approved sandbox escalation. Build/source retain no binaries in repository.
+
+# Final adapted external Tcl harness command audit: node /tmp/redis-monitor-audit.mjs; output baseline/upstream-command-monitor.log and adapted-upstream.log.

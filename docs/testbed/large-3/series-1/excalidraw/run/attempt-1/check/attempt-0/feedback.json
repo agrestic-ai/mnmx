@@ -1,0 +1,52 @@
+{
+  "attempt": 0,
+  "failedCaseIds": [
+    "v-duplicate-delete"
+  ],
+  "failed": [
+    {
+      "id": "v-duplicate-delete",
+      "goalId": "excalidraw",
+      "entryId": "selection",
+      "scenario": "Duplicate creates distinct ID and delete removes selection",
+      "expected": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes.",
+      "goal": {
+        "id": "excalidraw",
+        "statement": "Build the scoped, recognizable Excalidraw-compatible browser editor described in README.md.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "shapes": "Create visible rectangle, ellipse, diamond, directed line and arrow using drag gestures; retain dimensions, order, and normalized reverse-drag bounds.",
+          "text": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+          "selection": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes.",
+          "history": "Undo and redo creation and deletion, restoring stable element identities and correct content.",
+          "view": "Zoom in/out/reset and pan using hand or Space-drag visibly change viewport without mutating scene geometry.",
+          "scene": "Open standard v2 .excalidraw files replacing the scene; save compatible JSON preserving imported IDs, geometry, ordering, and stroke style.",
+          "svg": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing."
+        }
+      },
+      "observed": {
+        "id": "v-duplicate-delete",
+        "goalId": "excalidraw",
+        "entryId": "selection",
+        "status": "fail",
+        "details": "Expected values to be strictly equal:\n\n2 !== 1\n"
+      }
+    }
+  ],
+  "engine": {
+    "verdict": "fail",
+    "blocks": [
+      "excalidraw: artifact:acceptance.excalidraw@1 undemonstrated fail (1) — 1 is above max 0"
+    ]
+  },
+  "rerun": "All registered suites will be rerun in fresh processes; all acceptance cases must pass."
+}

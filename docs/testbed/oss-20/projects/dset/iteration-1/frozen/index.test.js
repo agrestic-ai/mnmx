@@ -1,0 +1,3 @@
+import {dset} from './index.js'; import {test} from 'node:test'; import assert from 'node:assert/strict';
+test('creates containers, preserves siblings and overwrites',()=>{const o={a:{keep:1}, primitive:3}, a=o.a, v={x:1}; dset(o,'a.items.0.name',v); assert.equal(o.a,a); assert.equal(o.a.items[0].name,v); dset(o,['primitive','child'],false); assert.deepEqual(o.primitive,{child:false}); dset(o,'a',v); assert.equal(o.a,v); dset(o,[],2); assert.equal(o.a,v);});
+test('rejects unsafe keys and stores undefined',()=>{const o={}; for(const k of ['__proto__','constructor','prototype']) dset(o,['safe',k,'polluted'],true); assert.equal({}.polluted,undefined); assert.deepEqual(o,{safe:{}}); dset(o,'x',undefined); assert.ok(Object.hasOwn(o,'x'));});

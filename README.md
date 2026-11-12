@@ -32,6 +32,11 @@ Requires Node 22.18 or later and the `git` binary. No runtime dependencies.
 - [Design](docs/design.md): one noun, two edges, one verb, one record and one law, and what exists today.
 - [Driving the engine from a harness](docs/harness.md): the three calls and what surrounds them.
 - [Reconstruction loop](docs/reconstruction/protocol.md): rebuilding the package from its own goals and what that taught the goals.
+- [Twenty-project test bed](docs/testbed/oss-20/README.md): Terra builds from Agrestic goals, independent Sol evaluation, and [executed results](docs/testbed/oss-20/results.md).
+- [Build → check → repair harness](docs/testbed/feedback-loop.md): bounded independent checks and feedback-assisted repair, proved on the preserved regexparam failure.
+- [Live Terra/Sol runs](docs/testbed/live-20/results.md): all 20 fixed-goal projects, preserved attempts, repair outcomes and regressions.
+- [Deeper five-project cohort](docs/testbed/deep-5/results.md): fixed goals, visible-feedback repairs, held-out evaluation, and scope-grounded live reviews.
+- [Redis, ripgrep and Excalidraw compatibility cohort](docs/testbed/large-3/results.md): pinned originals, upstream test evidence, live repairs, held-out results and remaining failures.
 - [Agrestic's own goals](goals/index.ts): this package's goals in its own format. `npm run self` is the harness that keeps this repository's records, observes `main`, records judges' scores and keeps `agrestic.lock` current.
 
 ## Why

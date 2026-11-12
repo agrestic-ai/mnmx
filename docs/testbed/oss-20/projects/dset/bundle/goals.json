@@ -1,0 +1,28 @@
+[
+  {
+    "id": "dset-core",
+    "statement": "Mutate a supplied object along a dotted string or array path. Create objects for ordinary following keys and arrays for nonnegative integer following keys. Reuse existing object/array containers, replace primitive intermediates, overwrite final values without merging, preserve unrelated values. Values retain reference identity. Empty array path is a no-op. Abort traversal when a segment is __proto__, constructor or prototype; never pollute Object.prototype. Prefix containers created before an unsafe segment need not roll back.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "nested": "Create object chain: nested 3.",
+      "arrays": "Create arrays for integer segments: nested arrays.",
+      "array-path": "Accept array path and numeric segment: array value.",
+      "preserve": "Reuse containers and siblings: same identity.",
+      "replace": "Replace primitive intermediate: object chain.",
+      "overwrite": "Final object replaces rather than merges: new object.",
+      "reference": "Assigned reference retained: same identity.",
+      "unsafe": "Reject dangerous segments: no pollution or dangerous own keys.",
+      "empty-path": "Empty array does nothing: unchanged.",
+      "falsy": "Store null undefined and false: present own properties."
+    }
+  }
+]

@@ -1,0 +1,1 @@
+import {spawn} from 'node:child_process';let a=process.argv;let p=spawn('/tmp/redis-7.2.6/src/redis-server',['--bind','127.0.0.1','--port',a[a.indexOf('--port')+1],'--dir',a[a.indexOf('--dir')+1],'--save','','--appendonly','no'],{stdio:'inherit'});process.on('SIGTERM',()=>p.kill('SIGTERM'));p.on('exit',x=>process.exit(x||0));

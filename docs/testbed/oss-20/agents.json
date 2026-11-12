@@ -1,0 +1,87 @@
+{
+  "builderModel": "gpt-6.1-terra",
+  "evaluatorModel": "gpt-6.1-sol",
+  "context": "Every builder and evaluator was spawned with fork_turns=none. Multiple projects share each batch context. Shared-filesystem isolation is instructions only.",
+  "batches": {
+    "a": [
+      "mitt",
+      "clsx",
+      "dlv",
+      "dset",
+      "klona",
+      "dequal",
+      "flattie"
+    ],
+    "b": [
+      "mri",
+      "qss",
+      "regexparam",
+      "tinydate",
+      "rosetta",
+      "templite",
+      "obj-str"
+    ],
+    "c": [
+      "p-limit",
+      "p-map",
+      "p-retry",
+      "p-timeout",
+      "quick-lru",
+      "yocto-queue"
+    ]
+  },
+  "bootstrap": [
+    "/root/bootstrap_a",
+    "/root/bootstrap_b",
+    "/root/bootstrap_c"
+  ],
+  "iteration1": {
+    "builders": [
+      "/root/terra_a1",
+      "/root/terra_b1",
+      "/root/terra_c1"
+    ],
+    "evaluators": [
+      "/root/sol_a1",
+      "/root/sol_b1",
+      "/root/sol_c1"
+    ]
+  },
+  "iteration2": {
+    "builders": [
+      "/root/terra_a2",
+      "/root/terra_b2",
+      "/root/terra_c2"
+    ],
+    "evaluators": [
+      "/root/sol_a2",
+      "/root/sol_b2",
+      "/root/sol_c2"
+    ]
+  },
+  "iteration3": {
+    "builders": {
+      "/root/terra_a3": [
+        "mitt",
+        "klona",
+        "flattie"
+      ],
+      "/root/terra_c3": [
+        "p-retry",
+        "p-map"
+      ]
+    },
+    "evaluators": {
+      "/root/sol_a3": [
+        "mitt",
+        "klona",
+        "flattie"
+      ],
+      "/root/sol_c3": [
+        "p-retry",
+        "p-map"
+      ]
+    }
+  },
+  "harnessAudit": "/root/sol_harness_audit"
+}

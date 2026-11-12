@@ -1,0 +1,7 @@
+import {pathToFileURL} from 'node:url';
+const {default:pMap,pMapSkip}=await import(pathToFileURL(process.argv[2]+'/index.js'));
+const rows=[];const reasons=[undefined,false,null,0,'',NaN,Symbol('reason'),{tag:'object'},new Error('error')];
+for(let i=0;i<reasons.length;i++){const reason=reasons[i];let observed;try{await pMap([1],()=>Promise.reject(reason));observed=false}catch(e){observed=Object.is(e,reason)}rows.push({id:'default-'+i,goalId:'p-map-reject',entryId:'reject',pass:observed});
+let visited=[];try{await pMap([0,1,2],async(v)=>{visited.push(v);await new Promise(r=>setTimeout(r,(2-v)*2));if(v!==1)throw reason;return pMapSkip},{concurrency:3,stopOnError:false});rows.push({id:'aggregate-'+i,goalId:'p-map-aggregate',entryId:'aggregate',pass:false,observed:'fulfilled'})}catch(e){rows.push({id:'aggregate-'+i,goalId:'p-map-aggregate',entryId:'aggregate',pass:e instanceof AggregateError&&e.errors.length===2&&e.errors.every(x=>Object.is(x,reason))&&visited.length===3,errorsLength:e.errors?.length})}}
+const ordered=[undefined,false,null,'last'];try{await pMap(ordered,async(v,i)=>{await new Promise(r=>setTimeout(r,(4-i)*3));throw v},{concurrency:4,stopOnError:false})}catch(e){rows.push({id:'mixed-input-order',goalId:'p-map-aggregate',entryId:'aggregate',pass:e instanceof AggregateError&&e.errors.length===4&&e.errors.every((x,i)=>Object.is(x,ordered[i])),errorsLength:e.errors?.length})}
+console.log(JSON.stringify(rows,null,2));

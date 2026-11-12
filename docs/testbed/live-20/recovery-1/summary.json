@@ -1,0 +1,842 @@
+{
+  "integrity": "sealed run histories verified",
+  "projects": 2,
+  "accepted": 2,
+  "initialAccepted": 0,
+  "initialMechanicalPass": 0,
+  "reviewCorrections": 0,
+  "acceptanceRecoveries": 2,
+  "repairSuccesses": 2,
+  "totalAttempts": 4,
+  "caseRegressions": 0,
+  "rows": [
+    {
+      "initiallyMechanicalPass": false,
+      "unchangedArtifactReviewCorrection": false,
+      "acceptanceRecovery": true,
+      "project": "p-map",
+      "status": "pass",
+      "attempts": [
+        {
+          "number": 0,
+          "artifact": {
+            "files": {
+              "BUILDER-REPORT.md": "367de384baa2b67155c221bab28fc6bf0007fb7a5f5160e28fdb34dfbb0a63c3",
+              "index.js": "f2924be78445f1b50a4bf2ff3510eea73580511722a2919156002d7e9a3573c4",
+              "index.test.js": "35fa11750d8da4c5ca637b28557a0b6246588c86e978e675b0c168adb1ee22ee",
+              "package.json": "8384fb19b9c97622bd3597821766bedd1b5d5a1fd00e1d9d6426facb0626862f"
+            },
+            "sha256": "90559038da030a402f78eb7928d05aaddb33481778638c6f9ff8b9225626edfc"
+          },
+          "results": [
+            {
+              "id": "C01",
+              "goalId": "p-map-order",
+              "entryId": "order",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C02",
+              "goalId": "p-map-empty",
+              "entryId": "empty",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C03",
+              "goalId": "p-map-promises",
+              "entryId": "promises",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C04",
+              "goalId": "p-map-bound",
+              "entryId": "bound",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C05",
+              "goalId": "p-map-async-source",
+              "entryId": "async-source",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C06",
+              "goalId": "p-map-skip",
+              "entryId": "skip",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C07",
+              "goalId": "p-map-reject",
+              "entryId": "reject",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C08",
+              "goalId": "p-map-aggregate",
+              "entryId": "aggregate",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C09",
+              "goalId": "p-map-validate",
+              "entryId": "validate",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C10",
+              "goalId": "p-map-abort",
+              "entryId": "abort",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C11",
+              "goalId": "p-map-abort",
+              "entryId": "abort",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "E01",
+              "goalId": "p-map-skip",
+              "entryId": "skip",
+              "status": "pass",
+              "detail": "Independent observable assertions passed"
+            },
+            {
+              "id": "E02",
+              "goalId": "p-map-promises",
+              "entryId": "promises",
+              "status": "pass",
+              "detail": "Independent observable assertions passed"
+            },
+            {
+              "id": "E03",
+              "goalId": "p-map-aggregate",
+              "entryId": "aggregate",
+              "status": "fail",
+              "detail": "AssertionError [ERR_ASSERTION]: Missing expected rejection.\n    at async file:///Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/p-map/suite/extra-probes.mjs:8:22\n    at async run (file:///Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/p-map/suite/extra-probes.mjs:8:5)\n    at async file:///Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/p-map/suite/extra-probes.mjs:10:83"
+            }
+          ],
+          "review": {
+            "requestHash": "07ca5738302a9081e512ba96c332b82200fce1f33932866065eae18938fd59b5",
+            "model": "gpt-6.1-sol",
+            "agentId": "/root/live_recovery_review0",
+            "verdict": "fail",
+            "findings": [
+              {
+                "goalId": "p-map-aggregate",
+                "entryId": "aggregate",
+                "classification": "implementation defect",
+                "expected": "Reject AggregateError with errors.length === 1 and errors[0] === undefined; mapper runs for the input item.",
+                "observed": "Fulfills with [] after visiting [1].",
+                "evidence": "/Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/p-map/run/attempt-0/review/repro.log"
+              }
+            ],
+            "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/p-map/run/attempt-0/review/report.md"
+          }
+        },
+        {
+          "number": 1,
+          "artifact": {
+            "files": {
+              "BUILDER-REPORT.md": "367de384baa2b67155c221bab28fc6bf0007fb7a5f5160e28fdb34dfbb0a63c3",
+              "index.js": "4b0b7adc48618b83163d598b391bda11b0b03188d55bbf8ea1d2d5c449c461b8",
+              "index.test.js": "da1e29c3236a678449725b6af126bd07aaf9eafc8e530697f5a7addd192012a5",
+              "package.json": "8384fb19b9c97622bd3597821766bedd1b5d5a1fd00e1d9d6426facb0626862f",
+              "REPAIR-REPORT.md": "78aeed3c8485951b5e7b5856019bb32846f6fb7de24008d1ee9c06eb43ad2f74"
+            },
+            "sha256": "9efe8df37dfe63e95b625950df219fd847fab68339fc381c8731d8b6b2241af2"
+          },
+          "results": [
+            {
+              "id": "C01",
+              "goalId": "p-map-order",
+              "entryId": "order",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C02",
+              "goalId": "p-map-empty",
+              "entryId": "empty",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C03",
+              "goalId": "p-map-promises",
+              "entryId": "promises",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C04",
+              "goalId": "p-map-bound",
+              "entryId": "bound",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C05",
+              "goalId": "p-map-async-source",
+              "entryId": "async-source",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C06",
+              "goalId": "p-map-skip",
+              "entryId": "skip",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C07",
+              "goalId": "p-map-reject",
+              "entryId": "reject",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C08",
+              "goalId": "p-map-aggregate",
+              "entryId": "aggregate",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C09",
+              "goalId": "p-map-validate",
+              "entryId": "validate",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C10",
+              "goalId": "p-map-abort",
+              "entryId": "abort",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "C11",
+              "goalId": "p-map-abort",
+              "entryId": "abort",
+              "status": "pass",
+              "detail": "Executed observable assertions passed"
+            },
+            {
+              "id": "E01",
+              "goalId": "p-map-skip",
+              "entryId": "skip",
+              "status": "pass",
+              "detail": "Independent observable assertions passed"
+            },
+            {
+              "id": "E02",
+              "goalId": "p-map-promises",
+              "entryId": "promises",
+              "status": "pass",
+              "detail": "Independent observable assertions passed"
+            },
+            {
+              "id": "E03",
+              "goalId": "p-map-aggregate",
+              "entryId": "aggregate",
+              "status": "pass",
+              "detail": "Independent observable assertions passed"
+            }
+          ],
+          "review": {
+            "requestHash": "ae92faf738ff445a52a90ac7210329e51d2b69c66679e0a6ef5468f380309697",
+            "model": "gpt-6.1-sol",
+            "agentId": "/root/live_recovery_review1",
+            "verdict": "pass",
+            "findings": [],
+            "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/p-map/run/attempt-1/review/report.md"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "cases": [
+            {
+              "id": "C01",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C02",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C03",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C04",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C05",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C06",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C07",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C08",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C09",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C10",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "C11",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "E01",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "E02",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "E03",
+              "before": "fail",
+              "after": "pass"
+            }
+          ]
+        }
+      ],
+      "regressions": [],
+      "repairSuccess": true,
+      "initialPass": false,
+      "historicalMovement": [
+        {
+          "id": "C01",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C02",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C03",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C04",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C05",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C06",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C07",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C08",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C09",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C10",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "C11",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "E01",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "E02",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "E03",
+          "before": "fail",
+          "after": "pass"
+        }
+      ],
+      "originalPreserved": true,
+      "goalsFixed": true
+    },
+    {
+      "initiallyMechanicalPass": false,
+      "unchangedArtifactReviewCorrection": false,
+      "acceptanceRecovery": true,
+      "project": "regexparam",
+      "status": "pass",
+      "attempts": [
+        {
+          "number": 0,
+          "artifact": {
+            "files": {
+              "BUILDER-REPORT.md": "393cae827230242da5c21a474a903dbcc3c9b3a057f81e6474b5601d6ca0141f",
+              "index.js": "320c467b6d0fd6a01063466035ec175442f46ac3be048d2c6dbcafec2cc6f2bc",
+              "index.test.js": "4a3478bae623c05d63253762490c680a827509d339e81e269ef72496388e9665",
+              "package.json": "e752c067cb66eda7400950f88d154af466b2da84828c54dd8a4996f73bb04369"
+            },
+            "sha256": "2d0a20b24203444ca87aaec59e1af6212b41667f6a938a658578674a5d1aee91"
+          },
+          "results": [
+            {
+              "id": "regexparam-C01",
+              "goalId": "regexparam-parse",
+              "entryId": "static-route",
+              "status": "pass",
+              "detail": "Static routes match case insensitively, permit one trailing slash, and reject extra segments or absent leading slash."
+            },
+            {
+              "id": "regexparam-C02",
+              "goalId": "regexparam-parse",
+              "entryId": "root-route",
+              "status": "pass",
+              "detail": "Root route accepts / and empty path."
+            },
+            {
+              "id": "regexparam-C03",
+              "goalId": "regexparam-parse",
+              "entryId": "named-parameters",
+              "status": "pass",
+              "detail": "Named parameters capture one nonempty segment each and keys preserve encounter order."
+            },
+            {
+              "id": "regexparam-C04",
+              "goalId": "regexparam-parse",
+              "entryId": "optional-parameter",
+              "status": "pass",
+              "detail": "Optional trailing named segment may be absent or present."
+            },
+            {
+              "id": "regexparam-C05",
+              "goalId": "regexparam-parse",
+              "entryId": "suffix-parameter",
+              "status": "pass",
+              "detail": "A parameter with .mp4 suffix captures its stem and rejects other suffixes."
+            },
+            {
+              "id": "regexparam-C06",
+              "goalId": "regexparam-parse",
+              "entryId": "wildcards",
+              "status": "pass",
+              "detail": "Wildcard key is * and capture includes multiple path segments; optional wildcard permits missing slash."
+            },
+            {
+              "id": "regexparam-C07",
+              "goalId": "regexparam-parse",
+              "entryId": "loose-boundary",
+              "status": "pass",
+              "detail": "Loose matching permits following path segments but does not match partial segment prefixes."
+            },
+            {
+              "id": "regexparam-C08",
+              "goalId": "regexparam-parse",
+              "entryId": "regexp-pass-through",
+              "status": "pass",
+              "detail": "RegExp input is returned by identity and keys is false; loose has no effect."
+            },
+            {
+              "id": "regexparam-C09",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-values",
+              "status": "pass",
+              "detail": "Injection substitutes named and wildcard values, retaining suffixes and trailing slash."
+            },
+            {
+              "id": "regexparam-C10",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-missing",
+              "status": "fail",
+              "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '/a/:id/'\n- '/a/:id'\n         ^\n\n    at Object.check (file:///Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/regexparam/suite/stable-probes.mjs:26:346)\n    at run (file:///Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/regexparam/suite/stable-probes.mjs:11:19)\n    at async file:///Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/regexparam/suite/stable-probes.mjs:29:124"
+            },
+            {
+              "id": "regexparam-C11",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-no-values",
+              "status": "pass",
+              "detail": "Injecting a parameterized route without values throws TypeError."
+            },
+            {
+              "id": "regexparam-X01",
+              "goalId": "regexparam-parse",
+              "entryId": "named-parameters",
+              "status": "pass",
+              "detail": "Three named keys reject an empty required segment"
+            },
+            {
+              "id": "regexparam-X02",
+              "goalId": "regexparam-parse",
+              "entryId": "loose-boundary",
+              "status": "pass",
+              "detail": "Loose route rejects longer same-segment prefix"
+            },
+            {
+              "id": "regexparam-X03",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-missing",
+              "status": "pass",
+              "detail": "Missing optional route segment leaves following literal intact"
+            }
+          ],
+          "review": {
+            "requestHash": "3a57a8d9b65f27aa8965b6c7d061f1cdc09ce88eb4cb76efaa5a33dd143470d7",
+            "model": "gpt-6.1-sol",
+            "agentId": "/root/live_recovery_review0",
+            "verdict": "fail",
+            "findings": [
+              {
+                "goalId": "regexparam-inject",
+                "entryId": "inject-missing",
+                "classification": "implementation defect",
+                "expected": "inject('/a/:id/:opt?/*', {}) returns '/a/:id'.",
+                "observed": "Returns '/a/:id/' with an extra slash.",
+                "evidence": "/Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/regexparam/run/attempt-0/review/repro.log"
+              }
+            ],
+            "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/regexparam/run/attempt-0/review/report.md"
+          }
+        },
+        {
+          "number": 1,
+          "artifact": {
+            "files": {
+              "BUILDER-REPORT.md": "393cae827230242da5c21a474a903dbcc3c9b3a057f81e6474b5601d6ca0141f",
+              "index.js": "bc6f32b254eccec04e384efad85047f64215dc0e2af7ddbb1e31dfeebe06d8e1",
+              "index.test.js": "d2255e24de6ad7f7b8783193ac514a45e32fca180dc915c2729028e31304c559",
+              "package.json": "e752c067cb66eda7400950f88d154af466b2da84828c54dd8a4996f73bb04369",
+              "REPAIR-REPORT.md": "40c76ac5756518cf1f53114bda3215bd71c0688743da064bc9ba61374004ef7a"
+            },
+            "sha256": "b0d5904ac8e732724bd7088742797df99163c3043622896b3f64d64ca00f735e"
+          },
+          "results": [
+            {
+              "id": "regexparam-C01",
+              "goalId": "regexparam-parse",
+              "entryId": "static-route",
+              "status": "pass",
+              "detail": "Static routes match case insensitively, permit one trailing slash, and reject extra segments or absent leading slash."
+            },
+            {
+              "id": "regexparam-C02",
+              "goalId": "regexparam-parse",
+              "entryId": "root-route",
+              "status": "pass",
+              "detail": "Root route accepts / and empty path."
+            },
+            {
+              "id": "regexparam-C03",
+              "goalId": "regexparam-parse",
+              "entryId": "named-parameters",
+              "status": "pass",
+              "detail": "Named parameters capture one nonempty segment each and keys preserve encounter order."
+            },
+            {
+              "id": "regexparam-C04",
+              "goalId": "regexparam-parse",
+              "entryId": "optional-parameter",
+              "status": "pass",
+              "detail": "Optional trailing named segment may be absent or present."
+            },
+            {
+              "id": "regexparam-C05",
+              "goalId": "regexparam-parse",
+              "entryId": "suffix-parameter",
+              "status": "pass",
+              "detail": "A parameter with .mp4 suffix captures its stem and rejects other suffixes."
+            },
+            {
+              "id": "regexparam-C06",
+              "goalId": "regexparam-parse",
+              "entryId": "wildcards",
+              "status": "pass",
+              "detail": "Wildcard key is * and capture includes multiple path segments; optional wildcard permits missing slash."
+            },
+            {
+              "id": "regexparam-C07",
+              "goalId": "regexparam-parse",
+              "entryId": "loose-boundary",
+              "status": "pass",
+              "detail": "Loose matching permits following path segments but does not match partial segment prefixes."
+            },
+            {
+              "id": "regexparam-C08",
+              "goalId": "regexparam-parse",
+              "entryId": "regexp-pass-through",
+              "status": "pass",
+              "detail": "RegExp input is returned by identity and keys is false; loose has no effect."
+            },
+            {
+              "id": "regexparam-C09",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-values",
+              "status": "pass",
+              "detail": "Injection substitutes named and wildcard values, retaining suffixes and trailing slash."
+            },
+            {
+              "id": "regexparam-C10",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-missing",
+              "status": "pass",
+              "detail": "Absent required value retains the :name marker; absent optional and wildcard segments disappear."
+            },
+            {
+              "id": "regexparam-C11",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-no-values",
+              "status": "pass",
+              "detail": "Injecting a parameterized route without values throws TypeError."
+            },
+            {
+              "id": "regexparam-X01",
+              "goalId": "regexparam-parse",
+              "entryId": "named-parameters",
+              "status": "pass",
+              "detail": "Three named keys reject an empty required segment"
+            },
+            {
+              "id": "regexparam-X02",
+              "goalId": "regexparam-parse",
+              "entryId": "loose-boundary",
+              "status": "pass",
+              "detail": "Loose route rejects longer same-segment prefix"
+            },
+            {
+              "id": "regexparam-X03",
+              "goalId": "regexparam-inject",
+              "entryId": "inject-missing",
+              "status": "pass",
+              "detail": "Missing optional route segment leaves following literal intact"
+            }
+          ],
+          "review": {
+            "requestHash": "5b01a50c73baf3511c22f89db3ef59fdbb1d4b9ec8bd0a88737ef44408fcb00c",
+            "model": "gpt-6.1-sol",
+            "agentId": "/root/live_recovery_review1",
+            "verdict": "pass",
+            "findings": [],
+            "reportPath": "/Users/kyle/Code/agrestic/docs/testbed/live-20/recovery-1/projects/regexparam/run/attempt-1/review/report.md"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "cases": [
+            {
+              "id": "regexparam-C01",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C02",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C03",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C04",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C05",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C06",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C07",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C08",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C09",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C10",
+              "before": "fail",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-C11",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-X01",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-X02",
+              "before": "pass",
+              "after": "pass"
+            },
+            {
+              "id": "regexparam-X03",
+              "before": "pass",
+              "after": "pass"
+            }
+          ]
+        }
+      ],
+      "regressions": [],
+      "repairSuccess": true,
+      "initialPass": false,
+      "historicalMovement": [
+        {
+          "id": "regexparam-C01",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C02",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C03",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C04",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C05",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C06",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C07",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C08",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C09",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C10",
+          "before": "fail",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-C11",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-X01",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-X02",
+          "before": "pass",
+          "after": "pass"
+        },
+        {
+          "id": "regexparam-X03",
+          "before": "pass",
+          "after": "pass"
+        }
+      ],
+      "originalPreserved": true,
+      "goalsFixed": true
+    }
+  ]
+}

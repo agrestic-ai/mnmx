@@ -1,0 +1,5 @@
+# Independent iteration 2 evaluation plan: dequal
+
+Written from iteration-2/bundle and acceptance-cases.json before inspecting frozen source or builder reports. Evaluate observable behavior only against all stated requirements and exclusions. Run the immutable ten stable cases and repeat every iteration-1 independent extra case with identical IDs. Recheck both against the frozen original adapter. Archive exact probes, raw command logs and plain result arrays; compare same-ID statuses against iteration 1. Classify every nonpass with a reproduction and keep qualitative source observations separate from functional judgment.
+
+Explicit refinements: mitt Map deletion or empty arrays are both allowed; klona sparse holes or own undefined slots are both allowed while length/values must survive. Flattie empty accumulated prefixes add no separator and empty leaf keys remain empty: add a new mapped extra ID. Do not score excluded behavior or source similarity; do not alter frozen inputs, stable suites, original engine or builder work.

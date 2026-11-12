@@ -1,0 +1,108 @@
+[
+  {
+    "test": "DEL key",
+    "input": {
+      "ab": 1
+    },
+    "text": "\"ab\" = 1\n",
+    "error": {
+      "name": "SyntaxError",
+      "line": 1,
+      "column": 4
+    }
+  },
+  {
+    "test": "DEL value",
+    "input": {
+      "a": "ab"
+    },
+    "text": "a = \"a\\u007fb\"\n",
+    "observed": {
+      "a": "ab"
+    }
+  },
+  {
+    "test": "empty key",
+    "input": {
+      "": {
+        "x": []
+      }
+    },
+    "text": "\"\" = { x = [] }\n",
+    "observed": {
+      "": {
+        "x": []
+      }
+    }
+  },
+  {
+    "test": "shared noncyclic",
+    "input": {
+      "a": {
+        "x": 1
+      },
+      "b": {
+        "x": 1
+      }
+    },
+    "text": "a = { x = 1 }\nb = { x = 1 }\n",
+    "observed": {
+      "a": {
+        "x": 1
+      },
+      "b": {
+        "x": 1
+      }
+    }
+  },
+  {
+    "test": "a=[1,\n2,]",
+    "observed": {
+      "a": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "test": "a={x=[1,\n2]}",
+    "error": {
+      "name": "SyntaxError",
+      "line": 1,
+      "column": 9
+    }
+  },
+  {
+    "test": "a.b=1\n[a]\nc=2",
+    "observed": {
+      "a": {
+        "b": 1,
+        "c": 2
+      }
+    }
+  },
+  {
+    "test": "a=\"\\U00110000\"",
+    "error": {
+      "name": "SyntaxError",
+      "line": 1,
+      "column": 14
+    }
+  },
+  {
+    "test": "a=0x10",
+    "error": {
+      "name": "SyntaxError",
+      "line": 1,
+      "column": 7
+    }
+  },
+  {
+    "test": "[a]\n[a]",
+    "error": {
+      "name": "SyntaxError",
+      "line": 2,
+      "column": 4
+    }
+  }
+]

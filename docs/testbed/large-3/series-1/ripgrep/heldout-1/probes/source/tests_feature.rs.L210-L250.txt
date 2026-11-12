@@ -1,0 +1,41 @@
+sherlock:be, to a very large extent, the result of luck. Sherlock Holmes
+";
+    eqnice!(expected, cmd.arg("-S").arg("sherlock").stdout());
+});
+
+// See: https://github.com/BurntSushi/ripgrep/issues/89
+rgtest!(f89_files_with_matches, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+
+    cmd.arg("--null").arg("--files-with-matches").arg("Sherlock");
+    eqnice!("sherlock\x00", cmd.stdout());
+});
+
+// See: https://github.com/BurntSushi/ripgrep/issues/89
+rgtest!(f89_files_without_match, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+    dir.create("file.py", "foo");
+
+    cmd.arg("--null").arg("--files-without-match").arg("Sherlock");
+    eqnice!("file.py\x00", cmd.stdout());
+});
+
+// See: https://github.com/BurntSushi/ripgrep/issues/89
+rgtest!(f89_count, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+
+    cmd.arg("--null").arg("--count").arg("Sherlock");
+    eqnice!("sherlock\x002\n", cmd.stdout());
+});
+
+// See: https://github.com/BurntSushi/ripgrep/issues/89
+rgtest!(f89_files, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+
+    eqnice!("sherlock\x00", cmd.arg("--null").arg("--files").stdout());
+});
+
+// See: https://github.com/BurntSushi/ripgrep/issues/89
+rgtest!(f89_match, |dir: Dir, mut cmd: TestCommand| {
+    dir.create("sherlock", SHERLOCK);
+

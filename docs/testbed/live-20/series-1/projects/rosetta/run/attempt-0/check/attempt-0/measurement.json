@@ -1,0 +1,275 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "6f9cdaf6428ee302368c47931a3d3efcaf46bae3686b3ad30fb22bc1123fb094",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "rosetta-C01",
+            "goalId": "rosetta-state",
+            "entryId": "initial-locale",
+            "scenario": "New instance has empty locale; locale truthy argument sets it and falsey arguments query it.",
+            "expected": "New instance has empty locale; locale truthy argument sets it and falsey arguments query it."
+          },
+          {
+            "id": "rosetta-C02",
+            "goalId": "rosetta-translate",
+            "entryId": "basic-translation",
+            "scenario": "Translation uses selected locale and interpolates provided template data.",
+            "expected": "Translation uses selected locale and interpolates provided template data."
+          },
+          {
+            "id": "rosetta-C03",
+            "goalId": "rosetta-translate",
+            "entryId": "locale-override",
+            "scenario": "Explicit translation locale overrides selection for one call without changing selected locale.",
+            "expected": "Explicit translation locale overrides selection for one call without changing selected locale."
+          },
+          {
+            "id": "rosetta-C04",
+            "goalId": "rosetta-translate",
+            "entryId": "nested-paths",
+            "scenario": "Translation key supports dotted string and array path including numeric array indices.",
+            "expected": "Translation key supports dotted string and array path including numeric array indices."
+          },
+          {
+            "id": "rosetta-C05",
+            "goalId": "rosetta-translate",
+            "entryId": "template-paths",
+            "scenario": "Template supports trimmed nested data paths; unresolved/null placeholders become empty strings; zero/false retain text.",
+            "expected": "Template supports trimmed nested data paths; unresolved/null placeholders become empty strings; zero/false retain text."
+          },
+          {
+            "id": "rosetta-C06",
+            "goalId": "rosetta-translate",
+            "entryId": "callback",
+            "scenario": "Function translation receives params by identity and its return value is returned.",
+            "expected": "Function translation receives params by identity and its return value is returned."
+          },
+          {
+            "id": "rosetta-C07",
+            "goalId": "rosetta-translate",
+            "entryId": "missing-translation",
+            "scenario": "Missing locale, missing key, or translation before locale selection quietly returns empty string.",
+            "expected": "Missing locale, missing key, or translation before locale selection quietly returns empty string."
+          },
+          {
+            "id": "rosetta-C08",
+            "goalId": "rosetta-state",
+            "entryId": "merge-table",
+            "scenario": "set returns undefined, creates languages and shallowly merges or overrides top-level keys.",
+            "expected": "set returns undefined, creates languages and shallowly merges or overrides top-level keys."
+          },
+          {
+            "id": "rosetta-C09",
+            "goalId": "rosetta-state",
+            "entryId": "live-table",
+            "scenario": "table returns undefined for missing language and live dictionary reference for existing language.",
+            "expected": "table returns undefined for missing language and live dictionary reference for existing language."
+          },
+          {
+            "id": "rosetta-C10",
+            "goalId": "rosetta-state",
+            "entryId": "instance-isolation",
+            "scenario": "Instances created without shared dictionaries maintain separate locale and translation state.",
+            "expected": "Instances created without shared dictionaries maintain separate locale and translation state."
+          },
+          {
+            "id": "rosetta-C11",
+            "goalId": "rosetta-translate",
+            "entryId": "raw-values",
+            "scenario": "Non-string non-function translation values such as 0, false, null and objects pass through unchanged.",
+            "expected": "Non-string non-function translation values such as 0, false, null and objects pass through unchanged."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/live-20/series-1/projects/rosetta/suite/stable-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "extra",
+        "cases": [
+          {
+            "id": "rosetta-X01",
+            "goalId": "rosetta-state",
+            "entryId": "merge-table",
+            "scenario": "Shallow replacement removes prior nested member",
+            "expected": "Shallow replacement removes prior nested member"
+          },
+          {
+            "id": "rosetta-X02",
+            "goalId": "rosetta-translate",
+            "entryId": "raw-values",
+            "scenario": "Array and object values retain identity",
+            "expected": "Array and object values retain identity"
+          },
+          {
+            "id": "rosetta-X03",
+            "goalId": "rosetta-translate",
+            "entryId": "callback",
+            "scenario": "Callback may return false without conversion",
+            "expected": "Callback may return false without conversion"
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/live-20/series-1/projects/rosetta/suite/extra-probes.mjs",
+          "{candidate}/index.js"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "cb182106a48b32b139d184cebd949115bd8f1582cd29532b7373ad0569dfe2fa",
+        "index.js": "ae106d57928405d9236d965e9a7ed28307de2ac792010eeefcc61ad1fc989e00",
+        "package.json": "4fafb65cda00d5365ed5219fd6658aebe7e23c6b504e3c1d9a7a7289096c7bc9",
+        "test.js": "09c32f60b1ddf2760e2c276513b127ee9fde0788ace8865bc86aa2ffd0ffdd49"
+      },
+      "sha256": "f321d29791d62aceedc2d927b8e22e1d3dab6e8ef7f142fad995015c211b9efb"
+    },
+    "requirements": {
+      "goals.json": "d89c404b6f7edef59ea84021d72b03ea6a5e2fbce7e6242a1417439378d59706",
+      "README.md": "d8a820c05e343b70061c565beb501479fa8a463a3c67e640bd04a5a4279b2467"
+    },
+    "probes": {
+      "extra-cases.json": "d2717ac924feee39ce9ebc62fbb707e91d775d787605f57a6d056f38d67345e4",
+      "extra-probes.mjs": "16b385a6fc004ce23d6e63654824b6fd2253a658f45668a11110b9ec51014ff9",
+      "stable-cases.json": "fb1665e78384fa72f5f4b957f4caac3bbccc1b9df10b11e3726648dc283b52f2",
+      "stable-probes.mjs": "34a4a941e4a4b44183ad1af8741668356162566f0e887f909829adf4e0ff76da"
+    },
+    "resultsSha256": "7ebafa3055f2a9c131833a3735079714cfd232139bc6a26b99db9b480a6a9285",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "1b0bbc376797d2d96e5996d45396f6f32763b9eb131fe15cc7c0f177e4f8ef0d",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "8883159b0a17c64c8715fb31266f4415168a281acc6a224e159fe14c77f074a7",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "dd1b4bedd32cfbd4ad059d8144105c0459a4647eaa0926aa7f47bcc6aae9ec43",
+      "graph.ts": "1241ef90798eb66d1e29e7c518e56ce502007bc42878d2969eab6db97c7ed6bd",
+      "hash.ts": "0ddf31dd74c7e6651d38d984687a10a635216c9c4930646c79f697795479a16a",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "b9bf61d093bb627b5cef9bbfd578cc90c6af59d5cdb663ab2d91c97692cf0e1a",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "ca6de7be6d24f9dcb46a2d1de156929995ff2a62bd7134947daa65c26e0a647f",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "681d655da5e89e3101386777003291f85c84dfe5ad99e2f6d9f1d6dd84b881e9",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "942369ed7604ab8165ba2e371c86ea7d29bd045bf0cdf9669ffe42ebfde33645",
+      "resolve.test.ts": "d59bf5b7f1951ce9919e1612d05361a3f1c5f247eb51f230a04f038489d00f87",
+      "resolve.ts": "2c2de6b059c8e27652ad6377aa32b8c1564b0be1a1fe6bd09087a04187643975",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "a0982258031f46cae4c29105784c5edb81354a6f0e37e7003a097b564039fa25",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "d3a46ccdeaf87a31f52bb937b3d383423de40b56bd3daf2e9a94cda9486db0ab",
+    "replaySha256": "bc04b9304b647974d5ea8dd8f889506892902201ad9e657d1d9032150a45347f"
+  },
+  "subject": "7bc844a31bead0e8498a269e7b357693e3487f0f330fcbebbd7b304062930e52",
+  "verdict": "pass",
+  "blocks": [],
+  "results": [
+    {
+      "goal": "rosetta-state",
+      "measure": {
+        "from": "artifact:acceptance.rosetta-state",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "5705443a3ebb0f99199ffb16eb0f7ab11451cc8e047d1937b07ab41343e3d59d",
+      "value": 0
+    },
+    {
+      "goal": "rosetta-translate",
+      "measure": {
+        "from": "artifact:acceptance.rosetta-translate",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0
+      },
+      "input": "90ec58dd58d329d6c36c2734f15175fe9638a442a2333e519e9385e2c9e81c34",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "rosetta-state": [
+      "initial-locale",
+      "merge-table",
+      "live-table",
+      "instance-isolation"
+    ],
+    "rosetta-translate": [
+      "basic-translation",
+      "locale-override",
+      "nested-paths",
+      "template-paths",
+      "callback",
+      "missing-translation",
+      "raw-values"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.rosetta-state",
+      "subject": "7bc844a31bead0e8498a269e7b357693e3487f0f330fcbebbd7b304062930e52",
+      "hash": "5705443a3ebb0f99199ffb16eb0f7ab11451cc8e047d1937b07ab41343e3d59d",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "x3ogQ2dIUMY7WeA1FefM1WK77+HYAaLQadSmbqRzzCL0a26fsrXppEf/ufygnA7YgLaxmtGugUuwI84K+ZcUAg==",
+      "content": {
+        "demonstrated": [
+          "initial-locale",
+          "merge-table",
+          "live-table",
+          "instance-isolation"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.rosetta-translate",
+      "subject": "7bc844a31bead0e8498a269e7b357693e3487f0f330fcbebbd7b304062930e52",
+      "hash": "90ec58dd58d329d6c36c2734f15175fe9638a442a2333e519e9385e2c9e81c34",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "Ka03AhzPXqklZ6u4WeMbOu+lxB73zn8ljkF/GqW5wzacxkB4esVC1832TUjdtDRP1qvgHzVLzp7UJEJxdYK2BQ==",
+      "content": {
+        "demonstrated": [
+          "basic-translation",
+          "locale-override",
+          "nested-paths",
+          "template-paths",
+          "callback",
+          "missing-translation",
+          "raw-values"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAlitwYKxadn4Z9rEKGbgZ0oP5FtCMtGUuPbPEhWAJdyk=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

@@ -1,0 +1,2 @@
+import * as ns from "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/live-review-rosetta-mtpb_9fa/candidate/index.js"; import {isDeepStrictEqual} from 'node:util'; const m=ns.default||ns; function check(name,actual,expected){ console.log(JSON.stringify({name,pass:isDeepStrictEqual(actual,expected),actual,expected})); }
+const r=m();r.set('a',{x:'{{ z.a.0 }} {{b}}',raw:[1]});r.locale('a');check('nested array and false',r.t('x',{z:{a:[0]},b:false}),'0 false');const raw=r.table('a').raw;check('raw identity',r.t('raw')===raw,true);
