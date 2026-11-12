@@ -1,0 +1,138 @@
+[
+  {
+    "id": "excalidraw.context.charter",
+    "statement": "Deliver the documented excalidraw compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "excalidraw"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "excalidraw.context.compatibility",
+              "scope": "excalidraw.context.charter"
+            },
+            {
+              "goal": "excalidraw.context.clarity",
+              "scope": "excalidraw.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "excalidraw.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "excalidraw.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "excalidraw.context.compatibility",
+    "statement": "Preserve every stated excalidraw public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "excalidraw.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "excalidraw.context.focus",
+    "statement": "Preserve the scoped browser drawing and editing workflows, scene state and persistence behavior.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "excalidraw.context.compatibility"
+    ]
+  },
+  {
+    "id": "excalidraw.context.implementation",
+    "statement": "Implement and validate the complete excalidraw slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "excalidraw.context.charter"
+    ],
+    "context": {
+      "parent": "excalidraw.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "excalidraw.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "excalidraw.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "excalidraw.context.focus",
+              "scope": "excalidraw.context.implementation"
+            },
+            {
+              "goal": "excalidraw.context.clarity",
+              "scope": "excalidraw.context.implementation"
+            }
+          ],
+          "because": "Preserve the scoped browser drawing and editing workflows, scene state and persistence behavior. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "excalidraw",
+    "statement": "Build the scoped, recognizable Excalidraw-compatible browser editor described in README.md.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "shapes": "Create visible rectangle, ellipse, diamond, directed line and arrow using drag gestures; retain dimensions, order, and normalized reverse-drag bounds.",
+      "text": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity. After selecting Text and clicking the canvas, ordinary typing, Enter and Unicode insertion immediately enter the text editor without an extra click to restore keyboard focus.",
+      "selection": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes. Imported rotated shapes have usable resize handles at their visible rotated corners; dragging a handle changes visible size while preserving ID and angle. Dragging the endpoint of a horizontal or vertical line into the other axis changes the actual directed points and visible line geometry, not only width/height metadata.",
+      "history": "Undo and redo creation and deletion, restoring stable element identities and correct content.",
+      "view": "Zoom in/out/reset and pan using hand or Space-drag visibly change viewport without mutating scene geometry.",
+      "scene": "Open standard v2 .excalidraw files replacing the scene; save compatible JSON preserving imported IDs, geometry, ordering, and stroke style. Preserve imported rotation angles as part of the supported shapes' geometry. This does not require adding a rotation-creation tool.",
+      "svg": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing. The standalone SVG viewBox encloses all visible artwork after imported rotations, including wide, thin rotated rectangles; rotated corners must not be clipped."
+    },
+    "context": {
+      "parent": "excalidraw.context.implementation"
+    },
+    "serves": [
+      "excalidraw.context.compatibility"
+    ]
+  }
+]
