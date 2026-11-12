@@ -24,13 +24,14 @@
     "dist",
     "docs/design.md",
     "docs/harness.md",
-    "skills"
+    "skills",
+    "docs/cli.md"
   ],
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "node --input-type=module -e \"import {rmSync} from 'node:fs'; rmSync('dist', {recursive:true, force:true});\" && tsc -p tsconfig.build.json",
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts' 'scripts/**/*.test.ts' 'scripts/**/*.test.mjs'",
     "self": "node --conditions=agrestic-source scripts/self.ts",
@@ -42,14 +43,17 @@
     "testbed:live": "node scripts/testbed/live-suite.mjs",
     "testbed:deep": "node scripts/testbed/deep-suite.mjs",
     "testbed:large": "node scripts/testbed/large-suite.mjs",
-    "check": "npm run typecheck && npm test && npm run build && npm run package:check && npm run testbed:validate",
+    "check": "npm run typecheck && npm test && npm run build && npm run package:check && npm run package:smoke && npm run testbed:validate",
     "package:check": "node scripts/release/check-package.mjs",
     "testbed:list": "node --conditions=agrestic-source scripts/testbed/registry.mjs list",
     "testbed:validate": "node --conditions=agrestic-source scripts/testbed/registry.mjs validate",
     "testbed:regenerate": "node --conditions=agrestic-source scripts/testbed/registry.mjs regenerate",
     "testbed:promote": "node --conditions=agrestic-source scripts/testbed/registry.mjs promote",
     "testbed:snapshot": "node scripts/testbed/history.mjs snapshot",
-    "testbed:compare": "node scripts/testbed/history.mjs compare"
+    "testbed:compare": "node scripts/testbed/history.mjs compare",
+    "prepare": "npm run build",
+    "package:smoke": "node scripts/release/smoke-package.mjs",
+    "package:git-smoke": "node scripts/release/smoke-git.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -57,5 +61,16 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "bin": {
+    "agrestic": "./dist/cli.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agrestic-ai/agrestic.git"
+  },
+  "homepage": "https://github.com/agrestic-ai/agrestic#readme",
+  "bugs": {
+    "url": "https://github.com/agrestic-ai/agrestic/issues"
   }
 }

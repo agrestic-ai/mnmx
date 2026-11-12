@@ -2,7 +2,9 @@
 
 Agrestic is an MIT-licensed source repository and the `@agrestic/engine` npm
 package. The package is intentionally small: compiled engine code and types,
-the README and license, the design and harness guides, and portable agent skills.
+the README and license, the design, CLI and harness guides, and portable agent
+skills. It also includes one optional `agrestic` executable. Importing the
+library does not invoke that executable.
 Generated testbed programs and historical research evidence stay in the source
 repository and are excluded from npm publication.
 
@@ -11,25 +13,41 @@ repository and are excluded from npm publication.
 ```sh
 npm ci
 npm run check
+npm run package:git-smoke
 npm pack --dry-run
 ```
 
+Inspect the tarball file list and smoke-test `agrestic --help` and the demo
+`init`, `read`, `check`, and `submit` commands from an installed tarball in a
+fresh temporary directory. `init` must not overwrite an existing config;
+the demo uses only an ephemeral memory store. Check a passing local test run,
+a failing test run, and missing evidence before relying on the scaffold.
+
 `check` runs typechecking, unit/harness tests, a clean build, package boundary
-validation, and the default maintained testbed suite. Run the additional
+validation, installed-package/npx smoke tests, and the default maintained testbed suite. Run the additional
 integration testbed group with its documented prerequisites before release.
 Inspect every failure; a passing subset is not a passing full testbed.
 
 `build` removes stale `dist/` output before compilation. `package:check` checks
 npm's actual file list, required entry points and skill files, and excludes
 research artifacts, test helpers, test files, and common credential filenames.
-It does not replace a review of file contents.
+It does not replace a review of file contents. `package:smoke` installs the actual
+tarball into a temporary consumer and checks library imports, TypeScript declarations,
+the executable, and standalone npx initialization. `package:git-smoke` installs a
+temporary source-only Git repository and verifies the `prepare` build hook; npm
+may fetch the locked build dependencies. CI runs both checks.
 
-Before publishing, review the version and lockfile, public API changes, license
+`prepare` runs the build for Git installations and `npm pack`. It does not run
+the research testbed on consumer installation. `prepublishOnly` runs the full
+repository `check` before an npm publication. Build tooling stays in devDependencies;
+registry consumers receive compiled code without runtime package dependencies.
+
+Before publishing, review the version and lockfile, public API and CLI changes, license
 and attribution for newly copied material, and the resulting tarball. Confirm
-the intended npm account and package name. No repository URL is invented in
-package metadata; add it when the public hosting location is established.
+the intended npm account and package name. Package metadata points to [agrestic-ai/agrestic](https://github.com/agrestic-ai/agrestic).
 Publishing is a separate maintainer action; no release command in this repository
-automatically pushes Git changes or publishes to npm.
+automatically pushes Git changes or publishes to npm. Verify the repository's
+remote and intended release branch before pushing. `npx @agrestic/engine` becomes available only after an npm publication has actually succeeded.
 
 ## Source repository boundary
 

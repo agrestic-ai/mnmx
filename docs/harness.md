@@ -1,7 +1,10 @@
 # Driving the engine from a harness
 
 Agrestic is headless. A harness (a CI job, an agent loop, a bot) owns attention
-and execution; the engine owns goals, evidence and history. The harness makes
+and execution; the engine owns goals, evidence and history. A project can call
+the API directly or expose its harness through the optional
+[`agrestic` CLI](cli.md). The CLI loads project configuration and calls the
+same engine methods; it does not schedule or run an agent. The harness makes
 three calls.
 
 ```typescript

@@ -8,11 +8,45 @@ record on the goal's own chain. It is headless. A harness, whether a CI job, an
 agent loop or a bot, owns attention and execution and makes three calls:
 `read`, `check` and `submit`.
 
-Agrestic is a library, not a CLI or autonomous agent. A harness owns scheduling,
-building, testing, signing and key management. The engine checks goals and
-evidence, then records the decision and lands eligible work atomically. It
-requires Node.js 22.18 or later, has no runtime package dependencies, and
-requires `git` for its production `GitStore`.
+Agrestic is a library with an optional `agrestic` command wrapper. It is not
+an autonomous agent. A harness owns scheduling, building, testing, signing and
+key management. The engine checks goals and evidence, then records the
+decision and lands eligible work atomically. It requires Node.js 22.18 or
+later, has no runtime package dependencies, and requires `git` for its
+production `GitStore`.
+
+## Install
+
+After publication to npm:
+
+```sh
+npm install @agrestic/engine
+npx @agrestic/engine --help
+```
+
+Once these changes are pushed, you can also install from a pinned Git commit:
+
+```sh
+# Replace COMMIT with the full commit SHA you want to install.
+npm install 'git+https://github.com/agrestic-ai/agrestic.git#COMMIT'
+```
+
+Git installation builds JavaScript and declarations through `prepare`; npm must
+be allowed to run that build script. Registry installations use the compiled
+package and need no TypeScript build tool. The source repository is [agrestic-ai/agrestic](https://github.com/agrestic-ai/agrestic).
+GitHub hosting does not publish the package to npm.
+
+## Command line
+
+The package's `agrestic` bin loads a project `agrestic.config.mjs` and calls
+its engine. It supports `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
+`init` creates a non-overwriting, ephemeral demo config; its `demo` goal
+holds on an actual `npm test` result when a package file is present. The
+demo's memory store and keys are recreated on each invocation. A production
+config must supply durable storage, trusted identities, and candidate-bound
+evidence. Run `node dist/cli.js --help` after building this checkout. Once
+the package is published, `npx @agrestic/engine init` will scaffold the demo
+in a new directory. See [CLI usage and configuration](docs/cli.md).
 
 ## Try it locally
 
@@ -101,7 +135,7 @@ See [the philosophy](docs/philosophy.md) for the reasoning behind goal loops, re
 
 | Path | What it contains |
 | --- | --- |
-| [`src/`](src/) | Engine, store, policy, and records implementation |
+| [`src/`](src/) | Engine, optional CLI, store, policy, and records implementation |
 | [`goals/`](goals/) | Agrestic's own goals and acceptance entries |
 | [`testbed/`](testbed/) | Maintained generated projects, goals, validators, and provenance |
 | [`skills/`](skills/) | Portable Agrestic agent skill and installation guide |
@@ -115,7 +149,7 @@ Run `npm ci` and `npm run check` from the repository root. `check` runs typechec
 
 ## Further reading
 
-- [Design](docs/design.md) and [harness guide](docs/harness.md)
+- [Design](docs/design.md), [CLI guide](docs/cli.md), and [harness guide](docs/harness.md)
 - [Maintained testbed](testbed/README.md) and [generation history](docs/testbed-history.md)
 - [Agent skill](skills/README.md)
 - [Documentation index and research archive](docs/README.md)

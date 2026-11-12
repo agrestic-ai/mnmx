@@ -4,6 +4,7 @@ Start with the [project README](../README.md).
 
 - [Philosophy](philosophy.md): the reasoning behind goal-based work.
 - [Design](design.md): goal relationships, policy, records, and engine invariants.
+- [CLI](cli.md): npx usage and trusted project harness configuration.
 - [Harness guide](harness.md): integrating `read`, `check`, and `submit`.
 - [Maintained testbed](../testbed/README.md): version-controlled generated projects and independent validation.
 - [Generation history](testbed-history.md): compact Git snapshots and model comparisons.

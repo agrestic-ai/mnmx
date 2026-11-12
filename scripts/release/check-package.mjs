@@ -7,7 +7,7 @@ const output = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
 const [pack] = JSON.parse(output);
 const paths = new Set(pack.files.map(file => file.path));
 for (const path of ['dist/index.js', 'dist/index.d.ts', 'README.md', 'LICENSE',
-  'docs/design.md', 'docs/harness.md', 'skills/agrestic/SKILL.md']) {
+  'dist/cli.js', 'docs/design.md', 'docs/harness.md', 'docs/cli.md', 'skills/agrestic/SKILL.md']) {
   assert(paths.has(path), `Missing published file: ${path}`);
 }
 for (const path of paths) {
@@ -16,4 +16,6 @@ for (const path of paths) {
   assert(!/\.test\.[^.]+$|(^|\/)\.env(?:\.|$)|\.(pem|key)$/.test(path),
     `Development or credential file in package: ${path}`);
 }
+const cli = pack.files.find(file => file.path === 'dist/cli.js');
+assert(cli.mode & 0o111, 'Published CLI must be executable');
 console.log(`Package boundary verified: ${pack.filename}, ${paths.size} files, ${pack.unpackedSize} unpacked bytes`);

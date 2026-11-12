@@ -38,12 +38,15 @@ plugin manifest.
 ## Run Agrestic
 
 The target project needs Node.js 22.18 or later and an installed, built copy
-of `@agrestic/engine`; `GitStore` also needs `git` and a bare or server-side
-repository. This repository can be built with `npm ci && npm run build`. The
+of `@agrestic/engine`, or the package's optional CLI supplied by `npx` after
+publication; `GitStore` also needs `git` and a bare or server-side repository.
+This repository can be built with `npm ci && npm run build`. The
 agent's host must be allowed to read the target project and execute its
 harness. Keys, trusted identities, tests and approvals belong to that
 project's harness. A text-only chat can use the skill to draft and review
 integration files, but cannot make an engine verdict or land a change.
+The [CLI guide](../docs/cli.md) explains the ephemeral `init` scaffold and
+the config contract for a durable project harness.
 
 See the [root README](../README.md#try-it-locally) for a local example and
 the [harness guide](../docs/harness.md) for production workflow details.
