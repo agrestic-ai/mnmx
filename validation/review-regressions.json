@@ -1,0 +1,33 @@
+[
+  {
+    "id": "unicode-numeric-capture-name",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "description": "Independent review regression: valid Unicode capture name",
+    "files": {},
+    "args": [
+      "^(?<alpha²>aa)$"
+    ],
+    "stdin": "aa\nb\n",
+    "code": 0,
+    "stdout": "aa\n",
+    "error": false
+  },
+  {
+    "id": "unicode-supplementary-capture-name",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "description": "Independent review regression: valid Unicode capture name",
+    "files": {},
+    "args": [
+      "-e",
+      "^(?<first>aa)$",
+      "-e",
+      "^(?<a𐩀>b)$"
+    ],
+    "stdin": "aa\nb\n",
+    "code": 0,
+    "stdout": "aa\nb\n",
+    "error": false
+  }
+]
