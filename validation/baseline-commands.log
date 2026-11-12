@@ -1,0 +1,13 @@
+Executed from the repository root with Node v26.13.0.
+Paths below use ORIGINAL for the fresh temporary extraction and SUITE for docs/testbed/context-validation/suites-v2/p-map.
+Original archive sha256 fb1569e30480f137088b273532baf03496a327156dcd680cc684f91658a666b5
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/p-map/evaluator/original-snapshot.tar.gz
+tar -xzf docs/testbed/oss-20/projects/p-map/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/independent-probes.mjs" "$ORIGINAL"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+
+All probe processes exited 0 and emitted per-case assertions in baseline-results.json.
