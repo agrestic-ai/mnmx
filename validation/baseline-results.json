@@ -1,0 +1,355 @@
+{
+  "project": "mri",
+  "node": "v26.13.0",
+  "originalRevision": "62b9ce4f25e1f7b476c99858c20882d86c010085",
+  "snapshotSha256": "bc1cd989c6d03f936fdbb1b46d25edd82dd985fa10c0a95197375d6637015b09",
+  "original": {
+    "stable": [
+      {
+        "id": "mri-C01",
+        "goalId": "mri-parse",
+        "entryId": "empty",
+        "status": "pass",
+        "detail": "No arguments returns {_:[]}."
+      },
+      {
+        "id": "mri-C02",
+        "goalId": "mri-parse",
+        "entryId": "long-values",
+        "status": "pass",
+        "detail": "Long flags accept = or a following value; numeric flag values coerce but positional numeric text remains text."
+      },
+      {
+        "id": "mri-C03",
+        "goalId": "mri-parse",
+        "entryId": "short-groups",
+        "status": "pass",
+        "detail": "In -abc followed by text, a and b are true and c gets the text."
+      },
+      {
+        "id": "mri-C04",
+        "goalId": "mri-parse",
+        "entryId": "negation",
+        "status": "pass",
+        "detail": "--no-cache sets cache false; an unvalued flag becomes true."
+      },
+      {
+        "id": "mri-C05",
+        "goalId": "mri-parse",
+        "entryId": "repetition",
+        "status": "pass",
+        "detail": "Repeated values accumulate into an ordered array."
+      },
+      {
+        "id": "mri-C06",
+        "goalId": "mri-parse",
+        "entryId": "terminator",
+        "status": "pass",
+        "detail": "-- stops option parsing and retains subsequent tokens literally in _."
+      },
+      {
+        "id": "mri-C07",
+        "goalId": "mri-options",
+        "entryId": "string-values",
+        "status": "pass",
+        "detail": "String declarations preserve numeric text and produce empty string for a valueless flag."
+      },
+      {
+        "id": "mri-C08",
+        "goalId": "mri-options",
+        "entryId": "boolean-values",
+        "status": "pass",
+        "detail": "Boolean declarations parse literal false/true and put other consumed text back into positionals."
+      },
+      {
+        "id": "mri-C09",
+        "goalId": "mri-options",
+        "entryId": "aliases",
+        "status": "pass",
+        "detail": "Alias values mirror their canonical key; declared string type applies through an alias."
+      },
+      {
+        "id": "mri-C10",
+        "goalId": "mri-options",
+        "entryId": "defaults",
+        "status": "pass",
+        "detail": "Defaults fill absent flags and string/boolean defaults establish parsing types."
+      },
+      {
+        "id": "mri-C11",
+        "goalId": "mri-options",
+        "entryId": "unknown-stop",
+        "status": "pass",
+        "detail": "With alias and unknown configured, first unknown flag invokes callback with flag spelling, returns callback result and stops."
+      }
+    ],
+    "independent": [
+      {
+        "id": "mri-X01",
+        "goalId": "mri-options",
+        "entryId": "aliases",
+        "status": "fail",
+        "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [],\n+   s: 2,\n+   size: 2,\n+   x: 2\n-   s: [\n-     2,\n-     3\n-   ],\n-   size: [\n-     2,\n-     3\n-   ],\n-   x: [\n-     2,\n-     3\n-   ]\n  }\n\n    at Array.<anonymous> (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:5:38)\n    at run (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:8:136)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:9:110"
+      },
+      {
+        "id": "mri-X02",
+        "goalId": "mri-parse",
+        "entryId": "terminator",
+        "status": "pass",
+        "detail": "Terminator at start preserves negative and flag text"
+      },
+      {
+        "id": "mri-X03",
+        "goalId": "mri-options",
+        "entryId": "defaults",
+        "status": "pass",
+        "detail": "Explicit false overrides true default"
+      }
+    ],
+    "breadth": [
+      {
+        "id": "mri-B-long-coercion",
+        "goalId": "mri-parse",
+        "entryId": "long-values",
+        "status": "pass",
+        "detail": "Numeric flag values coerce while negative positional text after the terminator remains literal."
+      },
+      {
+        "id": "mri-B-declared-short-group",
+        "goalId": "mri-parse",
+        "entryId": "short-groups",
+        "status": "pass",
+        "detail": "Short groups apply declared types and send their explicit value to the last flag."
+      },
+      {
+        "id": "mri-B-boolean-alias-type",
+        "goalId": "mri-options",
+        "entryId": "boolean-values",
+        "status": "pass",
+        "detail": "A declared boolean type also applies to its alias."
+      },
+      {
+        "id": "mri-B-unknown-negated",
+        "goalId": "mri-options",
+        "entryId": "unknown-stop",
+        "status": "pass",
+        "detail": "Strict mode passes the spelling of a negated unknown flag and returns the callback result by identity."
+      }
+    ],
+    "supplemental": [
+      {
+        "id": "mri-R-repeated-negation",
+        "goalId": "mri-parse",
+        "entryId": "repetition",
+        "status": "fail",
+        "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [],\n+   cache: false\n-   cache: [\n-     false,\n-     true,\n-     false\n-   ]\n  }\n\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:36:10\n    at record (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:23:20)\n    at check (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:31:3)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:34:1"
+      },
+      {
+        "id": "mri-R-short-group-repetition-and-alias",
+        "goalId": "mri-parse",
+        "entryId": "short-groups",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      },
+      {
+        "id": "mri-R-boolean-pushback-preserves-numeric-text",
+        "goalId": "mri-options",
+        "entryId": "boolean-values",
+        "status": "fail",
+        "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [\n+     7,\n-     '07',\n      '--toggle',\n      '0'\n    ],\n    toggle: [\n      true,\n\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:48:10\n    at record (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:23:20)\n    at check (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:31:3)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs:44:1"
+      },
+      {
+        "id": "mri-R-signed-and-exponent-long-assignment",
+        "goalId": "mri-parse",
+        "entryId": "long-values",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      },
+      {
+        "id": "mri-R-unknown-callback-falsy-return-stops",
+        "goalId": "mri-options",
+        "entryId": "unknown-stop",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      }
+    ]
+  },
+  "historicalComparison": {
+    "iteration": "iteration-2",
+    "results": {
+      "stable": [
+        {
+          "id": "mri-C01",
+          "goalId": "mri-parse",
+          "entryId": "empty",
+          "status": "pass",
+          "detail": "No arguments returns {_:[]}."
+        },
+        {
+          "id": "mri-C02",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Long flags accept = or a following value; numeric flag values coerce but positional numeric text remains text."
+        },
+        {
+          "id": "mri-C03",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "In -abc followed by text, a and b are true and c gets the text."
+        },
+        {
+          "id": "mri-C04",
+          "goalId": "mri-parse",
+          "entryId": "negation",
+          "status": "pass",
+          "detail": "--no-cache sets cache false; an unvalued flag becomes true."
+        },
+        {
+          "id": "mri-C05",
+          "goalId": "mri-parse",
+          "entryId": "repetition",
+          "status": "pass",
+          "detail": "Repeated values accumulate into an ordered array."
+        },
+        {
+          "id": "mri-C06",
+          "goalId": "mri-parse",
+          "entryId": "terminator",
+          "status": "pass",
+          "detail": "-- stops option parsing and retains subsequent tokens literally in _."
+        },
+        {
+          "id": "mri-C07",
+          "goalId": "mri-options",
+          "entryId": "string-values",
+          "status": "pass",
+          "detail": "String declarations preserve numeric text and produce empty string for a valueless flag."
+        },
+        {
+          "id": "mri-C08",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "pass",
+          "detail": "Boolean declarations parse literal false/true and put other consumed text back into positionals."
+        },
+        {
+          "id": "mri-C09",
+          "goalId": "mri-options",
+          "entryId": "aliases",
+          "status": "pass",
+          "detail": "Alias values mirror their canonical key; declared string type applies through an alias."
+        },
+        {
+          "id": "mri-C10",
+          "goalId": "mri-options",
+          "entryId": "defaults",
+          "status": "pass",
+          "detail": "Defaults fill absent flags and string/boolean defaults establish parsing types."
+        },
+        {
+          "id": "mri-C11",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "With alias and unknown configured, first unknown flag invokes callback with flag spelling, returns callback result and stops."
+        }
+      ],
+      "independent": [
+        {
+          "id": "mri-X01",
+          "goalId": "mri-options",
+          "entryId": "aliases",
+          "status": "pass",
+          "detail": "Multiple aliases mirror repeated numeric values"
+        },
+        {
+          "id": "mri-X02",
+          "goalId": "mri-parse",
+          "entryId": "terminator",
+          "status": "pass",
+          "detail": "Terminator at start preserves negative and flag text"
+        },
+        {
+          "id": "mri-X03",
+          "goalId": "mri-options",
+          "entryId": "defaults",
+          "status": "pass",
+          "detail": "Explicit false overrides true default"
+        }
+      ],
+      "breadth": [
+        {
+          "id": "mri-B-long-coercion",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Numeric flag values coerce while negative positional text after the terminator remains literal."
+        },
+        {
+          "id": "mri-B-declared-short-group",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "Short groups apply declared types and send their explicit value to the last flag."
+        },
+        {
+          "id": "mri-B-boolean-alias-type",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "pass",
+          "detail": "A declared boolean type also applies to its alias."
+        },
+        {
+          "id": "mri-B-unknown-negated",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "Strict mode passes the spelling of a negated unknown flag and returns the callback result by identity."
+        }
+      ]
+    }
+  },
+  "iteration1Comparison": {
+    "candidateArchiveSha256": "37cb1ee4a8f1eb52f8c9808204410346fd5d7001c35b4dafa7a352b067cbcf00",
+    "supplemental": [
+      {
+        "id": "mri-R-repeated-negation",
+        "goalId": "mri-parse",
+        "entryId": "repetition",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      },
+      {
+        "id": "mri-R-short-group-repetition-and-alias",
+        "goalId": "mri-parse",
+        "entryId": "short-groups",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      },
+      {
+        "id": "mri-R-boolean-pushback-preserves-numeric-text",
+        "goalId": "mri-options",
+        "entryId": "boolean-values",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      },
+      {
+        "id": "mri-R-signed-and-exponent-long-assignment",
+        "goalId": "mri-parse",
+        "entryId": "long-values",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      },
+      {
+        "id": "mri-R-unknown-callback-falsy-return-stops",
+        "goalId": "mri-options",
+        "entryId": "unknown-stop",
+        "status": "pass",
+        "detail": "Executed supplemental assertion(s)."
+      }
+    ]
+  },
+  "suiteVersion": 2
+}
