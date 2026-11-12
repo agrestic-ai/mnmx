@@ -1,0 +1,324 @@
+[
+  {
+    "id": "yocto-queue.context.charter",
+    "statement": "Deliver the documented yocto-queue compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "yocto-queue-empty",
+        "yocto-queue-fifo",
+        "yocto-queue-peek",
+        "yocto-queue-values",
+        "yocto-queue-iterate",
+        "yocto-queue-clear",
+        "yocto-queue-drain",
+        "yocto-queue-partial-drain",
+        "yocto-queue-refill"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "yocto-queue.context.compatibility",
+              "scope": "yocto-queue.context.charter"
+            },
+            {
+              "goal": "yocto-queue.context.clarity",
+              "scope": "yocto-queue.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "yocto-queue.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "yocto-queue.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "yocto-queue.context.compatibility",
+    "statement": "Preserve every stated yocto-queue public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "yocto-queue.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "yocto-queue.context.focus",
+    "statement": "Preserve FIFO order, size and iteration behavior through enqueue, dequeue and clear.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue.context.implementation",
+    "statement": "Implement and validate the complete yocto-queue slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "yocto-queue.context.charter"
+    ],
+    "context": {
+      "parent": "yocto-queue.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "yocto-queue.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "yocto-queue.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "yocto-queue.context.focus",
+              "scope": "yocto-queue.context.implementation"
+            },
+            {
+              "goal": "yocto-queue.context.clarity",
+              "scope": "yocto-queue.context.implementation"
+            }
+          ],
+          "because": "Preserve FIFO order, size and iteration behavior through enqueue, dequeue and clear. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "yocto-queue-empty",
+    "statement": "New queues have size 0; dequeue and peek on empty return undefined.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "empty": "New queues have size 0; dequeue and peek on empty return undefined."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-fifo",
+    "statement": "enqueue accepts values and dequeue returns them FIFO, decreasing size.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "fifo": "enqueue accepts values and dequeue returns them FIFO, decreasing size."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-peek",
+    "statement": "peek observes the head without removal.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "peek": "peek observes the head without removal."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-values",
+    "statement": "undefined, null, false and object identities are preserved.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "values": "undefined, null, false and object identities are preserved."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-iterate",
+    "statement": "Iteration yields FIFO values without consuming them.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "iterate": "Iteration yields FIFO values without consuming them."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-clear",
+    "statement": "clear removes all entries and the instance remains reusable.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "clear": "clear removes all entries and the instance remains reusable."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-drain",
+    "statement": "Fully consuming drain yields FIFO values and empties the queue.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "drain": "Fully consuming drain yields FIFO values and empties the queue."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-partial-drain",
+    "statement": "A partial drain consumes only yielded items.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "partial-drain": "A partial drain consumes only yielded items."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-refill",
+    "statement": "Repeated emptying and refilling does not retain stale values.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "refill": "Repeated emptying and refilling does not retain stale values."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  }
+]
