@@ -1,0 +1,14 @@
+Executed from the repository root with Node v26.13.0.
+Paths below use ORIGINAL for the fresh temporary extraction and SUITE for docs/testbed/context-validation/suites-v2/regexparam.
+Original archive sha256 ba3a514bc838ba1163e7bf1c48b931889571a0676830b6f8fb41112a4b1c6c2d
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/regexparam/evaluator/original-snapshot.tar.gz
+tar -xzf docs/testbed/oss-20/projects/regexparam/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+printf "%s\n" "export * from './src/index.js';" > "$ORIGINAL/index.js"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/independent-probes.mjs" "$ORIGINAL/index.js"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+
+All probe processes exited 0 and emitted per-case assertions in baseline-results.json.
