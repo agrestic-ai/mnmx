@@ -1,0 +1,141 @@
+[
+  {
+    "id": "clsx.context.charter",
+    "statement": "Deliver the documented clsx compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "clsx-core"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "clsx.context.compatibility",
+              "scope": "clsx.context.charter"
+            },
+            {
+              "goal": "clsx.context.clarity",
+              "scope": "clsx.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "clsx.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "clsx.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "clsx.context.compatibility",
+    "statement": "Preserve every stated clsx public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "clsx.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "clsx.context.focus",
+    "statement": "Make conditional class composition predictable for nested arrays and truthy object keys.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "clsx.context.compatibility"
+    ]
+  },
+  {
+    "id": "clsx.context.implementation",
+    "statement": "Implement and validate the complete clsx slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "clsx.context.charter"
+    ],
+    "context": {
+      "parent": "clsx.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "clsx.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "clsx.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "clsx.context.focus",
+              "scope": "clsx.context.implementation"
+            },
+            {
+              "goal": "clsx.context.clarity",
+              "scope": "clsx.context.implementation"
+            }
+          ],
+          "because": "Make conditional class composition predictable for nested arrays and truthy object keys. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "clsx-core",
+    "statement": "Construct class strings recursively from strings, nonzero numbers, nested arrays and enumerable string object keys with truthy values. Preserve traversal order and duplicates; separate retained terms by one added space; preserve whitespace inside strings. Discard falsy values and standalone booleans/functions. Do not mutate inputs.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "strings": "Join strings in order: alpha beta.",
+      "falsy": "Discard falsy and boolean terms: empty string.",
+      "numbers": "Retain nonzero numbers: 2 -3.",
+      "nested": "Recursively flatten mixed arrays: a b c.",
+      "objects": "Truthy keys retained: a c.",
+      "empty": "No arguments or empty containers: empty string.",
+      "duplicates": "Preserve repeated classes: a a.",
+      "whitespace": "Preserve embedded whitespace:  a  b .",
+      "mutation": "Do not mutate nested input: input unchanged.",
+      "exports": "Default and named are same function: identity."
+    },
+    "context": {
+      "parent": "clsx.context.implementation"
+    },
+    "serves": [
+      "clsx.context.compatibility"
+    ]
+  }
+]
