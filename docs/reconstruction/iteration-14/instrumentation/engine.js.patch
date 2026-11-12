@@ -1,0 +1,16 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation/engine.js.before	2026-11-04 09:08:29
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation/engine.js.after	2026-11-04 09:08:29
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x;
+ import { resolve } from './graph.js';
+ import { Reader, readGoal, relevantHistory } from './read.js';
+ import { submit } from './submit.js';
+@@ -50,7 +51,7 @@
+         return series(relevantHistory(this.context.resolution, this.context.reader, id), g, selection);
+     }
+     signals(id, tolerance = 0) {
+-        return structuredClone({ ...signals(this.context, id, tolerance), serving: rollup(this.context, id) });
++        return structuredClone({ ...globalThis.__auditSpread(signals(this.context, id, tolerance)), serving: rollup(this.context, id) });
+     }
+     reviews() {
+         return [...this.context.resolution.goals.keys()].map(id => this.read(id)).reduce((out, v) => {

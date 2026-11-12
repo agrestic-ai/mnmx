@@ -1,0 +1,11 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/declared-whole-window/before.js	2026-11-04 09:09:56
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/declared-whole-window/after.js	2026-11-04 09:09:56
+@@ -87,7 +87,7 @@
+     let ratchet = null;
+     if (!selection.judge && identity === (m ? measureIdentity(m) : '') && band !== null && band >= 0 && g.hold && latest && recent.length === window && g.target !== undefined) {
+         const h = g.hold;
+-        if ('min' in h && h.min !== undefined && g.target > h.min && recent.every(p => p.smoothed > h.min + band))
++        if ('min' in h && h.min !== undefined && g.target > h.min && recent.some(p => p.smoothed > h.min + band))
+             ratchet = { goal: g.id, bound: Math.min(g.target, latest.smoothed - band), direction: 'min' };
+         if ('max' in h && h.max !== undefined && g.target < h.max && recent.every(p => p.smoothed < h.max - band))
+             ratchet = { goal: g.id, bound: Math.max(g.target, latest.smoothed + band), direction: 'max' };

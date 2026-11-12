@@ -1,0 +1,348 @@
+[
+  {
+    "id": "p-map.context.charter",
+    "statement": "Deliver the documented p-map compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "p-map-order",
+        "p-map-empty",
+        "p-map-promises",
+        "p-map-bound",
+        "p-map-async-source",
+        "p-map-skip",
+        "p-map-reject",
+        "p-map-aggregate",
+        "p-map-validate",
+        "p-map-abort"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "p-map.context.compatibility",
+              "scope": "p-map.context.charter"
+            },
+            {
+              "goal": "p-map.context.clarity",
+              "scope": "p-map.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "p-map.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "p-map.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p-map.context.compatibility",
+    "statement": "Preserve every stated p-map public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "p-map.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "p-map.context.focus",
+    "statement": "Bound mapping concurrency while preserving input ordering and the specified failure behavior.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map.context.implementation",
+    "statement": "Implement and validate the complete p-map slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "p-map.context.charter"
+    ],
+    "context": {
+      "parent": "p-map.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "p-map.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "p-map.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "p-map.context.focus",
+              "scope": "p-map.context.implementation"
+            },
+            {
+              "goal": "p-map.context.clarity",
+              "scope": "p-map.context.implementation"
+            }
+          ],
+          "because": "Bound mapping concurrency while preserving input ordering and the specified failure behavior. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p-map-order",
+    "statement": "Results preserve input order despite differing completion times and mapper receives indices.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "order": "Results preserve input order despite differing completion times and mapper receives indices."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-empty",
+    "statement": "Empty iterable resolves to an empty array.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "empty": "Empty iterable resolves to an empty array."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-promises",
+    "statement": "Input promise values are awaited before mapping.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "promises": "Input promise values are awaited before mapping."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-bound",
+    "statement": "concurrency bounds simultaneous mapper invocations.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "bound": "concurrency bounds simultaneous mapper invocations."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-async-source",
+    "statement": "Async iterable sources are accepted.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "async-source": "Async iterable sources are accepted."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-skip",
+    "statement": "pMapSkip removes only skipped positions while keeping other result order.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "skip": "pMapSkip removes only skipped positions while keeping other result order."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-reject",
+    "statement": "By default mapper rejection rejects the returned promise with the original error.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "reject": "By default mapper rejection rejects the returned promise with the original error."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-aggregate",
+    "statement": "stopOnError false runs all items and rejects AggregateError containing failures in input order.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "aggregate": "stopOnError false runs all items and rejects AggregateError containing failures in input order."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-validate",
+    "statement": "Invalid concurrency and non-function mapper reject TypeError.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "validate": "Invalid concurrency and non-function mapper reject TypeError."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-map-abort",
+    "statement": "Already aborted signals reject with the signal reason and do not invoke mapper.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "abort": "Already aborted signals reject with the signal reason and do not invoke mapper."
+    },
+    "context": {
+      "parent": "p-map.context.implementation"
+    },
+    "serves": [
+      "p-map.context.compatibility"
+    ]
+  }
+]

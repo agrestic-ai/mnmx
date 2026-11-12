@@ -1,0 +1,165 @@
+[
+  {
+    "id": "mri.context.charter",
+    "statement": "Deliver the documented mri compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "mri-parse",
+        "mri-options"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "mri.context.compatibility",
+              "scope": "mri.context.charter"
+            },
+            {
+              "goal": "mri.context.clarity",
+              "scope": "mri.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "mri.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "mri.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "mri.context.compatibility",
+    "statement": "Preserve every stated mri public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "mri.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "mri.context.focus",
+    "statement": "Parse argument tokens into the documented positional, alias and option representations.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "mri.context.compatibility"
+    ]
+  },
+  {
+    "id": "mri.context.implementation",
+    "statement": "Implement and validate the complete mri slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "mri.context.charter"
+    ],
+    "context": {
+      "parent": "mri.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "mri.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "mri.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "mri.context.focus",
+              "scope": "mri.context.implementation"
+            },
+            {
+              "goal": "mri.context.clarity",
+              "scope": "mri.context.implementation"
+            }
+          ],
+          "because": "Parse argument tokens into the documented positional, alias and option representations. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "mri-parse",
+    "statement": "Provide parse behavior for mri. Parse ordinary string argv, long flags, short groups, repeated flags, coercion, aliases, defaults, terminator and strict unknown callback.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "empty": "No arguments returns {_:[]}.",
+      "long-values": "Long flags accept = or a following value; numeric flag values coerce but positional numeric text remains text.",
+      "short-groups": "In -abc followed by text, a and b are true and c gets the text.",
+      "negation": "--no-cache sets cache false; an unvalued flag becomes true.",
+      "repetition": "Repeated values accumulate into an ordered array.",
+      "terminator": "-- stops option parsing and retains subsequent tokens literally in _."
+    },
+    "context": {
+      "parent": "mri.context.implementation"
+    },
+    "serves": [
+      "mri.context.compatibility"
+    ]
+  },
+  {
+    "id": "mri-options",
+    "statement": "Provide options behavior for mri. Parse ordinary string argv, long flags, short groups, repeated flags, coercion, aliases, defaults, terminator and strict unknown callback.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "string-values": "String declarations preserve numeric text and produce empty string for a valueless flag.",
+      "boolean-values": "Boolean declarations parse literal false/true and put other consumed text back into positionals.",
+      "aliases": "Alias values mirror their canonical key; declared string type applies through an alias.",
+      "defaults": "Defaults fill absent flags and string/boolean defaults establish parsing types.",
+      "unknown-stop": "With alias and unknown configured, first unknown flag invokes callback with flag spelling, returns callback result and stops."
+    },
+    "context": {
+      "parent": "mri.context.implementation"
+    },
+    "serves": [
+      "mri.context.compatibility"
+    ]
+  }
+]

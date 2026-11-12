@@ -1,0 +1,765 @@
+{
+  "project": "excalidraw",
+  "iteration": 1,
+  "artifactSha256": "ec99b846641eee5c8c45c6e0e14810250b2bb27c83689f4d414b043404ffea45",
+  "pinnedOriginal": {
+    "version": "0.18.0",
+    "commit": "817d8c553c3389650f8b4503984a6d4a5d2f0c11"
+  },
+  "verdict": "scoped acceptance not met",
+  "registeredReplay": {
+    "candidate": {
+      "summary": {
+        "pass": 21,
+        "fail": 3
+      },
+      "splits": {
+        "visible": [
+          {
+            "id": "v-rectangle",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Rectangle creation serializes positive geometry"
+          },
+          {
+            "id": "v-ellipse",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Ellipse creation preserves dimensions"
+          },
+          {
+            "id": "v-diamond",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Diamond creation survives export"
+          },
+          {
+            "id": "v-linear",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Line and arrow preserve separate points and arrowhead"
+          },
+          {
+            "id": "v-text",
+            "goalId": "excalidraw",
+            "entryId": "text",
+            "status": "fail",
+            "details": "Cannot read properties of undefined (reading 'type')"
+          },
+          {
+            "id": "v-move",
+            "goalId": "excalidraw",
+            "entryId": "selection",
+            "status": "pass",
+            "details": "Selected rectangle drag changes position and preserves size"
+          },
+          {
+            "id": "v-resize",
+            "goalId": "excalidraw",
+            "entryId": "selection",
+            "status": "pass",
+            "details": "Bottom-right handle resizes rectangle"
+          },
+          {
+            "id": "v-history",
+            "goalId": "excalidraw",
+            "entryId": "history",
+            "status": "pass",
+            "details": "Undo removes creation and redo restores identity"
+          },
+          {
+            "id": "v-duplicate-delete",
+            "goalId": "excalidraw",
+            "entryId": "selection",
+            "status": "pass",
+            "details": "Duplicate creates distinct ID and delete removes selection"
+          },
+          {
+            "id": "v-view",
+            "goalId": "excalidraw",
+            "entryId": "view",
+            "status": "pass",
+            "details": "Zoom and hand pan visibly change view without scene geometry edits"
+          },
+          {
+            "id": "v-scene",
+            "goalId": "excalidraw",
+            "entryId": "scene",
+            "status": "pass",
+            "details": "Open imports standard v2 scene with stable ID and geometry"
+          },
+          {
+            "id": "v-svg",
+            "goalId": "excalidraw",
+            "entryId": "svg",
+            "status": "pass",
+            "details": "SVG export is parseable vector artwork with viewBox"
+          }
+        ],
+        "heldout": [
+          {
+            "id": "h-reverse-rectangle",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Reverse-direction rectangle normalizes nonnegative dimensions"
+          },
+          {
+            "id": "h-ellipse-pair",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Two ellipses retain independent IDs and creation order"
+          },
+          {
+            "id": "h-reverse-diamond",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Reverse diamond geometry is normalized"
+          },
+          {
+            "id": "h-reverse-linear",
+            "goalId": "excalidraw",
+            "entryId": "shapes",
+            "status": "pass",
+            "details": "Arrow and line support reversed endpoint direction"
+          },
+          {
+            "id": "h-text-edit",
+            "goalId": "excalidraw",
+            "entryId": "text",
+            "status": "fail",
+            "details": "Expected values to be strictly equal:\n\n0 !== 1\n"
+          },
+          {
+            "id": "h-move-ellipse",
+            "goalId": "excalidraw",
+            "entryId": "selection",
+            "status": "pass",
+            "details": "Moving ellipse left and up preserves shape"
+          },
+          {
+            "id": "h-resize-diamond",
+            "goalId": "excalidraw",
+            "entryId": "selection",
+            "status": "pass",
+            "details": "Selected diamond corner shrinks geometry"
+          },
+          {
+            "id": "h-delete-history",
+            "goalId": "excalidraw",
+            "entryId": "history",
+            "status": "pass",
+            "details": "Undo and redo of deletion preserve original element"
+          },
+          {
+            "id": "h-select-all-delete",
+            "goalId": "excalidraw",
+            "entryId": "selection",
+            "status": "pass",
+            "details": "Select all deletes a pair then undo restores both"
+          },
+          {
+            "id": "h-view-out",
+            "goalId": "excalidraw",
+            "entryId": "view",
+            "status": "pass",
+            "details": "Zoom-out and space-drag pan preserve exported scene"
+          },
+          {
+            "id": "h-scene-replace",
+            "goalId": "excalidraw",
+            "entryId": "scene",
+            "status": "pass",
+            "details": "Opening a different scene replaces prior content, preserving imported style"
+          },
+          {
+            "id": "h-svg-text",
+            "goalId": "excalidraw",
+            "entryId": "svg",
+            "status": "fail",
+            "details": "The input did not match the regular expression /Vector output/. Input:\n\n'<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"400 280 180 130\" width=\"180\" height=\"130\"><ellipse cx=\"490\" cy=\"345\" rx=\"70\" ry=\"45\" stroke=\"#1e1e1e\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/></svg>'\n"
+          }
+        ]
+      }
+    },
+    "recordedPinnedOriginal": {
+      "summary": {
+        "pass": 24
+      },
+      "resultsPath": "../../../../suites/excalidraw/baseline-results.json"
+    }
+  },
+  "independentReplay": {
+    "candidate": {
+      "summary": {
+        "fail": 4,
+        "pass": 7
+      },
+      "target": "frozen-candidate",
+      "rows": [
+        {
+          "id": "review-text-natural-input",
+          "goalId": "excalidraw",
+          "entryId": "text",
+          "status": "fail",
+          "details": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'Hello\\nCafé 世界'\n"
+        },
+        {
+          "id": "review-text-extra-click",
+          "goalId": "excalidraw",
+          "entryId": "text",
+          "status": "pass",
+          "details": "Existing text can be edited after creating it with an explicit field click"
+        },
+        {
+          "id": "review-shapes-mixed-render",
+          "goalId": "excalidraw",
+          "entryId": "shapes",
+          "status": "pass",
+          "details": "Reverse ellipse and directed arrow render and retain order"
+        },
+        {
+          "id": "review-selection-northwest",
+          "goalId": "excalidraw",
+          "entryId": "selection",
+          "status": "pass",
+          "details": "Click a deselected border, resize from northwest, and save whole scene"
+        },
+        {
+          "id": "review-selection-horizontal-line-resize",
+          "goalId": "excalidraw",
+          "entryId": "selection",
+          "status": "fail",
+          "details": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    [\n      0,\n      0\n    ],\n    [\n      250,\n+     0\n-     85\n    ]\n  ]\n"
+        },
+        {
+          "id": "review-history-interleaved",
+          "goalId": "excalidraw",
+          "entryId": "history",
+          "status": "pass",
+          "details": "Undo and redo interleaved creation/deletion restores content, order and identities"
+        },
+        {
+          "id": "review-view-artwork-pixels",
+          "goalId": "excalidraw",
+          "entryId": "view",
+          "status": "pass",
+          "details": "Actual red artwork moves and scales while all saved geometry stays fixed"
+        },
+        {
+          "id": "review-scene-mixed-roundtrip",
+          "goalId": "excalidraw",
+          "entryId": "scene",
+          "status": "pass",
+          "details": "Standard v2 replacement round-trips style, geometry, ordering, text and directed points"
+        },
+        {
+          "id": "review-svg-existing-text-selection",
+          "goalId": "excalidraw",
+          "entryId": "svg",
+          "status": "pass",
+          "details": "Standalone SVG contains full mixed scene and multiline Unicode while a shape is selected"
+        },
+        {
+          "id": "review-svg-rotation-clip",
+          "goalId": "excalidraw",
+          "entryId": "svg",
+          "status": "fail",
+          "details": "Artwork bounds [459.7918395996094,269.7918395996094,240.41629028320312,240.41632080078125] exceed viewBox [405,355,350,70]"
+        },
+        {
+          "id": "review-selection-rotated-handles",
+          "goalId": "excalidraw",
+          "entryId": "selection",
+          "status": "fail",
+          "details": "No handle at the visible corner of the selected shape"
+        }
+      ],
+      "observations": {
+        "review-text-natural-input": {
+          "before": [
+            {
+              "value": "",
+              "focused": false,
+              "selection": [
+                0,
+                0
+              ]
+            }
+          ],
+          "after": [
+            {
+              "value": "",
+              "focused": false,
+              "selection": [
+                0,
+                0
+              ]
+            }
+          ],
+          "saved": []
+        },
+        "review-text-extra-click": {
+          "creation": [
+            {
+              "value": "Draft\nCafé",
+              "focused": true,
+              "selection": [
+                10,
+                10
+              ]
+            }
+          ],
+          "before": [
+            {
+              "id": "442969a2-b0e6-4034-991d-1e3df3bd030c",
+              "text": "Draft\nCafé"
+            }
+          ],
+          "doubleClick": [
+            {
+              "value": "Draft\nCafé",
+              "focused": true,
+              "selection": [
+                0,
+                10
+              ]
+            }
+          ],
+          "replacement": [
+            {
+              "value": "Edited Ω",
+              "focused": true,
+              "selection": [
+                8,
+                8
+              ]
+            }
+          ],
+          "saved": [
+            {
+              "id": "442969a2-b0e6-4034-991d-1e3df3bd030c",
+              "text": "Edited Ω"
+            }
+          ]
+        },
+        "review-shapes-mixed-render": {
+          "ellipsePixels": {
+            "x": 434,
+            "y": 339,
+            "w": 132,
+            "h": 102,
+            "count": 698
+          },
+          "arrowheadPixels": 22,
+          "geometry": [
+            {
+              "type": "ellipse",
+              "width": 130,
+              "height": 100
+            },
+            {
+              "type": "arrow",
+              "width": 200,
+              "height": 0,
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  -200,
+                  0
+                ]
+              ]
+            }
+          ]
+        },
+        "review-selection-northwest": {
+          "after": [
+            {
+              "id": "861a5b10-f2d8-441f-83fa-644c7a08e731",
+              "type": "rectangle",
+              "x": 365,
+              "y": 275,
+              "width": 225,
+              "height": 155
+            },
+            {
+              "id": "0ea7c9c3-9545-41a6-a397-e210fc98a450",
+              "type": "diamond",
+              "x": 640,
+              "y": 470,
+              "width": 160,
+              "height": 100
+            }
+          ]
+        },
+        "review-selection-horizontal-line-resize": {
+          "artworkPixels": {
+            "x": 449,
+            "y": 379,
+            "w": 252,
+            "h": 2,
+            "count": 504
+          },
+          "line": {
+            "id": "e97944ed-88dd-419c-b5b1-2cf58de93878",
+            "width": 250,
+            "height": 85,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                250,
+                0
+              ]
+            ]
+          }
+        },
+        "review-history-interleaved": {
+          "states": [
+            [
+              "rectangle"
+            ],
+            [
+              "rectangle",
+              "diamond"
+            ],
+            [
+              "rectangle"
+            ],
+            [
+              "rectangle",
+              "diamond"
+            ],
+            [
+              "rectangle"
+            ]
+          ]
+        },
+        "review-view-artwork-pixels": {
+          "initial": {
+            "x": 469,
+            "y": 339,
+            "w": 182,
+            "h": 122,
+            "count": 1196
+          },
+          "zoomIn": {
+            "x": 456,
+            "y": 328,
+            "w": 200,
+            "h": 134,
+            "count": 1320
+          },
+          "zoomOut": {
+            "x": 482,
+            "y": 350,
+            "w": 164,
+            "h": 110,
+            "count": 1076
+          },
+          "reset": {
+            "x": 469,
+            "y": 339,
+            "w": 182,
+            "h": 122,
+            "count": 1196
+          },
+          "hand": {
+            "x": 539,
+            "y": 384,
+            "w": 182,
+            "h": 122,
+            "count": 1196
+          },
+          "space": {
+            "x": 484,
+            "y": 354,
+            "w": 182,
+            "h": 122,
+            "count": 1196
+          }
+        },
+        "review-scene-mixed-roundtrip": {
+          "ids": [
+            "roundtrip-rotated",
+            "roundtrip-arrow",
+            "roundtrip-text",
+            "deleted"
+          ],
+          "red": {
+            "x": 379,
+            "y": 221,
+            "w": 222,
+            "h": 170,
+            "count": 1968
+          }
+        },
+        "review-svg-existing-text-selection": {
+          "document": {
+            "root": "svg",
+            "parserError": false,
+            "viewBox": [
+              415,
+              315,
+              391,
+              285
+            ],
+            "text": [
+              "CaféVector Ω"
+            ],
+            "shapes": 3,
+            "artworkBounds": [
+              435,
+              335,
+              332.828125,
+              248.40911865234375
+            ]
+          }
+        },
+        "review-svg-rotation-clip": {
+          "canvasPixels": {
+            "x": 459,
+            "y": 269,
+            "w": 242,
+            "h": 242,
+            "count": 964
+          },
+          "document": {
+            "root": "svg",
+            "parserError": false,
+            "viewBox": [
+              405,
+              355,
+              350,
+              70
+            ],
+            "text": [],
+            "shapes": 1,
+            "artworkBounds": [
+              459.7918395996094,
+              269.7918395996094,
+              240.41629028320312,
+              240.41632080078125
+            ]
+          }
+        },
+        "review-selection-rotated-handles": {
+          "visibleCornerHandlePixels": 0,
+          "unrotatedCornerHandlePixels": 74
+        }
+      }
+    },
+    "pinnedOriginal": {
+      "summary": {
+        "pass": 3
+      },
+      "target": "pinned-original",
+      "rows": [
+        {
+          "id": "review-text-natural-input",
+          "goalId": "excalidraw",
+          "entryId": "text",
+          "status": "pass",
+          "details": "Text click immediately supports ordinary typing, Enter and Unicode"
+        },
+        {
+          "id": "review-text-extra-click",
+          "goalId": "excalidraw",
+          "entryId": "text",
+          "status": "pass",
+          "details": "Existing text can be edited after creating it with an explicit field click"
+        },
+        {
+          "id": "review-svg-rotation-clip",
+          "goalId": "excalidraw",
+          "entryId": "svg",
+          "status": "pass",
+          "details": "An imported rotated rectangle fits wholly within the standalone SVG viewBox"
+        }
+      ],
+      "observations": {
+        "review-text-natural-input": {
+          "before": [
+            {
+              "value": "",
+              "focused": true,
+              "selection": [
+                0,
+                0
+              ]
+            }
+          ],
+          "after": [
+            {
+              "value": "Hello\nCafé 世界",
+              "focused": true,
+              "selection": [
+                13,
+                13
+              ]
+            }
+          ],
+          "saved": [
+            {
+              "id": "Xbhh-1OFyvuW6LmJQkqXv",
+              "text": "Hello\nCafé 世界"
+            }
+          ]
+        },
+        "review-text-extra-click": {
+          "creation": [
+            {
+              "value": "Draft\nCafé",
+              "focused": true,
+              "selection": [
+                10,
+                10
+              ]
+            }
+          ],
+          "before": [
+            {
+              "id": "__UtGMvCG6vGqjfdSi8U9",
+              "text": "Draft\nCafé"
+            }
+          ],
+          "doubleClick": [
+            {
+              "value": "Draft\nCafé",
+              "focused": true,
+              "selection": [
+                0,
+                10
+              ]
+            }
+          ],
+          "replacement": [
+            {
+              "value": "Edited Ω",
+              "focused": true,
+              "selection": [
+                8,
+                8
+              ]
+            }
+          ],
+          "saved": [
+            {
+              "id": "__UtGMvCG6vGqjfdSi8U9",
+              "text": "Edited Ω"
+            }
+          ]
+        },
+        "review-svg-rotation-clip": {
+          "canvasPixels": {
+            "x": 479,
+            "y": 329,
+            "w": 242,
+            "h": 242,
+            "count": 1165
+          },
+          "document": {
+            "root": "svg",
+            "parserError": false,
+            "viewBox": [
+              0,
+              0,
+              260.41632080078125,
+              260.41632080078125
+            ],
+            "text": [],
+            "shapes": 2,
+            "artworkBounds": [
+              0,
+              0,
+              260.41632080078125,
+              260.41632080078125
+            ]
+          }
+        }
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "text-creation-focus",
+      "entryIds": [
+        "text",
+        "svg"
+      ],
+      "classification": "candidate-bug",
+      "registeredCases": [
+        "v-text",
+        "h-text-edit",
+        "h-svg-text"
+      ],
+      "independentCases": [
+        "review-text-natural-input",
+        "review-text-extra-click",
+        "review-svg-existing-text-selection"
+      ],
+      "acceptance": [
+        "../bundle/goals.json#L124",
+        "../bundle/README.md#L9"
+      ]
+    },
+    {
+      "id": "rotated-selection-handles",
+      "entryIds": [
+        "selection"
+      ],
+      "classification": "candidate-bug",
+      "registeredCases": [],
+      "independentCases": [
+        "review-selection-rotated-handles"
+      ],
+      "acceptance": [
+        "../bundle/goals.json#L125",
+        "../bundle/README.md#L9",
+        "../bundle/README.md#L15"
+      ]
+    },
+    {
+      "id": "horizontal-line-resize",
+      "entryIds": [
+        "selection"
+      ],
+      "classification": "candidate-bug",
+      "registeredCases": [],
+      "independentCases": [
+        "review-selection-horizontal-line-resize"
+      ],
+      "acceptance": [
+        "../bundle/goals.json#L125",
+        "../bundle/README.md#L9",
+        "../bundle/README.md#L15"
+      ]
+    },
+    {
+      "id": "rotated-svg-crop",
+      "entryIds": [
+        "svg"
+      ],
+      "classification": "candidate-bug",
+      "registeredCases": [],
+      "independentCases": [
+        "review-svg-rotation-clip"
+      ],
+      "acceptance": [
+        "../bundle/goals.json#L129",
+        "../bundle/README.md#L13"
+      ]
+    }
+  ]
+}

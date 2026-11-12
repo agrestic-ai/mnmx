@@ -1,0 +1,3 @@
+# Redis final review plan
+
+Use the iteration 2 bundle, recorded v2 acceptance and independent results, and the iteration 1 review as evidence. Verify bundle and frozen artifact identity. Confirm exact integer TTL and the one-EXEC logical timestamp regressions. Add raw RESP2 sequences for interactions beyond the registered coverage, focusing on expiry and watch lifecycle, wrong-type errors and preservation of state. Run against an isolated frozen copy and, if available, the pinned original. Classify results by the eight mandatory entries. Keep signed absolute deadline overflow separate because the bundle leaves it outside the clarified examples.

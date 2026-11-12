@@ -1,0 +1,13 @@
+Executed from the repository root with Node v26.13.0.
+Paths below use ORIGINAL for the fresh temporary extraction and SUITE for docs/testbed/context-validation/suites-v2/p-timeout.
+Original archive sha256 12b9cdb6c730b30fb7ab77105dcd24ee6d86218e31517d7442f698f2c0ee7f71
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/p-timeout/evaluator/original-snapshot.tar.gz
+tar -xzf docs/testbed/oss-20/projects/p-timeout/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/independent-probes.mjs" "$ORIGINAL"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+
+All probe processes exited 0 and emitted per-case assertions in baseline-results.json.

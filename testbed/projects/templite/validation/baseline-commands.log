@@ -1,0 +1,14 @@
+Executed from the repository root with Node v26.13.0.
+Paths below use ORIGINAL for the fresh temporary extraction and SUITE for docs/testbed/context-validation/suites-v2/templite.
+Original archive sha256 3caddcbfce45a0a0677fbd15415d819cfda8573d8154922fe406d48e7780e36f
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/templite/evaluator/original-snapshot.tar.gz
+tar -xzf docs/testbed/oss-20/projects/templite/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+printf "%s\n" "export {default} from './src/index.js';" > "$ORIGINAL/index.js"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/independent-probes.mjs" "$ORIGINAL/index.js"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+
+All probe processes exited 0 and emitted per-case assertions in baseline-results.json.

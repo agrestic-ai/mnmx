@@ -1,0 +1,48 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/series.js.before	2026-11-04 09:26:12
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/series.js.after	2026-11-04 09:26:12
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ import { measureIdentity } from './graph.js';
+ /** Sen's rank interval uses Kendall's null variance; fewer than five distinct times abstain. */
+ function trendInterval(slopes, count) {
+@@ -30,12 +31,14 @@
+         if (!m || !('value' in m))
+             throw Error('Quantity series requires a measure');
+         identity = measureIdentity({ from: selection.from ?? m.from, version: selection.version ?? m.version, unit: selection.unit ?? m.unit });
+-        for (const record of records)
++        for (const record of records) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             if (['land', 'override', 'observe'].includes(record.kind)) {
+                 const result = record.results.find(r => r.identity === identity && r.value !== undefined);
+                 if (result?.value !== undefined)
+                     selected.push({ record, value: result.value });
+             }
++        }
+     }
+     selected.sort((a, b) => Date.parse(a.record.at) - Date.parse(b.record.at));
+     let sum = 0;
+@@ -47,6 +50,7 @@
+     });
+     const repeats = new Map();
+     for (const p of trajectory) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         const state = repeats.get(p.head) ?? { count: 0, min: p.value, max: p.value };
+         state.count++;
+         state.min = Math.min(state.min, p.value);
+@@ -61,12 +65,15 @@
+     const sign = direction === 'up' ? 1 : -1;
+     const recent = trajectory.slice(-window);
+     const slopes = [];
+-    for (let i = 0; i < recent.length; i++)
++    for (let i = 0; i < recent.length; i++) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         for (let j = i + 1; j < recent.length; j++) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             const dt = (Date.parse(recent[j].at) - Date.parse(recent[i].at)) / (7 * 86400000);
+             if (dt > 0)
+                 slopes.push((recent[j].value - recent[i].value) / dt);
+         }
++    }
+     slopes.sort((a, b) => a - b);
+     const midpoint = Math.floor(slopes.length / 2);
+     const slope = slopes.length ? (slopes.length % 2 ? slopes[midpoint] : (slopes[midpoint - 1] + slopes[midpoint]) / 2) : null;

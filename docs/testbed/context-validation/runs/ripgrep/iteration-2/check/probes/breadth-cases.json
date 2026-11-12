@@ -1,0 +1,69 @@
+[
+  {
+    "id": "B01",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "scenario": "Unicode word boundaries exclude adjacent Unicode letters",
+    "args": [
+      "-w",
+      "\u732b",
+      "a"
+    ],
+    "files": {
+      "a": "\u732b\n\u5c0f\u732b\n\u732b\u54aa\n(\u732b)\n"
+    },
+    "stdout": "\u732b\n(\u732b)\n",
+    "code": 0
+  },
+  {
+    "id": "B02",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "scenario": "Only nonempty substrings are printed even when regex has empty matches",
+    "args": [
+      "-o",
+      "a*",
+      "a"
+    ],
+    "files": {
+      "a": "baab\nb\n"
+    },
+    "stdout": "aa\n",
+    "code": 0
+  },
+  {
+    "id": "B03",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "scenario": "Explicit hidden ignored file still searchable",
+    "args": [
+      "hit",
+      ".secret"
+    ],
+    "files": {
+      ".ignore": ".secret\n",
+      ".secret": "hit\n"
+    },
+    "stdout": "hit\n",
+    "code": 0
+  },
+  {
+    "id": "B04",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "scenario": "Regex metacharacters remain literal with -F and repeated -e",
+    "args": [
+      "-F",
+      "-e",
+      "[x]",
+      "-e",
+      "a+b",
+      "a"
+    ],
+    "files": {
+      "a": "[x]\na+b\naaab\nx\n"
+    },
+    "stdout": "[x]\na+b\n",
+    "code": 0
+  }
+]

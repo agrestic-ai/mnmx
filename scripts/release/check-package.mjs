@@ -1,0 +1,19 @@
+/** Verify the actual npm publication boundary, including stale build output. */
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+
+const output = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
+  ['pack', '--dry-run', '--json', '--ignore-scripts'], {encoding: 'utf8'});
+const [pack] = JSON.parse(output);
+const paths = new Set(pack.files.map(file => file.path));
+for (const path of ['dist/index.js', 'dist/index.d.ts', 'README.md', 'LICENSE',
+  'docs/design.md', 'docs/harness.md', 'skills/agrestic/SKILL.md']) {
+  assert(paths.has(path), `Missing published file: ${path}`);
+}
+for (const path of paths) {
+  assert(!/(^|\/)(node_modules|testbed|reconstruction|testing|\.agrestic|\.codex)(\/|$)/.test(path),
+    `Private or research material in package: ${path}`);
+  assert(!/\.test\.[^.]+$|(^|\/)\.env(?:\.|$)|\.(pem|key)$/.test(path),
+    `Development or credential file in package: ${path}`);
+}
+console.log(`Package boundary verified: ${pack.filename}, ${paths.size} files, ${pack.unpackedSize} unpacked bytes`);

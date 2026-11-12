@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync,readdirSync,mkdirSync,cpSync,existsSync,lstat
 import {resolve,join,relative,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {goal} from '../../src/index.ts';
-import {demonstratedEntries} from './replay.mjs';
+import {demonstratedEntries,readGoalBundle} from './replay.mjs';
 import {runLoop} from './loop.mjs';
 import {execFileSync} from 'node:child_process';
 import {responseSchema,validateResponse} from './handoff-response.mjs';
@@ -46,7 +46,7 @@ export async function runLiveLoop(config){
   publish();
   try{
     if(c.preflight){if(!Array.isArray(c.preflight)||!c.preflight.length||c.preflight.some(x=>typeof x!=='string'))throw Error('Preflight must be argv');try{const stdout=execFileSync(c.preflight[0],c.preflight.slice(1),{encoding:'utf8',timeout:c.timeoutMs});save(join(c.output,'preflight.json'),{status:'pass',argv:c.preflight,stdout});}catch(e){summary.status='infrastructure';summary.error='Environment preflight failed';save(join(c.output,'preflight.json'),{status:'infrastructure',argv:c.preflight,error:e.message,stdout:String(e.stdout??''),stderr:String(e.stderr??'')});publish();return summary;}}
-    const specs=read(join(c.bundle,'goals.json')),goals=specs.map(s=>goal(s));
+    const {specs,goals,acceptanceGoals}=readGoalBundle(c.bundle);
     if(!goals.length||!Array.isArray(c.suites)||!c.suites.length)throw Error('Goals and suites required');
     const suiteIds=new Set();
     const suites=c.suites.map(s=>{
@@ -56,7 +56,7 @@ export async function runLiveLoop(config){
       const cases=read(s.cases);if(!Array.isArray(cases)||!cases.length)throw Error('Nonempty cases required');return {...s,cases};
     });
     const cases=suites.flatMap(s=>s.cases);demonstratedEntries(goals,cases,[]);
-    if(goals.some(g=>!Object.keys(g.acceptance).length||Object.keys(g.acceptance).some(e=>!cases.some(x=>x.goalId===g.id&&x.entryId===e))))throw Error('Complete acceptance coverage required');
+    if(acceptanceGoals.some(g=>Object.keys(g.acceptance).some(e=>!cases.some(x=>x.goalId===g.id&&x.entryId===e))))throw Error('Complete acceptance coverage required');
     const sourcePaths=[fileURLToPath(import.meta.url),fileURLToPath(new URL('./loop.mjs',import.meta.url)),fileURLToPath(new URL('./replay.mjs',import.meta.url)),fileURLToPath(new URL('./handoff-response.mjs',import.meta.url))];
     if(c.preflight?.[1]&&isAbsolute(c.preflight[1])&&existsSync(c.preflight[1]))sourcePaths.push(c.preflight[1]);
     const engineRoot=fileURLToPath(new URL('../../src/',import.meta.url));

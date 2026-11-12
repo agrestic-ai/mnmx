@@ -1,0 +1,19 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation/signing.js.before	2026-11-04 09:08:29
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation/signing.js.after	2026-11-04 09:08:29
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x;
+ /** Canonical signing gives records and inputs the same identity-bound trust semantics. */
+ import { createHash, generateKeyPairSync, sign, verify, createPublicKey } from 'node:crypto';
+ export function canonical(value) {
+@@ -23,8 +24,10 @@
+ export class KeyRing {
+     keys = new Map();
+     constructor(signers = []) {
+-        for (const s of signers)
++        for (const s of signers) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             this.add(s);
++        }
+     }
+     add(s) {
+         if (!/^(op|agent|runner|engine|team|role):\S+$/.test(s.id))

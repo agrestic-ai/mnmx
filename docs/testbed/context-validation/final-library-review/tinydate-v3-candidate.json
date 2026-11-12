@@ -1,0 +1,187 @@
+{
+  "candidateArchiveSha256": "cefe9ecb0160f404d7b68cd4de8709e034ed88d7f60accdc7db9c82b01ad1e73",
+  "nodeVersion": "v26.13.0",
+  "suites": {
+    "stable": {
+      "counts": {
+        "pass": 10
+      },
+      "results": [
+        {
+          "id": "tinydate-C01",
+          "goalId": "tinydate-format",
+          "entryId": "date-tokens",
+          "status": "pass",
+          "detail": "YYYY, YY, MM and DD render local calendar values padded to token width for modern four-digit years."
+        },
+        {
+          "id": "tinydate-C02",
+          "goalId": "tinydate-format",
+          "entryId": "time-tokens",
+          "status": "pass",
+          "detail": "HH mm ss use local 24-hour values and fff uses three-digit milliseconds."
+        },
+        {
+          "id": "tinydate-C03",
+          "goalId": "tinydate-format",
+          "entryId": "literal-text",
+          "status": "pass",
+          "detail": "Literal text and unbraced token names remain unchanged, including empty templates."
+        },
+        {
+          "id": "tinydate-C04",
+          "goalId": "tinydate-format",
+          "entryId": "repeat-tokens",
+          "status": "pass",
+          "detail": "Repeated tokens all render."
+        },
+        {
+          "id": "tinydate-C05",
+          "goalId": "tinydate-format",
+          "entryId": "reuse-renderer",
+          "status": "pass",
+          "detail": "The same renderer uses each supplied Date rather than retaining the first date."
+        },
+        {
+          "id": "tinydate-C06",
+          "goalId": "tinydate-custom",
+          "entryId": "custom-token",
+          "status": "pass",
+          "detail": "Custom dictionary functions receive the Date and may add tokens."
+        },
+        {
+          "id": "tinydate-C07",
+          "goalId": "tinydate-custom",
+          "entryId": "override-token",
+          "status": "pass",
+          "detail": "Custom dictionary may override built-in tokens and controls its own padding."
+        },
+        {
+          "id": "tinydate-C08",
+          "goalId": "tinydate-custom",
+          "entryId": "isolated-custom",
+          "status": "pass",
+          "detail": "Custom token override does not affect another formatter."
+        },
+        {
+          "id": "tinydate-C09",
+          "goalId": "tinydate-format",
+          "entryId": "unknown-token",
+          "status": "pass",
+          "detail": "A recognized braced token absent from built-ins and custom dictionary throws TypeError when rendering."
+        },
+        {
+          "id": "tinydate-C10",
+          "goalId": "tinydate-format",
+          "entryId": "default-now",
+          "status": "pass",
+          "detail": "Calling renderer without a date uses current local date/time."
+        }
+      ]
+    },
+    "independent": {
+      "counts": {
+        "pass": 3
+      },
+      "results": [
+        {
+          "id": "tinydate-X01",
+          "goalId": "tinydate-format",
+          "entryId": "time-tokens",
+          "status": "pass",
+          "detail": "Midnight and millisecond zero pad correctly"
+        },
+        {
+          "id": "tinydate-X02",
+          "goalId": "tinydate-custom",
+          "entryId": "custom-token",
+          "status": "pass",
+          "detail": "Custom token gets supplied Date by identity"
+        },
+        {
+          "id": "tinydate-X03",
+          "goalId": "tinydate-format",
+          "entryId": "reuse-renderer",
+          "status": "pass",
+          "detail": "Renderer tracks mutation of a reused date"
+        }
+      ]
+    },
+    "breadth": {
+      "counts": {
+        "pass": 3
+      },
+      "results": [
+        {
+          "id": "tinydate-B01",
+          "goalId": "tinydate-format",
+          "entryId": "date-tokens",
+          "scenario": "All built-in tokens render together across the lower and upper supported four-digit years.",
+          "expected": "All built-in tokens render together across the lower and upper supported four-digit years.",
+          "status": "pass",
+          "detail": "All built-in tokens render together across the lower and upper supported four-digit years."
+        },
+        {
+          "id": "tinydate-B02",
+          "goalId": "tinydate-format",
+          "entryId": "unknown-token",
+          "scenario": "A recognized unknown token fails at render time and the same token can be defined by another formatter.",
+          "expected": "A recognized unknown token fails at render time and the same token can be defined by another formatter.",
+          "status": "pass",
+          "detail": "A recognized unknown token fails at render time and the same token can be defined by another formatter."
+        },
+        {
+          "id": "tinydate-B03",
+          "goalId": "tinydate-custom",
+          "entryId": "isolated-custom",
+          "scenario": "Multiple custom formatters can override the same token without changing each other or built-in formatting.",
+          "expected": "Multiple custom formatters can override the same token without changing each other or built-in formatting.",
+          "status": "pass",
+          "detail": "Multiple custom formatters can override the same token without changing each other or built-in formatting."
+        }
+      ]
+    },
+    "supplemental": {
+      "counts": {
+        "pass": 5
+      },
+      "results": [
+        {
+          "id": "tinydate-R01",
+          "goalId": "tinydate-custom",
+          "entryId": "override-token",
+          "status": "pass",
+          "detail": "Observable assertions passed."
+        },
+        {
+          "id": "tinydate-R02",
+          "goalId": "tinydate-format",
+          "entryId": "unknown-token",
+          "status": "pass",
+          "detail": "Observable assertions passed."
+        },
+        {
+          "id": "tinydate-R03",
+          "goalId": "tinydate-format",
+          "entryId": "default-now",
+          "status": "pass",
+          "detail": "Observable assertions passed."
+        },
+        {
+          "id": "tinydate-R05",
+          "goalId": "tinydate-format",
+          "entryId": "literal-text",
+          "status": "pass",
+          "detail": "Observable assertions passed."
+        },
+        {
+          "id": "tinydate-R06",
+          "goalId": "tinydate-format",
+          "entryId": "date-tokens",
+          "status": "pass",
+          "detail": "Observable assertions passed."
+        }
+      ]
+    }
+  }
+}

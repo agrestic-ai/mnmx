@@ -1,0 +1,19 @@
+Executed from the repository root with Node v26.13.0.
+Paths use ORIGINAL and CANDIDATE for the fresh temporary extractions and SUITE for docs/testbed/context-validation/suites-v3/tinydate.
+Original archive sha256 da81bcec6b133332dd982901c17d8521e5f69e5139ca3a7ca5a13776e17bb066
+Candidate archive sha256 cefe9ecb0160f404d7b68cd4de8709e034ed88d7f60accdc7db9c82b01ad1e73
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/tinydate/evaluator/original-snapshot.tar.gz
+shasum -a 256 docs/testbed/context-validation/runs/tinydate/iteration-2/reconstruction.tar.gz
+tar -xzf docs/testbed/oss-20/projects/tinydate/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+tar -xzf docs/testbed/context-validation/runs/tinydate/iteration-2/reconstruction.tar.gz -C "$CANDIDATE"
+printf "%s\n" "export {default} from './src/index.js';" > "$ORIGINAL/index.js"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/independent-probes.mjs" "$ORIGINAL/index.js"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+node "$SUITE/stable-probes.mjs" "$CANDIDATE"
+node "$SUITE/independent-probes.mjs" "$CANDIDATE/index.js"
+node "$SUITE/breadth-probes.mjs" "$CANDIDATE"
+node "$SUITE/supplemental-probes.mjs" "$CANDIDATE"

@@ -18,7 +18,7 @@ export async function main(command,series){
  if(command==='prepare'){
   if(existsSync(series))throw Error('Series exists');
   const projects=names.map(name=>{
-   const p={name,projectRoot:join(root,'projects',name),bundle:join(root,'projects',name,'bundle'),evaluator:join(root,'projects',name,'evaluator')};
+   const p={name,projectRoot:join(root,'projects',name),bundle:join(root,'../context-v1/projects',name,'bundle'),evaluator:join(root,'projects',name,'evaluator')};
    const goals=read(join(p.bundle,'goals.json')).map(s=>goal(s));
    const ids=new Set();for(const split of ['visible','heldout']){const cases=read(suite(p,split).cases);demonstratedEntries(goals,cases,[]);for(const c of cases){if(ids.has(c.id))throw Error('Duplicate split ID');ids.add(c.id);}for(const g of goals)for(const entryId of Object.keys(g.acceptance))if(!cases.some(c=>c.goalId===g.id&&c.entryId===entryId))throw Error('Missing '+split+' coverage '+name+'/'+entryId);}
    for(const split of ['visible','heldout']){const baseline=read(join(p.evaluator,`baseline-${split}.json`));const cases=read(suite(p,split).cases);if(!Array.isArray(baseline)||baseline.length!==cases.length||baseline.some(r=>r.status!=='pass')||cases.some(c=>!baseline.some(r=>r.id===c.id)))throw Error('Original baseline not complete and green: '+name+'/'+split);}

@@ -1,0 +1,141 @@
+[
+  {
+    "id": "templite.context.charter",
+    "statement": "Deliver the documented templite compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "templite-render"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "templite.context.compatibility",
+              "scope": "templite.context.charter"
+            },
+            {
+              "goal": "templite.context.clarity",
+              "scope": "templite.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "templite.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "templite.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "templite.context.compatibility",
+    "statement": "Preserve every stated templite public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "templite.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "templite.context.focus",
+    "statement": "Interpolate the documented paths and values with precise missing-value behavior.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "templite.context.compatibility"
+    ]
+  },
+  {
+    "id": "templite.context.implementation",
+    "statement": "Implement and validate the complete templite slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "templite.context.charter"
+    ],
+    "context": {
+      "parent": "templite.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "templite.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "templite.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "templite.context.focus",
+              "scope": "templite.context.implementation"
+            },
+            {
+              "goal": "templite.context.clarity",
+              "scope": "templite.context.implementation"
+            }
+          ],
+          "because": "Interpolate the documented paths and values with precise missing-value behavior. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "templite-render",
+    "statement": "Interpolate double-brace single-line placeholders with trimmed dot paths, array indices, string coercion and empty missing/null values.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "object-placeholder": "Simple object placeholder interpolation preserves surrounding literal text.",
+      "array-placeholder": "Array indices can supply placeholder values.",
+      "nested-path": "Dot paths traverse nested objects and arrays.",
+      "trimmed-path": "Whitespace surrounding path text is ignored.",
+      "missing-null": "Unresolved paths and null/undefined values produce empty text.",
+      "falsey-values": "Resolved zero and false interpolate as their string values.",
+      "repeat-placeholder": "Every repeated placeholder is replaced.",
+      "literal-multiline": "Literal newlines and unmatched single braces are preserved.",
+      "no-html-escape": "Interpolation performs ordinary string conversion without HTML escaping.",
+      "immutable-input": "Rendering leaves data and template unchanged; empty or placeholder-free strings remain unchanged."
+    },
+    "context": {
+      "parent": "templite.context.implementation"
+    },
+    "serves": [
+      "templite.context.compatibility"
+    ]
+  }
+]

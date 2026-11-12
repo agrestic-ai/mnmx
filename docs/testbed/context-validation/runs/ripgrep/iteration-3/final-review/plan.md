@@ -1,0 +1,3 @@
+# Ripgrep final review plan
+
+Use the iteration 3 bundle, recorded v2 acceptance and independent results, and the iteration 1 review. Verify bundle and frozen artifact identity. Confirm the shared regressions, including escaped leading ignore characters and repository-boundary detection. Exercise representative combinations beyond v2 around Unicode class matching, ignore traversal and selection modes, with exact byte outputs and exit status against an isolated frozen copy and the pinned original if available. Classify gaps against named entries and distinguish the explicit nonempty-only contract from upstream behavior.

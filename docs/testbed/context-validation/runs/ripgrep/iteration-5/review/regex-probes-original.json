@@ -1,0 +1,535 @@
+{
+  "target": "original",
+  "command": [
+    "/private/tmp/ripgrep-14.1.1/target/release/rg"
+  ],
+  "fixtureHex": "61610a616161610a6161616161610a61620a616261620a620a283f3c6475703e61290a283f3c6475703e62290a",
+  "observations": [
+    {
+      "id": "nested-braced",
+      "trial": 1,
+      "argv": [
+        "^a{2}{2}$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "616161610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "616161610a",
+        "stdout": "aaaa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nested-group-and-optional",
+      "trial": 1,
+      "argv": [
+        "^(ab){2}?{1}$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "616261620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "616261620a",
+        "stdout": "abab\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nested-unbounded-and-braced",
+      "trial": 1,
+      "argv": [
+        "^a+{2}$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "stdout": "aa\naaaa\naaaaaa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nested-question-and-braced",
+      "trial": 1,
+      "argv": [
+        "^a?{2}b$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61620a620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61620a620a",
+        "stdout": "ab\nb\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "literal-leading-bracket",
+      "trial": 1,
+      "argv": [
+        "^[]a]+$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "stdout": "aa\naaaa\naaaaaa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "duplicate-within-pattern",
+      "trial": 1,
+      "argv": [
+        "^(?<dup>a)(?<dup>b)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:^(?<dup>a)(?<dup>b)$)\n           ^^^      ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "duplicate-across-patterns",
+      "trial": 1,
+      "argv": [
+        "-e",
+        "(?<dup>a)",
+        "-e",
+        "(?<dup>b)"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:(?<dup>a))|(?:(?<dup>b))\n          ^^^           ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "duplicate-mixed-spellings",
+      "trial": 1,
+      "argv": [
+        "-e",
+        "(?P<dup>a)",
+        "-e",
+        "(?<dup>b)"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:(?P<dup>a))|(?:(?<dup>b))\n           ^^^           ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "duplicate-in-disjoint-branches",
+      "trial": 1,
+      "argv": [
+        "^(?:(?<dup>aa)|(?<dup>ab))$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:^(?:(?<dup>aa)|(?<dup>ab))$)\n              ^^^        ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "distinct-names-across-patterns",
+      "trial": 1,
+      "argv": [
+        "-e",
+        "^(?P<first>aa)$",
+        "-e",
+        "^(?<second>b)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "stdout": "aa\nb\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "capture-like-literals",
+      "trial": 1,
+      "argv": [
+        "-F",
+        "-e",
+        "(?<dup>a)",
+        "-e",
+        "(?<dup>b)"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "283f3c6475703e61290a283f3c6475703e62290a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "283f3c6475703e61290a283f3c6475703e62290a",
+        "stdout": "(?<dup>a)\n(?<dup>b)\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "capture-name-superscript-number",
+      "trial": 1,
+      "argv": [
+        "^(?<alpha\u00b2>aa)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a",
+        "stdout": "aa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "capture-name-other-number",
+      "trial": 1,
+      "argv": [
+        "-e",
+        "^(?<first>aa)$",
+        "-e",
+        "^(?<a\ud802\ude40>b)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "stdout": "aa\nb\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nested-braced",
+      "trial": 2,
+      "argv": [
+        "^a{2}{2}$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "616161610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "616161610a",
+        "stdout": "aaaa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nested-group-and-optional",
+      "trial": 2,
+      "argv": [
+        "^(ab){2}?{1}$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "616261620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "616261620a",
+        "stdout": "abab\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nested-unbounded-and-braced",
+      "trial": 2,
+      "argv": [
+        "^a+{2}$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "stdout": "aa\naaaa\naaaaaa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nested-question-and-braced",
+      "trial": 2,
+      "argv": [
+        "^a?{2}b$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61620a620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61620a620a",
+        "stdout": "ab\nb\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "literal-leading-bracket",
+      "trial": 2,
+      "argv": [
+        "^[]a]+$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a616161610a6161616161610a",
+        "stdout": "aa\naaaa\naaaaaa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "duplicate-within-pattern",
+      "trial": 2,
+      "argv": [
+        "^(?<dup>a)(?<dup>b)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:^(?<dup>a)(?<dup>b)$)\n           ^^^      ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "duplicate-across-patterns",
+      "trial": 2,
+      "argv": [
+        "-e",
+        "(?<dup>a)",
+        "-e",
+        "(?<dup>b)"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:(?<dup>a))|(?:(?<dup>b))\n          ^^^           ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "duplicate-mixed-spellings",
+      "trial": 2,
+      "argv": [
+        "-e",
+        "(?P<dup>a)",
+        "-e",
+        "(?<dup>b)"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:(?P<dup>a))|(?:(?<dup>b))\n           ^^^           ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "duplicate-in-disjoint-branches",
+      "trial": 2,
+      "argv": [
+        "^(?:(?<dup>aa)|(?<dup>ab))$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 2,
+        "stdoutHex": "",
+        "diagnostic": true
+      },
+      "observed": {
+        "status": 2,
+        "stdoutHex": "",
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:^(?:(?<dup>aa)|(?<dup>ab))$)\n              ^^^        ^^^\nerror: duplicate capture group name\n"
+      }
+    },
+    {
+      "id": "distinct-names-across-patterns",
+      "trial": 2,
+      "argv": [
+        "-e",
+        "^(?P<first>aa)$",
+        "-e",
+        "^(?<second>b)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "stdout": "aa\nb\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "capture-like-literals",
+      "trial": 2,
+      "argv": [
+        "-F",
+        "-e",
+        "(?<dup>a)",
+        "-e",
+        "(?<dup>b)"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "283f3c6475703e61290a283f3c6475703e62290a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "283f3c6475703e61290a283f3c6475703e62290a",
+        "stdout": "(?<dup>a)\n(?<dup>b)\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "capture-name-superscript-number",
+      "trial": 2,
+      "argv": [
+        "^(?<alpha\u00b2>aa)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a",
+        "stdout": "aa\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "capture-name-other-number",
+      "trial": 2,
+      "argv": [
+        "-e",
+        "^(?<first>aa)$",
+        "-e",
+        "^(?<a\ud802\ude40>b)$"
+      ],
+      "pass": true,
+      "expected": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "diagnostic": false
+      },
+      "observed": {
+        "status": 0,
+        "stdoutHex": "61610a620a",
+        "stdout": "aa\nb\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

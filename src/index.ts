@@ -54,6 +54,7 @@ export {
   type Verdict,
 } from "./goal.ts";
 export { GoalGraph } from "./graph.ts";
+export { type DependencyStatus, type DependencyReadiness } from "./dependencies.ts";
 export { resolve, loosenings, serializeObligation, ResolutionError, type Resolution, type Obligation, type Conflict, type SerializedObligation } from "./resolve.ts";
 export { lockfile, readLockfile, writeLockfile, changed, LOCKFILE, type Lockfile } from "./lock.ts";
 export { attest, Inputs, type Attestation, type InputProblem } from "./inputs.ts";
@@ -71,3 +72,5 @@ export { median, movingMedian, theilSen, type Fit } from "./stats.ts";
 export { type Signals, type Rollup } from "./signals.ts";
 export { judgeIdentity, agreement, type JudgmentRequest, type Agreement } from "./judge.ts";
 export { canonical, hashOf, sha256, type Hash } from "./hash.ts";
+
+export { resolveContext, ContextResolutionError, type GoalContext, type ContextRef, type ScopedPriority, type PriorityGroup, type ContextGrant, type ContextAdjustment, type ResolvedGoalContext, type ResolvedGroup, type PriorityIntent } from "./goal-context.ts";

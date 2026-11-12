@@ -1,0 +1,10 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/workspace-own-judgments/before.js	2026-11-04 09:17:46
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/workspace-own-judgments/after.js	2026-11-04 09:17:46
+@@ -99,6 +99,6 @@
+     const g = resolution.goals.get(id);
+     if (!g)
+         throw Error('Unknown goal');
+-    const sources = g.workspace ? [g] : [g, ...resolution.governedWorkspaces(id)];
++    const sources = g.workspace ? [g] : resolution.governedWorkspaces(id);
+     return [...new Map(sources.flatMap(x => reader.history(x.id)).map(r => [r.hash, r])).values()];
+ }

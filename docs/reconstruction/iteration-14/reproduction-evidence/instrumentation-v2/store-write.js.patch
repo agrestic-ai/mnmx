@@ -1,0 +1,40 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/store-write.js.before	2026-11-04 09:31:08
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/store-write.js.after	2026-11-04 09:31:08
+@@ -1,9 +1,11 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ import { refComponent } from './goal.js';
+ import { verifyRecord } from './records.js';
+ import { hash } from './signing.js';
+ export function validateWrite(store, w) {
+     const chains = new Set(), claims = new Set(), heads = new Set();
+     for (const a of w.appends ?? []) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         refComponent(a.goal);
+         if (chains.has(a.goal) || a.record.goal !== a.goal || a.record.previous !== a.expected)
+             throw Error('Invalid append batch');
+@@ -13,6 +15,7 @@
+         verifyRecord(a.record, store.trust);
+     }
+     for (const c of w.claims ?? []) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         refComponent(c.goal);
+         refComponent(c.scope);
+         const key = `${c.goal}/${c.scope}`;
+@@ -26,13 +29,15 @@
+         }
+     }
+     for (const h of w.heads ?? []) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         if (heads.has(h.workspace))
+             throw Error('Duplicate workspace update');
+         heads.add(h.workspace);
+     }
+     for (const i of w.inputs ?? []) {
+-        const { hash: address, ...signed } = i;
+-        const { signature, ...body } = signed;
++        (globalThis.__audit?.bump)("loopIterations", 1);
++        const { hash: address, ...signed } = globalThis.__auditRest(i);
++        const { signature, ...body } = globalThis.__auditRest(signed);
+         if (hash(signed) !== address || !store.trust?.verify(i.signer, body, signature))
+             throw Error('Invalid input');
+     }

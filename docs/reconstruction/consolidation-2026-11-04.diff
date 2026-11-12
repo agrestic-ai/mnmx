@@ -1,0 +1,804 @@
+--- /dev/null
++++ b/goals/README.md
+@@ -0,0 +1,48 @@
++# Agrestic's goals
++
++A reconstruction succeeds by satisfying the observable contracts in these goals.
++The existing engine is evidence and a useful baseline, not a reference implementation
++that a rebuild must copy. An alternative may improve on defects in the baseline.
++
++## Binding behavior
++
++Preserve the explicit package and public API requirements, goal semantics,
++identity and evidence rules, signed history, atomic writes, claims, certification,
++series and signals. Failure behavior matters: refusal, unknown results, retries,
++and unchanged authoritative state where promised are part of the contract.
++Required exports and explicitly specified data or type contracts remain binding.
++
++Internal algorithms, module boundaries, filenames, helper names, caches, indexes,
++and test organization are implementation choices. Review maintainability by how
++well a reader can understand responsibilities and safely change the system, not
++by resemblance to the current repository or a prescribed file list.
++
++## Evidence and quality
++
++The test suite collectively demonstrates the acceptance entries. Several tests
++may cover different aspects of one entry; one test may support several entries.
++Tags provide traceability for the local runner, not proof of coverage or a demand
++that each test cover every clause. Unit, integration, property, regression and
++other suitable tests may be combined. Important success paths, refusals, integrity
++boundaries and recovery behavior need credible evidence.
++
++Mutation testing, instrumentation and independent probes are useful techniques,
++not mandatory rituals or universal per-test gates. Select evidence proportionate
++to the risk and claim. Distinguish observed defects, weak or missing evidence,
++accepted design differences, and optional improvements. Disclose material gaps;
++neither a passing test count nor a perfect rubric score proves all bugs absent.
++Quality rubrics guide review; a less-than-perfect score is not by itself a failed
++behavioral contract. Explain the concrete user or maintenance impact of findings.
++
++Routine current-state operations should not repeatedly process the entire retained
++history. Assess total operation cost, with cold reconstruction, requested history
++output and historical analytics accounted for according to their relevant inputs
++and outputs. Caches and indexes are valid when correctness, invalidation and
++rebuilding from signed Git truth remain understandable and reliable.
++
++## Scope
++
++Package reconstruction and validation are separate from the phase goals for a live
++external CI pilot. Report pilot milestones separately; local package tests cannot
++establish weeks of production operation. Historical replay reports retain the
++criteria used at the time and are not retroactively regraded by these clarifications.
+--- a/goals/tests-faithful.ts
++++ b/goals/tests-faithful.ts
+@@ -1,23 +1,19 @@
+ import { goal } from "./define.ts";
+ import codeReviewer from "./judges/code-reviewer.ts";
+ 
+-/**
+- * The demonstrated holds count which entries passing tests name. That count is
+- * only worth what the tests are: this goal is judged so that a falling score
+- * while build.tests keeps passing shows up as drift.
+- */
++/** Coverage attribution is useful only when the suite provides credible behavioral evidence. */
+ export default goal({
+   id: "tests.faithful",
+-  statement: "Every test that names an acceptance entry would fail if that entry's condition stopped being true.",
++  statement: "The test suite collectively provides credible evidence that the acceptance requirements hold and detects meaningful regressions in the behavior users rely on.",
+   acceptance: {
+-    clauses: "Each actual tagged test identifies the stated clauses of its entry and the executed assertions that detect their violation, including required refusals, boundaries and unchanged authoritative state. A nearby behavior or a title alone is not demonstration.",
+-    "valid-refusals": "Negative fixtures satisfy independent prerequisites and have a valid positive control, so an earlier unrelated rejection cannot masquerade as testing the named condition.",
+-    "causal-evidence": "Isolated targeted mutations with unchanged shipped tests demonstrate that the named tests detect the relevant observable violations. Compilation/setup failures, unrelated guards and failures only in other tests do not count. The clause inventory, executed fault model and unsupported or equivalent mutations are explicit; finite testing is not claimed as exhaustive proof.",
++    clauses: "Taken together, tests cover the stated behavior and important refusals, boundaries and recovery guarantees. Different tests may cover different clauses of one entry, and one test may support several entries; traceability does not imply that each test proves the whole entry.",
++    "valid-refusals": "A claimed refusal test reaches the condition it intends to exercise. An unrelated setup or validation failure is not evidence for that condition; suitable fixtures, controls or focused assertions make the reason clear.",
++    "causal-evidence": "Assertions check meaningful observable outcomes and relevant state after failure. Evidence is chosen proportionately to risk; mutation testing and other fault injection can reveal gaps but are optional techniques, not required for every test or clause. Material coverage limitations are disclosed without claiming exhaustive proof.",
+   },
+   serves: ["recoverable"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/tests-faithful.md",
+-    scale: { 1: "Most tagged tests would pass with the entry broken", 2: "Many tagged tests check something nearby, not the entry", 3: "Most tests check their entry; several miss a stated condition", 4: "Every test checks its entry; one or two miss part of it", 5: "Breaking any entry's condition fails the test that names it" },
++    scale: { 1: "Tests give little evidence of required behavior", 2: "Important workflows or failure guarantees lack credible coverage", 3: "Core behavior is covered but material gaps remain", 4: "Important workflows and failure boundaries have credible collective coverage with limited gaps", 5: "Strong risk-appropriate regression evidence covers the stated contracts with no identified material gaps" },
+   },
+ });
+--- a/goals/judges/tests-faithful.md
++++ b/goals/judges/tests-faithful.md
+@@ -1,46 +1,28 @@
+-You are judging one quality of a TypeScript package's tests: whether each test
+-that names an acceptance entry demonstrates it.
++Judge whether the suite collectively provides credible evidence for the acceptance
++requirements and protects behavior users rely on.
+ 
+-> Every test that names an acceptance entry would fail if that entry's
+-> condition stopped being true.
++Trace important requirements to executed scenarios and assertions across the suite.
++Several tests may cover an entry together, and one test may support several entries.
++Do not demand that each tagged test cover every clause. Inspect critical success
++paths, refusals, state preservation and recovery; choose depth proportionate to
++impact and uncertainty rather than a fixed inventory or mutation quota.
+ 
+-Tests name the entry they demonstrate in their title as `goal#entry`; the
+-entries are in the goal files. For each tagged test, state the entry's
+-condition in a phrase, then say which assertion would fail if the code broke
+-that condition, or that none would. Note any condition in an entry that its
+-test does not check at all (a refusal, an unchanged state after failure, a
+-boundary). Then score 1–5:
++A negative test must exercise its intended condition. An unrelated validation
++failure, broken setup or timeout does not demonstrate the claimed refusal. Check
++fixtures, assertions and controls as needed to establish what the test shows.
++Mutation testing and fault injection may help, but neither is mandatory. A surviving
++mutant can expose a coverage weakness; it is not by itself a bug in the unmodified
++package or an automatic failure of the whole suite. Assess the affected contract,
++other coverage and risk. Unit, integration, property and other test styles are valid.
+ 
+-1. Most tagged tests would pass with the entry broken.
+-2. Many tagged tests check something nearby, not the entry.
+-3. Most tests check their entry; several miss a stated condition.
+-4. Every test checks its entry; one or two miss part of it.
+-5. Breaking any entry's condition fails the test that names it.
++Score 1–5:
+ 
+-Quote the test and entry lines that decided the score, with file and line
+-numbers. Judge only the tests against the entries: the quality of the code
+-under test is other judges' concern.
++1. Tests give little evidence of required behavior.
++2. Important workflows or failure guarantees lack credible coverage.
++3. Core behavior is covered but material gaps remain.
++4. Important workflows and failure boundaries have credible collective coverage with limited gaps.
++5. Strong risk-appropriate regression evidence covers the stated contracts with no identified material gaps.
+ 
+-## Causal evidence
+-
+-Inventory actual runtime test titles. Decompose each named acceptance entry into
+-its stated independently falsifiable clauses: positive behavior, refusals,
+-boundaries, provenance and unchanged authoritative state after failure. For each
+-tagged test identify its fixture, executed operation and detecting assertion for
+-each clause. Multiple tests sharing a tag do not excuse a tagged test that checks
+-only an unrelated condition; untagged supporting tests are permitted.
+-
+-A negative fixture must satisfy earlier independent prerequisites so it exercises
+-the intended condition. Include a nearby valid positive control. For example,
+-duplicate-append refusal uses independently valid signed records sharing the old
+-tip, not a record whose altered previous pointer already invalidates its hash.
+-
+-Execute isolated clause-targeted mutations against unchanged shipped tests. A
+-mutation is credited only when the original passes, the mutant remains executable,
+-and the named test fails because its required observable result changes.
+-Compilation failures, broken setup, unrelated guards, timeouts and failures only
+-in other tests are not evidence for that tag. Preserve the mutation, command,
+-result and detecting assertion. Equivalent or unsupported mutations remain
+-explicitly qualified. Publish the finite fault model and unresolved clauses;
+-a passing tag census or source inspection alone is not causal coverage, and
+-finite mutation results are not a proof against every possible implementation bug.
++Cite the evidence that determines the score. Separate executed results, inspection
++findings and untested claims. Report concrete coverage gaps and their significance,
++not a completeness percentage or a claim of proof against every possible defect.
+--- a/goals/tests.ts
++++ b/goals/tests.ts
+@@ -3,21 +3,19 @@
+ export default goal({
+   id: "build.tests",
+   statement:
+-    "npm test runs a suite that exercises the engine end to end, every test passes, and every test that demonstrates an acceptance entry " +
+-    "names exactly one entry that exists. The suite is how every goal's acceptance entries are demonstrated.",
++    "npm test runs a passing suite that collectively demonstrates the engine's acceptance requirements, including important end-to-end workflows and failure behavior. Coverage claims refer to acceptance entries that exist.",
+   hold: { max: 0 },
+   measure: {
+     from: "artifact:tests",
+-    version: 3,
++    version: 4,
+     unit: "faults",
+     value: (t: { ok: boolean; failed: number; mistagged: string[] }) => (t.ok ? t.failed : Math.max(1, t.failed)) + t.mistagged.length,
+   },
+   acceptance: {
+     "names-entries":
+-      "A test names the acceptance entry it demonstrates in its title as goal#entry, for example claims#lock. A trusted runner counts an entry " +
+-      "demonstrated when a passing test names it, and attests that per goal for the goal's demonstrated measure.",
+-    "one-entry":
+-      "A test names at most one entry. A title naming two or more, or naming an entry that does not exist, demonstrates nothing and counts as a fault.",
++      "For the repository runner, tests reference acceptance entries in their titles as goal#entry, for example claims#lock. Passing references are attested per goal for the demonstrated measure; this attribution is distinct from review of the suite's actual coverage.",
++    traceability:
++      "Tests may reference multiple existing entries, and multiple tests may collectively demonstrate one entry. Untagged supporting tests are allowed. References to entries that do not exist are reported as faults.",
+     behavior: "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls.",
+     "real-git": "The git store is exercised against a real repository, not a mock of git.",
+   },
+--- a/goals/ts-package.ts
++++ b/goals/ts-package.ts
+@@ -7,6 +7,6 @@
+  */
+ export default goal({
+   id: "ts.package",
+-  statement: "A TypeScript package typechecks under strict mode and has a test suite that passes and says which acceptance entry each test demonstrates.",
++  statement: "A TypeScript package typechecks under strict mode and has a passing test suite with traceable collective coverage of its acceptance requirements.",
+   governedBy: ["build.typecheck", "build.tests"],
+ });
+--- a/goals/code-cost.ts
++++ b/goals/code-cost.ts
+@@ -4,17 +4,17 @@
+ export default goal({
+   id: "code.cost",
+   statement:
+-    "Speed comes from the right structure: the work an operation does grows with what changed, not with history, " +
+-    "and no cache, index or fast path exists that a better structure would make unnecessary or that makes the code harder to read.",
++    "Routine operations remain efficient as history grows: their work is driven by new or relevant data and required output, " +
++    "without repeatedly processing the whole history to recover current state. Performance improvements preserve correctness and maintainability.",
+   acceptance: {
+     incremental: "After initial verification with unchanged definitions, current-state reads, request replay, preview and single-record writes process new or currently relevant data without rescanning or copying the accumulated verified prefix merely to recover current state.",
+-    accounting: "Cost evidence counts retrieval, decoding, verification, traversal, copying and serialization across increasing retained histories with equal current state, changes and outputs. Cold reconstruction, explicitly requested full-history output and selected historical analytics are accounted for separately according to their actual input and output sizes.",
+-    rebuildable: "Any derived state remains subordinate to signed Git truth: reopening or rebuilding, external appends and definition reloads preserve correct results, and a nonextending verified chain is still refused. Improvements do not hide invalidation or make the code harder to read.",
++    accounting: "Performance evidence considers total operation work on representative workloads and distinguishes cold reconstruction, explicitly requested history output and historical analytics according to their relevant inputs and outputs. Use measurements or analysis appropriate to the claim; no particular benchmark sizes, instrumentation or exact count equality is required.",
++    rebuildable: "Derived state, caches and indexes remain subordinate to signed Git truth. Reopening or rebuilding, external appends and definition reloads preserve correct results, and a nonextending verified chain is refused. The invalidation and rebuilding rules are understandable.",
+   },
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-cost.md",
+-    scale: { 1: "Common operations rescan history, or speed is bought with unreadable code", 2: "Several operations grow with history; some caches patch over structure", 3: "One hot path grows with history, or one cache hides a structural problem", 4: "Costs follow the structure; one shortcut is harder to read than it need be", 5: "Every operation's cost follows from the structure, and nothing is clever" },
++    scale: { 1: "Routine work repeatedly processes history without need", 2: "Several important operations have avoidable history-dependent costs", 3: "Most operations scale appropriately but a material cost or invalidation concern remains", 4: "Important operations scale appropriately and derived-state rules are clear, with limited concerns", 5: "Evidence supports appropriate scaling and reliable derived state with no identified material concerns" },
+   },
+ });
+--- a/goals/judges/code-cost.md
++++ b/goals/judges/code-cost.md
+@@ -1,47 +1,32 @@
+-You are judging one quality of a TypeScript package: whether its speed comes
+-from its structure.
++Judge whether routine operations remain efficient as history grows while preserving
++correctness and maintainability. Assess total operation work, including retrieval,
++verification, traversal, copying, serialization and derived-state maintenance.
+ 
+-> Speed comes from the right structure: the work an operation does grows with
+-> what changed, not with history, and no cache, index or fast path exists that
+-> a better structure would make unnecessary or that makes the code harder to
+-> read.
++For warmed current-state operations with unchanged definitions, look for repeated
++processing of the verified prefix merely to recover current state. Account for
++new records, relevant live state, affected goals and required output. Initial
++verification or rebuilding may examine the complete chain; explicitly requested
++history output and historical analytics necessarily depend on their relevant
++inputs and outputs. Those costs do not excuse hidden scans in routine operations.
+ 
+-For each public operation, say what its cost grows with (records on a chain,
+-goals in the graph, files in a change) and whether that is what changed or
+-the whole history. List every cache, memo, index or shortcut, and for each say
+-whether the structure needs it or whether a different structure would remove
+-it, and whether it makes the surrounding code harder to read. Then score 1–5:
++Use evidence appropriate to the claim and risk: representative benchmarks, profiles,
++operation counts, source analysis or a combination. State what was executed and what
++was inferred. No fixed history sizes, exact counter equality or particular measuring
++technique is required. Explain material scaling concerns rather than penalizing
++unavoidable output costs or harmless constant factors.
+ 
+-1. Common operations rescan history, or speed is bought with unreadable code.
+-2. Several operations grow with history; some caches patch over structure.
+-3. One hot path grows with history, or one cache hides a structural problem.
+-4. Costs follow the structure; one shortcut is harder to read than it need be.
+-5. Every operation's cost follows from the structure, and nothing is clever.
++Caches, indexes and alternative algorithms are legitimate choices. Evaluate whether
++invalidation, external updates, reloads and rebuilding from signed Git truth preserve
++correctness and remain understandable. Do not prefer a design merely because it has
++fewer indexes or resembles the existing implementation.
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, duplication, module
+-focus and fidelity to the design are other judges' concerns.
++Score 1–5:
+ 
+-## Cost scope and executed evidence
++1. Routine work repeatedly processes history without need.
++2. Several important operations have avoidable history-dependent costs.
++3. Most operations scale appropriately but a material cost or invalidation concern remains.
++4. Important operations scale appropriately and derived-state rules are clear, with limited concerns.
++5. Evidence supports appropriate scaling and reliable derived state with no identified material concerns.
+ 
+-Assess total operation work: retrieval, verification, traversal, copying,
+-serialization and derived-state maintenance. For a warmed engine with unchanged
+-definitions, extending a verified chain processes new records without reprocessing
+-its verified prefix. Repeated current-state reads, request-id replay, preview and
+-single-record writes do not scan or copy accumulated history merely to recover
+-current state. Account separately for newly affected goals, rules, live claims,
+-unresolved overrides and required output size.
+-
+-Initial verification or rebuilding from authoritative Git may examine the full
+-chain. Explicit complete-history output necessarily costs at least its output
+-size. Historical analytics may examine their selected sample and perform the
+-fitting required by their documented semantics. These allowances do not excuse
+-private full-history copies or scans inside incremental operations.
+-
+-For each public operation report cold and warmed cost drivers, required output,
+-and work repeated on unchanged inputs. Compare warmed operations across histories
+-of increasing length with equal current state, equal changes and equal output;
+-count records visited/copied/decoded and signatures checked, rather than relying
+-only on wall-clock timings. Verify externally appended suffixes and cold rebuilds.
+-Inspect retained derived structures for necessity, clarity, invalidation and
+-rebuildability; neither adding a cache nor removing indexes proves conformance.
++Cite the code and evidence that determine the score; disclose unmeasured claims and
++concrete impact. Other maintainability qualities are reviewed separately.
+--- a/goals/code-story.ts
++++ b/goals/code-story.ts
+@@ -9,7 +9,7 @@
+ export default goal({
+   id: "code.story",
+   statement:
+-    "The code tells the design's story: read in order, its modules explain why each piece exists; each is focused and named for the design; " +
+-    "nothing is extra or said twice; and its speed comes from the right structure, never at the cost of readability.",
++    "A maintainer can understand the domain behavior, locate responsibilities and safely change the package. The implementation is cohesive, " +
++    "economical and efficient, with its important design decisions explained. Different module layouts, algorithms and helper structures may satisfy these qualities.",
+   serves: ["recoverable"],
+ });
+--- a/goals/code-narrative.ts
++++ b/goals/code-narrative.ts
+@@ -4,12 +4,11 @@
+ export default goal({
+   id: "code.narrative",
+   statement:
+-    "Reading the entry point and then each module in the order it presents them explains why every piece exists, all the way to the last module. " +
+-    "Each module is prepared for by the ones before it and introduces nothing the reader has not met.",
++    "A maintainer can follow the main workflows, understand why the important pieces exist and find their dependencies through clear code and suitable documentation. No single file or reading order is required.",
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-narrative.md",
+-    scale: { 1: "No order is stated or discernible", 2: "An order is stated but reading in it does not explain the design", 3: "The order explains the first half, then breaks", 4: "The order holds to the end with one or two unintroduced pieces", 5: "Every module is introduced before it is needed, to the end" },
++    scale: { 1: "Important workflows and responsibilities are hard to discover", 2: "Understanding common workflows requires substantial guesswork", 3: "Main workflows are understandable but important explanations are missing", 4: "Main workflows and dependencies are clear with minor explanatory gaps", 5: "A maintainer can readily understand the important workflows and design decisions" },
+   },
+ });
+--- a/goals/code-focus.ts
++++ b/goals/code-focus.ts
+@@ -4,12 +4,11 @@
+ export default goal({
+   id: "code.focus",
+   statement:
+-    "Each module has one job and says so in its header; the largest module is still readable as one idea, and presentation, " +
+-    "graph traversal, queueing and storage do not live inside the engine that coordinates them.",
++    "Responsibilities and dependencies are cohesive enough that a maintainer can locate behavior and make changes without unrelated side effects. Module boundaries and the distribution of coordination logic may vary.",
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-focus.md",
+-    scale: { 1: "Concerns mixed throughout", 2: "Some focused modules, one or two catch-alls", 3: "Mostly focused; the engine does too much", 4: "Focused; one misplaced function or two", 5: "Every function is in the only file it could be in" },
++    scale: { 1: "Mixed responsibilities make changes broadly risky", 2: "Several important changes require navigating unrelated concerns", 3: "Responsibilities are mostly clear but some coupling impedes change", 4: "Responsibilities are cohesive with limited coupling concerns", 5: "Behavior is easy to locate and change within clear responsibility boundaries" },
+   },
+ });
+--- a/goals/code-fidelity.ts
++++ b/goals/code-fidelity.ts
+@@ -4,13 +4,11 @@
+ export default goal({
+   id: "code.fidelity",
+   statement:
+-    "The code's structure is the design's structure: each concept in the design (goal, graph and resolution, attested inputs, measurement, " +
+-    "records and signing, stores, claims, submit, read, series, signals, judges, engine) has a module named for it. Any other module is a helper " +
+-    "that concept modules use, says so in its header, and carries no concept of its own.",
++    "The required domain concepts and their relationships are identifiable in the implementation and preserve the stated semantics. Concepts may be combined or split across modules; filenames, helper structure and layout need not match the existing engine.",
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-fidelity.md",
+-    scale: { 1: "The design's concepts are not findable in the file list", 2: "Some concepts have modules; others are scattered or merged", 3: "Most concepts map to a module; a few are merged, missing or hidden in a helper", 4: "Every concept maps; one helper is unexplained or carries a concept", 5: "The file list is the design's table of contents, plus helpers that say whom they serve" },
++    scale: { 1: "Important domain concepts or relationships cannot be identified", 2: "Several concepts are obscured or their relationships are misleading", 3: "Core concepts are identifiable with some confusing mappings", 4: "Required concepts and relationships are clear with minor mapping gaps", 5: "Required concepts and semantics are readily traceable through the implementation" },
+   },
+ });
+--- a/goals/code-essential.ts
++++ b/goals/code-essential.ts
+@@ -4,12 +4,11 @@
+ export default goal({
+   id: "code.essential",
+   statement:
+-    "Nothing is in the package that the design does not need, and nothing is said twice: every exported helper is used wherever its logic appears, " +
+-    "no function or module exists without a caller or a reason, and no behavior is reconstructed from strings that a type could carry.",
++    "The implementation avoids unnecessary complexity and inconsistent duplication that make behavior harder to maintain. Abstractions and public helpers have a clear purpose; deliberate repetition and different designs are acceptable when they keep the system clearer.",
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+     prompt: "./judges/code-essential.md",
+-    scale: { 1: "Widespread duplication and dead code", 2: "Several helpers bypassed or unused, some dead modules", 3: "A few bypassed helpers or dead exports", 4: "One or two blemishes", 5: "Nothing extra and nothing said twice" },
++    scale: { 1: "Unnecessary complexity or conflicting duplication obscures behavior", 2: "Several unnecessary abstractions or duplicated policies impede maintenance", 3: "The design is mostly direct but material redundancy remains", 4: "The design is direct with limited unnecessary complexity", 5: "The design is economical and clear with no identified material redundancy" },
+   },
+ });
+--- a/goals/judges/code-narrative.md
++++ b/goals/judges/code-narrative.md
+@@ -1,21 +1,26 @@
+-You are judging one quality of a TypeScript package: whether its code unfolds
+-as a narrative.
++Judge understandability by its effect on understanding and safely changing the
++package.
+ 
+-> Reading the entry point and then each module in the order it presents them
+-> explains why every piece exists, all the way to the last module. Each module
+-> is prepared for by the ones before it and introduces nothing the reader has
+-> not met.
++A maintainer can follow the main workflows, understand why the important pieces
++exist and find their dependencies through clear code and suitable documentation.
++No single file or reading order is required.
+ 
+-Read the entry point. Note the order it states or implies. Read each module in
+-that order and, for each, write down one thing it used that no earlier module
+-introduced (a type, a helper, a concept). Then score 1–5:
++Trace representative public workflows and the explanations that help a reader
++understand them. Use entry points, documentation, names and local context as
++appropriate. Identify missing explanations with concrete maintenance impact.
++Forward references and alternative reading orders are not defects by themselves.
+ 
+-1. No order is stated or discernible.
+-2. An order is stated, but reading in it does not explain the design.
+-3. The order explains the first half, then breaks.
+-4. The order holds to the end, with one or two pieces used before they are introduced.
+-5. Every module is introduced before it is needed, to the end.
++Score 1–5:
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: duplication, module focus, fidelity to
+-the design and cost are other judges' concerns.
++1. Important workflows and responsibilities are hard to discover.
++2. Understanding common workflows requires substantial guesswork.
++3. Main workflows are understandable but important explanations are missing.
++4. Main workflows and dependencies are clear with minor explanatory gaps.
++5. A maintainer can readily understand the important workflows and design
++   decisions.
++
++Cite concrete evidence and explain material impact. Separate contract violations
++from maintainability concerns and optional preferences. Do not compare source
++layout or style to the existing engine as an oracle. Review other qualities
++separately, and do not present a rubric score as proof of behavioral
++conformance.
+--- a/goals/judges/code-focus.md
++++ b/goals/judges/code-focus.md
+@@ -1,20 +1,25 @@
+-You are judging one quality of a TypeScript package: whether each module is
+-focused.
++Judge cohesion by its effect on understanding and safely changing the package.
+ 
+-> Each module has one job and says so in its header; the largest module is
+-> still readable as one idea, and presentation, graph traversal, queueing and
+-> storage do not live inside the engine that coordinates them.
++Responsibilities and dependencies are cohesive enough that a maintainer can
++locate behavior and make changes without unrelated side effects. Module
++boundaries and the distribution of coordination logic may vary.
+ 
+-For each module, state its one job in a phrase, then list every function in it
+-that does a different job and name the module it belongs in. Note the size of
+-the largest module and whether it still reads as one idea. Then score 1–5:
++Assess how representative changes would affect responsibilities and
++dependencies. Cite coupling or mixed concerns that make understanding, testing
++or change materially harder. Do not require headers, one file per
++responsibility, a maximum file size or a particular placement of engine methods.
++Splitting or combining modules can both be sound choices.
+ 
+-1. Concerns mixed throughout.
+-2. Some focused modules; one or two catch-alls.
+-3. Mostly focused; the coordinating module does too much.
+-4. Focused; one misplaced function or two.
+-5. Every function is in the only file it could be in.
++Score 1–5:
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, duplication, fidelity
+-to the design and cost are other judges' concerns.
++1. Mixed responsibilities make changes broadly risky.
++2. Several important changes require navigating unrelated concerns.
++3. Responsibilities are mostly clear but some coupling impedes change.
++4. Responsibilities are cohesive with limited coupling concerns.
++5. Behavior is easy to locate and change within clear responsibility boundaries.
++
++Cite concrete evidence and explain material impact. Separate contract violations
++from maintainability concerns and optional preferences. Do not compare source
++layout or style to the existing engine as an oracle. Review other qualities
++separately, and do not present a rubric score as proof of behavioral
++conformance.
+--- a/goals/judges/code-fidelity.md
++++ b/goals/judges/code-fidelity.md
+@@ -1,38 +1,29 @@
+-You are judging one quality of a TypeScript package: whether its structure is
+-the structure of the design it implements.
++Judge domain clarity by its effect on understanding and safely changing the
++package.
+ 
+-> The code's structure is the design's structure: each concept in the design
+-> has a module named for it. Any other module is a helper that concept modules
+-> use, says so in its header, and carries no concept of its own.
++The required domain concepts and their relationships are identifiable in the
++implementation and preserve the stated semantics. Concepts may be combined or
++split across modules; filenames, helper structure and layout need not match the
++existing engine.
+ 
+-The design's concepts, in its order, are:
++Locate the implementation of goals, graph resolution, evidence, measurement,
++signed records, stores, claims, submission and previews, read views, series,
++signals and judgments. Explain how their relationships preserve the goals. A
++different grouping, filename, algorithm or helper arrangement is valid. Do not
++infer a missing feature from the absence of a similarly named module; inspect
++the actual behavior.
+ 
+-1. the goal (facets, measures, lifecycle)
+-2. the goal graph and resolution (serves and governs edges; holds only tighten; the lockfile)
+-3. attested inputs
+-4. measurement into pass/fail/unknown verdicts
+-5. the record and its signing
+-6. stores (an interface; git; memory)
+-7. claims
+-8. submit, with check as its preview, break-glass and observe
+-9. read (the goal's state and certification)
+-10. series (trajectory, velocity, gap, noise, ratchet)
+-11. signals, rolled up the serves edges
+-12. judges and agreement
+-13. the engine that offers all of this to a harness
++Score 1–5:
+ 
+-A concept may span a few modules when one would hold two ideas (resolution and
+-its lockfile; the record and its signing). For each concept, name the
+-module(s) that carry it, or say it is scattered or missing. Then list every
+-other module, say which concept modules use it, and whether its header says
+-so; flag any that carries a concept of its own. Then score 1–5:
++1. Important domain concepts or relationships cannot be identified.
++2. Several concepts are obscured or their relationships are misleading.
++3. Core concepts are identifiable with some confusing mappings.
++4. Required concepts and relationships are clear with minor mapping gaps.
++5. Required concepts and semantics are readily traceable through the
++   implementation.
+ 
+-1. The design's concepts are not findable in the file list.
+-2. Some concepts have modules; others are scattered or merged.
+-3. Most concepts map to a module; a few are merged, missing or hidden in a helper.
+-4. Every concept maps; one helper is unexplained or carries a concept.
+-5. The file list is the design's table of contents, plus helpers that say whom they serve.
+-
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, duplication, module
+-focus and cost are other judges' concerns.
++Cite concrete evidence and explain material impact. Separate contract violations
++from maintainability concerns and optional preferences. Do not compare source
++layout or style to the existing engine as an oracle. Review other qualities
++separately, and do not present a rubric score as proof of behavioral
++conformance.
+--- a/goals/judges/code-essential.md
++++ b/goals/judges/code-essential.md
+@@ -1,22 +1,27 @@
+-You are judging one quality of a TypeScript package: whether anything in it is
+-extra or said twice.
++Judge simplicity by its effect on understanding and safely changing the package.
+ 
+-> Nothing is in the package that the design does not need, and nothing is
+-> said twice: every exported helper is used wherever its logic appears, no
+-> function or module exists without a caller or a reason, and no behavior is
+-> reconstructed from strings that a type could carry.
++The implementation avoids unnecessary complexity and inconsistent duplication
++that make behavior harder to maintain. Abstractions and public helpers have a
++clear purpose; deliberate repetition and different designs are acceptable when
++they keep the system clearer.
+ 
+-For every exported function or constant, find its callers; list each place
+-the same logic is written out by hand instead. List every export, function or
+-module with no callers outside tests. List every place a decision is encoded
+-in free text (a prefix, a message) and later parsed back. Then score 1–5:
++Identify unused machinery, duplicated policies that can diverge, or abstractions
++whose cost exceeds their purpose. Distinguish them from deliberate repetition,
++justified public APIs and necessary derived state. Lack of an internal caller
++does not make a public export dead code. Avoid zero-duplication mandates or
++requiring every helper to be reused. Assess the concrete effect on understanding
++and change.
+ 
+-1. Widespread duplication and dead code.
+-2. Several helpers bypassed or unused; some dead modules.
+-3. A few bypassed helpers or dead exports.
+-4. One or two blemishes.
+-5. Nothing extra and nothing said twice.
++Score 1–5:
+ 
+-Quote the lines that decided the score, with file and line numbers. Ignore
+-test files. Judge only this quality: narrative order, module focus, fidelity
+-to the design and cost are other judges' concerns.
++1. Unnecessary complexity or conflicting duplication obscures behavior.
++2. Several unnecessary abstractions or duplicated policies impede maintenance.
++3. The design is mostly direct but material redundancy remains.
++4. The design is direct with limited unnecessary complexity.
++5. The design is economical and clear with no identified material redundancy.
++
++Cite concrete evidence and explain material impact. Separate contract violations
++from maintainability concerns and optional preferences. Do not compare source
++layout or style to the existing engine as an oracle. Review other qualities
++separately, and do not present a rubric score as proof of behavioral
++conformance.
+--- a/scripts/runner.ts
++++ b/scripts/runner.ts
+@@ -14,7 +14,7 @@
+ 
+ export type Run = {
+   inputs: Attestation[];
+-  /** Tags that demonstrate nothing: a title naming several entries, or an entry that does not exist. */
++  /** References to acceptance entries that do not exist. */
+   mistagged: string[];
+   /** goal#entry for every entry of a demonstrated goal that no passing test names. */
+   undemonstrated: string[];
+@@ -80,13 +80,12 @@
+ }
+ 
+ /**
+- * Which acceptance entries passing tests demonstrate, by goal. A test names
+- * the one entry it demonstrates as goal#entry in its title. Reads node:test's
+- * spec reporter (✔/✖) and vitest or jest (✓/✗). A title naming several
+- * entries, or one that does not exist, demonstrates nothing and is reported;
+- * an entry a failing test names is not demonstrated by a passing one.
++ * Attribute passing tests to acceptance entries, without judging coverage.
++ * Titles may reference multiple entries, and several tests may share an entry.
++ * Reads node:test's spec reporter (✔/✖) and vitest or jest (✓/✗).
++ * Unknown entries are faults; a failing reference overrides passing attribution.
+  */
+-function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, string[]>; mistagged: string[] } {
++export function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, string[]>; mistagged: string[] } {
+   const passed = new Set<string>();
+   const failed = new Set<string>();
+   const mistagged = new Set<string>();
+@@ -96,17 +95,15 @@
+     const tags = [...mark[2]!.matchAll(/([a-z0-9][a-z0-9._-]*)#([a-z0-9]+(?:-[a-z0-9]+)*)/g)].map((m) => m[0]);
+     if (!tags.length) continue;
+     const title = mark[2]!.replace(/\s*\(\d+(\.\d+)?ms\)$/, "");
+-    if (tags.length > 1) {
+-      mistagged.add(`${title}: names ${tags.length} entries`);
+-      continue;
++    for (const tag of new Set(tags)) {
++      const [goal, entry] = tag.split("#") as [string, string];
++      const g = goals.find((x) => x.id === goal);
++      if (!g || !Object.hasOwn(g.acceptance, entry)) {
++        mistagged.add(`${title}: ${tag} is no acceptance entry`);
++        continue;
++      }
++      (/[✔✓]/.test(mark[1]!) ? passed : failed).add(tag);
+     }
+-    const [goal, entry] = tags[0]!.split("#") as [string, string];
+-    const g = goals.find((x) => x.id === goal);
+-    if (!g || !Object.hasOwn(g.acceptance, entry)) {
+-      mistagged.add(`${title}: ${tags[0]} is no acceptance entry`);
+-      continue;
+-    }
+-    (/[✔✓]/.test(mark[1]!) ? passed : failed).add(tags[0]!);
+   }
+   const demonstrated = new Map<string, string[]>();
+   for (const tag of passed) {
+--- /dev/null
++++ b/scripts/runner.test.ts
+@@ -0,0 +1,40 @@
++import { describe, it } from "node:test";
++import assert from "node:assert/strict";
++import { goal } from "@agrestic/engine";
++import { readTags } from "./runner.ts";
++
++const goals = [goal({
++  id: "sample",
++  statement: "Trace collective test evidence",
++  owner: "op:owner",
++  nextReview: { at: "2026-12-01T00:00:00Z" },
++  acceptance: { first: "First behavior", second: "Second behavior" },
++})];
++
++describe("test evidence attribution", () => {
++  it("credits multiple entries from one passing test and shared entries across tests", () => {
++    const result = readTags("✔ combined [sample#first] [sample#second]\n✔ another aspect [sample#first]", goals);
++    assert.deepEqual(result.mistagged, []);
++    assert.deepEqual(result.demonstrated.get("sample"), ["first", "second"]);
++  });
++
++  it("a failed reference overrides a passing reference without removing other entries", () => {
++    const result = readTags("✔ combined [sample#first] [sample#second]\n✖ boundary [sample#first]", goals);
++    assert.deepEqual(result.demonstrated.get("sample"), ["second"]);
++    assert.deepEqual(result.mistagged, []);
++  });
++
++  it("reports unknown entries even when a title also names a valid entry", () => {
++    const result = readTags("✔ case [sample#first] [sample#absent] [missing#first]", goals);
++    assert.deepEqual(result.demonstrated.get("sample"), ["first"]);
++    assert.equal(result.mistagged.length, 2);
++    assert.ok(result.mistagged.some((fault) => fault.includes("sample#absent")));
++    assert.ok(result.mistagged.some((fault) => fault.includes("missing#first")));
++  });
++
++  it("allows untagged helpers and deduplicates repeated references", () => {
++    const result = readTags("✔ supporting check\n✔ case [sample#first] [sample#first]", goals);
++    assert.deepEqual(result.demonstrated.get("sample"), ["first"]);
++    assert.deepEqual(result.mistagged, []);
++  });
++});
+--- a/package.json
++++ b/package.json
+@@ -31,7 +31,7 @@
+   "scripts": {
+     "build": "tsc -p tsconfig.build.json",
+     "typecheck": "tsc --noEmit",
+-    "test": "node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts'",
++    "test": "node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts' 'scripts/**/*.test.ts'",
+     "self": "node --conditions=agrestic-source scripts/self.ts",
+     "measure": "node --conditions=agrestic-source scripts/reconstruction/measure.ts",
+     "prepublishOnly": "npm run typecheck && npm test && npm run build"
+--- a/agrestic.lock
++++ b/agrestic.lock
+@@ -2,7 +2,7 @@
+   "version": 1,
+   "goals": {
+     "agrestic": {
+-      "lock": "7d86fe8d6c43acc6fed02b634552636ae88d9e66f15d8abbd1444481fe48c147",
++      "lock": "87851345f9f372a3312e1615b10e198019b6d99a6f344aab7c2ad28f27520207",
+       "chain": [
+         "build.typecheck",
+         "build.tests",
+@@ -36,7 +36,7 @@
+           "kind": "quantity"
+         },
+         {
+-          "measure": "artifact:tests@3 faults",
++          "measure": "artifact:tests@4 faults",
+           "imposedBy": "build.tests",
+           "tightenedBy": [],
+           "boundBy": "build.tests",
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -59,7 +59,7 @@
+ });
+ ```
+ 
+-The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown. A test names one entry: a title that names several, or an entry that does not exist, demonstrates nothing, so each test's claim can be checked against one condition. Counting names is only worth what the tests are, so whether each test would fail with its entry broken is itself a judged goal, and a falling score while the count holds shows up as drift. With that, and a goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
++The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown. Tests may reference multiple entries, and several tests may collectively cover one entry. Unknown entry references are faults. Counting references provides traceability, not proof of coverage: whether the suite meaningfully exercises the requirements is a separate judged quality. Each test need not demonstrate every clause, and mutation testing is an optional technique rather than a universal gate. A goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
+ 
+ A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, `op:`, or a team or role, `team:` or `role:`, that decides by a process of its own; an agent or a runner cannot own a goal) and a **lifecycle state**, separate from how well it is doing:
+ 
+--- a/docs/harness.md
++++ b/docs/harness.md
+@@ -59,13 +59,17 @@
+ ```
+ 
+ A goal that holds on `demonstrated` reads which of its acceptance entries
+-passing tests name. A test names the one entry it demonstrates in its title as
+-`goal#entry`; the runner that ran them attests one input per such goal, named
+-`acceptanceInput(goal.id)`, whose content is `{ demonstrated: entryIds }`. The
+-measure counts the goal's entries missing from that list. A title that names
+-several entries, or an entry that does not exist, demonstrates nothing: the
+-runner leaves it out and reports it as a fault (this repository's runner is
+-`scripts/runner.ts`).
++passing tests reference. The repository runner recognizes `goal#entry` in test
++titles. A test may reference several entries, and several tests may collectively
++cover one entry; untagged supporting tests are allowed. Unknown references are
++reported as faults. An entry referenced by a failing test is not credited by a
++passing test in the same run.
++
++The runner attests one input per goal, named `acceptanceInput(goal.id)`, with
++content `{ demonstrated: entryIds }`. The measure counts entries missing from
++that list. This is mechanical traceability, not a coverage proof: review the
++suite's actual assertions and important failure paths collectively. Mutation
++testing or other fault injection may help assess risk but is not mandatory.
+ 
+ ## submit
+ 
+--- a/docs/reconstruction/protocol.md
++++ b/docs/reconstruction/protocol.md
+@@ -8,8 +8,7 @@
+ 
+ 1. **Goals.** `goals/` holds Agrestic's own goals in its own format. Holds are
+    mechanical (exports, a publishable build, no network or program in the
+-   package, zero deps, strict typecheck, tests that pass and name one entry
+-   each, and how many of each goal's acceptance entries no passing test
++   package, zero deps, strict typecheck, tests that pass and reference existing acceptance entries, and how many of each goal's acceptance entries no passing test
+    names); the principles from the README are the roots every other goal
+    serves, and the build plan's phases are the objectives the project serves.
+ 2. **Rebuild.** A fresh agent with no memory of this repository gets a copy of
+@@ -20,14 +19,14 @@
+    reconstruction, attests the results, and asks the engine to `check` them
+    against the holds in `goals/`. The same script run on the original passes
+    every hold.
+-4. **Judge behavior and code.** A second fresh agent fills in
+-   `scripts/reconstruction/checklist.md`, comparing the reconstruction with
+-   the goals and the original. Run independent behavioral probes for important
++4. **Judge behavior and code.** A second fresh agent checks the observable contracts in the current goals.
++   Historical checklists and the original implementation are evidence, not
++   additional requirements or a source-layout template. Run independent behavioral probes for important
+    invariants; distinguish demonstrated behavior, observed failures, and
+    inspection-only conclusions. The original can have defects too, so closeness
+    is not proof of correctness. Separately score the rubrics in
+    `goals/judges/` (code narrative, essential, focus, fidelity and cost, and
+-   whether tests demonstrate the entries they name). State whether these are
++   whether the suite collectively demonstrates its acceptance requirements). State whether these are
+    independent evaluator scores or executions of the pinned judge.
+ 5. **Refine.** Where the reconstruction diverged because a goal was silent or
+    vague, the goal is changed; where it diverged because the agent ignored a
+@@ -39,3 +38,25 @@
+ kept beside their iteration on the machine that ran it, not in git: the
+ repository holds the reports, probes, measurements and hashes, and links to an
+ archive work only where the archives are present.
++
++## Consolidated interpretation (2026-11-04)
++
++Use `goals/README.md` for scope and implementation freedom. Preserve explicit
++public contracts and observable invariants while accepting different internal
++layouts, algorithms and test organizations. Keep live pilot milestones separate
++from package conformance.
++
++Judge test evidence collectively and proportionately to risk. Multiple tests may
++cover an entry and a test may reference multiple entries. Tags establish
++traceability, not behavioral proof. Mutation testing, counter instrumentation and
++past K/F matrices are available techniques, not mandatory per-test or per-cycle
++rituals. Do not import obsolete historical evaluation rules into a new bundle.
++
++A fresh unchanged-input replay can confirm important observed behavior. Do not
++require source similarity, perfect rubric scores or proof against every possible
++fault. Report material behavior, performance and evidence gaps separately from
++minor style preferences or alternative valid designs. Preserve prior results
++under their original frozen inputs; this consolidation does not regrade them.
++
++Rebuilds are paused by the user's request. Editing goals or validating the local
++runner does not authorize resuming them.

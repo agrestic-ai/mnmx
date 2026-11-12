@@ -1,0 +1,265 @@
+[
+  {
+    "id": "B01",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-w",
+          "猫",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "猫\n(猫)\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "猫\n(猫)\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "B02",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "fail",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-o",
+          "a*",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "\naa\n\n\n\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "aa\n",
+          "stderr": ""
+        },
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "B03",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "hit",
+          ".secret"
+        ],
+        "status": 0,
+        "stdout": "hit\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "hit\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "B04",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-F",
+          "-e",
+          "[x]",
+          "-e",
+          "a+b",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "[x]\na+b\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "[x]\na+b\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "final-rg-class-bracket",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "^[]a]$",
+          "text"
+        ],
+        "status": 0,
+        "stdout": "]\na\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "]\na\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "^[^]a]$",
+          "text"
+        ],
+        "status": 0,
+        "stdout": "b\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "b\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "final-rg-nested-quantifiers",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "^a{2}{2}$",
+          "text"
+        ],
+        "status": 0,
+        "stdout": "aaaa\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "aaaa\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "final-rg-duplicate-capture-name",
+    "goalId": "ripgrep-cli",
+    "entryId": "exits",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "^(?<dup>a)(?<dup>b)$",
+          "text"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:^(?<dup>a)(?<dup>b)$)\n           ^^^      ^^^\nerror: duplicate capture group name\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-e",
+          "(?<dup>a)",
+          "-e",
+          "(?<dup>b)",
+          "text"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "rg: regex parse error:\n    (?:(?<dup>a))|(?:(?<dup>b))\n          ^^^           ^^^\nerror: duplicate capture group name\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      }
+    ]
+  }
+]

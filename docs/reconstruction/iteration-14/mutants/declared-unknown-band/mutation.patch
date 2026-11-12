@@ -1,0 +1,11 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/declared-unknown-band/before.js	2026-11-04 09:09:56
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/declared-unknown-band/after.js	2026-11-04 09:09:56
+@@ -55,7 +55,7 @@
+     }
+     const spreads = [...repeats.values()].filter(x => x.count > 1).map(x => x.max - x.min);
+     const declared = selection.noise ?? (!selection.judge && g.measure && 'value' in g.measure ? g.measure.noise : undefined);
+-    const band = declared ?? (spreads.length ? Math.max(...spreads) : null);
++    const band = declared ?? (spreads.length ? Math.max(...spreads) : 0);
+     const m = g.measure && 'value' in g.measure ? g.measure : undefined;
+     const direction = m?.direction ?? (g.hold && 'max' in g.hold ? 'down' : 'up');
+     const sign = direction === 'up' ? 1 : -1;

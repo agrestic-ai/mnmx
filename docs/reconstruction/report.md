@@ -521,3 +521,131 @@ goals was applied. See [evaluation](iteration-9/reconstruction-judgment.md),
 [extra result](iteration-9/extra-result.json),
 [artifacts/reproduction](iteration-9/README.md), and
 [three-cycle comparison](replay-7-9/results.md).
+
+## Iteration 10
+
+One new full replay of the current goals, requested November 4, 2026. The current
+bundle differs substantially from iteration 9; this is not an unchanged-input
+repeatability test. A fresh builder received only the hashed goals (excluding
+repository-specific tests), and a separate fresh evaluator planned before seeing
+the frozen reconstruction. Isolation was instruction-only on a shared filesystem.
+The original implementation and live goals remain unchanged.
+
+The frozen reconstruction passes all **16 trusted mechanical holds** and **105
+shipped tests**. The original passes the same holds and 126 tests. The unchanged
+stable semantic suite has **27 bounded candidate passes**; original baseline has
+25 passes and C12/C14 untested. Candidate race probes execute those two cases,
+which is improved evidence coverage rather than proof of product superiority.
+
+Additional probes find **two clear implementation failures**: X18 emits a
+single-date forecast as identical range endpoints; X19 suppresses drift when a
+statement-only goal also serves the judged goal, despite all actual serving holds
+passing. Seven additional cases pass, including target-only quantity recording
+and stalled rollup (X10/X11), which fail on the original. Original X19 passes;
+original X18 was not rerun. Case-specific coverage limitations remain in the
+independent judgment, including actual Git multi-target write-failure rollback.
+
+**X01 is ambiguous under the current bundle.** Public judgment-selected analysis
+produces a mechanical ratchet proposal. The historical evaluator case forbids
+this, but the current goals no longer explicitly do; “never gate” does not by
+itself prohibit an advisory proposal. Coordinator review caught that mismatch and
+the evaluator corrected the initial failure classification. The observed output
+is retained. A proposed next-cycle series clarification restores the historical
+mechanical-only ratchet intent in `iteration-10/goal-refinements.diff` and
+`next-series.ts`; it is not retroactively applied to frozen inputs or the live
+repository goals.
+
+| Quality rubric | Independent evaluator score / 5 |
+| --- | ---: |
+| tests.faithful | 3 |
+| code.fidelity | 5 |
+| code.narrative | 3 |
+| code.focus | 4 |
+| code.essential | 4 |
+| code.cost | 1 |
+
+These are source-based evaluator judgments, not pinned-model runs. Cost concerns
+include common history scans and quadratic analysis. Multi-week external pilot
+objectives and broad statistical calibration remain untested.
+
+The reproduction script was executed on fresh archive extractions and reproduced
+the evidence. This single authorized cycle is complete; no convergence claim and
+no coached repair. The demonstrated failures already have clear requirements, so
+adding more prose would not fix them. See [artifacts and reproduction](iteration-10/README.md),
+[independent judgment](iteration-10/reconstruction-judgment.md),
+[quality review](iteration-10/quality-rubrics.md), and
+[refinement rationale](iteration-10/goal-refinements.md).
+
+## Iteration 11 — clarified-goals replay (2026-11-04)
+
+Fresh builder/evaluator with goals-only instruction isolation; original source preserved. Inputs clarify mechanical-only ratchets (X01, ambiguity resolved effective11), nonzero-width forecast ranges (X18), and statement-only serving goals in drift (X19). See [input rationale](iteration-11/goal-refinements.md).
+
+| Evidence | Original | Reconstruction |
+| --- | --- | --- |
+| Mechanical holds | 16 pass | 6 pass / 10 fail |
+| Passing self-tests | 126 | 49 |
+| Same stable C01–C23/R01–R04 | 27 pass | 27 pass |
+| X01, X10–X16, X18–X23 | 12 pass; X10/X11 fail | 14 pass |
+
+C12/C14 now execute public-store concurrency/expiry races on both implementations. X20 executes an actual Git update-ref failure and checks rollback/retry; X21 separates versions/units, X22 covers governed workspace history including Git reopen, X23 checks accountable identities. These are bounded cases, not a completeness score. Original X10/X11 remain defects, and its omitted-unit default selection is separately qualified. Iteration10 same-case X18/X19 failures now pass, while X01 is explicitly revised rather than retroactively relabeled.
+
+Trusted mechanical failure is 52 acceptance entries lacking passing tagged self-tests. Separately, the builder discloses full-history scans that do not meet incremental code.cost goals. The [independent judgment](iteration-11/reconstruction-judgment.md), [quality rubrics](iteration-11/quality-rubrics.md) and [coverage map](iteration-11/coverage-by-goal.md) separate executed evidence from inspection and untested pilots. Quality values are evaluator judgments, not pinned judge executions.
+
+[Fresh archive reproduction](iteration-11/reproduction-summary.json) confirms results and unchanged source. [README](iteration-11/README.md) lists artifacts and executable reproduce.sh. Clear implementation/test gaps need no new goal prose; continue fresh iteration12 on unchanged goals. Reliability is not established.
+
+
+## Iteration12 — unchanged-goals replay (2026-11-04)
+
+Fresh builder/evaluator received byte-identical goals to11. Original16 mechanical holds pass; candidate6pass/10fail because36 entries lack own passing tagged tests despite67 passing tests. Both pass all27 stable cases. Candidate passes14extras; original X10/X11 fail. [Fresh archive reproduction](iteration-12/reproduction-summary.json) matches and source hashes are unchanged.
+
+Same-case behavioral results agree with11, including actualGit rollback, claim/head/record races, version/unit separation, governed histories and accountability. This demonstrates bounded repeatability, not complete recreation: missing demonstrations, history-scan cost and partial tests.faithful evidence remain. [Independent judgment](iteration-12/reconstruction-judgment.md), [rubrics](iteration-12/quality-rubrics.md), [coverage](iteration-12/coverage-by-goal.md) and [README/reproduction](iteration-12/README.md) retain limits separately.
+
+Original default selection silently combines incompatible units; both fresh11/12 instead select current identity. Because omitted-selector behavior was not explicit, cycle13 clarifies series.measure-only with a choice of selecting current complete identity, public separation, or explicit ambiguity refusal. New X24 effective13; prior statuses unchanged. Other failures are clear requirements and receive no added prose. One final fresh cycle follows within cap; reliability not established.
+
+## Iteration13 — default-selection clarification; three-cycle cap (2026-11-04)
+
+Input series.measure-only now states omitted version/unit selectors must resolve current complete identity, publicly separate identities, or refuse ambiguity. Same goal/entry IDs; new X24 effective13. Rationale: original silently pooled incompatible units while fresh11/12 validly selected current identity. General non-pooling intent existed, but default outcome was unspecified. Goal tests, strict typecheck and original126-test suite pass after clarification; original engine unchanged.
+
+| Evidence | Original | Reconstruction |
+| --- | --- | --- |
+| Mechanical holds | 16pass | 16pass |
+| Passing self-tests | 126 | 105 |
+| Same stable cases | 27pass | 27pass |
+| Same extras | 12pass; X10/X11fail | 14pass |
+| New X24 | fail | pass |
+
+[Fresh archive reproduction](iteration-13/reproduction-summary.json) confirms candidate all42 bounded cases and mechanical pass, baseline X10/X11/X24 defects, and unchanged source. [Independent judgment](iteration-13/reconstruction-judgment.md), [quality rubrics](iteration-13/quality-rubrics.md), [all105-test audit](iteration-13/test-tag-audit.md), and [coverage map](iteration-13/coverage-by-goal.md) distinguish passing tags from faithful/full demonstration. Historical processing costs remain a clear code.cost shortfall; some tests assert only partial conditions or fail for the wrong reason. No pinned judge or operational pilots ran.
+
+The three-cycle cap is reached. Cycles11/12 show bounded behavioral repetition on unchanged inputs despite mechanical and cost gaps. Cycle13 improves mechanical evidence on clarified inputs but has no subsequent unchanged-input confirmation and still has qualitative required gaps. Reliable complete recreation/convergence is **not established**; adding more goal prose for clear requirements is not justified. [Series comparison](replay-11-13/comparison.md) preserves same-case movement and limitations; [README](iteration-13/README.md) provides reproduction.
+
+Final series evaluator rubrics (separate from executed tests; pinned judge not run):
+
+| Cycle | narrative | essential | focus | fidelity | cost | tests.faithful |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11 | 4 | 4 | 4 | 4 | 1 | 3 |
+| 12 | 4 | 4 | 4 | 4 | 1 | 3 |
+| 13 | 4 | 4 | 3 | 4 | 1 | 3 |
+
+## Iteration14 — continued package conformance; cost verified, test gaps reproduced (2026-11-04)
+
+The user explicitly superseded the prior three-cycle cap: “Keep going beyond the three-cycle cap. Address the remaining cost and test-quality gaps, then run fresh reconstructions until the unchanged goals reliably produce a fully conforming Agrestic.” Scope was confirmed as “Package conformance; report pilot milestones separately”. Convergence requires a complete package pass followed by another independent fresh pass from unchanged goals. No background automation or live-pilot evidence is fabricated.
+
+Inputs clarify actual work accounting and causal test evidence in existing code.cost/tests.faithful judged goals and rubrics. Current-state operations must not scan/copy verified history; cold reconstruction, explicit full-history output and selected analytics are separately accounted by required input/output. Negative fixtures need valid controls, and executable mutations must fail the named unchanged shipped tests for the intended observable condition. Existing clear failures are implementation omissions; these evidence examples do not prescribe algorithms or add a new gating judge. All other iteration13 behavioral contracts remain unchanged. See [rationale/diff](iteration-14/goal-refinements.md).
+
+| Evidence | Original | Reconstruction14 |
+|---|---|---|
+| Trusted mechanical holds | 16 pass | 16 pass |
+| Runtime self-tests | 126 pass | 119 pass;111 tagged |
+| Fixed C/R/X semantic cases | 39 pass; X10/X11/X24 fail | 42 pass |
+| New K01–K07 total-work/invalidation | Explicitly untested | All pass |
+| New finite F causal campaign | Explicitly untested | 36 executable faults:27 credited kills,8 observable survivors,1 noncredited contract check |
+
+The trusted reporter initially missed candidate runtime `PASS`/`FAIL` event titles. Raw results are preserved; a narrow documented adapter to the extracted trusted runner recognizes those events through the existing tag/failure checks. The same adapted runner passes the original. Candidate source and tests were not repaired.
+
+Independent counters cover retrieval, decoding, signature checks, loops, native array/Map/Set iteration, object spread/rest/enumeration, cloning and JSON serialization. Memory and real Git histories64/256/1024/4096 preserve equal relevant state, changes and outputs; all six warm operation families have identical counts. Cold rebuild, Git reopen, external suffixes, definition reload and valid nonextending-chain refusal also pass. A separate behavior-preserving prefix-scan mutant makes counters grow at64/256, confirming sensitivity. See [cost evidence and scope](iteration-14/reconstruction-judgment.md).
+
+Eight executable faults survive their named shipped tests despite independent controls showing the intended violation: calibration revision separation; workspace-less own judgments; fresh measurement on concurrent retry; multi-target atomic rollback including claim/evidence; historical acceptance snapshots; rejected-result retention; claim preservation on duplicate append refusal; trusted engine identity. One additional failing mutant is not credited because its control did not demonstrate a required non-pooling violation. [Classification](iteration-14/gap-classification.md), [mutation evidence](iteration-14/mutation-results.json), [controls](iteration-14/mutation-controls.json) and [full tag/clause inventory](iteration-14/test-tag-inventory.md) preserve these distinctions. Unmutated clauses are not silently declared causally complete.
+
+Quality scores are separate evaluator judgments, not pinned-model executions: narrative4, essential4, focus5, fidelity5, cost4, tests.faithful3. The old stable42 cases and cost requirements pass, but faithfulness failures prevent package conformance. Fresh archive reproduction includes all evidence families; a shell bookkeeping interruption was recovered through immutable remaining-stage commands, preserving the initial nonzero exit and stage/hash equivalence instead of claiming an uninterrupted run. See [README](iteration-14/README.md) and [reproduction summary](iteration-14/reproduction-summary.json).
+
+No goal ambiguity was found. Goals remain unchanged for fresh iteration15; its builder receives no prior findings, code or evaluator tests. Original implementation and prior artifacts remain intact. [Continued series comparison](replay-conformance/comparison.md) tracks the active work; no convergence claim is made.

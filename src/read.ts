@@ -1,15 +1,17 @@
+import { resolveContext, type ResolvedGoalContext } from "./goal-context.ts";
 /**
  * `read` is how a harness sees a goal: what it is, where it stands, what it
  * owes, and whether its head is certified. Certified means the head has a
  * passing record whose lock matches today's resolution.
  */
+import { historyState } from "./history.ts";
+import { dependencyReadiness, type DependencyReadiness } from "./dependencies.ts";
 import type { Hash } from "./hash.ts";
 import { describe, facets, needsReview, type Facet, type Goal, type GoalId, type Review } from "./goal.ts";
 import { overall } from "./measure.ts";
-import { landed, measured, type Override, type Record } from "./record.ts";
+import { type Override, type Record } from "./record.ts";
 import { serializeObligation, type SerializedObligation } from "./resolve.ts";
 import type { ClaimLock } from "./store/store.ts";
-import { openOverrides } from "./submit.ts";
 import { past, type Context } from "./context.ts";
 
 export type Certification =
@@ -22,6 +24,9 @@ export type Certification =
 
 export type View = {
   goal: Goal;
+  context?: ResolvedGoalContext;
+  /** Prerequisite readiness only, independent of lifecycle and certification. */
+  dependencies: DependencyReadiness;
   facets: Facet[];
   summary: string;
   nextReview?: Review;
@@ -41,24 +46,27 @@ export async function read<C>(ctx: Context<C>, id: GoalId): Promise<View> {
   const goal = ctx.graph.get(id, "read");
   const now = ctx.now();
   const resolution = ctx.resolve(goal.id);
-  const records = await ctx.records(goal.id);
-  const open = openOverrides(records);
+  const history = await ctx.history(goal.id);
+  const open = history.open;
+  const review = history.nextReview(goal);
   const head = goal.workspace ? await ctx.store.head(goal.workspace) : null;
 
   const view: View = {
     goal,
+    dependencies: dependencyReadiness(ctx.graph, id),
     facets: facets(goal),
     summary: describe(goal),
-    due: isDue(goal, now, records),
+    due: reviewDue(goal, now, review),
     lock: resolution.lock,
     obligations: resolution.obligations.map(serializeObligation),
-    certification: goal.workspace ? certification(records, head, resolution.lock, open.length > 0) : "none",
-    latest: records.at(-1) ?? null,
-    lastLand: [...records].reverse().find(landed) ?? null,
+    certification: goal.workspace ? certification(head ? history.measuredHeads.get(head) : undefined, head, resolution.lock, open.length > 0) : "none",
+    latest: history.records.at(-1) ?? null,
+    lastLand: history.lastLand,
     overrides: { open: open.map((o) => o.override), frozen: open.some((o) => past(o.override.expires, now)) },
     claims: await ctx.store.claimed(goal.id),
   };
-  const review = nextReview(goal, records);
+  const context = resolveContext(ctx.graph, id);
+  if (context) view.context = context;
   if (review) view.nextReview = review;
   if (goal.workspace) view.workspace = { name: goal.workspace, head };
   return view;
@@ -69,15 +77,11 @@ export async function read<C>(ctx: Context<C>, id: GoalId): Promise<View> {
  * review until an observe has looked at it; then the goal file's review stands.
  */
 export function nextReview(goal: Goal, records: Record[]): Review | undefined {
-  const at = records.findLastIndex(landed);
-  const land = at >= 0 ? records[at] : undefined;
-  if (land?.review && !records.slice(at + 1).some((r) => r.kind === "observe")) return land.review;
-  return goal.nextReview;
+  return historyState(records).nextReview(goal);
 }
 
-function certification(records: Record[], head: Hash | null, lock: Hash, overridden: boolean): Certification {
+function certification(atHead: Record | undefined, head: Hash | null, lock: Hash, overridden: boolean): Certification {
   if (!head) return "uncertified";
-  const atHead = [...records].reverse().find((r) => r.head === head && measured(r));
   if (!atHead) return "uncertified";
   if (atHead.kind === "override" && overridden) return "overridden";
   if (atHead.lock !== lock) return "stale";
@@ -86,6 +90,10 @@ function certification(records: Record[], head: Hash | null, lock: Hash, overrid
 
 export function isDue(goal: Goal, now: Date, records: Record[] = []): boolean {
   const review = nextReview(goal, records);
+  return reviewDue(goal, now, review);
+}
+
+export function reviewDue(goal: Goal, now: Date, review?: Review): boolean {
   return needsReview(goal.state) && review !== undefined && "at" in review && new Date(review.at) <= now;
 }
 
@@ -101,10 +109,10 @@ export async function due<C>(ctx: Context<C>): Promise<Due> {
   const out: Due = { due: [], waitingOn: [] };
   for (const g of ctx.graph.all()) {
     if (!needsReview(g.state)) continue;
-    const records = await ctx.records(g.id);
-    const review = nextReview(g, records);
+    const history = await ctx.history(g.id);
+    const review = history.nextReview(g);
     if (!review) continue;
-    if (isDue(g, now, records)) out.due.push(g);
+    if (reviewDue(g, now, review)) out.due.push(g);
     else if (!("at" in review)) out.waitingOn.push({ goal: g, review });
   }
   return out;

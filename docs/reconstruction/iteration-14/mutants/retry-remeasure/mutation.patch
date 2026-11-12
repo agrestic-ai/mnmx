@@ -1,0 +1,16 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/retry-remeasure/before.js	2026-11-04 09:09:58
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/retry-remeasure/after.js	2026-11-04 09:09:58
+@@ -131,11 +131,11 @@
+         validateReview(s.expectation.when);
+     }
+     const gs = targets(c, s);
+-    for (let attempt = 0; attempt <= c.retries; attempt++) {
++    let cached; for (let attempt = 0; attempt <= c.retries; attempt++) {
+         const prior = replay(c, s, gs);
+         if (prior)
+             return prior;
+-        const evaluation = await evaluate(c, s, gs);
++        const evaluation = cached ??= await evaluate(c, s, gs);
+         if (preview)
+             return { ...evaluation.outcome, records: [] };
+         if (c.store.write(evaluation.write)) {

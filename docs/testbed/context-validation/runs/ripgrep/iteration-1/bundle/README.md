@@ -1,0 +1,20 @@
+# Ripgrep CLI compatibility slice
+
+Implement a standalone Node ESM CLI launched as `node /absolute/candidate/index.mjs [rg arguments]`, from any fixture working directory. Public surface is argv, stdin, stdout bytes, stderr and exit code. Implement every acceptance entry in goals.json. Ordinary generic dependencies (including regex/glob libraries) are permitted; invoking, wrapping, copying, embedding or depending on ripgrep or its implementation crates is prohibited. No network service or preinstalled rg backend.
+
+Target upstream release 14.1.1, scoped to UTF-8 small regular files and directories on POSIX. Options may precede patterns, short options can be combined, and numeric options accept separate values. `--color never`, `--no-heading`, `--no-config`, `--no-ignore-global`, `--no-ignore-parent`, `--sort path`, and `--no-mmap` must be accepted; these deterministic harness controls do not require other color/config/mmap features. When stdin is piped with no explicit paths, search stdin; use `.` explicitly for recursive tests. `-H` forces a filename prefix, `-I` suppresses it. `-e PATTERN` supplies patterns so the remaining positionals are paths. With no -e, first positional is pattern. `--` permits dash-prefixed positional patterns. Output uses LF and preserves input text, including NUL under -a. For -c count selected lines, not regex occurrences; -v changes selected lines. -l/--files-without-match print paths rather than contents. Context separator is a standalone `--` line. -q prints nothing. Exit 2 diagnostics need only be informative and nonempty.
+
+Out of scope: PCRE2/lookaround/backreferences, multiline search, replacements, JSON, encodings besides UTF-8, compression, symlink following, custom file types, configuration loading, global ignore files, parallelism/performance/resource parity, exact help/version/diagnostic prose, platform-specific path/permission races, large binary buffering and mmap behavior. The subset is substantial CLI compatibility, not full ripgrep conformance. goals.json is an array of goals; acceptance object keys identify independently measured entries.
+
+
+## Inherited goal context (version 1)
+
+The charter `ripgrep.context.charter` adopts all 1 existing behavioral goals as protected obligations. Their original IDs, statements, acceptance entries, holds and review settings are unchanged. Every registered acceptance entry remains required. These mechanical obligations cannot be weakened by local priorities or bypassed with break-glass overrides.
+
+The ordered charter priorities are compatibility, then implementation clarity. Its explicit `implementation-mandate` grant lets the direct child `ripgrep.context.implementation` tailor that priority group within its own scope. That child substitutes `ripgrep.context.focus`, which explicitly serves compatibility, and retains clarity second. The grant does not allow further delegation. Owners are trusted harness declarations, not cryptographic authorization.
+
+Project focus: Preserve the scoped CLI contract across argument parsing, traversal, matching, output and exit status.
+
+`context.parent` is the single accountable context parent; `serves` links contribution, not policy inheritance. `context.obligations` protects measured policy goals throughout the context subtree. `groups` are ordered guidance; `grants` and `adjustments` carry the authority and rationale for local changes. Guidance goals have no acceptance claims. `submission.json` explicitly identifies them and tells the harness to place its aggregate submission under the implementation context. It still measures every original behavioral goal.
+
+These are reconstruction harness definitions, not requirements to add Agrestic or organizational APIs to the reconstructed product. Lifecycle remains explicitly declared; no artificial dependency ordering is added to independent behavioral requirements. Priorities guide work and tradeoffs within the stated scope; they never waive a required behavior. Report unresolved ambiguity in BUILDER-REPORT.md.

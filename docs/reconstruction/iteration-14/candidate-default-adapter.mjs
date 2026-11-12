@@ -1,0 +1,1 @@
+import {createExtraAdapter} from './candidate-extra-adapter.mjs';export async function defaultSelection(root){const o=await(await createExtraAdapter(root)).extra('X21');return{mode:'current',selector:{goal:'main'},values:o.defaultValues,currentIdentity:{input:'artifact:count',version:2,unit:'seconds'},actualPublicValues:o.defaultValues,recordedIdentities:o.identities}}

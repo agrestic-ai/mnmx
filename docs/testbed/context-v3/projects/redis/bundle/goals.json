@@ -1,0 +1,139 @@
+[
+  {
+    "id": "redis.context.charter",
+    "statement": "Deliver the documented redis compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "redis"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "redis.context.compatibility",
+              "scope": "redis.context.charter"
+            },
+            {
+              "goal": "redis.context.clarity",
+              "scope": "redis.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "redis.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "redis.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "redis.context.compatibility",
+    "statement": "Preserve every stated redis public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "redis.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "redis.context.focus",
+    "statement": "Preserve the bounded RESP2 wire contract, atomic command behavior and durable state across restart.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "redis.context.compatibility"
+    ]
+  },
+  {
+    "id": "redis.context.implementation",
+    "statement": "Implement and validate the complete redis slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "redis.context.charter"
+    ],
+    "context": {
+      "parent": "redis.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "redis.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "redis.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "redis.context.focus",
+              "scope": "redis.context.implementation"
+            },
+            {
+              "goal": "redis.context.clarity",
+              "scope": "redis.context.implementation"
+            }
+          ],
+          "because": "Preserve the bounded RESP2 wire contract, atomic command behavior and durable state across restart. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "redis",
+    "statement": "Implement a bounded Redis 7.2.6-compatible standalone RESP2 server. See README for launch and scope. No Redis server/library implementation as backend.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "wire": "Serve TCP RESP2 with binary-safe bulk strings, null bulk, integer, simple string, error and nested arrays; fragmented requests and pipelines preserve order. PING [message] and ECHO message work. Commands are case insensitive. Interoperate with redis-cli in RESP2 mode.",
+      "strings": "SET key value [NX|XX] [PX milliseconds] returns OK or null when condition fails. GET returns bytes or null. MSET atomically sets pairs; MGET returns bytes/null including null for non-string. INCR uses signed 64-bit integer decimal arithmetic; invalid integers return ERR value is not an integer or out of range without mutation. Overflow returns ERR increment or decrement would overflow and preserves value.",
+      "keys": "DEL counts existing unique keys; EXISTS counts each argument including repeats; TYPE returns none/string/hash/list/set. Wrong data type returns WRONGTYPE Operation against a key holding the wrong kind of value. GET wrong arity returns ERR wrong number of arguments for 'get' command. Empty aggregate keys disappear.",
+      "hashes": "HSET key field value [field value ...] counts new fields, HGET returns bytes/null, HGETALL alternating field/value array (order unrestricted), HDEL counts deleted fields. Missing keys act empty; overwrites preserve other fields.",
+      "lists": "LPUSH/RPUSH key element [element ...] return length; LPUSH applies elements leftward in argument order. LRANGE inclusive indices, negative offsets, clipping and empty ranges follow Redis. LPOP/RPOP return removed bulk or null. Missing keys act empty.",
+      "sets": "SADD/SREM key member [member ...] count additions/removals once; SCARD cardinality; SMEMBERS unordered array. Binary distinct members remain distinct; missing keys act empty.",
+      "expiry": "PEXPIRE key milliseconds returns 1 if present else 0; PTTL returns -2 missing, -1 persistent, or remaining milliseconds. SET clears prior expiry unless PX supplied. PERSIST removes a timeout and returns 1 only when removed. Expired keys behave absent; nonpositive expiry deletes immediately. Large valid millisecond durations retain integer precision: setting PX or PEXPIRE to 8000000000000000513 must yield a positive PTTL no greater than that supplied duration. Rounding a deadline upward is not compatible remaining time.",
+      "atomic-durable": "MULTI returns OK, queues commands as QUEUED, EXEC returns ordered results; DISCARD drops queued work. Nested MULTI errors ERR MULTI calls can not be nested. WATCH tracks keys across clients; external mutation causes EXEC null array; UNWATCH clears watches. SAVE returns OK after writing durable state under --dir; orderly termination and relaunch preserve all data types and expiry deadlines. Persistence encoding is free. Expiry within one EXEC uses a consistent logical time: after a queued SET key live PX 1, later queued PTTL/GET in that same EXEC still report the new key as live, even if executing the intervening commands takes longer than one millisecond. Orderly SIGTERM must durably preserve the latest successfully acknowledged writes and deletions before shutdown, including when SAVE was never called and changes made after the most recent SAVE. After process exit, relaunching with the same --dir restores that latest state for strings, hashes, lists and sets, with binary keys and values intact. Deleted keys remain absent. Expiry deadlines remain absolute: downtime counts and keys whose deadlines passed do not reappear. For example, SET k saved; SAVE; SET k later; SIGTERM; restart must yield GET k = later. Explicit SAVE still makes the current state durable before returning OK; shutdown persistence is not limited to that snapshot."
+    },
+    "context": {
+      "parent": "redis.context.implementation"
+    },
+    "serves": [
+      "redis.context.compatibility"
+    ]
+  }
+]

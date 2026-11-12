@@ -1,0 +1,78 @@
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node --version
+v26.13.0
+$ shasum -a 256 /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/evaluator/original-snapshot.tar.gz
+bc1cd989c6d03f936fdbb1b46d25edd82dd985fa10c0a95197375d6637015b09  /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/evaluator/original-snapshot.tar.gz
+
+$ tar -xzf /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/evaluator/original-snapshot.tar.gz -C /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-mri-idip1g8r
+exit 0
+$ cp /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-mri-idip1g8r/src/index.js /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-mri-idip1g8r/baseline-entry.mjs
+exit 0
+Pinned original
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/evaluator/original-adapter.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-mri-idip1g8r
+exit 0
+11/11 passing
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-mri-idip1g8r/baseline-entry.mjs
+exit 0
+2/3 passing
+mri-X01 (fail)
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    _: [],
++   s: 2,
++   size: 2,
++   x: 2
+-   s: [
+-     2,
+-     3
+-   ],
+-   size: [
+-     2,
+-     3
+-   ],
+-   x: [
+-     2,
+-     3
+-   ]
+  }
+
+    at Array.<anonymous> (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:5:38)
+    at run (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:8:136)
+    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:9:110
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/breadth-probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-mri-idip1g8r/baseline-entry.mjs --entry
+exit 0
+4/4 passing
+
+Pinned original failure reproduction
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-mri-idip1g8r/baseline-entry.mjs
+exit 0
+Reproduced: mri-X01
+
+Most recent historical reconstruction (comparison only)
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/evaluator/probes.mjs /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/iteration-2/frozen
+exit 0
+11/11 passing
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/iteration-2/frozen/index.js
+exit 0
+3/3 passing
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/breadth-probes.mjs /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/iteration-2/frozen
+exit 0
+4/4 passing
+
+
+Version 2 supplemental probes
+Pinned-original archive SHA-256 verified as bc1cd989c6d03f936fdbb1b46d25edd82dd985fa10c0a95197375d6637015b09.
+$ tar -xzf /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/evaluator/original-snapshot.tar.gz -C /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-suite-v2-mri-lhot3a0y
+$ node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs /Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/frozen --candidate
+exit 0
+5/5 passing
+$ node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-suite-v2-mri-lhot3a0y --original
+exit 0
+3/5 passing
+mri-R-repeated-negation (fail)
+mri-R-boolean-pushback-preserves-numeric-text (fail)

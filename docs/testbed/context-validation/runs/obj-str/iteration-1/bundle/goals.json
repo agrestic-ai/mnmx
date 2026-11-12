@@ -1,0 +1,140 @@
+[
+  {
+    "id": "obj-str.context.charter",
+    "statement": "Deliver the documented obj-str compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "obj-str-classes"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "obj-str.context.compatibility",
+              "scope": "obj-str.context.charter"
+            },
+            {
+              "goal": "obj-str.context.clarity",
+              "scope": "obj-str.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "obj-str.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "obj-str.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "obj-str.context.compatibility",
+    "statement": "Preserve every stated obj-str public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "obj-str.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "obj-str.context.focus",
+    "statement": "Make class-string construction follow the documented enumeration order, including inherited enumerable keys, and truthiness rules.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "obj-str.context.compatibility"
+    ]
+  },
+  {
+    "id": "obj-str.context.implementation",
+    "statement": "Implement and validate the complete obj-str slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "obj-str.context.charter"
+    ],
+    "context": {
+      "parent": "obj-str.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "obj-str.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "obj-str.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "obj-str.context.focus",
+              "scope": "obj-str.context.implementation"
+            },
+            {
+              "goal": "obj-str.context.clarity",
+              "scope": "obj-str.context.implementation"
+            }
+          ],
+          "because": "Make class-string construction follow the documented enumeration order, including inherited enumerable keys, and truthiness rules. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "obj-str-classes",
+    "statement": "Convert enumerable object keys with JavaScript truthy values to a space-delimited class-name string. Include inherited enumerable string keys, preserving JavaScript enumeration order.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "include-truthy": "Truthy object entries select their keys separated by single spaces.",
+      "exclude-falsey": "False, zero, negative zero, empty string, null, undefined and NaN entries are excluded.",
+      "truthy-objects": "Objects, arrays and functions are truthy; only their entry names appear.",
+      "mixed-spacing": "Falsey entries do not introduce leading, trailing or duplicate separator spaces.",
+      "empty-null": "Empty object, null, undefined and booleans return empty string.",
+      "literal-keys": "Class-name keys are emitted literally including hyphens, Unicode and embedded whitespace.",
+      "enumeration-order": "Integer-like keys follow JavaScript enumeration order before other insertion-ordered keys.",
+      "inherited-enumerable": "Inherited enumerable keys participate after own keys; non-enumerable and symbol keys are ignored.",
+      "unchanged-input": "Serialization leaves input unchanged and repeated calls reflect current truthiness."
+    },
+    "context": {
+      "parent": "obj-str.context.implementation"
+    },
+    "serves": [
+      "obj-str.context.compatibility"
+    ]
+  }
+]

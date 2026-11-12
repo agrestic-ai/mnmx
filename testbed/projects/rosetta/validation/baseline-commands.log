@@ -1,0 +1,21 @@
+Executed from the repository root with Node v26.13.0.
+Paths below use ORIGINAL for the fresh temporary extraction and SUITE for docs/testbed/context-validation/suites-v2/rosetta.
+Original archive sha256 1cf12026e8055d5770e311f4d0bc98ac891248107c0d53857cfb76cc0c392972
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/rosetta/evaluator/original-snapshot.tar.gz
+tar -xzf docs/testbed/oss-20/projects/rosetta/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+mkdir -p "$ORIGINAL/node_modules/dlv"
+tar -xzf docs/testbed/oss-20/projects/rosetta/evaluator/dlv-snapshot.tar.gz -C "$ORIGINAL/node_modules/dlv"
+printf '%s\n' '{"name":"dlv","type":"module","main":"index.js"}' > "$ORIGINAL/node_modules/dlv/package.json"
+mkdir -p "$ORIGINAL/node_modules/templite"
+tar -xzf docs/testbed/oss-20/projects/rosetta/evaluator/templite-snapshot.tar.gz -C "$ORIGINAL/node_modules/templite"
+printf '%s\n' '{"name":"templite","type":"module","main":"src/index.js"}' > "$ORIGINAL/node_modules/templite/package.json"
+printf "%s\n" "export {default} from './src/index.js';" > "$ORIGINAL/index.js"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/independent-probes.mjs" "$ORIGINAL/index.js"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+
+All probe processes exited 0 and emitted per-case assertions in baseline-results.json.
+Dependency archive sha256 digests are in baseline-results.json.

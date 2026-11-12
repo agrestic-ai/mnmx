@@ -1,0 +1,24 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/inputs.js.before	2026-11-04 09:31:08
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/inputs.js.after	2026-11-04 09:31:08
+@@ -1,15 +1,16 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ /** Attested inputs bind independently produced evidence to one exact candidate. */
+ import { hash } from './signing.js';
+ export function attest(signer, input) {
+-    const body = { ...input, signer: signer.id };
+-    const signed = { ...body, signature: signer.sign(body) };
+-    return { ...signed, hash: hash(signed) };
++    const body = { ...globalThis.__auditSpread(input), signer: signer.id };
++    const signed = { ...globalThis.__auditSpread(body), signature: signer.sign(body) };
++    return { ...globalThis.__auditSpread(signed), hash: hash(signed) };
+ }
+ export function admit(input, measure, subject, actor, accountable, trust) {
+     if (!input || input.from !== measure.from || input.subject !== subject)
+         return;
+-    const { hash: address, signature, ...body } = input;
+-    if (hash({ ...body, signature }) !== address || !trust.verify(body.signer, body, signature))
++    const { hash: address, signature, ...body } = globalThis.__auditRest(input);
++    if (hash({ ...globalThis.__auditSpread(body), signature }) !== address || !trust.verify(body.signer, body, signature))
+         return;
+     if ('approval' in measure) {
+         const people = typeof measure.approval === 'string' ? [measure.approval] : measure.approval;

@@ -14,7 +14,7 @@ import { acceptanceInput, attest, type Attestation, type Goal, type Hash, type S
 
 export type Run = {
   inputs: Attestation[];
-  /** Tags that demonstrate nothing: a title naming several entries, or an entry that does not exist. */
+  /** References to acceptance entries that do not exist. */
   mistagged: string[];
   /** goal#entry for every entry of a demonstrated goal that no passing test names. */
   undemonstrated: string[];
@@ -80,13 +80,12 @@ function parseTests(text: string, ok: boolean): { ok: boolean; passed: number; f
 }
 
 /**
- * Which acceptance entries passing tests demonstrate, by goal. A test names
- * the one entry it demonstrates as goal#entry in its title. Reads node:test's
- * spec reporter (✔/✖) and vitest or jest (✓/✗). A title naming several
- * entries, or one that does not exist, demonstrates nothing and is reported;
- * an entry a failing test names is not demonstrated by a passing one.
+ * Attribute passing tests to acceptance entries, without judging coverage.
+ * Titles may reference multiple entries, and several tests may share an entry.
+ * Reads node:test's spec reporter (✔/✖) and vitest or jest (✓/✗).
+ * Unknown entries are faults; a failing reference overrides passing attribution.
  */
-function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, string[]>; mistagged: string[] } {
+export function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, string[]>; mistagged: string[] } {
   const passed = new Set<string>();
   const failed = new Set<string>();
   const mistagged = new Set<string>();
@@ -96,17 +95,15 @@ function readTags(text: string, goals: Goal[]): { demonstrated: Map<string, stri
     const tags = [...mark[2]!.matchAll(/([a-z0-9][a-z0-9._-]*)#([a-z0-9]+(?:-[a-z0-9]+)*)/g)].map((m) => m[0]);
     if (!tags.length) continue;
     const title = mark[2]!.replace(/\s*\(\d+(\.\d+)?ms\)$/, "");
-    if (tags.length > 1) {
-      mistagged.add(`${title}: names ${tags.length} entries`);
-      continue;
+    for (const tag of new Set(tags)) {
+      const [goal, entry] = tag.split("#") as [string, string];
+      const g = goals.find((x) => x.id === goal);
+      if (!g || !Object.hasOwn(g.acceptance, entry)) {
+        mistagged.add(`${title}: ${tag} is no acceptance entry`);
+        continue;
+      }
+      (/[✔✓]/.test(mark[1]!) ? passed : failed).add(tag);
     }
-    const [goal, entry] = tags[0]!.split("#") as [string, string];
-    const g = goals.find((x) => x.id === goal);
-    if (!g || !Object.hasOwn(g.acceptance, entry)) {
-      mistagged.add(`${title}: ${tags[0]} is no acceptance entry`);
-      continue;
-    }
-    (/[✔✓]/.test(mark[1]!) ? passed : failed).add(tags[0]!);
   }
   const demonstrated = new Map<string, string[]>();
   for (const tag of passed) {

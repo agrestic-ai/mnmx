@@ -1,0 +1,865 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "ef79faf24f7fed79e363da4c33b39741d94de2e137fcf80686493ef8c5c0b96a",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "C01",
+            "goalId": "p-map-order",
+            "entryId": "order",
+            "scenario": "Results preserve input order despite differing completion times and mapper receives indices.",
+            "expected": "Results preserve input order despite differing completion times and mapper receives indices."
+          },
+          {
+            "id": "C02",
+            "goalId": "p-map-empty",
+            "entryId": "empty",
+            "scenario": "Empty iterable resolves to an empty array.",
+            "expected": "Empty iterable resolves to an empty array."
+          },
+          {
+            "id": "C03",
+            "goalId": "p-map-promises",
+            "entryId": "promises",
+            "scenario": "Input promise values are awaited before mapping.",
+            "expected": "Input promise values are awaited before mapping."
+          },
+          {
+            "id": "C04",
+            "goalId": "p-map-bound",
+            "entryId": "bound",
+            "scenario": "concurrency bounds simultaneous mapper invocations.",
+            "expected": "concurrency bounds simultaneous mapper invocations."
+          },
+          {
+            "id": "C05",
+            "goalId": "p-map-async-source",
+            "entryId": "async-source",
+            "scenario": "Async iterable sources are accepted.",
+            "expected": "Async iterable sources are accepted."
+          },
+          {
+            "id": "C06",
+            "goalId": "p-map-skip",
+            "entryId": "skip",
+            "scenario": "pMapSkip removes only skipped positions while keeping other result order.",
+            "expected": "pMapSkip removes only skipped positions while keeping other result order."
+          },
+          {
+            "id": "C07",
+            "goalId": "p-map-reject",
+            "entryId": "reject",
+            "scenario": "By default mapper rejection rejects the returned promise with the original error.",
+            "expected": "By default mapper rejection rejects the returned promise with the original error."
+          },
+          {
+            "id": "C08",
+            "goalId": "p-map-aggregate",
+            "entryId": "aggregate",
+            "scenario": "stopOnError false runs all items and rejects AggregateError containing failures in input order.",
+            "expected": "stopOnError false runs all items and rejects AggregateError containing failures in input order."
+          },
+          {
+            "id": "C09",
+            "goalId": "p-map-validate",
+            "entryId": "validate",
+            "scenario": "Invalid concurrency and non-function mapper reject TypeError.",
+            "expected": "Invalid concurrency and non-function mapper reject TypeError."
+          },
+          {
+            "id": "C10",
+            "goalId": "p-map-abort",
+            "entryId": "abort",
+            "scenario": "Already aborted signals reject with the signal reason and do not invoke mapper.",
+            "expected": "Already aborted signals reject with the signal reason and do not invoke mapper."
+          },
+          {
+            "id": "C11",
+            "goalId": "p-map-abort",
+            "entryId": "abort",
+            "scenario": "Signal aborted during a mapping rejects with its exact reason.",
+            "expected": "All stated assertions hold."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-map/stable-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "independent",
+        "cases": [
+          {
+            "id": "E01",
+            "goalId": "p-map-skip",
+            "entryId": "skip",
+            "scenario": "All skipped values produce empty array",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E02",
+            "goalId": "p-map-promises",
+            "entryId": "promises",
+            "scenario": "Rejected input promise retains original error",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E03",
+            "goalId": "p-map-aggregate",
+            "entryId": "aggregate",
+            "scenario": "Undefined rejection remains a failure",
+            "expected": "All observable assertions pass under the stated requirement."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-map/independent-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "p-map-B01",
+            "goalId": "p-map-aggregate",
+            "entryId": "aggregate",
+            "scenario": "AggregateError failures retain input order even when asynchronous rejections arrive in reverse order.",
+            "expected": "AggregateError failures retain input order even when asynchronous rejections arrive in reverse order."
+          },
+          {
+            "id": "p-map-B02",
+            "goalId": "p-map-skip",
+            "entryId": "skip",
+            "scenario": "Asynchronous skip removes only the sentinel, preserving undefined, false and the original mapper indices.",
+            "expected": "Asynchronous skip removes only the sentinel, preserving undefined, false and the original mapper indices."
+          },
+          {
+            "id": "p-map-B03",
+            "goalId": "p-map-validate",
+            "entryId": "validate",
+            "scenario": "Reject invalid concurrency without invoking the mapper and accept Infinity explicitly.",
+            "expected": "Reject invalid concurrency without invoking the mapper and accept Infinity explicitly."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-map/breadth-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "supplemental",
+        "cases": [
+          {
+            "id": "p-map-R01",
+            "goalId": "p-map-async-source",
+            "entryId": "async-source",
+            "scenario": "An asynchronous iterable of promised objects respects the bound and retains surviving identities in input order despite a skipped faster item.",
+            "expected": "An asynchronous iterable of promised objects respects the bound and retains surviving identities in input order despite a skipped faster item."
+          },
+          {
+            "id": "p-map-R02",
+            "goalId": "p-map-reject",
+            "entryId": "reject",
+            "scenario": "The first mapper error rejects by identity while another mapper is still pending.",
+            "expected": "The first mapper error rejects by identity while another mapper is still pending."
+          },
+          {
+            "id": "p-map-R03",
+            "goalId": "p-map-aggregate",
+            "entryId": "aggregate",
+            "scenario": "Mapper failures complete in reverse order and aggregate in input order by identity, while a later successful item still runs.",
+            "expected": "Mapper failures complete in reverse order and aggregate in input order by identity, while a later successful item still runs."
+          },
+          {
+            "id": "p-map-R04",
+            "goalId": "p-map-abort",
+            "entryId": "abort",
+            "scenario": "An already-aborted signal with a null reason rejects with null and leaves the mapper untouched.",
+            "expected": "An already-aborted signal with a null reason rejects with null and leaves the mapper untouched."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-map/supplemental-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "e5ca0d7ce1c7c23a211397c20d9f31b2d7acdadf8b5df1037bac4d80544350af",
+        "index.js": "676d87b3cfdfb8ad2474340fe5a0eaebb51a4aceb73b4976f74a30cbebf39f14",
+        "package.json": "27d0c656894f3b3e7a103487ea6faa8ea5aa8368e890407bcae6ad61b30c34d3",
+        "test.js": "ceca95a5c8e3aa7fe06e9f6a8e2a676f53ba63461da987e4f1c16baba719aca8"
+      },
+      "sha256": "dcea0ecc06d362b5351499de53cf403fc3fb3b16ed8687b4af8ac07431476fb1"
+    },
+    "requirements": {
+      "goals.json": "b7c6ab65b8fa961959287d675221a20240a4d7533ca1ea363fd01e54d7af2be0",
+      "README.md": "ced135f8145e84ab4067c84c151dba07361d107570e23d0d75ceb8bac7f7e081",
+      "submission.json": "b5aca27cf7a3fdda11aea13d07bea19bc5ea1f297f634cd445d582803011a166"
+    },
+    "probes": {
+      "baseline-commands.log": "b321c118ade732cfd21156610942d40b1a1f0558d8ed066b375b452cf761003c",
+      "baseline-results.json": "1b6a6986a64ba45df8a26335723ada8fa850b3c2a7c9e2f5d1b3fa60de66aa0e",
+      "breadth-cases.json": "e0a3a2e6a2466b75789692faf0a804f4c13e4ab6ddf87dd15736546fc06cf773",
+      "breadth-probes.mjs": "688b7c1e500930bfa410d8e890d03f107e21cb912b6a13296a7e0940e92147d2",
+      "coverage.md": "7aec2610f9c49e6393f81d26ac741406b0d3900fd29a05979be76da1ed312bb6",
+      "extra-cases.json": "94384c34b058eb689cb1a5bc0f4ae0f64c28f920a0b375e938e35a550ad05dc4",
+      "independent-probes.mjs": "995270c8cf94a85569b577c33dc1adb5566ef3de8686cd45c3e229120b21e840",
+      "stable-cases.json": "acfbfd98507a5cb69120c3912eca0a7ba111e1000e622adaa1989da0c6b86492",
+      "stable-probes.mjs": "f629cc3b3936ad809ce5e020698ccec032a53108e88feb4a80714419229f703b",
+      "suite-config.json": "a7dc4b6f1e2fc1a8fbb10180cec0ee88a6941d54229c19e9552c647fbd32088c",
+      "supplemental-cases.json": "a10a6c04112222ba393fe7c19f791d5fdef4d517efb04318d4908aaffee7af88",
+      "supplemental-probes.mjs": "99724e9722d1d8f587feb9147f894c365677c7d954fbbb01a328897fa44b54f2"
+    },
+    "resultsSha256": "5ad9446c3e4e9f278b9ca1db44c61169a5e8f820442cc3453431389aeb63514a",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "7080ea7c0ee28e034c8a4108e9a0b8d1598598d2ef23cd6034c2a953f126792d",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.test.ts": "2172a8bfc26f6de86bc4b6fec69b6ace1319224d5005d6592143cf2a55bbba69",
+      "hash.ts": "015e30a2947c218e278a382e0b46543bc219cff7b80578a9dc1dc679dcb521b8",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "6f23771f7f591308cfb07e2d942691a5e2ac3a5921247c593eca515af89b8c33",
+      "resolve.ts": "4f076e2d4da8d00b088995c11b3c4a65a40e979a8c0aa7607852117d48323736",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+  "verdict": "pass",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.p-map-order@1 undemonstrated",
+          "imposedBy": "p-map-order",
+          "tightenedBy": [],
+          "boundBy": "p-map-order",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-empty@1 undemonstrated",
+          "imposedBy": "p-map-empty",
+          "tightenedBy": [],
+          "boundBy": "p-map-empty",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-promises@1 undemonstrated",
+          "imposedBy": "p-map-promises",
+          "tightenedBy": [],
+          "boundBy": "p-map-promises",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-bound@1 undemonstrated",
+          "imposedBy": "p-map-bound",
+          "tightenedBy": [],
+          "boundBy": "p-map-bound",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-async-source@1 undemonstrated",
+          "imposedBy": "p-map-async-source",
+          "tightenedBy": [],
+          "boundBy": "p-map-async-source",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-skip@1 undemonstrated",
+          "imposedBy": "p-map-skip",
+          "tightenedBy": [],
+          "boundBy": "p-map-skip",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-reject@1 undemonstrated",
+          "imposedBy": "p-map-reject",
+          "tightenedBy": [],
+          "boundBy": "p-map-reject",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-aggregate@1 undemonstrated",
+          "imposedBy": "p-map-aggregate",
+          "tightenedBy": [],
+          "boundBy": "p-map-aggregate",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-validate@1 undemonstrated",
+          "imposedBy": "p-map-validate",
+          "tightenedBy": [],
+          "boundBy": "p-map-validate",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-map-abort@1 undemonstrated",
+          "imposedBy": "p-map-abort",
+          "tightenedBy": [],
+          "boundBy": "p-map-abort",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-map.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "p-map.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "p-map.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "p-map.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "p-map.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "p-map.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "p-map.context.compatibility",
+              "scope": "p-map.context.charter",
+              "statement": "Preserve every stated p-map public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "p-map.context.clarity",
+              "scope": "p-map.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "p-map.context.focus",
+              "scope": "p-map.context.implementation",
+              "statement": "Bound mapping concurrency while preserving input ordering and the specified failure behavior.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "p-map.context.clarity",
+              "scope": "p-map.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "p-map.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "p-map.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "p-map.context.focus",
+                  "scope": "p-map.context.implementation"
+                },
+                {
+                  "goal": "p-map.context.clarity",
+                  "scope": "p-map.context.implementation"
+                }
+              ],
+              "because": "Bound mapping concurrency while preserving input ordering and the specified failure behavior. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "p-map.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "p-map-order",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-empty",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-promises",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-bound",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-async-source",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-skip",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-reject",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-aggregate",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-validate",
+          "imposedBy": "p-map.context.charter"
+        },
+        {
+          "goal": "p-map-abort",
+          "imposedBy": "p-map.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "952dcf99b8886466e19f8f6db5d8a0f9ca49c72fcca357f83b77bf174a9c4159"
+    }
+  },
+  "blocks": [],
+  "results": [
+    {
+      "goal": "p-map-order",
+      "measure": {
+        "from": "artifact:acceptance.p-map-order",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "e825e05a09328c880bf803b2cfaf98f1bc0630ae4800fb6d1d463029c056586b",
+      "value": 0
+    },
+    {
+      "goal": "p-map-empty",
+      "measure": {
+        "from": "artifact:acceptance.p-map-empty",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "d0f1b31bf61626e1ec613d076b352bf3c54666ad45471cc687ed49604c250f35",
+      "value": 0
+    },
+    {
+      "goal": "p-map-promises",
+      "measure": {
+        "from": "artifact:acceptance.p-map-promises",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "2026e0d103ed98343c6f2dcc8b5eca2005c4efe5da369a086b413043458a87eb",
+      "value": 0
+    },
+    {
+      "goal": "p-map-bound",
+      "measure": {
+        "from": "artifact:acceptance.p-map-bound",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "7a0c3d81e3e04990da90f6e04b0da27e290731e18b7e4d9a29ab2aef94144709",
+      "value": 0
+    },
+    {
+      "goal": "p-map-async-source",
+      "measure": {
+        "from": "artifact:acceptance.p-map-async-source",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "6dc6abc367298ad023a2ec0b1b00ecb308b785133b62f7cfd6ed37548940c998",
+      "value": 0
+    },
+    {
+      "goal": "p-map-skip",
+      "measure": {
+        "from": "artifact:acceptance.p-map-skip",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "a2076c2a4df20993d95604ce433f8d09cebb2f156525b3f0a24b30adcca84c00",
+      "value": 0
+    },
+    {
+      "goal": "p-map-reject",
+      "measure": {
+        "from": "artifact:acceptance.p-map-reject",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "b98a7b6018d424884e430c70e3de1265e336f33162190758a6800e962af8ff08",
+      "value": 0
+    },
+    {
+      "goal": "p-map-aggregate",
+      "measure": {
+        "from": "artifact:acceptance.p-map-aggregate",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "9acfc5c2ec08187274f302628d6490701628646033c64c55e98476f01517184c",
+      "value": 0
+    },
+    {
+      "goal": "p-map-validate",
+      "measure": {
+        "from": "artifact:acceptance.p-map-validate",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "value": 0
+    },
+    {
+      "goal": "p-map-abort",
+      "measure": {
+        "from": "artifact:acceptance.p-map-abort",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "53cf7bcfd85e111a15fda4a3eb8922aabb055a1862b7ef4c6b4383d8fdffb8ca",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "p-map.context.charter": [],
+    "p-map.context.compatibility": [],
+    "p-map.context.clarity": [],
+    "p-map.context.focus": [],
+    "p-map.context.implementation": [],
+    "p-map-order": [
+      "order"
+    ],
+    "p-map-empty": [
+      "empty"
+    ],
+    "p-map-promises": [
+      "promises"
+    ],
+    "p-map-bound": [
+      "bound"
+    ],
+    "p-map-async-source": [
+      "async-source"
+    ],
+    "p-map-skip": [
+      "skip"
+    ],
+    "p-map-reject": [
+      "reject"
+    ],
+    "p-map-aggregate": [
+      "aggregate"
+    ],
+    "p-map-validate": [
+      "validate"
+    ],
+    "p-map-abort": [
+      "abort"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.p-map-order",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "e825e05a09328c880bf803b2cfaf98f1bc0630ae4800fb6d1d463029c056586b",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "CLl+ATOk/1mPSLQmBik+a6hN6OGA1wYPWMvX5tudsbLH5zdHqsV+PigZ3y6jWknyT+rM5UInwwfkYIvdGzjbAQ==",
+      "content": {
+        "demonstrated": [
+          "order"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-empty",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "d0f1b31bf61626e1ec613d076b352bf3c54666ad45471cc687ed49604c250f35",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "nly5ntU9N+OgJlDIXhwUP9l8RnFzP15wBcekoqFE+4w48zm2tevjcdLPo2ESq2tQ2eyV20Zlavwy9G8floGcBg==",
+      "content": {
+        "demonstrated": [
+          "empty"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-promises",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "2026e0d103ed98343c6f2dcc8b5eca2005c4efe5da369a086b413043458a87eb",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "Em7SyeIxHg4EitTwpI7QT5qSfIwnFFCOYhjm5qJQcwLNKPvZSvAEnCKAaORIKNgtJ3/KQoAQ4OVr/oR22aJ2DA==",
+      "content": {
+        "demonstrated": [
+          "promises"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-bound",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "7a0c3d81e3e04990da90f6e04b0da27e290731e18b7e4d9a29ab2aef94144709",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "9APAcmGq3ZqSAVMUOZhbDecTPTKO4ytVk3tTJolLVawrxKb3AsT2DFajqNyBF8ZAf7mef6VtkVYATGgC8ENTDg==",
+      "content": {
+        "demonstrated": [
+          "bound"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-async-source",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "6dc6abc367298ad023a2ec0b1b00ecb308b785133b62f7cfd6ed37548940c998",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "ZDqUFp1cRGnRL5F8UAZmgTVLygpMHsapc8zRU6R5XcHfwg7o/FHn1Qz2kH1OIEQ4hJc0ybutCPXnjk0cne2TAg==",
+      "content": {
+        "demonstrated": [
+          "async-source"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-skip",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "a2076c2a4df20993d95604ce433f8d09cebb2f156525b3f0a24b30adcca84c00",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "jTv1YvPya1HQ5Sy5O+Woafi6Negb8ughEa88QzbXo+YCftnCE89Ns/rqIecttX9dV6xCGVGd6YcD8Zpq8vENCQ==",
+      "content": {
+        "demonstrated": [
+          "skip"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-reject",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "b98a7b6018d424884e430c70e3de1265e336f33162190758a6800e962af8ff08",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "gChkP3I6z6HsPj1zXfsCFuNWhqThIpKAU048s+PTJXPJgAPlwVuLQX2E6pPncuoiSEJBCDTNJxgycaxCU2ZyCw==",
+      "content": {
+        "demonstrated": [
+          "reject"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-aggregate",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "9acfc5c2ec08187274f302628d6490701628646033c64c55e98476f01517184c",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "zxs5oxBu30H+zIMRruZHZg/GAzwcSy8Ofnl5Z9rVmzAkPKfoU11yFd8iE0CbYJ2svyWqjZerV/QvcJ8x6NMXCw==",
+      "content": {
+        "demonstrated": [
+          "aggregate"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-validate",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "k8cZeqxgUyNsEQEmMbWFf7AM6uJbtKm8YcVBl6ktH0vsqXiLBkTztI5cU5F4CKpz37jTUePHIXHnz7sSxjw0Cw==",
+      "content": {
+        "demonstrated": [
+          "validate"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-map-abort",
+      "subject": "22c23e229b9180220e77d4906bf345fdc71b547392bed6e7bf1b5648794e62e2",
+      "hash": "53cf7bcfd85e111a15fda4a3eb8922aabb055a1862b7ef4c6b4383d8fdffb8ca",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "dkclYipko9Kc0xxHhGeCRT/drP9nqtjVwseqfhO7gU+1ePsmVnCnQWxsojdDj9prDRvDWySgBmPbVWNqifFJBQ==",
+      "content": {
+        "demonstrated": [
+          "abort"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA12Q8eZ+vJ7zAgT0wZmqqVUqB2q/ab6P8nn9p7if8qkg=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

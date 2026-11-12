@@ -1,0 +1,204 @@
+{
+  "target": "original",
+  "path": "/private/tmp/redis-7.2.6/src/redis-server",
+  "cases": [
+    {
+      "id": "scope-redis-save-inside-multi",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "SAVE issued within MULTI",
+              "expected": "scope observation",
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "-",
+                  "ERR Command not allowed inside a transaction"
+                ],
+                [
+                  "-",
+                  "EXECABORT Transaction discarded because of previous errors."
+                ],
+                [
+                  "$",
+                  null
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "SAVE issued within MULTI",
+              "expected": "scope observation",
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "-",
+                  "ERR Command not allowed inside a transaction"
+                ],
+                [
+                  "-",
+                  "EXECABORT Transaction discarded because of previous errors."
+                ],
+                [
+                  "$",
+                  null
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scope-redis-unsaved-shutdown",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Make a change after the last SAVE",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SIGTERM exits normally",
+              "expected": [
+                0,
+                false
+              ],
+              "observed": [
+                0,
+                false
+              ],
+              "pass": true
+            },
+            {
+              "label": "Value after shutdown with unsaved changes",
+              "expected": "scope observation",
+              "observed": [
+                "$",
+                "61667465722d73617665"
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Make a change after the last SAVE",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SIGTERM exits normally",
+              "expected": [
+                0,
+                false
+              ],
+              "observed": [
+                0,
+                false
+              ],
+              "pass": true
+            },
+            {
+              "label": "Value after shutdown with unsaved changes",
+              "expected": "scope observation",
+              "observed": [
+                "$",
+                "61667465722d73617665"
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+[
+  {
+    "id": "p-retry.context.charter",
+    "statement": "Deliver the documented p-retry compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "p-retry-success",
+        "p-retry-retry",
+        "p-retry-exhaust",
+        "p-retry-zero",
+        "p-retry-abort-error",
+        "p-retry-hook",
+        "p-retry-policy",
+        "p-retry-signal",
+        "p-retry-validate",
+        "p-retry-wrapper",
+        "p-retry-type-error"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "p-retry.context.compatibility",
+              "scope": "p-retry.context.charter"
+            },
+            {
+              "goal": "p-retry.context.clarity",
+              "scope": "p-retry.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "p-retry.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "p-retry.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p-retry.context.compatibility",
+    "statement": "Preserve every stated p-retry public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "p-retry.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "p-retry.context.focus",
+    "statement": "Retry only under the stated policy, retaining error identity, attempt accounting and stop behavior.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry.context.implementation",
+    "statement": "Implement and validate the complete p-retry slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "p-retry.context.charter"
+    ],
+    "context": {
+      "parent": "p-retry.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "p-retry.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "p-retry.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "p-retry.context.focus",
+              "scope": "p-retry.context.implementation"
+            },
+            {
+              "goal": "p-retry.context.clarity",
+              "scope": "p-retry.context.implementation"
+            }
+          ],
+          "because": "Retry only under the stated policy, retaining error identity, attempt accounting and stop behavior. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p-retry-success",
+    "statement": "The first successful result returns unchanged and attempts start at 1.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "success": "The first successful result returns unchanged and attempts start at 1."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-retry",
+    "statement": "retries N permits N additional calls; attempts are numbered consecutively.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "retry": "retries N permits N additional calls; attempts are numbered consecutively. With retries Infinity and minTimeout 0, retryDelay stays zero even after more than 1,024 consecutive immediate failures. An overflow in an intermediate backoff calculation must not turn a zero delay into NaN."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-exhaust",
+    "statement": "Exhaustion rejects with the last original error after retries+1 attempts.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "exhaust": "Exhaustion rejects with the last original error after retries+1 attempts."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-zero",
+    "statement": "Zero retries executes once and reports failure without retry.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "zero": "Zero retries executes once and reports failure without retry."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-abort-error",
+    "statement": "Throwing AbortError stops retrying and rejects with its wrapped original Error.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "abort-error": "Throwing AbortError stops retrying and rejects with its wrapped original Error."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-hook",
+    "statement": "onFailedAttempt receives failure context and is awaited before the next attempt.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "hook": "onFailedAttempt receives failure context and is awaited before the next attempt. A terminal ordinary non-network TypeError still invokes and awaits onFailedAttempt once with the failure context before rejection; not retrying is distinct from skipping the callback."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-policy",
+    "statement": "shouldRetry false stops further attempts and retains the original error.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "policy": "shouldRetry false stops further attempts and retains the original error."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-signal",
+    "statement": "Already aborted signal rejects its reason without calling input.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "signal": "Already aborted signal rejects its reason without calling input."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-validate",
+    "statement": "Invalid retries reject TypeError before calling input.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "validate": "Invalid retries reject TypeError before calling input."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-wrapper",
+    "statement": "makeRetriable preserves arguments and receiver for every attempt.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "wrapper": "makeRetriable preserves arguments and receiver for every attempt."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-retry-type-error",
+    "statement": "Ordinary non-network TypeError is not retried.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "type-error": "Ordinary non-network TypeError is not retried."
+    },
+    "context": {
+      "parent": "p-retry.context.implementation"
+    },
+    "serves": [
+      "p-retry.context.compatibility"
+    ]
+  }
+]

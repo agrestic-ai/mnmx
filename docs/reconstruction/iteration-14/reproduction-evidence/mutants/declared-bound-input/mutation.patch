@@ -1,0 +1,11 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-bound-input/before.js	2026-11-04 09:17:41
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-bound-input/after.js	2026-11-04 09:17:41
+@@ -6,7 +6,7 @@
+     return { ...signed, hash: hash(signed) };
+ }
+ export function admit(input, measure, subject, actor, accountable, trust) {
+-    if (!input || input.from !== measure.from || input.subject !== subject)
++    if (!input || input.from !== measure.from || false)
+         return;
+     const { hash: address, signature, ...body } = input;
+     if (hash({ ...body, signature }) !== address || !trust.verify(body.signer, body, signature))

@@ -1,0 +1,497 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "6b1209c6ec29603ae7a044ea6107850e5d1e347a651bdf3dfb6e48a2b323cbad",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "tinydate-C01",
+            "goalId": "tinydate-format",
+            "entryId": "date-tokens",
+            "scenario": "YYYY, YY, MM and DD render local calendar values padded to token width for modern four-digit years.",
+            "expected": "YYYY, YY, MM and DD render local calendar values padded to token width for modern four-digit years."
+          },
+          {
+            "id": "tinydate-C02",
+            "goalId": "tinydate-format",
+            "entryId": "time-tokens",
+            "scenario": "HH mm ss use local 24-hour values and fff uses three-digit milliseconds.",
+            "expected": "HH mm ss use local 24-hour values and fff uses three-digit milliseconds."
+          },
+          {
+            "id": "tinydate-C03",
+            "goalId": "tinydate-format",
+            "entryId": "literal-text",
+            "scenario": "Literal text and unbraced token names remain unchanged, including empty templates.",
+            "expected": "Literal text and unbraced token names remain unchanged, including empty templates."
+          },
+          {
+            "id": "tinydate-C04",
+            "goalId": "tinydate-format",
+            "entryId": "repeat-tokens",
+            "scenario": "Repeated tokens all render.",
+            "expected": "Repeated tokens all render."
+          },
+          {
+            "id": "tinydate-C05",
+            "goalId": "tinydate-format",
+            "entryId": "reuse-renderer",
+            "scenario": "The same renderer uses each supplied Date rather than retaining the first date.",
+            "expected": "The same renderer uses each supplied Date rather than retaining the first date."
+          },
+          {
+            "id": "tinydate-C06",
+            "goalId": "tinydate-custom",
+            "entryId": "custom-token",
+            "scenario": "Custom dictionary functions receive the Date and may add tokens.",
+            "expected": "Custom dictionary functions receive the Date and may add tokens."
+          },
+          {
+            "id": "tinydate-C07",
+            "goalId": "tinydate-custom",
+            "entryId": "override-token",
+            "scenario": "Custom dictionary may override built-in tokens and controls its own padding.",
+            "expected": "Custom dictionary may override built-in tokens and controls its own padding."
+          },
+          {
+            "id": "tinydate-C08",
+            "goalId": "tinydate-custom",
+            "entryId": "isolated-custom",
+            "scenario": "Custom token override does not affect another formatter.",
+            "expected": "Custom token override does not affect another formatter."
+          },
+          {
+            "id": "tinydate-C09",
+            "goalId": "tinydate-format",
+            "entryId": "unknown-token",
+            "scenario": "A recognized braced token absent from built-ins and custom dictionary throws TypeError when rendering.",
+            "expected": "A recognized braced token absent from built-ins and custom dictionary throws TypeError when rendering."
+          },
+          {
+            "id": "tinydate-C10",
+            "goalId": "tinydate-format",
+            "entryId": "default-now",
+            "scenario": "Calling renderer without a date uses current local date/time.",
+            "expected": "Calling renderer without a date uses current local date/time."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/tinydate/stable-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "independent",
+        "cases": [
+          {
+            "id": "tinydate-X01",
+            "goalId": "tinydate-format",
+            "entryId": "time-tokens",
+            "scenario": "Midnight and millisecond zero pad correctly",
+            "expected": "Midnight and millisecond zero pad correctly"
+          },
+          {
+            "id": "tinydate-X02",
+            "goalId": "tinydate-custom",
+            "entryId": "custom-token",
+            "scenario": "Custom token gets supplied Date by identity",
+            "expected": "Custom token gets supplied Date by identity"
+          },
+          {
+            "id": "tinydate-X03",
+            "goalId": "tinydate-format",
+            "entryId": "reuse-renderer",
+            "scenario": "Renderer tracks mutation of a reused date",
+            "expected": "Renderer tracks mutation of a reused date"
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/tinydate/independent-probes.mjs",
+          "{candidate}/index.js"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "tinydate-B01",
+            "goalId": "tinydate-format",
+            "entryId": "date-tokens",
+            "scenario": "All built-in tokens render together across the lower and upper supported four-digit years.",
+            "expected": "All built-in tokens render together across the lower and upper supported four-digit years."
+          },
+          {
+            "id": "tinydate-B02",
+            "goalId": "tinydate-format",
+            "entryId": "unknown-token",
+            "scenario": "A recognized unknown token fails at render time and the same token can be defined by another formatter.",
+            "expected": "A recognized unknown token fails at render time and the same token can be defined by another formatter."
+          },
+          {
+            "id": "tinydate-B03",
+            "goalId": "tinydate-custom",
+            "entryId": "isolated-custom",
+            "scenario": "Multiple custom formatters can override the same token without changing each other or built-in formatting.",
+            "expected": "Multiple custom formatters can override the same token without changing each other or built-in formatting."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/tinydate/breadth-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "supplemental",
+        "cases": [
+          {
+            "id": "tinydate-R01",
+            "goalId": "tinydate-custom",
+            "entryId": "override-token",
+            "scenario": "Repeated custom override functions receive each exact Date and coexist with stock local-time tokens across two formatters.",
+            "expected": "Repeated custom override functions receive each exact Date and coexist with stock local-time tokens across two formatters."
+          },
+          {
+            "id": "tinydate-R02",
+            "goalId": "tinydate-format",
+            "entryId": "unknown-token",
+            "scenario": "A recognized word token absent from both dictionaries throws during rendering even when its name matches an inherited Object method.",
+            "expected": "A recognized word token absent from both dictionaries throws during rendering even when its name matches an inherited Object method."
+          },
+          {
+            "id": "tinydate-R03",
+            "goalId": "tinydate-format",
+            "entryId": "default-now",
+            "scenario": "Default time is read on each call and an explicit date still controls the same renderer.",
+            "expected": "Default time is read on each call and an explicit date still controls the same renderer."
+          },
+          {
+            "id": "tinydate-R05",
+            "goalId": "tinydate-format",
+            "entryId": "literal-text",
+            "scenario": "A literal closing brace without any opener does not turn preceding unbraced text into a date token.",
+            "expected": "A literal closing brace without any opener does not turn preceding unbraced text into a date token."
+          },
+          {
+            "id": "tinydate-R06",
+            "goalId": "tinydate-format",
+            "entryId": "date-tokens",
+            "scenario": "Format a local date in year 1001, within the declared 1000–9999 range.",
+            "expected": "YYYY/YY/MM/DD render as 1001/01/01/02."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/tinydate/supplemental-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "87d469e856bcd3951a2c87794eabe63a3a486a97a09ebe9268b31dc3f6dbaef8",
+        "index.js": "7c579644164fb4066f80d12c9cd6a42f3af5b30ec7ef1e323dbdeae894d1574c",
+        "package.json": "9f9b4002c2afe834d03144fdb27982cd8181321f5523b3dd7595344b4f0d2a2c",
+        "test/tinydate.test.js": "b7d012cd1d5806ea3baf5a197e26fa0058b4bee016138ec956638468d89feca8"
+      },
+      "sha256": "ac6b5708d55bafcb63e4680df77c1eede33eea8c767e3461f8b8170ac314755c"
+    },
+    "requirements": {
+      "goals.json": "dd30b92b3352dd65853357c61afa6e0ce1eee2a7bd3ec6c703d4714762dddfab",
+      "README.md": "3e1ca3b6b8ccdcd00b2fab4389a449004f3c65e269698c7cb4b556c8795ce0ea",
+      "submission.json": "eac54c053e9a324f9f34cdf10f61d82f17f9bdaf5e5b5ff61301875f144976e1"
+    },
+    "probes": {
+      "baseline-commands.log": "54b902a074def8d6389602081350682b7550b50ba457be4529685f0a5df878de",
+      "baseline-results.json": "b6b1f91ba2959b2071d4f8191bacf1b3d78649dca49f938da4d1c12ca4497326",
+      "breadth-cases.json": "7367c679470bc4a34bb454a1e62f1cbc9def977962cf916be27b69feef0e8daa",
+      "breadth-probes.mjs": "675a77cdd10d6369be9e1f78cdd87d023331a657cd2e8dc4f228755ba8a10d51",
+      "coverage.md": "6cdf7a2c6855ca03fb1c83e54c31859839c8d9f687b16a6eba5c88e2be923c5f",
+      "extra-cases.json": "6ca27c7d7f7a26f13d3fd545755205fea4bec304f862232c873152ba5cfe8b25",
+      "independent-probes.mjs": "2de8b18827315df79f90d16f3f99bd48aeb21b898ffce7b98963773c377e254c",
+      "stable-cases.json": "f86c942ca55524d54005bee56c91c4aa6ce678c076edd85731d7eaa103d2600e",
+      "stable-probes.mjs": "17af4395b54a1b6fb042492c57a47b21ccc267c0a1c5cc71ff1fbfb135a8ddf5",
+      "suite-config.json": "cf56bed360e4b86ed8fb7ac8fbf418565452eff0c52fff777dca7400a98cf07e",
+      "supplemental-cases.json": "6ca1a67bbd1734bd0fae3d7b784f812ddc054c3160b6399f7f5ad5bdf772750d",
+      "supplemental-probes.mjs": "35794836ae95915102ef228d6355a571074486852a2cc4b8c71d24adf8463f36"
+    },
+    "resultsSha256": "d1f58e7d6304c301367d6c6e731513dc967e44fee1d6408743399e6570abc58b",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "7080ea7c0ee28e034c8a4108e9a0b8d1598598d2ef23cd6034c2a953f126792d",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.test.ts": "2172a8bfc26f6de86bc4b6fec69b6ace1319224d5005d6592143cf2a55bbba69",
+      "hash.ts": "015e30a2947c218e278a382e0b46543bc219cff7b80578a9dc1dc679dcb521b8",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "6f23771f7f591308cfb07e2d942691a5e2ac3a5921247c593eca515af89b8c33",
+      "resolve.ts": "4f076e2d4da8d00b088995c11b3c4a65a40e979a8c0aa7607852117d48323736",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "b0ae19bfa455595f9a987afee14fee8f8b4640d36051b525b7609d3259f931b8",
+  "verdict": "pass",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.tinydate-format@1 undemonstrated",
+          "imposedBy": "tinydate-format",
+          "tightenedBy": [],
+          "boundBy": "tinydate-format",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "tinydate.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.tinydate-custom@1 undemonstrated",
+          "imposedBy": "tinydate-custom",
+          "tightenedBy": [],
+          "boundBy": "tinydate-custom",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "tinydate.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "tinydate.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "tinydate.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "tinydate.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "tinydate.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "tinydate.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "tinydate.context.compatibility",
+              "scope": "tinydate.context.charter",
+              "statement": "Preserve every stated tinydate public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "tinydate.context.clarity",
+              "scope": "tinydate.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "tinydate.context.focus",
+              "scope": "tinydate.context.implementation",
+              "statement": "Format supported date tokens predictably while retaining literal text and the documented customization.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "tinydate.context.clarity",
+              "scope": "tinydate.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "tinydate.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "tinydate.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "tinydate.context.focus",
+                  "scope": "tinydate.context.implementation"
+                },
+                {
+                  "goal": "tinydate.context.clarity",
+                  "scope": "tinydate.context.implementation"
+                }
+              ],
+              "because": "Format supported date tokens predictably while retaining literal text and the documented customization. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "tinydate.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "tinydate-format",
+          "imposedBy": "tinydate.context.charter"
+        },
+        {
+          "goal": "tinydate-custom",
+          "imposedBy": "tinydate.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "4bd5436f65497cec2068e1d8d830db4a005d91f6ddf0264ebe235fc501409cbe"
+    }
+  },
+  "blocks": [],
+  "results": [
+    {
+      "goal": "tinydate-format",
+      "measure": {
+        "from": "artifact:acceptance.tinydate-format",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "f2d6cfb26731f348103c19ca1031550c8c7f7c89286e1da113a13f14597654ae",
+      "value": 0
+    },
+    {
+      "goal": "tinydate-custom",
+      "measure": {
+        "from": "artifact:acceptance.tinydate-custom",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "4f214dc637b25fb62a546260ee67054aad5898ae4d2c1f1fd814b74133da594f",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "tinydate.context.charter": [],
+    "tinydate.context.compatibility": [],
+    "tinydate.context.clarity": [],
+    "tinydate.context.focus": [],
+    "tinydate.context.implementation": [],
+    "tinydate-format": [
+      "date-tokens",
+      "time-tokens",
+      "literal-text",
+      "repeat-tokens",
+      "reuse-renderer",
+      "unknown-token",
+      "default-now"
+    ],
+    "tinydate-custom": [
+      "custom-token",
+      "override-token",
+      "isolated-custom"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.tinydate-format",
+      "subject": "b0ae19bfa455595f9a987afee14fee8f8b4640d36051b525b7609d3259f931b8",
+      "hash": "f2d6cfb26731f348103c19ca1031550c8c7f7c89286e1da113a13f14597654ae",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "4OSEm0ocE5C5XtfxItM+S13BAKG/BJ2+u6msMhwtu7d2oQiiiJi9a1zPPI3CKRmKRT7z0nuGu+eddOs6dshACg==",
+      "content": {
+        "demonstrated": [
+          "date-tokens",
+          "time-tokens",
+          "literal-text",
+          "repeat-tokens",
+          "reuse-renderer",
+          "unknown-token",
+          "default-now"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.tinydate-custom",
+      "subject": "b0ae19bfa455595f9a987afee14fee8f8b4640d36051b525b7609d3259f931b8",
+      "hash": "4f214dc637b25fb62a546260ee67054aad5898ae4d2c1f1fd814b74133da594f",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "vCbxJKMm6vAJcaPYiA9IbT13xMnY2ylyoOQZtr9sB8Brb5dBgjCXUDonMeyYqdwRIMS01ay/xi7cWaMIv5B5Dw==",
+      "content": {
+        "demonstrated": [
+          "custom-token",
+          "override-token",
+          "isolated-custom"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAvDMSynmrHCV5vC6Y1FkYlZ3IIFf27w/WM4meYpnanpo=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

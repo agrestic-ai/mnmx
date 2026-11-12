@@ -1,0 +1,2 @@
+import {pathToFileURL} from 'node:url';import {writeFile} from 'node:fs/promises';import {runExtras} from './extras.mjs';
+const [adapter,root,out]=process.argv.slice(2);const {createExtraAdapter}=await import(pathToFileURL(adapter));const results=await runExtras(await createExtraAdapter(root));await writeFile(out,JSON.stringify({suite:'Additional semantics 11-13 v1; X01 revised11',results},null,2));for(const r of results)console.log(r.id,r.status,r.error??r.reason??'',JSON.stringify(r.observation));

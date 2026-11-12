@@ -1,0 +1,324 @@
+[
+  {
+    "id": "p-limit.context.charter",
+    "statement": "Deliver the documented p-limit compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "p-limit-validate",
+        "p-limit-arguments",
+        "p-limit-bound",
+        "p-limit-failure",
+        "p-limit-counts",
+        "p-limit-resize",
+        "p-limit-map",
+        "p-limit-clear",
+        "p-limit-wrapper"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "p-limit.context.compatibility",
+              "scope": "p-limit.context.charter"
+            },
+            {
+              "goal": "p-limit.context.clarity",
+              "scope": "p-limit.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "p-limit.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "p-limit.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p-limit.context.compatibility",
+    "statement": "Preserve every stated p-limit public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "p-limit.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "p-limit.context.focus",
+    "statement": "Respect concurrency limits while preserving task completion, queue and rejection semantics.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit.context.implementation",
+    "statement": "Implement and validate the complete p-limit slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "p-limit.context.charter"
+    ],
+    "context": {
+      "parent": "p-limit.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "p-limit.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "p-limit.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "p-limit.context.focus",
+              "scope": "p-limit.context.implementation"
+            },
+            {
+              "goal": "p-limit.context.clarity",
+              "scope": "p-limit.context.implementation"
+            }
+          ],
+          "because": "Respect concurrency limits while preserving task completion, queue and rejection semantics. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p-limit-validate",
+    "statement": "Concurrency must be a positive integer or Infinity; invalid values throw TypeError.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "validate": "Concurrency must be a positive integer or Infinity; invalid values throw TypeError."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-arguments",
+    "statement": "limit forwards arguments and adopts synchronous or asynchronous results.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "arguments": "limit forwards arguments and adopts synchronous or asynchronous results."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-bound",
+    "statement": "At most concurrency tasks run simultaneously; queued tasks all eventually run.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "bound": "At most concurrency tasks run simultaneously; queued tasks all eventually run."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-failure",
+    "statement": "A synchronous throw rejects its task while subsequent queued work still runs.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "failure": "A synchronous throw rejects its task while subsequent queued work still runs."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-counts",
+    "statement": "Counts expose active and queued work and return to zero after completion.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "counts": "Counts expose active and queued work and return to zero after completion."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-resize",
+    "statement": "Raising concurrency starts waiting work without cancelling running work; invalid assignment throws.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "resize": "Raising concurrency starts waiting work without cancelling running work; invalid assignment throws."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-map",
+    "statement": "map preserves iterable order and supplies value and sequential index; empty input returns [].",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "map": "map preserves iterable order and supplies value and sequential index; empty input returns []."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-clear",
+    "statement": "With rejectOnClear true queued promises reject with AbortError, running work completes.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "clear": "With rejectOnClear true queued promises reject with AbortError, running work completes."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  },
+  {
+    "id": "p-limit-wrapper",
+    "statement": "limitFunction forwards arguments and enforces its own concurrency.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "wrapper": "limitFunction forwards arguments and enforces its own concurrency."
+    },
+    "context": {
+      "parent": "p-limit.context.implementation"
+    },
+    "serves": [
+      "p-limit.context.compatibility"
+    ]
+  }
+]

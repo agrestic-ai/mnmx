@@ -17,7 +17,9 @@ function normalize(value: unknown): unknown {
   if (typeof value === "function") return value.toString();
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map(normalize);
-  const out: Record<string, unknown> = {};
+  // Every own data key participates in identity, including __proto__. A plain
+  // object's legacy setter would silently discard that key during copying.
+  const out: Record<string, unknown> = Object.create(null);
   for (const key of Object.keys(value as object).sort()) {
     const v = (value as Record<string, unknown>)[key];
     if (v !== undefined) out[key] = normalize(v);

@@ -1,0 +1,25 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation/observe.js.before	2026-11-04 09:17:30
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation/observe.js.after	2026-11-04 09:17:30
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x;
+ /** Observation rechecks an unchanged head and can retire stale certificates or overrides. */
+ import { authorize, body } from './submit.js';
+ import { measure, trackingBound } from './measurement.js';
+@@ -8,13 +9,16 @@
+     const g = c.resolution.goals.get(a.goal);
+     if (!g)
+         throw Error('Unknown goal');
+-    for (const s of a.serves ?? [])
++    for (const s of a.serves ?? []) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         if (!c.resolution.goals.has(s))
+             throw Error('Unknown serves goal');
++    }
+     const prior = c.reader.sync(g.id).requests.get(a.requestId);
+     if (prior)
+         return prior;
+     for (let attempt = 0; attempt <= c.retries; attempt++) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         const head = g.workspace ? c.store.head(g.workspace) : g.id;
+         const rules = [...c.resolution.rules(g.id)];
+         if (g.measure && !rules.some(r => measureIdentity(r.measure) === measureIdentity(g.measure)))

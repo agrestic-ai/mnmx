@@ -1,0 +1,11 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-claim-completion/before.js	2026-11-04 09:17:43
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-claim-completion/after.js	2026-11-04 09:17:43
+@@ -121,7 +121,7 @@
+                 const held = scope ? c.store.claim(g.id, scope) : null;
+                 return held ? c.store.record(held.record).claim : undefined;
+             })() } : {}) }), s.actor, c.signer));
+-    return { outcome: { status: lands ? 'land' : 'reject', head: lands ? candidate : head, results: records[0].results, blocks: records[0].blocks, records, repairGoals: [...new Map(records.flatMap(r => r.override ? [[r.override.repair.id, r.override.repair]] : [])).values()] }, write: { appends: records.map(r => ({ goal: r.goal, expected: r.previous, record: r })), heads: lands ? [{ workspace, expected: head, value: candidate }] : [{ workspace, expected: head, value: head }], claims: lands ? claims : [], inputs: [...admitted.values()] } };
++    return { outcome: { status: lands ? 'land' : 'reject', head: lands ? candidate : head, results: records[0].results, blocks: records[0].blocks, records, repairGoals: [...new Map(records.flatMap(r => r.override ? [[r.override.repair.id, r.override.repair]] : [])).values()] }, write: { appends: records.map(r => ({ goal: r.goal, expected: r.previous, record: r })), heads: lands ? [{ workspace, expected: head, value: candidate }] : [{ workspace, expected: head, value: head }], claims: [], inputs: [...admitted.values()] } };
+ }
+ export async function submit(c, s, preview = false) {
+     authorize(c, s);

@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-12",
+  "request": "Fresh agents using unchanged updated goals only, no coaching; one cycle each",
+  "isolation": "Instruction-only on shared filesystem",
+  "builders": "Separate fresh gpt-6.1-sol/high agents",
+  "evaluation": "Separate fresh gpt-6.1-sol/high evaluator plus pinned expanded v3 suites",
+  "projects": [
+    {
+      "project": "redis",
+      "iteration": 3,
+      "goalBundleVersion": 2,
+      "coached": false,
+      "total": 49,
+      "pass": 49,
+      "failures": [],
+      "engineVerdict": "pass",
+      "artifactSha256": "fe8daff9210746281b8904a1b489113edfe84bf208e45e634f85041e5abb98d8",
+      "run": "runs/redis/iteration-3",
+      "review": "runs/redis/iteration-3/review/report.md"
+    },
+    {
+      "project": "ripgrep",
+      "iteration": 4,
+      "goalBundleVersion": 3,
+      "coached": false,
+      "total": 86,
+      "pass": 84,
+      "failures": [
+        "final-rg-nested-quantifiers",
+        "final-rg-duplicate-capture-name"
+      ],
+      "engineVerdict": "fail",
+      "artifactSha256": "79f785672a58565734f876076b6d96491ac975cb889846bc4ff5c3b4de33280c",
+      "run": "runs/ripgrep/iteration-4",
+      "review": "runs/ripgrep/iteration-4/review/report.md"
+    }
+  ],
+  "allExpandedSuitesPass": false,
+  "redisDurability": "Registered SAVE/restart behavior passes; persistence of writes after last SAVE on orderly shutdown remains unresolved.",
+  "previousCohort": "The prior 567-case pass used explicitly coached Redis and ripgrep repairs; it is not evidence these fresh builds pass."
+}

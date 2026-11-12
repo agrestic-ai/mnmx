@@ -1,0 +1,438 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "54f47c4a20c5673f8c9af33166de284c4278c499a45fec177540a7fa48012ae1",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "mitt-C01",
+            "goalId": "mitt-core",
+            "entryId": "payload",
+            "scenario": "Synchronous ordered payload delivery",
+            "expected": "same payload ordered"
+          },
+          {
+            "id": "mitt-C02",
+            "goalId": "mitt-core",
+            "entryId": "wildcard",
+            "scenario": "Typed handlers before wildcard",
+            "expected": "type payload args"
+          },
+          {
+            "id": "mitt-C03",
+            "goalId": "mitt-core",
+            "entryId": "symbols",
+            "scenario": "Support symbol event names",
+            "expected": "symbol delivered"
+          },
+          {
+            "id": "mitt-C04",
+            "goalId": "mitt-core",
+            "entryId": "off-one",
+            "scenario": "Remove one duplicate only",
+            "expected": "one delivery"
+          },
+          {
+            "id": "mitt-C05",
+            "goalId": "mitt-core",
+            "entryId": "off-all",
+            "scenario": "Remove all per type safely",
+            "expected": "other type retained"
+          },
+          {
+            "id": "mitt-C06",
+            "goalId": "mitt-core",
+            "entryId": "map",
+            "scenario": "Use supplied registration Map",
+            "expected": "same map and clear"
+          },
+          {
+            "id": "mitt-C07",
+            "goalId": "mitt-core",
+            "entryId": "isolation",
+            "scenario": "Separate emitters and detached methods",
+            "expected": "one event"
+          },
+          {
+            "id": "mitt-C08",
+            "goalId": "mitt-core",
+            "entryId": "snapshot",
+            "scenario": "Snapshot current typed handler list",
+            "expected": "removed runs now, addition later"
+          },
+          {
+            "id": "mitt-C09",
+            "goalId": "mitt-core",
+            "entryId": "throw",
+            "scenario": "Handler exception stops dispatch",
+            "expected": "same error no later calls"
+          },
+          {
+            "id": "mitt-C10",
+            "goalId": "mitt-core",
+            "entryId": "case-sensitive",
+            "scenario": "Distinct case and unknown events",
+            "expected": "one event"
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mitt/evaluator/probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "independent",
+        "cases": [
+          {
+            "id": "mitt-X-detached-off",
+            "goalId": "mitt-core",
+            "entryId": "off-one",
+            "scenario": "detached-off",
+            "expected": "Independent assertions in independent-probes.mjs pass, on candidate and original."
+          },
+          {
+            "id": "mitt-X-wildcard-symbol",
+            "goalId": "mitt-core",
+            "entryId": "wildcard",
+            "scenario": "wildcard-symbol",
+            "expected": "Independent assertions in independent-probes.mjs pass, on candidate and original."
+          },
+          {
+            "id": "mitt-X-reentrant",
+            "goalId": "mitt-core",
+            "entryId": "payload",
+            "scenario": "reentrant",
+            "expected": "Independent assertions in independent-probes.mjs pass, on candidate and original."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mitt/history/evaluation/independent-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "mitt-B-wildcard-throw",
+            "goalId": "mitt-core",
+            "entryId": "throw",
+            "scenario": "Wildcard exceptions preserve identity and stop remaining wildcard delivery.",
+            "expected": "Wildcard exceptions preserve identity and stop remaining wildcard delivery."
+          },
+          {
+            "id": "mitt-B-duplicate-removal-order",
+            "goalId": "mitt-core",
+            "entryId": "off-one",
+            "scenario": "Removing one duplicate preserves neighboring registrations and leaves one delivery.",
+            "expected": "Removing one duplicate preserves neighboring registrations and leaves one delivery."
+          },
+          {
+            "id": "mitt-B-external-map-updates",
+            "goalId": "mitt-core",
+            "entryId": "map",
+            "scenario": "Emitter methods share the supplied Map and observe external replacement and clearing.",
+            "expected": "Emitter methods share the supplied Map and observe external replacement and clearing."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mitt/breadth-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "supplemental",
+        "cases": [
+          {
+            "id": "mitt-R-externally-mutated-live-list",
+            "goalId": "mitt-core",
+            "entryId": "snapshot",
+            "scenario": "Snapshot an active typed handler list when a listener replaces its next entry in the supplied Map’s live array.",
+            "expected": "Snapshot an active typed handler list when a listener replaces its next entry in the supplied Map’s live array."
+          },
+          {
+            "id": "mitt-R-same-description-symbols",
+            "goalId": "mitt-core",
+            "entryId": "symbols",
+            "scenario": "Keep different event symbols with identical descriptions separate through registration and removal.",
+            "expected": "Keep different event symbols with identical descriptions separate through registration and removal."
+          },
+          {
+            "id": "mitt-R-exception-recovery",
+            "goalId": "mitt-core",
+            "entryId": "throw",
+            "scenario": "Propagate the first dispatch’s exact handler exception and allow a later detached dispatch after removal.",
+            "expected": "Propagate the first dispatch’s exact handler exception and allow a later detached dispatch after removal."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mitt/supplemental-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "dd777b34fcd471573aa8bcbdddd73b8f01fd6a9240ec0b88e7e29f3ac2a0b92b",
+        "index.js": "158eff8db0b60e91ec37dd7648239c8cc5af9ecbc9901798fc8a48af9cc9dd11",
+        "package.json": "c4cf2eb322fee8b346cd157faf918f9205e456101bc2b5850f9e85d44191035d",
+        "test/mitt.test.js": "916bb6ba2ee00514c274ac2b66f5012716c686e5e330252c318b54c3bc400377"
+      },
+      "sha256": "4b418777cdb4cdbf78b95894075cf9604b5b9359b9e3958153c0db2617b22a65"
+    },
+    "requirements": {
+      "goals.json": "b8daaca1a04980511e4a568029d94d4b5536681184493fdf63c92908d9322b41",
+      "README.md": "5dc609636f6d6428826f88042856de46e0d749fd1bd7924fa3ba726dcc56dea9",
+      "submission.json": "addded28bdbcf9717a7bdf01f06736ac313aae0296e90fb9975f1db61a0d8310"
+    },
+    "probes": {
+      "baseline-command.log": "0f680e09228ef64578de8c03c6b8b7028bc57fab6b8f718780e3000992bd55c3",
+      "baseline-results.json": "980b592b4e5cfcc942f36048fc288dc2a7804d46d4ae27faa580dc64026d00b6",
+      "breadth-cases.json": "8473beb86edfec11c023410a5c1db99003d8ec1c18a592b3b5167339cad0174d",
+      "breadth-probes.mjs": "ec130389e56f0633e7ae72638bc1a45ebc528310ee88ef65edd48558582a4b8d",
+      "coverage.md": "ecdd80b5683373ba676573830dda6d548acba4b71d51985f0476a67df8b62fcf",
+      "evaluator/acceptance-cases.json": "6a4e7d901fe523d9da7291cd197c7fd966fc245d905e61c1b4b7af9ba8911726",
+      "evaluator/original-adapter.mjs": "346d52d336fe564efb38f4cce9e9e77f438abbf4c04f35f3b8eae912193b1987",
+      "evaluator/probes.mjs": "b8bbe4bf1268c7866b435fbbc2795881c01163afb7b4e49fd2bf0bd5473b35be",
+      "history/evaluation/extra-cases.json": "26ad36475dcf40a6ae2b6e79f37218cd1d4e5cd45301710a77f13097b1f5c039",
+      "history/evaluation/independent-probes.mjs": "a9d3a642da94a134dd3bde94e99c8d5953c0b82b4a6c96e8168e3a4d096bf892",
+      "suite-config.json": "365541df876ba28cee738159d514ba8b5e8de3fc0b882104d7ece42118b13488",
+      "supplemental-cases.json": "9c5612db25fe200dcf2b5379d563caebd4bb4b6cb03a1ff1937360b267737941",
+      "supplemental-probes.mjs": "de6abcc32c7958b33c4ac5040b4877e028e986820f26d934d0830fc01a296655"
+    },
+    "resultsSha256": "e556ccd48dbb1021d38dad716fef51fe4668c77dd7e7181bc38c90191f8a2b8f",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "7080ea7c0ee28e034c8a4108e9a0b8d1598598d2ef23cd6034c2a953f126792d",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.test.ts": "2172a8bfc26f6de86bc4b6fec69b6ace1319224d5005d6592143cf2a55bbba69",
+      "hash.ts": "015e30a2947c218e278a382e0b46543bc219cff7b80578a9dc1dc679dcb521b8",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "6f23771f7f591308cfb07e2d942691a5e2ac3a5921247c593eca515af89b8c33",
+      "resolve.ts": "4f076e2d4da8d00b088995c11b3c4a65a40e979a8c0aa7607852117d48323736",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "043ad3fb83e3e41220dab67fe51c8117fd1307c396c613a6892d95d10941b3a6",
+  "verdict": "pass",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.mitt-core@1 undemonstrated",
+          "imposedBy": "mitt-core",
+          "tightenedBy": [],
+          "boundBy": "mitt-core",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "mitt.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "mitt.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "mitt.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "mitt.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "mitt.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "mitt.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "mitt.context.compatibility",
+              "scope": "mitt.context.charter",
+              "statement": "Preserve every stated mitt public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "mitt.context.clarity",
+              "scope": "mitt.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "mitt.context.focus",
+              "scope": "mitt.context.implementation",
+              "statement": "Preserve synchronous event ordering, handler identity and mutation-during-dispatch semantics.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "mitt.context.clarity",
+              "scope": "mitt.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "mitt.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "mitt.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "mitt.context.focus",
+                  "scope": "mitt.context.implementation"
+                },
+                {
+                  "goal": "mitt.context.clarity",
+                  "scope": "mitt.context.implementation"
+                }
+              ],
+              "because": "Preserve synchronous event ordering, handler identity and mutation-during-dispatch semantics. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "mitt.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "mitt-core",
+          "imposedBy": "mitt.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "19f0655aad7266099d6d1f1a27d850f584250abc0db915586fdbfa17ceebe0ac"
+    }
+  },
+  "blocks": [],
+  "results": [
+    {
+      "goal": "mitt-core",
+      "measure": {
+        "from": "artifact:acceptance.mitt-core",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "2c6b5acaa72ff8863d0cd2281e2319e584c922b8e7b2a4a073256ef2bfc929c8",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "mitt.context.charter": [],
+    "mitt.context.compatibility": [],
+    "mitt.context.clarity": [],
+    "mitt.context.focus": [],
+    "mitt.context.implementation": [],
+    "mitt-core": [
+      "payload",
+      "wildcard",
+      "symbols",
+      "off-one",
+      "off-all",
+      "map",
+      "isolation",
+      "snapshot",
+      "throw",
+      "case-sensitive"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.mitt-core",
+      "subject": "043ad3fb83e3e41220dab67fe51c8117fd1307c396c613a6892d95d10941b3a6",
+      "hash": "2c6b5acaa72ff8863d0cd2281e2319e584c922b8e7b2a4a073256ef2bfc929c8",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "LfKIiSHwYYpOSWpt2Ow/VTXN3QUDkA2UK3Iy2uYI0P9ueD6nC0OKiHoetLuKFUS1/hITVnfyt2/iyoY61vGvDg==",
+      "content": {
+        "demonstrated": [
+          "payload",
+          "wildcard",
+          "symbols",
+          "off-one",
+          "off-all",
+          "map",
+          "isolation",
+          "snapshot",
+          "throw",
+          "case-sensitive"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAAt/MbXPPov8+Rkue9GnqMsJARYYZmCInU7PZMH71xUQ=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

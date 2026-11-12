@@ -1,0 +1,141 @@
+[
+  {
+    "id": "flattie.context.charter",
+    "statement": "Deliver the documented flattie compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "flattie-core"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "flattie.context.compatibility",
+              "scope": "flattie.context.charter"
+            },
+            {
+              "goal": "flattie.context.clarity",
+              "scope": "flattie.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "flattie.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "flattie.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "flattie.context.compatibility",
+    "statement": "Preserve every stated flattie public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "flattie.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "flattie.context.focus",
+    "statement": "Flatten supported nested inputs with precise key composition and empty-value behavior.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "flattie.context.compatibility"
+    ]
+  },
+  {
+    "id": "flattie.context.implementation",
+    "statement": "Implement and validate the complete flattie slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "flattie.context.charter"
+    ],
+    "context": {
+      "parent": "flattie.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "flattie.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "flattie.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "flattie.context.focus",
+              "scope": "flattie.context.implementation"
+            },
+            {
+              "goal": "flattie.context.clarity",
+              "scope": "flattie.context.implementation"
+            }
+          ],
+          "because": "Flatten supported nested inputs with precise key composition and empty-value behavior. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "flattie-core",
+    "statement": "Return a new flat object for acyclic objects and arrays without mutation. Join nested string keys and array indices with glue (default dot; empty string also selects dot). Preserve non-object leaves including 0,false,empty string,NaN and function identity. Omit null/undefined and array holes by default; keepNullish true includes these, with holes represented by undefined. Empty containers contribute no keys. Non-object roots return an empty object; null root with default options returns empty object.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "nested": "Flatten nested keys: dotted leaves.",
+      "arrays": "Flatten root and nested arrays: numeric paths.",
+      "glue": "Use custom separator: custom key.",
+      "nullish": "Drop nullish values by default: only defined leaves.",
+      "keep-nullish": "Preserve nullish when requested: own keys.",
+      "holes": "Preserve array holes as undefined when requested: indexed own key.",
+      "leaves": "Preserve falsy scalar leaves: same values.",
+      "empty": "Empty containers contribute no keys: empty object.",
+      "invalid-root": "Nonobject and null roots return objects: empty objects.",
+      "mutation": "No mutation or reused result: unchanged input."
+    },
+    "context": {
+      "parent": "flattie.context.implementation"
+    },
+    "serves": [
+      "flattie.context.compatibility"
+    ]
+  }
+]

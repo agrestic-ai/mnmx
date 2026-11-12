@@ -1,3 +1,4 @@
+import { resolveContext } from "./goal-context.ts";
 /**
  * `agrestic.lock` pins what every workspace goal was resolved to. A change in
  * the lock is a change in what a verdict means, which is why lands record the
@@ -13,14 +14,17 @@ export const LOCKFILE = "agrestic.lock";
 
 export type Lockfile = {
   version: 1;
-  goals: Record<GoalId, { lock: Hash; chain: GoalId[]; obligations: SerializedObligation[] }>;
+  goals: Record<GoalId, { contextHash?: Hash; lock: Hash; chain: GoalId[]; obligations: SerializedObligation[] }>;
 };
 
 /** Resolve every workspace goal (or the ids given) into a lockfile. */
 export function lockfile(graph: GoalGraph, ids?: GoalId[]): Lockfile {
   const targets = ids ?? graph.workspaces().map((g) => g.id);
   const goals: Lockfile["goals"] = {};
-  for (const id of targets.sort()) goals[id] = entry(resolve(graph, id));
+  for (const id of targets.sort()) {
+    const context = resolveContext(graph, id);
+    Object.defineProperty(goals, id, { value: { ...entry(resolve(graph, id)), ...(context ? { contextHash: context.hash } : {}) }, enumerable: true });
+  }
   return { version: 1, goals };
 }
 

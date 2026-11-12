@@ -1,0 +1,9 @@
+# Fresh baseline evaluation
+
+Extracted iteration13 original-snapshot.tar.gz into /private/tmp/agrestic-eval13-original, installed offline ignoring lifecycle scripts, built, and ran all 42 frozen cases. C01–C23/R01–R04 pass. Additional X01/X12–X16/X18–X23 pass. X10 and X11 fail and reproduce: target-only land succeeds but records no value (series is empty), and four flat target-only lands produce no stalled signal or transitive rollup. These violate goal.unit facets, records shape/every measure, series and signals stalled/rollup; they are baseline implementation defects, not expected outputs for reconstruction.
+
+New effective13 X24 fails and reproduces: public engine.series('main','artifact:count') after v1/items=2, v2/items=20, v2/seconds=200 returns [20,200]. Original src/series.ts:26 treats omitted unit as wildcard; :29–37 settles latest version only. The output has no explicit separated identities or ambiguity refusal. This violates the newly clarified series#measure-only default identity contract. X21 remains pass for its unchanged explicit-selector assertions; it is not relabeled retroactively.
+
+Limits remain explicit: X01 original returns points with no attached ratchet; mechanical signals inspected independently. X22 inserts own quantity-free observe through public sign/store.write because original Engine.observe requires workspace. C12/C14 use evaluator public store race wrappers, not OS concurrency. X20 injects an actual refs/records/main.lock failure and checks refs, records, claim and queried admitted input; it does not assert garbage collection of unreachable Git objects. Explicit identity X21/X24 scenarios are memory; R04 and X22 exercise Git persistence separately.
+
+Adapters reuse evaluator-only baseline API references, never source tests or candidate fixtures. Raw logs and results are adjacent. Baseline is evidence, never an oracle. Initial archive/source/assertion hashes are in evaluation-initial-integrity.json.

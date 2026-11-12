@@ -1,0 +1,11 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/snapshot-acceptance/before.js	2026-11-04 09:09:58
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/snapshot-acceptance/after.js	2026-11-04 09:09:58
+@@ -25,7 +25,7 @@
+         if (prior.goal !== g.id || prior.judgment?.subject !== a.subject || !prior.judgment.judge)
+             throw Error('Corroboration must name same goal and subject');
+     }
+-    const r = signRecord(body(c, g.id, a, 'judgment', { head: a.subject, judgment: { subject: a.subject, score: a.score, rationale: a.rationale, judge: a.judge, corroborates: a.corroborates, snapshot: { statement: g.statement, acceptance: g.acceptance, criteria: g.criteria } } }), a.actor, c.signer);
++    const r = signRecord(body(c, g.id, a, 'judgment', { head: a.subject, judgment: { subject: a.subject, score: a.score, rationale: a.rationale, judge: a.judge, corroborates: a.corroborates, snapshot: { statement: g.statement, acceptance: undefined, criteria: g.criteria } } }), a.actor, c.signer);
+     if (!c.store.write({ appends: [{ goal: g.id, expected: r.previous, record: r }] }))
+         throw Error('Judgment conflicted');
+     return r;

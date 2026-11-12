@@ -1,0 +1,141 @@
+[
+  {
+    "id": "klona.context.charter",
+    "statement": "Deliver the documented klona compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "klona-core"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "klona.context.compatibility",
+              "scope": "klona.context.charter"
+            },
+            {
+              "goal": "klona.context.clarity",
+              "scope": "klona.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "klona.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "klona.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "klona.context.compatibility",
+    "statement": "Preserve every stated klona public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "klona.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "klona.context.focus",
+    "statement": "Clone the supported value types while preserving the documented identity and independence guarantees.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "klona.context.compatibility"
+    ]
+  },
+  {
+    "id": "klona.context.implementation",
+    "statement": "Implement and validate the complete klona slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "klona.context.charter"
+    ],
+    "context": {
+      "parent": "klona.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "klona.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "klona.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "klona.context.focus",
+              "scope": "klona.context.implementation"
+            },
+            {
+              "goal": "klona.context.clarity",
+              "scope": "klona.context.implementation"
+            }
+          ],
+          "because": "Clone the supported value types while preserving the documented identity and independence guarantees. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "klona-core",
+    "statement": "Deep clone acyclic ordinary objects and arrays, Date, RegExp (including lastIndex), Map keys and values, Set elements, ArrayBuffer and typed arrays. Nested mutable values become independent copies, retaining values and container types; primitives including null/undefined and functions pass through unchanged. Clone an own enumerable __proto__ key as a safe data property.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "nested": "Deep clone mixed object arrays: equal independent clone.",
+      "primitives": "Pass through primitive values: same values.",
+      "functions": "Functions retain identity: same function.",
+      "date": "Copy timestamp: equal distinct Date.",
+      "regexp": "Copy expression flags and lastIndex: equal distinct RegExp. If lastIndex is assigned an ordinary mutable object, the cloned lastIndex is also deeply independent while preserving its value; retaining the original object reference violates nested mutable independence.",
+      "map": "Deep clone keys and values: independent key and value.",
+      "set": "Deep clone set elements: independent element.",
+      "typed-array": "Copy typed array bytes independently: same typed values.",
+      "array-buffer": "Copy backing buffer: independent bytes.",
+      "proto-key": "Copy unsafe-looking own key safely: own data without pollution."
+    },
+    "context": {
+      "parent": "klona.context.implementation"
+    },
+    "serves": [
+      "klona.context.compatibility"
+    ]
+  }
+]

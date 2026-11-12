@@ -1,0 +1,134 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/graph.js.before	2026-11-04 09:26:12
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/graph.js.after	2026-11-04 09:26:12
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ /** Graph resolution propagates governing obligations; serves remains a separate feedback relation. */
+ import { validateGoal } from './goal.js';
+ import { canonical, hash } from './signing.js';
+@@ -8,9 +9,10 @@
+     obligations = new Map();
+     lock;
+     constructor(goals) {
+-        goals = goals.map(g => ({ ...structuredClone({ ...g, measure: undefined }), measure: g.measure ? { ...g.measure, ...('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {}) } : undefined }));
++        goals = goals.map(g => ({ ...globalThis.__auditSpread(structuredClone({ ...globalThis.__auditSpread(g), measure: undefined })), measure: g.measure ? { ...globalThis.__auditSpread(g.measure), ...globalThis.__auditSpread(('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {})) } : undefined }));
+         this.goals = new Map();
+         for (const g of goals) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             validateGoal(g);
+             if (this.goals.has(g.id))
+                 throw Error(`Duplicate goal ${g.id}`);
+@@ -18,17 +20,26 @@
+             this.parents.set(g.id, []);
+         }
+         for (const g of goals) {
+-            for (const p of g.governedBy ?? [])
++            (globalThis.__audit?.bump)("loopIterations", 1);
++            for (const p of g.governedBy ?? []) {
++                (globalThis.__audit?.bump)("loopIterations", 1);
+                 this.edge(p, g.id);
+-            for (const child of g.governs ?? [])
++            }
++            for (const child of g.governs ?? []) {
++                (globalThis.__audit?.bump)("loopIterations", 1);
+                 this.edge(g.id, child);
+-            for (const p of g.serves ?? [])
++            }
++            for (const p of g.serves ?? []) {
++                (globalThis.__audit?.bump)("loopIterations", 1);
+                 this.exists(p);
++            }
+         }
+         this.acyclic(id => this.parents.get(id), 'governs');
+         this.acyclic(id => this.goals.get(id).serves ?? [], 'serves');
+-        for (const g of goals)
++        for (const g of goals) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             this.rules(g.id);
++        }
+         this.lock = hash(this.lockfile().workspaces);
+     }
+     exists(id) {
+@@ -48,12 +59,16 @@
+                 throw Error(`${kind} cycle: ${[...path, id].join(' -> ')}`);
+             if (done.has(id))
+                 return;
+-            for (const p of edges(id))
++            for (const p of edges(id)) {
++                (globalThis.__audit?.bump)("loopIterations", 1);
+                 visit(p, [...path, id]);
++            }
+             done.add(id);
+         };
+-        for (const id of this.goals.keys())
++        for (const id of this.goals.keys()) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             visit(id, []);
++        }
+     }
+     rules(id) {
+         this.exists(id);
+@@ -89,11 +104,15 @@
+             if (min > max)
+                 conflict();
+             const changed = min !== (a.min ?? -Infinity) || max !== (a.max ?? Infinity);
+-            rules.set(key, { ...(changed ? r : old), hold: { ...(Number.isFinite(min) ? { min } : {}), ...(Number.isFinite(max) ? { max } : {}), open: changed ? b.open : a.open } });
++            rules.set(key, { ...globalThis.__auditSpread((changed ? r : old)), hold: { ...globalThis.__auditSpread((Number.isFinite(min) ? { min } : {})), ...globalThis.__auditSpread((Number.isFinite(max) ? { max } : {})), open: changed ? b.open : a.open } });
+         };
+-        for (const p of [...this.parents.get(id)].sort())
+-            for (const r of this.rules(p))
++        for (const p of [...this.parents.get(id)].sort()) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
++            for (const r of this.rules(p)) {
++                (globalThis.__audit?.bump)("loopIterations", 1);
+                 merge(r, false);
++            }
++        }
+         const g = this.goals.get(id);
+         if (g.hold)
+             merge({ goal: g.id, owner: g.owner, measure: g.measure, hold: g.hold }, true);
+@@ -105,11 +124,13 @@
+         this.exists(id);
+         const found = new Set();
+         const visit = (parent) => {
+-            for (const g of this.goals.values())
++            for (const g of this.goals.values()) {
++                (globalThis.__audit?.bump)("loopIterations", 1);
+                 if (g.serves?.includes(parent) && !found.has(g.id)) {
+                     found.add(g.id);
+                     visit(g.id);
+                 }
++            }
+         };
+         visit(id);
+         return [...found].map(x => this.goals.get(x));
+@@ -121,10 +142,12 @@
+     }
+     lockfile() {
+         const workspaces = {};
+-        for (const g of [...this.goals.values()].sort((a, b) => a.id.localeCompare(b.id)))
++        for (const g of [...this.goals.values()].sort((a, b) => a.id.localeCompare(b.id))) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             if (g.workspace)
+                 workspaces[g.id] = this.rules(g.id).map(r => ({ goal: r.goal, identity: measureIdentity(r.measure), hold: r.hold }));
+-        return { workspaces, ...(this.lock ? { hash: this.lock } : {}) };
++        }
++        return { workspaces, ...globalThis.__auditSpread((this.lock ? { hash: this.lock } : {})) };
+     }
+ }
+ export function resolve(goals) {
+@@ -132,11 +155,14 @@
+ }
+ export function loosenings(before, after) {
+     const found = [];
+-    for (const [id, rules] of before.obligations)
++    for (const [id, rules] of before.obligations) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         for (const a of rules) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             const b = after.obligations.get(id)?.find(b => measureIdentity(a.measure) === measureIdentity(b.measure));
+             if (!b || ('choice' in a.hold && ('choice' in b.hold) && canonical(a.hold.choice) !== canonical(b.hold.choice)) || (!('choice' in a.hold) && !('required' in a.hold) && !('choice' in b.hold) && !('required' in b.hold) && ((b.hold.min ?? -Infinity) < (a.hold.min ?? -Infinity) || (b.hold.max ?? Infinity) > (a.hold.max ?? Infinity))))
+                 found.push(`${id}:${a.goal}`);
+         }
++    }
+     return found;
+ }

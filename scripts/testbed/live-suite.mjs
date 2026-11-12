@@ -19,7 +19,7 @@ if(command==='prepare') {
   const original=join(originals,name),p=join(root,'projects',name);mkdirSync(p);
   const latest=readdirSync(original).filter(x=>/^iteration-\d+$/.test(x)).sort((a,b)=>Number(b.slice(10))-Number(a.slice(10)))[0];
   const historical=join(original,latest),suiteRoot=join(p,'suite');mkdirSync(suiteRoot);
-  cpSync(join(original,'bundle'),join(p,'requirements'),{recursive:true});
+  cpSync(fileURLToPath(new URL(`../../docs/testbed/context-v1/projects/${name}/bundle/`,import.meta.url)),join(p,'requirements'),{recursive:true});
   cpSync(join(original,'evaluator/probes.mjs'),join(suiteRoot,'stable-probes.mjs'));
   cpSync(join(historical,'acceptance-cases.json'),join(suiteRoot,'stable-cases.json'));
   cpSync(join(historical,'evaluation/independent-probes.mjs'),join(suiteRoot,'extra-probes.mjs'));
@@ -42,7 +42,7 @@ if(command==='prepare') {
   save(join(p,'historical-results.json'),historicalResults);
   const config={project:name,bundle:join(p,'requirements'),suiteRoot,suites,output:join(p,'run'),maxRepairs:2,timeoutMs:10000,agentTimeoutMs:1200000,models:{builder:'gpt-6.1-terra',reviewer:'gpt-6.1-sol'}};
   save(join(p,'config.json'),config);
-  projects.push({name,original,historical,originalManifest:manifest(original),goals:manifest(join(original,'bundle')),requirements:manifest(config.bundle),suite:manifest(suiteRoot)});
+  projects.push({name,original,historical,originalManifest:manifest(original),originalGoals:manifest(join(original,'bundle')),goals:manifest(config.bundle),requirements:manifest(config.bundle),suite:manifest(suiteRoot)});
  }
  save(join(root,'cohort.json'),{mode:'live-agents; fresh builds then feedback-assisted repairs',maxRepairs:2,projects});
  console.log(`Prepared ${projects.length} fixed-goal projects`);

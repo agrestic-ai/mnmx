@@ -2,13 +2,15 @@ import { demonstrated, goal } from "./define.ts";
 
 export default goal({
   id: "graph",
-  statement: "Goals form a graph with two kinds of edge, and resolution along it builds each goal's obligations by one law: holds only tighten.",
+  statement: "Goals form a graph with four relationships for purpose, policy, prerequisites and organizational context; policy resolution builds each goal's obligations by one law: holds only tighten.",
   hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
   measure: demonstrated,
   acceptance: {
-    edges: "serves points up and answers why: feedback flows along it. governs points down and answers where: obligations flow along it.",
+    context: "Goals may inherit organizational context from one parent. Ordered scoped priority groups guide work without imposing descendant targets. Only matching explicit grants permit group adjustments or redelegation; replacement goals must contribute through serves. Context references, scopes, cycles, duplicates and owner mismatches are validated before adoption. Invalid reloads preserve the old definitions.",
+    edges: "serves points up and answers why: feedback flows along it. governs points down and answers where: obligations flow along it. dependsOn points to prerequisites and answers what must finish first; it carries neither obligations nor feedback. Graph dependencies and dependents queries return direct prerequisite and reverse links.",
     policy: "A policy package is an ordinary goal that governs others, and its holds reach every goal below it. An edge is accepted when it appears in the goal files in force; there is no further handshake.",
-    acyclic: "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+    acyclic: "Each edge kind must be acyclic on its own: self-links and longer serves, governs or dependsOn cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation. Validation handles long dependency chains without exhausting the call stack. A failed graph reload leaves the previous graph in force.",
+    "dependency-readiness": "All explicit prerequisites must have loaded state finished; stopped does not count. Readiness reports prerequisites ordered by exact goal-id UTF-16 code units, independent of locale and declaration order, and no prerequisites is satisfied. It checks only direct prerequisites: a finished intermediate goal speaks for its completed work even if an indirect prerequisite is reopened. Readiness uses the loaded graph without history scans and changes with reload. Dependency edits do not affect measure obligations, certification locks or the hold-only loosenings diff.",
     resolution: "Resolution follows accepted governs edges transitively, root first, to build a goal's obligations; the submitter never chooses which apply.",
     "same-measure": "Two bounds merge to the stricter only when they are the same measure (definition, version, unit); otherwise both stand.",
     "choice-fixed": "A check's choice is fixed by the governing goal unless marked open: a governed goal that declares a different choice than one it inherits is a resolution error naming both goals.",

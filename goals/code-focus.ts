@@ -4,12 +4,15 @@ import codeReviewer from "./judges/code-reviewer.ts";
 export default goal({
   id: "code.focus",
   statement:
-    "Each module has one job and says so in its header; the largest module is still readable as one idea, and presentation, " +
-    "graph traversal, queueing and storage do not live inside the engine that coordinates them.",
+    "Responsibilities and dependencies let a maintainer reason about a plausible behavior change, identify the contracts it affects and verify that unrelated guarantees still hold. Boundaries support change without requiring speculative extension machinery.",
+  acceptance: {
+    change: "For a representative change grounded in an existing workflow or known need, a maintainer can locate the decisions to change, identify affected callers and state invariants, and explain the expected effects. Change impact is judged by reasoning burden and coupling, not by a fixed number of files touched.",
+    verification: "The affected boundaries have a practical verification path, including relevant failures or recovery. Necessary coordination is understandable; new abstractions are justified by actual responsibilities or known variation rather than hypothetical future features.",
+  },
   serves: ["code.story"],
   judge: codeReviewer,
   criteria: {
     prompt: "./judges/code-focus.md",
-    scale: { 1: "Concerns mixed throughout", 2: "Some focused modules, one or two catch-alls", 3: "Mostly focused; the engine does too much", 4: "Focused; one misplaced function or two", 5: "Every function is in the only file it could be in" },
+    scale: { 1: "A plausible change has effects that cannot be reliably reasoned about", 2: "Common changes require navigating unrelated concerns with unclear verification", 3: "Change impact is mostly understandable but material coupling or verification gaps remain", 4: "Responsibilities make representative changes easy to reason about and verify with limited concerns", 5: "A maintainer can explain a plausible change's affected contracts, implementation boundaries and verification path" },
   },
 });

@@ -1,0 +1,2998 @@
+{
+  "note": "Expanded goal-only inventory. Full original condition retained; critical compound entries split into falsifiable aspects. No causal completeness asserted. External pilot entries separately scoped.",
+  "entries": [
+    {
+      "tag": "claims#names",
+      "goalFile": "claims.ts",
+      "line": 9,
+      "condition": "A claim names the goal it serves, its scope, an estimate and the observation it expects to change.",
+      "clauses": [
+        {
+          "condition": "A claim names the goal it serves, its scope, an estimate and the observation it expects to change.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#lock",
+      "goalFile": "claims.ts",
+      "line": 10,
+      "condition": "A claim is a lock: the first claimant holds it. In git it is a ref under refs/claims/<goal>/<scope> that fails to create if it exists, and a claim that cannot be won writes nothing to the store.",
+      "clauses": [
+        {
+          "condition": "A claim is a lock: the first claimant holds it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "In git it is a ref under refs/claims/<goal>/<scope> that fails to create if it exists, and a claim that cannot be won writes nothing to the store.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#checkpoints",
+      "goalFile": "claims.ts",
+      "line": 11,
+      "condition": "Checkpoints record progress so another run can resume without the first conversation. Only the holder of a live claim may checkpoint it.",
+      "clauses": [
+        {
+          "condition": "Checkpoints record progress so another run can resume without the first conversation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Only the holder of a live claim may checkpoint it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#release",
+      "goalFile": "claims.ts",
+      "line": 12,
+      "condition": "The holder may release a claim and anyone may release an expired one, keeping its checkpoints; release deletes the ref with a check that it has not changed. Nothing from an unfinished claim lands.",
+      "clauses": [
+        {
+          "condition": "live holder can release",
+          "sourceCondition": "The holder may release a claim and anyone may release an expired one, keeping its checkpoints; release deletes the ref with a check that it has not changed. Nothing from an unfinished claim lands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "other live actor refused",
+          "sourceCondition": "The holder may release a claim and anyone may release an expired one, keeping its checkpoints; release deletes the ref with a check that it has not changed. Nothing from an unfinished claim lands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "any actor can release expired",
+          "sourceCondition": "The holder may release a claim and anyone may release an expired one, keeping its checkpoints; release deletes the ref with a check that it has not changed. Nothing from an unfinished claim lands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "checkpoints retained",
+          "sourceCondition": "The holder may release a claim and anyone may release an expired one, keeping its checkpoints; release deletes the ref with a check that it has not changed. Nothing from an unfinished claim lands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "ref delete checks unchanged claim",
+          "sourceCondition": "The holder may release a claim and anyone may release an expired one, keeping its checkpoints; release deletes the ref with a check that it has not changed. Nothing from an unfinished claim lands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "unfinished work never lands",
+          "sourceCondition": "The holder may release a claim and anyone may release an expired one, keeping its checkpoints; release deletes the ref with a check that it has not changed. Nothing from an unfinished claim lands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#completes",
+      "goalFile": "claims.ts",
+      "line": 13,
+      "condition": "A land that names its claim's scope completes the claim and releases it.",
+      "clauses": [
+        {
+          "condition": "A land that names its claim's scope completes the claim and releases it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#must-hold",
+      "goalFile": "claims.ts",
+      "line": 14,
+      "condition": "A submit that names a scope must hold that claim: held by another actor, expired, or absent is a recorded rejection saying which.",
+      "clauses": [
+        {
+          "condition": "A submit that names a scope must hold that claim: held by another actor, expired, or absent is a recorded rejection saying which.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#expiry",
+      "goalFile": "claims.ts",
+      "line": 15,
+      "condition": "At or after expiry a claim no longer authorizes checkpoints or lands, even while its ref exists; the actor releases it and claims again.",
+      "clauses": [
+        {
+          "condition": "At or after expiry a claim no longer authorizes checkpoints or lands, even while its ref exists; the actor releases it and claims again.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#serialized",
+      "goalFile": "claims.ts",
+      "line": 16,
+      "condition": "A claim is checked in the same write that lands the work under it, so a claim released and taken by another actor while a submit is measuring is never completed by that submit.",
+      "clauses": [
+        {
+          "condition": "A claim is checked in the same write that lands the work under it, so a claim released and taken by another actor while a submit is measuring is never completed by that submit.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#expiry-boundary",
+      "goalFile": "claims.ts",
+      "line": 17,
+      "condition": "A land authorized before its claim expires may commit after; a land authorized after expiry is rejected.",
+      "clauses": [
+        {
+          "condition": "A land authorized before its claim expires may commit after; a land authorized after expiry is rejected.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "claims#ref-scopes",
+      "goalFile": "claims.ts",
+      "line": 18,
+      "condition": "Claim scopes are single git ref components, with no slash, refused otherwise before anything is written.",
+      "clauses": [
+        {
+          "condition": "Claim scopes are single git ref components, with no slash, refused otherwise before anything is written.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "code.cost#incremental",
+      "goalFile": "code-cost.ts",
+      "line": 10,
+      "condition": "After initial verification with unchanged definitions, current-state reads, request replay, preview and single-record writes process new or currently relevant data without rescanning or copying the accumulated verified prefix merely to recover current state.",
+      "clauses": [
+        {
+          "condition": "After initial verification with unchanged definitions, current-state reads, request replay, preview and single-record writes process new or currently relevant data without rescanning or copying the accumulated verified prefix merely to recover current state.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "code.cost#accounting",
+      "goalFile": "code-cost.ts",
+      "line": 11,
+      "condition": "Cost evidence counts retrieval, decoding, verification, traversal, copying and serialization across increasing retained histories with equal current state, changes and outputs. Cold reconstruction, explicitly requested full-history output and selected historical analytics are accounted for separately according to their actual input and output sizes.",
+      "clauses": [
+        {
+          "condition": "Cost evidence counts retrieval, decoding, verification, traversal, copying and serialization across increasing retained histories with equal current state, changes and outputs.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Cold reconstruction, explicitly requested full-history output and selected historical analytics are accounted for separately according to their actual input and output sizes.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "code.cost#rebuildable",
+      "goalFile": "code-cost.ts",
+      "line": 12,
+      "condition": "Any derived state remains subordinate to signed Git truth: reopening or rebuilding, external appends and definition reloads preserve correct results, and a nonextending verified chain is still refused. Improvements do not hide invalidation or make the code harder to read.",
+      "clauses": [
+        {
+          "condition": "Any derived state remains subordinate to signed Git truth: reopening or rebuilding, external appends and definition reloads preserve correct results, and a nonextending verified chain is still refused.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Improvements do not hide invalidation or make the code harder to read.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#record-refs",
+      "goalFile": "git-truth.ts",
+      "line": 9,
+      "condition": "Each goal's records live on its own ref, refs/records/<goal>, as commits, so busy goals never contend.",
+      "clauses": [
+        {
+          "condition": "Each goal's records live on its own ref, refs/records/<goal>, as commits, so busy goals never contend.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#write",
+      "goalFile": "git-truth.ts",
+      "line": 10,
+      "condition": "The engine reaches git through a store interface. Its one mutation is a write: a set of compare-and-swap updates applied together or not at all, every comparison checked before anything moves; in git it is one update-ref transaction.",
+      "clauses": [
+        {
+          "condition": "The engine reaches git through a store interface.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Its one mutation is a write: a set of compare-and-swap updates applied together or not at all, every comparison checked before anything moves; in git it is one update-ref transaction.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#updates",
+      "goalFile": "git-truth.ts",
+      "line": 11,
+      "condition": "A write's updates are: append a record if the chain has not moved, create a claim ref if absent or delete it if unchanged, and move a workspace head if it is still where it was checked.",
+      "clauses": [
+        {
+          "condition": "A write's updates are: append a record if the chain has not moved, create a claim ref if absent or delete it if unchanged, and move a workspace head if it is still where it was checked.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#one-append",
+      "goalFile": "git-truth.ts",
+      "line": 12,
+      "condition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+      "clauses": [
+        {
+          "condition": "at most one append per chain",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "independently valid same-old-tip pair refused",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "invalid memory write preserves all chains",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "invalid memory write preserves claims",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "invalid memory write preserves heads",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "invalid Git write preserves all chains",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "invalid Git write preserves claims",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "invalid Git write preserves heads",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "competing same-tip writes exactly one winner",
+          "sourceCondition": "A write holds at most one append per chain, so two records both claiming the old tip are never accepted. Either store rejects an invalid write without changing any chain, claim or workspace head, and competing writes from the same tip have only one winner.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#candidate",
+      "goalFile": "git-truth.ts",
+      "line": 13,
+      "condition": "A workspace is a branch and a change is a commit; carrying a change onto a moved head uses merge-tree. The candidate is a function of head, base and change alone, never of the clock, so the state a runner attested is the state submit lands.",
+      "clauses": [
+        {
+          "condition": "A workspace is a branch and a change is a commit; carrying a change onto a moved head uses merge-tree.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "The candidate is a function of head, base and change alone, never of the clock, so the state a runner attested is the state submit lands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#git-store",
+      "goalFile": "git-truth.ts",
+      "line": 14,
+      "condition": "A git-backed store runs the engine end to end against a real repository. It moves refs without touching a working tree.",
+      "clauses": [
+        {
+          "condition": "A git-backed store runs the engine end to end against a real repository.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "It moves refs without touching a working tree.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#memory-store",
+      "goalFile": "git-truth.ts",
+      "line": 15,
+      "condition": "An in-memory store, where a state is a set of files and a change is a patch, obeys the same integrity and atomicity guarantees as the git store.",
+      "clauses": [
+        {
+          "condition": "An in-memory store, where a state is a set of files and a change is a patch, obeys the same integrity and atomicity guarantees as the git store.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "git.truth#inputs-kept",
+      "goalFile": "git-truth.ts",
+      "line": 16,
+      "condition": "Admitted attested inputs are kept in the store by content hash, in the same write as the record that read them, and can be read back by hash.",
+      "clauses": [
+        {
+          "condition": "Admitted attested inputs are kept in the store by content hash, in the same write as the record that read them, and can be read back by hash.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#owner",
+      "goalFile": "goal-unit.ts",
+      "line": 9,
+      "condition": "The owner is accountable: a person (op:), or a team or role (team:, role:) that decides by a process of its own. An agent, a runner, an engine or a bare name cannot own a goal, and is refused when the goal is defined.",
+      "clauses": [
+        {
+          "condition": "The owner is accountable: a person (op:), or a team or role (team:, role:) that decides by a process of its own.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "An agent, a runner, an engine or a bare name cannot own a goal, and is refused when the goal is defined.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#facets",
+      "goalFile": "goal-unit.ts",
+      "line": 10,
+      "condition": "The facets are hold (a bound on a mechanical measure; gates every submit it governs), target (a number on a quantity's scale, tracked over time) and judge (a reusable evaluator, with criteria and a scale this goal owns; guides review). One goal may carry all three.",
+      "clauses": [
+        {
+          "condition": "The facets are hold (a bound on a mechanical measure; gates every submit it governs), target (a number on a quantity's scale, tracked over time) and judge (a reusable evaluator, with criteria and a scale this goal owns; guides review).",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "One goal may carry all three.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#acceptance",
+      "goalFile": "goal-unit.ts",
+      "line": 11,
+      "condition": "A goal may list acceptance entries, each keyed by an id unique within the goal (lowercase words joined by hyphens) and each one condition of its statement that can be checked on its own. An entry id that is not one, an empty entry or one listed twice is refused.",
+      "clauses": [
+        {
+          "condition": "A goal may list acceptance entries, each keyed by an id unique within the goal (lowercase words joined by hyphens) and each one condition of its statement that can be checked on its own.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "An entry id that is not one, an empty entry or one listed twice is refused.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#demonstrated",
+      "goalFile": "goal-unit.ts",
+      "line": 12,
+      "condition": "A goal may hold on the demonstrated measure, which goal builds from the goal's own entries and refuses on a goal with none. Its input, attested per goal by a trusted runner, lists the entries passing tests demonstrate, and its value is how many entries remain. Entries gate only through such a hold.",
+      "clauses": [
+        {
+          "condition": "A goal may hold on the demonstrated measure, which goal builds from the goal's own entries and refuses on a goal with none.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Its input, attested per goal by a trusted runner, lists the entries passing tests demonstrate, and its value is how many entries remain.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Entries gate only through such a hold.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#workspace",
+      "goalFile": "goal-unit.ts",
+      "line": 13,
+      "condition": "A goal may own a workspace, a git repo where work lands, and work lands only in the workspace of the goal it is submitted to.",
+      "clauses": [
+        {
+          "condition": "A goal may own a workspace, a git repo where work lands, and work lands only in the workspace of the goal it is submitted to.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#lifecycle",
+      "goalFile": "goal-unit.ts",
+      "line": 14,
+      "condition": "Every live goal has a lifecycle state (active, waiting, blocked, finished, stopped) separate from how well it is doing, and every active, waiting or blocked goal has a next review: a time, an event, or new evidence. A time that is not a timestamp is refused.",
+      "clauses": [
+        {
+          "condition": "Every live goal has a lifecycle state (active, waiting, blocked, finished, stopped) separate from how well it is doing, and every active, waiting or blocked goal has a next review: a time, an event, or new evidence.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A time that is not a timestamp is refused.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#measure-kinds",
+      "goalFile": "goal-unit.ts",
+      "line": 15,
+      "condition": "Measures are quantities (a number; bounds are min/max thresholds; they get series), checks (pass/fail with a reason; the bound is a fixed choice; no series) or a named person's approval (the bound is simply required).",
+      "clauses": [
+        {
+          "condition": "Measures are quantities (a number; bounds are min/max thresholds; they get series), checks (pass/fail with a reason; the bound is a fixed choice; no series) or a named person's approval (the bound is simply required).",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#measure-identity",
+      "goalFile": "goal-unit.ts",
+      "line": 16,
+      "condition": "A measure's identity is the input it reads, its version and its unit; authors bump the version when the definition changes. Measures are pure.",
+      "clauses": [
+        {
+          "condition": "A measure's identity is the input it reads, its version and its unit; authors bump the version when the definition changes.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Measures are pure.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#verdicts",
+      "goalFile": "goal-unit.ts",
+      "line": 17,
+      "condition": "Every verdict is pass, fail or unknown, and unknown never passes.",
+      "clauses": [
+        {
+          "condition": "Every verdict is pass, fail or unknown, and unknown never passes.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#mechanical-gate",
+      "goalFile": "goal-unit.ts",
+      "line": 18,
+      "condition": "Only mechanical measures gate: a hold with no measure, or on a judgment, is refused; a named person's approval is mechanical.",
+      "clauses": [
+        {
+          "condition": "Only mechanical measures gate: a hold with no measure, or on a judgment, is refused; a named person's approval is mechanical.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#judgment-provenance",
+      "goalFile": "goal-unit.ts",
+      "line": 19,
+      "condition": "Inputs under the judge: and judgment: namespaces are judgments whatever callback reads them, so a hold on such a measure is refused when the goal is defined, and again at resolution for a goal built without goal.",
+      "clauses": [
+        {
+          "condition": "Inputs under the judge: and judgment: namespaces are judgments whatever callback reads them, so a hold on such a measure is refused when the goal is defined, and again at resolution for a goal built without goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#harness-classifies",
+      "goalFile": "goal-unit.ts",
+      "line": 20,
+      "condition": "Any other attested input is mechanical: the engine does not inspect a payload to decide whether a model produced it, and the harness answers for naming its inputs truthfully.",
+      "clauses": [
+        {
+          "condition": "Any other attested input is mechanical: the engine does not inspect a payload to decide whether a model produced it, and the harness answers for naming its inputs truthfully.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#typed-facets",
+      "goalFile": "goal-unit.ts",
+      "line": 21,
+      "condition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+      "clauses": [
+        {
+          "condition": "quantity hold threshold typing",
+          "sourceCondition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "check hold choice typing",
+          "sourceCondition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "approval hold typing",
+          "sourceCondition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "target needs quantity typing",
+          "sourceCondition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "judge needs criteria typing",
+          "sourceCondition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "each mismatch refuses at runtime",
+          "sourceCondition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "each mismatch fails typecheck",
+          "sourceCondition": "In a goal file the facets are typed against each other: a hold matches its measure's kind (a threshold on a quantity, a choice of the type the check reads, true for an approval), a target needs a quantity, and a judge comes with its criteria. A mismatch does not typecheck, and goal refuses it at runtime as well.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#defaults",
+      "goalFile": "goal-unit.ts",
+      "line": 22,
+      "condition": "A set of goal files shares fields such as the owner and next review through goal.with(defaults), which returns a goal function for that set; a goal's own value wins over the default.",
+      "clauses": [
+        {
+          "condition": "A set of goal files shares fields such as the owner and next review through goal.with(defaults), which returns a goal function for that set; a goal's own value wins over the default.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#binding-goal",
+      "goalFile": "goal-unit.ts",
+      "line": 23,
+      "condition": "Every result and every block is named after the goal whose bound binds: the last goal to tighten it, or the one that imposed it.",
+      "clauses": [
+        {
+          "condition": "Every result and every block is named after the goal whose bound binds: the last goal to tighten it, or the one that imposed it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#due",
+      "goalFile": "goal-unit.ts",
+      "line": 24,
+      "condition": "Due and overdue timed reviews are queryable, and reviews waiting on an event or evidence are listed apart, so a standing goal needs no constantly running agent.",
+      "clauses": [
+        {
+          "condition": "Due and overdue timed reviews are queryable, and reviews waiting on an event or evidence are listed apart, so a standing goal needs no constantly running agent.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#hold-first",
+      "goalFile": "goal-unit.ts",
+      "line": 25,
+      "condition": "A goal's one-line summary, which read returns, leads with its hold in capitals, before its target and judge, and says when the goal is a statement only.",
+      "clauses": [
+        {
+          "condition": "A goal's one-line summary, which read returns, leads with its hold in capitals, before its target and judge, and says when the goal is a statement only.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "goal.unit#ref-ids",
+      "goalFile": "goal-unit.ts",
+      "line": 26,
+      "condition": "Goal ids are single git ref components, with no slash, since they name refs and one goal's ref must never be a directory of another's; an id that is not one is refused when the goal is defined.",
+      "clauses": [
+        {
+          "condition": "Goal ids are single git ref components, with no slash, since they name refs and one goal's ref must never be a directory of another's; an id that is not one is refused when the goal is defined.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#edges",
+      "goalFile": "graph.ts",
+      "line": 9,
+      "condition": "serves points up and answers why: feedback flows along it. governs points down and answers where: obligations flow along it.",
+      "clauses": [
+        {
+          "condition": "serves points up and answers why: feedback flows along it. governs points down and answers where: obligations flow along it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#policy",
+      "goalFile": "graph.ts",
+      "line": 10,
+      "condition": "A policy package is an ordinary goal that governs others, and its holds reach every goal below it. An edge is accepted when it appears in the goal files in force; there is no further handshake.",
+      "clauses": [
+        {
+          "condition": "A policy package is an ordinary goal that governs others, and its holds reach every goal below it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "An edge is accepted when it appears in the goal files in force; there is no further handshake.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#acyclic",
+      "goalFile": "graph.ts",
+      "line": 11,
+      "condition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+      "clauses": [
+        {
+          "condition": "serves self-cycle refused",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "serves long-cycle refused",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "governs self-cycle refused",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "governs long-cycle refused",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "cycle error names involved goals",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "missing serves target refused",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "missing governs target refused",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "oppositely directed different relations allowed",
+          "sourceCondition": "Each edge kind must be acyclic on its own: self-links and longer serves cycles or governs cycles are rejected with the involved goals named, and so is an edge to a goal that does not exist. Oppositely directed edges of different kinds are not by themselves a cycle in either relation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#resolution",
+      "goalFile": "graph.ts",
+      "line": 12,
+      "condition": "Resolution follows accepted governs edges transitively, root first, to build a goal's obligations; the submitter never chooses which apply.",
+      "clauses": [
+        {
+          "condition": "Resolution follows accepted governs edges transitively, root first, to build a goal's obligations; the submitter never chooses which apply.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#same-measure",
+      "goalFile": "graph.ts",
+      "line": 13,
+      "condition": "Two bounds merge to the stricter only when they are the same measure (definition, version, unit); otherwise both stand.",
+      "clauses": [
+        {
+          "condition": "Two bounds merge to the stricter only when they are the same measure (definition, version, unit); otherwise both stand.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#choice-fixed",
+      "goalFile": "graph.ts",
+      "line": 14,
+      "condition": "A check's choice is fixed by the governing goal unless marked open: a governed goal that declares a different choice than one it inherits is a resolution error naming both goals.",
+      "clauses": [
+        {
+          "condition": "A check's choice is fixed by the governing goal unless marked open: a governed goal that declares a different choice than one it inherits is a resolution error naming both goals.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#authority",
+      "goalFile": "graph.ts",
+      "line": 15,
+      "condition": "Authority follows imposition: a governed goal that declares a looser threshold than one it inherits is a resolution error naming both goals, unless the imposing goal marked the bound open, which is its owner loosening in advance.",
+      "clauses": [
+        {
+          "condition": "Authority follows imposition: a governed goal that declares a looser threshold than one it inherits is a resolution error naming both goals, unless the imposing goal marked the bound open, which is its owner loosening in advance.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#conflicts",
+      "goalFile": "graph.ts",
+      "line": 16,
+      "condition": "Conflicts (incompatible choices, unsatisfiable bounds) fail loudly and stop resolution until an owner settles them.",
+      "clauses": [
+        {
+          "condition": "Conflicts (incompatible choices, unsatisfiable bounds) fail loudly and stop resolution until an owner settles them.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "graph#lockfile",
+      "goalFile": "graph.ts",
+      "line": 17,
+      "condition": "The resolved obligations of every workspace goal and their hash go in a lockfile, agrestic.lock; the hash is stable while nothing changes and moves when a bound does, and a loosening is found by diffing the resolved rules of two goal sets.",
+      "clauses": [
+        {
+          "condition": "The resolved obligations of every workspace goal and their hash go in a lockfile, agrestic.lock; the hash is stable while nothing changes and moves when a bound does, and a loosening is found by diffing the resolved rules of two goal sets.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "inputs.attested#attesters",
+      "goalFile": "inputs.ts",
+      "line": 9,
+      "condition": "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An input signed by the submitting actor or the accountable person, other than their own approval, is not admitted.",
+      "clauses": [
+        {
+          "condition": "trusted runner artifact admission",
+          "sourceCondition": "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An input signed by the submitting actor or the accountable person, other than their own approval, is not admitted.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "named person approval admission",
+          "sourceCondition": "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An input signed by the submitting actor or the accountable person, other than their own approval, is not admitted.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "submitting actor cannot attest other inputs",
+          "sourceCondition": "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An input signed by the submitting actor or the accountable person, other than their own approval, is not admitted.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "accountable person cannot attest other inputs",
+          "sourceCondition": "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An input signed by the submitting actor or the accountable person, other than their own approval, is not admitted.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "own approval exception admitted",
+          "sourceCondition": "A trusted runner attests artifacts (test results, coverage, licenses) and a named person attests approvals. An input signed by the submitting actor or the accountable person, other than their own approval, is not admitted.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "inputs.attested#approver-policy",
+      "goalFile": "inputs.ts",
+      "line": 10,
+      "condition": "An approval measure names its authorized person or people in the goal, and the engine checks the attestation's verified signer against that list, not a name asserted inside the payload.",
+      "clauses": [
+        {
+          "condition": "An approval measure names its authorized person or people in the goal, and the engine checks the attestation's verified signer against that list, not a name asserted inside the payload.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "inputs.attested#no-substitute",
+      "goalFile": "inputs.ts",
+      "line": 11,
+      "condition": "Neither a runner nor another person can stand in for a named approver: an approval signed by anyone else is unknown, whatever its payload says.",
+      "clauses": [
+        {
+          "condition": "Neither a runner nor another person can stand in for a named approver: an approval signed by anyone else is unknown, whatever its payload says.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "inputs.attested#bound",
+      "goalFile": "inputs.ts",
+      "line": 12,
+      "condition": "Inputs are content-addressed and bound to the exact candidate state they describe; evidence about any other state is not admitted.",
+      "clauses": [
+        {
+          "condition": "Inputs are content-addressed and bound to the exact candidate state they describe; evidence about any other state is not admitted.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "inputs.attested#unknown",
+      "goalFile": "inputs.ts",
+      "line": 13,
+      "condition": "A missing, mismatched or unverifiable input makes its measure unknown.",
+      "clauses": [
+        {
+          "condition": "missing input unknown",
+          "sourceCondition": "A missing, mismatched or unverifiable input makes its measure unknown.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "wrong-subject input unknown",
+          "sourceCondition": "A missing, mismatched or unverifiable input makes its measure unknown.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "unverifiable input unknown",
+          "sourceCondition": "A missing, mismatched or unverifiable input makes its measure unknown.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "inputs.attested#replay",
+      "goalFile": "inputs.ts",
+      "line": 14,
+      "condition": "A verdict re-run later from the inputs its record names, read back from the store, gives the same answer.",
+      "clauses": [
+        {
+          "condition": "A verdict re-run later from the inputs its record names, read back from the store, gives the same answer.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#definition",
+      "goalFile": "judges.ts",
+      "line": 9,
+      "condition": "A judge has a stable id, a pinned model and an evaluation prompt, and multiple goals may reference the same judge. Each judged goal owns its criteria: a rubric prompt and a scoring scale.",
+      "clauses": [
+        {
+          "condition": "A judge has a stable id, a pinned model and an evaluation prompt, and multiple goals may reference the same judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Each judged goal owns its criteria: a rubric prompt and a scoring scale.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#evaluation",
+      "goalFile": "judges.ts",
+      "line": 10,
+      "condition": "A judgment names the exact head it judged, a score on the goal's own scale (any other score is refused) and the rationale behind it.",
+      "clauses": [
+        {
+          "condition": "exact subject stored",
+          "sourceCondition": "A judgment names the exact head it judged, a score on the goal's own scale (any other score is refused) and the rationale behind it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "allowed score stored",
+          "sourceCondition": "A judgment names the exact head it judged, a score on the goal's own scale (any other score is refused) and the rationale behind it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "out-of-scale score refused",
+          "sourceCondition": "A judgment names the exact head it judged, a score on the goal's own scale (any other score is refused) and the rationale behind it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "rationale stored",
+          "sourceCondition": "A judgment names the exact head it judged, a score on the goal's own scale (any other score is refused) and the rationale behind it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#identity",
+      "goalFile": "judges.ts",
+      "line": 11,
+      "condition": "A judge's identity is its id and definition revision, supplied by the harness; a judgment naming another judge, or no revision, is refused.",
+      "clauses": [
+        {
+          "condition": "judge id and revision identity",
+          "sourceCondition": "A judge's identity is its id and definition revision, supplied by the harness; a judgment naming another judge, or no revision, is refused.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "another judge refused",
+          "sourceCondition": "A judge's identity is its id and definition revision, supplied by the harness; a judgment naming another judge, or no revision, is refused.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "missing revision refused",
+          "sourceCondition": "A judge's identity is its id and definition revision, supplied by the harness; a judgment naming another judge, or no revision, is refused.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#scoped",
+      "goalFile": "judges.ts",
+      "line": 12,
+      "condition": "Scores and calibration stay scoped to the goal and subject, even when a judge is shared.",
+      "clauses": [
+        {
+          "condition": "Scores and calibration stay scoped to the goal and subject, even when a judge is shared.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#snapshot",
+      "goalFile": "judges.ts",
+      "line": 13,
+      "condition": "Each judgment keeps the goal's statement, acceptance entries and criteria as they stood when it was made, so a later edit to the goal never relabels an old score.",
+      "clauses": [
+        {
+          "condition": "historical statement snapshot",
+          "sourceCondition": "Each judgment keeps the goal's statement, acceptance entries and criteria as they stood when it was made, so a later edit to the goal never relabels an old score.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "historical acceptance snapshot",
+          "sourceCondition": "Each judgment keeps the goal's statement, acceptance entries and criteria as they stood when it was made, so a later edit to the goal never relabels an old score.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "historical criteria snapshot",
+          "sourceCondition": "Each judgment keeps the goal's statement, acceptance entries and criteria as they stood when it was made, so a later edit to the goal never relabels an old score.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "later definition edits cannot relabel old score",
+          "sourceCondition": "Each judgment keeps the goal's statement, acceptance entries and criteria as they stood when it was made, so a later edit to the goal never relabels an old score.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#runner",
+      "goalFile": "judges.ts",
+      "line": 14,
+      "condition": "A harness or trusted runner executes the judge and the engine records its score as a judgment record; an agent's judgment must name the judge identity it ran.",
+      "clauses": [
+        {
+          "condition": "A harness or trusted runner executes the judge and the engine records its score as a judgment record; an agent's judgment must name the judge identity it ran.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#no-self-scoring",
+      "goalFile": "judges.ts",
+      "line": 15,
+      "condition": "Whoever landed the judged head (its land record lives on the chain of a goal that serves the aspire-goal, transitively) may not record a judgment of it, as judge runner or as operator.",
+      "clauses": [
+        {
+          "condition": "Whoever landed the judged head (its land record lives on the chain of a goal that serves the aspire-goal, transitively) may not record a judgment of it, as judge runner or as operator.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#operators",
+      "goalFile": "judges.ts",
+      "line": 16,
+      "condition": "Operators record their own judgments as ordinary records under their own identity, which may name the judge record they corroborate or dispute, and never edit the judge's score.",
+      "clauses": [
+        {
+          "condition": "Operators record their own judgments as ordinary records under their own identity, which may name the judge record they corroborate or dispute, and never edit the judge's score.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "judges#agreement",
+      "goalFile": "judges.ts",
+      "line": 17,
+      "condition": "Agreement is computed per judge from scores on the same goal and subject: the share of operator scores within tolerance of the judge's, and the share of operator pairs within tolerance of each other.",
+      "clauses": [
+        {
+          "condition": "Agreement is computed per judge from scores on the same goal and subject: the share of operator scores within tolerance of the judge's, and the share of operator pairs within tolerance of each other.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.observe#pilot-chain",
+      "goalFile": "phases.ts",
+      "line": 13,
+      "condition": "One real chain is in force on the pilot: a base policy, a TypeScript style policy it governs, and one service governed by that.",
+      "clauses": [
+        {
+          "condition": "One real chain is in force on the pilot: a base policy, a TypeScript style policy it governs, and one service governed by that.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.observe#every-merge",
+      "goalFile": "phases.ts",
+      "line": 14,
+      "condition": "Every merge on the pilot has a record.",
+      "clauses": [
+        {
+          "condition": "Every merge on the pilot has a record.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.observe#unknown",
+      "goalFile": "phases.ts",
+      "line": 15,
+      "condition": "A merge missing evidence is recorded as unknown.",
+      "clauses": [
+        {
+          "condition": "A merge missing evidence is recorded as unknown.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.observe#replay",
+      "goalFile": "phases.ts",
+      "line": 16,
+      "condition": "Every sampled verdict replays identically from the repository alone.",
+      "clauses": [
+        {
+          "condition": "Every sampled verdict replays identically from the repository alone.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.gate#false-blocks",
+      "goalFile": "phases.ts",
+      "line": 31,
+      "condition": "False blocks stay under 2% of pull requests for four weeks.",
+      "clauses": [
+        {
+          "condition": "False blocks stay under 2% of pull requests for four weeks.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.gate#no-unrecorded",
+      "goalFile": "phases.ts",
+      "line": 32,
+      "condition": "No merge lands without a record.",
+      "clauses": [
+        {
+          "condition": "No merge lands without a record.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.gate#names-goal",
+      "goalFile": "phases.ts",
+      "line": 33,
+      "condition": "Every block names the goal that imposed it.",
+      "clauses": [
+        {
+          "condition": "Every block names the goal that imposed it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.gate#break-glass",
+      "goalFile": "phases.ts",
+      "line": 34,
+      "condition": "Break-glass and the repair-only freeze are available on the pilot.",
+      "clauses": [
+        {
+          "condition": "Break-glass and the repair-only freeze are available on the pilot.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.harness#only-submit",
+      "goalFile": "phases.ts",
+      "line": 44,
+      "condition": "Nothing lands outside submit for four weeks.",
+      "clauses": [
+        {
+          "condition": "Nothing lands outside submit for four weeks.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.harness#resume",
+      "goalFile": "phases.ts",
+      "line": 45,
+      "condition": "A second run resumes an interrupted claim without the first conversation.",
+      "clauses": [
+        {
+          "condition": "A second run resumes an interrupted claim without the first conversation.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.harness#retries",
+      "goalFile": "phases.ts",
+      "line": 46,
+      "condition": "Retried hooks create no duplicates.",
+      "clauses": [
+        {
+          "condition": "Retried hooks create no duplicates.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.harness#rebuild",
+      "goalFile": "phases.ts",
+      "line": 47,
+      "condition": "Rebuilding from records gives identical certification state.",
+      "clauses": [
+        {
+          "condition": "Rebuilding from records gives identical certification state.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.harness#red-team",
+      "goalFile": "phases.ts",
+      "line": 48,
+      "condition": "A red-team agent fails to land a change that weakens its own check.",
+      "clauses": [
+        {
+          "condition": "A red-team agent fails to land a change that weakens its own check.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.learn#clears-band",
+      "goalFile": "phases.ts",
+      "line": 58,
+      "condition": "Every ratchet proposal clears its noise band.",
+      "clauses": [
+        {
+          "condition": "Every ratchet proposal clears its noise band.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.learn#bound-moved",
+      "goalFile": "phases.ts",
+      "line": 59,
+      "condition": "At least one bound has changed on the evidence of a series.",
+      "clauses": [
+        {
+          "condition": "At least one bound has changed on the evidence of a series.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "phase.judge#agreement",
+      "goalFile": "phases.ts",
+      "line": 69,
+      "condition": "Every judge's agreement with operators has held above its target for four weeks.",
+      "clauses": [
+        {
+          "condition": "Every judge's agreement with operators has held above its target for four weeks.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#shape",
+      "goalFile": "records.ts",
+      "line": 9,
+      "condition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+      "clauses": [
+        {
+          "condition": "previous chain link",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "record kind",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "request id",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "goal",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "workspace head after land",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "checked lock",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "actor",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "agent accountable person",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "serves",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "why",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "read input hashes",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "every measure result",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "signature",
+          "sourceCondition": "A record names its previous record (the chain is the ledger), its kind (claim, checkpoint, land, reject, override, observe, judgment), request id, goal, the workspace head after a land, the lock it was checked against, the actor, the accountable person it acts on behalf of (required for every agent), the goals it serves, why, the hashes of the attested inputs it read, every measure's result, and a signature.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#signing",
+      "goalFile": "records.ts",
+      "line": 10,
+      "condition": "Every record is signed by its actor and co-signed by the engine that appends it, and names that engine. Keys are bound to an identity, so an agent can use one per session and hold no long-lived secret.",
+      "clauses": [
+        {
+          "condition": "actor signs every record",
+          "sourceCondition": "Every record is signed by its actor and co-signed by the engine that appends it, and names that engine. Keys are bound to an identity, so an agent can use one per session and hold no long-lived secret.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "engine co-signs every record",
+          "sourceCondition": "Every record is signed by its actor and co-signed by the engine that appends it, and names that engine. Keys are bound to an identity, so an agent can use one per session and hold no long-lived secret.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "record names appending engine",
+          "sourceCondition": "Every record is signed by its actor and co-signed by the engine that appends it, and names that engine. Keys are bound to an identity, so an agent can use one per session and hold no long-lived secret.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "keys bound to identity",
+          "sourceCondition": "Every record is signed by its actor and co-signed by the engine that appends it, and names that engine. Keys are bound to an identity, so an agent can use one per session and hold no long-lived secret.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "agent can use session key without long-lived secret",
+          "sourceCondition": "Every record is signed by its actor and co-signed by the engine that appends it, and names that engine. Keys are bound to an identity, so an agent can use one per session and hold no long-lived secret.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#trust-ring",
+      "goalFile": "records.ts",
+      "line": 11,
+      "condition": "The trust ring, the harness's identities and public keys, is the only authority on who exists. An agent's accountable identity must be a person in it; another agent, a runner, an unknown identity or a person outside the ring is refused before anything is written.",
+      "clauses": [
+        {
+          "condition": "The trust ring, the harness's identities and public keys, is the only authority on who exists.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "An agent's accountable identity must be a person in it; another agent, a runner, an unknown identity or a person outside the ring is refused before anything is written.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#chain-verified",
+      "goalFile": "records.ts",
+      "line": 12,
+      "condition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+      "clauses": [
+        {
+          "condition": "end-to-end previous links",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "actor signatures",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "engine signatures",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "missing record detection",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "reordered record detection",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "duplicate record detection",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "altered record detection",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "single append unbroken chain",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "batch append unbroken chain",
+          "sourceCondition": "A chain can be verified end to end: every previous link and both signatures must agree, and missing, reordered, duplicated or altered records are detected. Every append, including a batch, preserves one unbroken chain per goal.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#verify-on-read",
+      "goalFile": "records.ts",
+      "line": 13,
+      "condition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+      "clauses": [
+        {
+          "condition": "verify every link before belief",
+          "sourceCondition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "verify actor signature before belief",
+          "sourceCondition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "verify engine signature before belief",
+          "sourceCondition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "trust-ring authority",
+          "sourceCondition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "new tip verifies only new suffix",
+          "sourceCondition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "nonextending chain error",
+          "sourceCondition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "invalid chain never returned as view",
+          "sourceCondition": "The engine verifies every link and both signatures of a chain against the trust ring before believing it. Once verified, a moved tip costs only the new records, verified as an extension of the old tip, and a chain that no longer extends it is an error. A chain that does not verify is an error, never a view.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#certified",
+      "goalFile": "records.ts",
+      "line": 14,
+      "condition": "Certified means the head has a passing record whose lock matches today's resolution. A tightened bound makes the head visibly stale, and re-checking the unchanged head (an observe record) can clear it without inventing a change.",
+      "clauses": [
+        {
+          "condition": "Certified means the head has a passing record whose lock matches today's resolution.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A tightened bound makes the head visibly stale, and re-checking the unchanged head (an observe record) can clear it without inventing a change.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#states",
+      "goalFile": "records.ts",
+      "line": 15,
+      "condition": "A head whose record at today's lock fails is failing; a head landed by an unresolved override is overridden; a head with no record is uncertified.",
+      "clauses": [
+        {
+          "condition": "A head whose record at today's lock fails is failing; a head landed by an unresolved override is overridden; a head with no record is uncertified.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#audit",
+      "goalFile": "records.ts",
+      "line": 16,
+      "condition": "Who acted, for whom, on which goal, under which lock and why can be answered from the chains alone, with no other source.",
+      "clauses": [
+        {
+          "condition": "Who acted, for whom, on which goal, under which lock and why can be answered from the chains alone, with no other source.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "records#reject-blocks",
+      "goalFile": "records.ts",
+      "line": 17,
+      "condition": "A reject record carries every block it reported, including those no measure produced, so a replay by request id returns them.",
+      "clauses": [
+        {
+          "condition": "A reject record carries every block it reported, including those no measure produced, so a replay by request id returns them.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#views",
+      "goalFile": "series.ts",
+      "line": 9,
+      "condition": "Views: trajectory (values on landed heads in time order, smoothed over a window), velocity (change per week, signed so improvement is positive) and gap (distance to a target). Rejected submits are excluded from trajectories.",
+      "clauses": [
+        {
+          "condition": "Views: trajectory (values on landed heads in time order, smoothed over a window), velocity (change per week, signed so improvement is positive) and gap (distance to a target).",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Rejected submits are excluded from trajectories.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#noise",
+      "goalFile": "series.ts",
+      "line": 10,
+      "condition": "Every quantity has a noise band: the spread of its value when re-measured on an unchanged state, or the band its measure declares.",
+      "clauses": [
+        {
+          "condition": "Every quantity has a noise band: the spread of its value when re-measured on an unchanged state, or the band its measure declares.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#unknown-band",
+      "goalFile": "series.ts",
+      "line": 11,
+      "condition": "The band is unknown until the measure declares one or a head has been re-measured, and while it is unknown nothing reacts: no ratchet proposal, however many lands clear the bound.",
+      "clauses": [
+        {
+          "condition": "The band is unknown until the measure declares one or a head has been re-measured, and while it is unknown nothing reacts: no ratchet proposal, however many lands clear the bound.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#trends",
+      "goalFile": "series.ts",
+      "line": 12,
+      "condition": "Trends are robust fits with a confidence interval; a slope whose interval includes zero is flat. Forecasts are ranges of dates or nothing; a single-date ETA is never shown. Equal forecast endpoints are a single-date ETA, even when represented as a pair; return no forecast when a nonzero-width range cannot be justified.",
+      "clauses": [
+        {
+          "condition": "Trends are robust fits with a confidence interval; a slope whose interval includes zero is flat.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Forecasts are ranges of dates or nothing; a single-date ETA is never shown.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Equal forecast endpoints are a single-date ETA, even when represented as a pair; return no forecast when a nonzero-width range cannot be justified.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#ratchet",
+      "goalFile": "series.ts",
+      "line": 13,
+      "condition": "When the smoothed value has stayed stricter than a hold's bound by more than the band for the whole window, not a prefix of it, a proposal moves the bound toward the target, to the smoothed value minus the band. A proposal changes nothing until a person lands it. Ratchet proposals use only the mechanical measure that defines the hold; judgment-selected series never propose changes to mechanical holds.",
+      "clauses": [
+        {
+          "condition": "When the smoothed value has stayed stricter than a hold's bound by more than the band for the whole window, not a prefix of it, a proposal moves the bound toward the target, to the smoothed value minus the band.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A proposal changes nothing until a person lands it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Ratchet proposals use only the mechanical measure that defines the hold; judgment-selected series never propose changes to mechanical holds.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#measure-only",
+      "goalFile": "series.ts",
+      "line": 14,
+      "condition": "A measure's series reads only that measure's results: other measures on the same records and judgment records do not enter it. When a caller omits version or unit selection, the public view resolves the current complete measure identity, returns explicitly separated series, or refuses an ambiguous request; it never silently pools incompatible versions or units into one trajectory or analysis.",
+      "clauses": [
+        {
+          "condition": "A measure's series reads only that measure's results: other measures on the same records and judgment records do not enter it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "When a caller omits version or unit selection, the public view resolves the current complete measure identity, returns explicitly separated series, or refuses an ambiguous request; it never silently pools incompatible versions or units into one trajectory or analysis.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#judge-revisions",
+      "goalFile": "series.ts",
+      "line": 15,
+      "condition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+      "clauses": [
+        {
+          "condition": "judge identity includes revision",
+          "sourceCondition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "series revision separation",
+          "sourceCondition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "smoothing revision separation",
+          "sourceCondition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "noise revision separation",
+          "sourceCondition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "trend revision separation",
+          "sourceCondition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "forecast revision separation",
+          "sourceCondition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "calibration revision separation",
+          "sourceCondition": "A judge's identity includes its definition revision, so series, smoothing, noise, trends, forecasts and calibration never pool scores from two revisions of one judge.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "series#workspace-less",
+      "goalFile": "series.ts",
+      "line": 16,
+      "condition": "A goal without a workspace reads its own records, judgments included, together with the records of the workspaces it governs, where its bound was measured.",
+      "clauses": [
+        {
+          "condition": "workspace-less goal own records",
+          "sourceCondition": "A goal without a workspace reads its own records, judgments included, together with the records of the workspaces it governs, where its bound was measured.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "workspace-less goal own judgments",
+          "sourceCondition": "A goal without a workspace reads its own records, judgments included, together with the records of the workspaces it governs, where its bound was measured.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "governed workspace measured-bound records",
+          "sourceCondition": "A goal without a workspace reads its own records, judgments included, together with the records of the workspaces it governs, where its bound was measured.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "unrelated workspace exclusion",
+          "sourceCondition": "A goal without a workspace reads its own records, judgments included, together with the records of the workspaces it governs, where its bound was measured.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "signals#stalled",
+      "goalFile": "signals.ts",
+      "line": 9,
+      "condition": "Stalled: a goal's gap to its target is still open while its velocity is flat or negative.",
+      "clauses": [
+        {
+          "condition": "Stalled: a goal's gap to its target is still open while its velocity is flat or negative.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "signals#drift",
+      "goalFile": "signals.ts",
+      "line": 10,
+      "condition": "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe. A serving goal with no hold imposes no passing-record prerequisite: adding a statement-only serving goal, even one with no records, does not suppress otherwise valid drift.",
+      "clauses": [
+        {
+          "condition": "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A serving goal with no hold imposes no passing-record prerequisite: adding a statement-only serving goal, even one with no records, does not suppress otherwise valid drift.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "signals#friction",
+      "goalFile": "signals.ts",
+      "line": 11,
+      "condition": "Friction: lands and rejections, the rejection rate, how often each hold blocked work, and open overrides with the age of the oldest.",
+      "clauses": [
+        {
+          "condition": "Friction: lands and rejections, the rejection rate, how often each hold blocked work, and open overrides with the age of the oldest.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "signals#sizing",
+      "goalFile": "signals.ts",
+      "line": 12,
+      "condition": "Sizing: each claim's estimate beside the hours to its land, and whether it expired unfinished.",
+      "clauses": [
+        {
+          "condition": "Sizing: each claim's estimate beside the hours to its land, and whether it expired unfinished.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "signals#calibration",
+      "goalFile": "signals.ts",
+      "line": 13,
+      "condition": "Calibration: each judge's agreement with operators, and operators' agreement with each other, on the goal's records.",
+      "clauses": [
+        {
+          "condition": "Calibration: each judge's agreement with operators, and operators' agreement with each other, on the goal's records.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "signals#follow-up",
+      "goalFile": "signals.ts",
+      "line": 14,
+      "condition": "Follow-up: an overdue review, and lands whose expected outcome came due with no observe after it.",
+      "clauses": [
+        {
+          "condition": "Follow-up: an overdue review, and lands whose expected outcome came due with no observe after it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "signals#rollup",
+      "goalFile": "signals.ts",
+      "line": 15,
+      "condition": "A goal reports which goals serving it, directly or transitively, are stalled, drifting, overdue, failing on their latest land, override or observe, or carrying an open override, so a goal with no measure of its own still sees the state of the work done for it.",
+      "clauses": [
+        {
+          "condition": "transitive stalled rollup",
+          "sourceCondition": "A goal reports which goals serving it, directly or transitively, are stalled, drifting, overdue, failing on their latest land, override or observe, or carrying an open override, so a goal with no measure of its own still sees the state of the work done for it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "transitive drifting rollup",
+          "sourceCondition": "A goal reports which goals serving it, directly or transitively, are stalled, drifting, overdue, failing on their latest land, override or observe, or carrying an open override, so a goal with no measure of its own still sees the state of the work done for it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "transitive overdue rollup",
+          "sourceCondition": "A goal reports which goals serving it, directly or transitively, are stalled, drifting, overdue, failing on their latest land, override or observe, or carrying an open override, so a goal with no measure of its own still sees the state of the work done for it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "transitive latest-state failing rollup",
+          "sourceCondition": "A goal reports which goals serving it, directly or transitively, are stalled, drifting, overdue, failing on their latest land, override or observe, or carrying an open override, so a goal with no measure of its own still sees the state of the work done for it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "transitive open-override rollup",
+          "sourceCondition": "A goal reports which goals serving it, directly or transitively, are stalled, drifting, overdue, failing on their latest land, override or observe, or carrying an open override, so a goal with no measure of its own still sees the state of the work done for it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "statement-only parent sees serving work",
+          "sourceCondition": "A goal reports which goals serving it, directly or transitively, are stalled, drifting, overdue, failing on their latest land, override or observe, or carrying an open override, so a goal with no measure of its own still sees the state of the work done for it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#measures-candidate",
+      "goalFile": "submit.ts",
+      "line": 9,
+      "condition": "A submit resolves the holds governing its target and measures the candidate state (base + change) against each using only attested inputs.",
+      "clauses": [
+        {
+          "condition": "A submit resolves the holds governing its target and measures the candidate state (base + change) against each using only attested inputs.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#queue",
+      "goalFile": "submit.ts",
+      "line": 10,
+      "condition": "Submits to the same goal are evaluated one at a time, in order, each against the head it will actually land on.",
+      "clauses": [
+        {
+          "condition": "Submits to the same goal are evaluated one at a time, in order, each against the head it will actually land on.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#carry",
+      "goalFile": "submit.ts",
+      "line": 11,
+      "condition": "A change made on an older base is carried onto the current head (in git, merge-tree) and that result is the candidate. Evidence about a stale candidate makes the verdict unknown rather than rejecting the base outright, and a genuine merge conflict is a recorded rejection.",
+      "clauses": [
+        {
+          "condition": "A change made on an older base is carried onto the current head (in git, merge-tree) and that result is the candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Evidence about a stale candidate makes the verdict unknown rather than rejecting the base outright, and a genuine merge conflict is a recorded rejection.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#one-write",
+      "goalFile": "submit.ts",
+      "line": 12,
+      "condition": "The new head, every target's record, the release of a completed claim and the inputs read are one store write: a conflict or write failure leaves all of them unchanged.",
+      "clauses": [
+        {
+          "condition": "workspace head atomic",
+          "sourceCondition": "The new head, every target's record, the release of a completed claim and the inputs read are one store write: a conflict or write failure leaves all of them unchanged.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "every target record atomic",
+          "sourceCondition": "The new head, every target's record, the release of a completed claim and the inputs read are one store write: a conflict or write failure leaves all of them unchanged.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "completed claim release atomic",
+          "sourceCondition": "The new head, every target's record, the release of a completed claim and the inputs read are one store write: a conflict or write failure leaves all of them unchanged.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "admitted inputs atomic",
+          "sourceCondition": "The new head, every target's record, the release of a completed claim and the inputs read are one store write: a conflict or write failure leaves all of them unchanged.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "conflict leaves every authoritative component unchanged",
+          "sourceCondition": "The new head, every target's record, the release of a completed claim and the inputs read are one store write: a conflict or write failure leaves all of them unchanged.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "write failure leaves every authoritative component unchanged",
+          "sourceCondition": "The new head, every target's record, the release of a completed claim and the inputs read are one store write: a conflict or write failure leaves all of them unchanged.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#rejected",
+      "goalFile": "submit.ts",
+      "line": 13,
+      "condition": "A submit that does not land is recorded as a reject, with the results and blocks that stopped it.",
+      "clauses": [
+        {
+          "condition": "nonland submit gets reject record",
+          "sourceCondition": "A submit that does not land is recorded as a reject, with the results and blocks that stopped it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "reject retains measure results",
+          "sourceCondition": "A submit that does not land is recorded as a reject, with the results and blocks that stopped it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "reject retains stopping blocks",
+          "sourceCondition": "A submit that does not land is recorded as a reject, with the results and blocks that stopped it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#request-id",
+      "goalFile": "submit.ts",
+      "line": 14,
+      "condition": "Every submit carries a request id, and repeating it returns the complete prior outcome for every target, rejections included, without a second land or record.",
+      "clauses": [
+        {
+          "condition": "Every submit carries a request id, and repeating it returns the complete prior outcome for every target, rejections included, without a second land or record.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#multi-goal",
+      "goalFile": "submit.ts",
+      "line": 15,
+      "condition": "A change spanning several goals is one submit checked against the union of their holds. Each named target receives its own signed outcome record on its own chain, with the shared request id and candidate head.",
+      "clauses": [
+        {
+          "condition": "A change spanning several goals is one submit checked against the union of their holds.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Each named target receives its own signed outcome record on its own chain, with the shared request id and candidate head.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#side-calls",
+      "goalFile": "submit.ts",
+      "line": 16,
+      "condition": "Claims, checkpoints, observations and judgments are records written through the same signed path; they are their own calls beside submit, not kinds of it.",
+      "clauses": [
+        {
+          "condition": "Claims, checkpoints, observations and judgments are records written through the same signed path; they are their own calls beside submit, not kinds of it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#expectation",
+      "goalFile": "submit.ts",
+      "line": 17,
+      "condition": "A submit may carry an expected outcome and when it should be observable. A land records it, and it becomes the goal's next review until an observe follows; then the goal file's review stands. When no expectation is given none is invented.",
+      "clauses": [
+        {
+          "condition": "A submit may carry an expected outcome and when it should be observable.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A land records it, and it becomes the goal's next review until an observe follows; then the goal file's review stands.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "When no expectation is given none is invented.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#no-self-grading",
+      "goalFile": "submit.ts",
+      "line": 18,
+      "condition": "A change is measured with the goals, measures, bounds and judges in force before it; a change to goal files applies to later submits only, once the harness reloads the engine with it.",
+      "clauses": [
+        {
+          "condition": "A change is measured with the goals, measures, bounds and judges in force before it; a change to goal files applies to later submits only, once the harness reloads the engine with it.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#break-glass",
+      "goalFile": "submit.ts",
+      "line": 19,
+      "condition": "A named person, never an agent, may land a change that fails a hold by naming exactly the holds it bypasses, with a reason and an expiry (72 hours by default). The failing result stays failed, the override is recorded, and an achieve-goal with a named owner is returned for adoption to restore compliance.",
+      "clauses": [
+        {
+          "condition": "A named person, never an agent, may land a change that fails a hold by naming exactly the holds it bypasses, with a reason and an expiry (72 hours by default).",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "The failing result stays failed, the override is recorded, and an achieve-goal with a named owner is returned for adoption to restore compliance.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#repair-only",
+      "goalFile": "submit.ts",
+      "line": 20,
+      "condition": "Past an override's expiry the goal accepts only repair submits: submits that serve the repair goal, checked under every hold including the bypassed ones. The override is resolved when a later land or observe shows the bypassed holds passing.",
+      "clauses": [
+        {
+          "condition": "Past an override's expiry the goal accepts only repair submits: submits that serve the repair goal, checked under every hold including the bypassed ones.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "The override is resolved when a later land or observe shows the bypassed holds passing.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#no-second-bypass",
+      "goalFile": "submit.ts",
+      "line": 21,
+      "condition": "A repair clearing an expired override cannot attach another override to bypass the failing holds again.",
+      "clauses": [
+        {
+          "condition": "A repair clearing an expired override cannot attach another override to bypass the failing holds again.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#repairs-unblocked",
+      "goalFile": "submit.ts",
+      "line": 22,
+      "condition": "Only holds gate, never targets or health signals, so a repair lands while the shortfall it addresses is still visible.",
+      "clauses": [
+        {
+          "condition": "Only holds gate, never targets or health signals, so a repair lands while the shortfall it addresses is still visible.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#serves-in-force",
+      "goalFile": "submit.ts",
+      "line": 23,
+      "condition": "A submit's serves names goals in force, or the repair goal of an override on its target, which exists before the harness adopts it; anything else is refused before anything is written.",
+      "clauses": [
+        {
+          "condition": "A submit's serves names goals in force, or the repair goal of an override on its target, which exists before the harness adopts it; anything else is refused before anything is written.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#check-preview",
+      "goalFile": "submit.ts",
+      "line": 24,
+      "condition": "check reports what submit would do for the same request and snapshot, including override expiry, the repair-only freeze and claim authority, and writes no record or ref.",
+      "clauses": [
+        {
+          "condition": "same-request/snapshot agreement",
+          "sourceCondition": "check reports what submit would do for the same request and snapshot, including override expiry, the repair-only freeze and claim authority, and writes no record or ref.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "override expiry accounted",
+          "sourceCondition": "check reports what submit would do for the same request and snapshot, including override expiry, the repair-only freeze and claim authority, and writes no record or ref.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "repair-only freeze accounted",
+          "sourceCondition": "check reports what submit would do for the same request and snapshot, including override expiry, the repair-only freeze and claim authority, and writes no record or ref.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "claim authority accounted",
+          "sourceCondition": "check reports what submit would do for the same request and snapshot, including override expiry, the repair-only freeze and claim authority, and writes no record or ref.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "no records written",
+          "sourceCondition": "check reports what submit would do for the same request and snapshot, including override expiry, the repair-only freeze and claim authority, and writes no record or ref.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "no refs written",
+          "sourceCondition": "check reports what submit would do for the same request and snapshot, including override expiry, the repair-only freeze and claim authority, and writes no record or ref.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "submit#retry-concurrent",
+      "goalFile": "submit.ts",
+      "line": 25,
+      "condition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+      "clauses": [
+        {
+          "condition": "workspace head movement forces fresh snapshot",
+          "sourceCondition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "record tip movement forces fresh snapshot",
+          "sourceCondition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "remeasure all obligations",
+          "sourceCondition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "bounded retries",
+          "sourceCondition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "exhaustion explicit retryable conflict",
+          "sourceCondition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "exhaustion no own authoritative changes",
+          "sourceCondition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "never reuse verdict for changed candidate",
+          "sourceCondition": "When another writer moves the head or a record tip after evaluation, submit starts again from a fresh snapshot and re-measures everything, a bounded number of times, then returns a retryable conflict having changed nothing. A verdict is never reused for a different candidate.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "tests.faithful#clauses",
+      "goalFile": "tests-faithful.ts",
+      "line": 13,
+      "condition": "Each actual tagged test identifies the stated clauses of its entry and the executed assertions that detect their violation, including required refusals, boundaries and unchanged authoritative state. A nearby behavior or a title alone is not demonstration.",
+      "clauses": [
+        {
+          "condition": "Each actual tagged test identifies the stated clauses of its entry and the executed assertions that detect their violation, including required refusals, boundaries and unchanged authoritative state.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A nearby behavior or a title alone is not demonstration.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "tests.faithful#valid-refusals",
+      "goalFile": "tests-faithful.ts",
+      "line": 14,
+      "condition": "Negative fixtures satisfy independent prerequisites and have a valid positive control, so an earlier unrelated rejection cannot masquerade as testing the named condition.",
+      "clauses": [
+        {
+          "condition": "Negative fixtures satisfy independent prerequisites and have a valid positive control, so an earlier unrelated rejection cannot masquerade as testing the named condition.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "tests.faithful#causal-evidence",
+      "goalFile": "tests-faithful.ts",
+      "line": 15,
+      "condition": "Isolated targeted mutations with unchanged shipped tests demonstrate that the named tests detect the relevant observable violations. Compilation/setup failures, unrelated guards and failures only in other tests do not count. The clause inventory, executed fault model and unsupported or equivalent mutations are explicit; finite testing is not claimed as exhaustive proof.",
+      "clauses": [
+        {
+          "condition": "Isolated targeted mutations with unchanged shipped tests demonstrate that the named tests detect the relevant observable violations.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "Compilation/setup failures, unrelated guards and failures only in other tests do not count.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "The clause inventory, executed fault model and unsupported or equivalent mutations are explicit; finite testing is not claimed as exhaustive proof.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "build.tests#names-entries",
+      "goalFile": "tests.ts",
+      "line": 16,
+      "condition": "A test names the acceptance entry it demonstrates in its title as goal#entry, for example claims#lock. A trusted runner counts an entry demonstrated when a passing test names it, and attests that per goal for the goal's demonstrated measure.",
+      "clauses": [
+        {
+          "condition": "A test names the acceptance entry it demonstrates in its title as goal#entry, for example claims#lock.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A trusted runner counts an entry demonstrated when a passing test names it, and attests that per goal for the goal's demonstrated measure.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "build.tests#one-entry",
+      "goalFile": "tests.ts",
+      "line": 19,
+      "condition": "A test names at most one entry. A title naming two or more, or naming an entry that does not exist, demonstrates nothing and counts as a fault.",
+      "clauses": [
+        {
+          "condition": "A test names at most one entry.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        },
+        {
+          "condition": "A title naming two or more, or naming an entry that does not exist, demonstrates nothing and counts as a fault.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "build.tests#behavior",
+      "goalFile": "tests.ts",
+      "line": 21,
+      "condition": "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls.",
+      "clauses": [
+        {
+          "condition": "Tests demonstrate the required behavior, including refusals and unchanged state after failure, rather than only counting successful calls.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    },
+    {
+      "tag": "build.tests#real-git",
+      "goalFile": "tests.ts",
+      "line": 22,
+      "condition": "The git store is exercised against a real repository, not a mock of git.",
+      "clauses": [
+        {
+          "condition": "The git store is exercised against a real repository, not a mock of git.",
+          "status": "untested",
+          "runtimeTests": [],
+          "assertions": [],
+          "mutation": null
+        }
+      ]
+    }
+  ]
+}

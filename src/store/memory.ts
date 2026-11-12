@@ -88,6 +88,10 @@ export class MemoryStore implements Store<Patch> {
 
   // ---- writes
 
+  async prepareClaim(_goal: GoalId, _scope: string, body: ClaimBody): Promise<ClaimLock> {
+    return { body, token: hashOf(body) };
+  }
+
   async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
     const key = `${goal}/${scope}`;
     if (this.#claims.has(key)) return null;
@@ -107,6 +111,10 @@ export class MemoryStore implements Store<Patch> {
         const ws = this.#workspace(w.workspace);
         if (ws.head !== w.expectHead) throw new Contention(`${w.workspace} moved: expected ${w.expectHead}, at ${ws.head}`);
         if (!ws.states.has(w.candidate)) throw new Error(`unknown candidate ${w.candidate}`);
+      } else if (w.op === "claim") {
+        const record = writes.find((entry) => entry.op === "append" && entry.goal === w.goal);
+        if (!record || record.op !== "append" || record.record.kind !== "claim") throw new Error("claim creation requires its signed claim record");
+        if (this.#claims.has(`${w.goal}/${w.scope}`)) throw new Contention(`claim ${w.goal}/${w.scope} is already held`);
       } else if (this.#claims.get(`${w.goal}/${w.scope}`)?.token !== w.token) {
         throw new Contention(`claim ${w.goal}/${w.scope} is not held with that token`);
       }
@@ -118,7 +126,9 @@ export class MemoryStore implements Store<Patch> {
         this.#chains.set(w.goal, chain);
         for (const a of w.inputs ?? []) this.#inputs.set(a.hash, a);
       } else if (w.op === "land") this.#workspace(w.workspace).head = w.candidate;
-      else this.#claims.delete(`${w.goal}/${w.scope}`);
+      else if (w.op === "claim") {
+        this.#claims.set(`${w.goal}/${w.scope}`, w.lock);
+      } else if (w.op === "release") this.#claims.delete(`${w.goal}/${w.scope}`);
     }
   }
 

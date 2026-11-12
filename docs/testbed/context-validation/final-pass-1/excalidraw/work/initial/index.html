@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Excalidraw</title>
+  <link rel="stylesheet" href="editor.css">
+  <script type="module" src="editor.js"></script>
+</head>
+<body>
+  <main id="editor" aria-label="Drawing editor">
+    <svg id="canvas" tabindex="-1" xmlns="http://www.w3.org/2000/svg" aria-label="Drawing canvas">
+      <g id="viewport"><g id="artwork"></g><g id="selection"></g></g>
+    </svg>
+    <div id="text-layer"></div>
+
+    <div class="menu-wrap">
+      <button class="icon-button menu-toggle" type="button" aria-label="Main menu" aria-haspopup="true" aria-expanded="false" aria-controls="main-menu" data-icon="menu"></button>
+      <div class="menu floating" id="main-menu" hidden>
+        <button type="button" id="open"><span data-icon="folder"></span>Open</button>
+        <button type="button" id="save"><span data-icon="save"></span>Save to...</button>
+        <button type="button" id="export"><span data-icon="image"></span>Export image...</button>
+      </div>
+      <input type="file" id="open-file" aria-label="Open scene file" accept=".excalidraw,.json,application/json" hidden>
+    </div>
+
+    <div class="toolbar floating" role="radiogroup" aria-label="Drawing tools">
+      <label class="tool" title="Hand (H)"><input type="radio" name="tool" value="hand" aria-label="Hand (panning tool) — H"><span data-icon="hand"></span></label>
+      <div class="divider"></div>
+      <label class="tool" title="Selection (V or 1)"><input type="radio" name="tool" value="selection" aria-label="Selection" checked><span data-icon="selection"></span></label>
+      <label class="tool" title="Rectangle (R or 2)"><input type="radio" name="tool" value="rectangle" aria-label="Rectangle"><span data-icon="rectangle"></span></label>
+      <label class="tool" title="Diamond (D or 3)"><input type="radio" name="tool" value="diamond" aria-label="Diamond"><span data-icon="diamond"></span></label>
+      <label class="tool" title="Ellipse (O or 4)"><input type="radio" name="tool" value="ellipse" aria-label="Ellipse"><span data-icon="ellipse"></span></label>
+      <label class="tool" title="Arrow (A or 5)"><input type="radio" name="tool" value="arrow" aria-label="Arrow"><span data-icon="arrow"></span></label>
+      <label class="tool" title="Line (L or 6)"><input type="radio" name="tool" value="line" aria-label="Line"><span data-icon="line"></span></label>
+      <label class="tool" title="Text (T or 8)"><input type="radio" name="tool" value="text" aria-label="Text"><span data-icon="text"></span></label>
+    </div>
+
+    <aside class="style-panel floating" aria-label="Selected element properties" hidden>
+      <label>Stroke <input type="color" data-style="strokeColor" aria-label="Stroke color" value="#1e1e1e"></label>
+      <label data-shapes-only>Background <span class="color-controls"><button type="button" id="transparent" title="Transparent" aria-label="Transparent background"></button><input type="color" data-style="backgroundColor" aria-label="Background color" value="#ffffff"></span></label>
+      <label data-strokes-only>Stroke width <select data-style="strokeWidth" aria-label="Stroke width"><option value="1">Thin</option><option value="2">Regular</option><option value="4">Bold</option></select></label>
+      <label data-strokes-only>Stroke style <select data-style="strokeStyle" aria-label="Stroke style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
+      <label>Opacity <input type="range" data-style="opacity" aria-label="Opacity" min="0" max="100" step="5" value="100"></label>
+    </aside>
+
+    <div class="bottom-controls">
+      <div class="control-group" aria-label="Zoom controls">
+        <button class="icon-button" type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
+        <button type="button" id="zoom-reset" aria-label="Reset zoom" title="Reset zoom">100%</button>
+        <button class="icon-button" type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
+      </div>
+      <div class="control-group" aria-label="History controls">
+        <button class="icon-button" type="button" id="undo" aria-label="Undo" title="Undo" data-icon="undo" disabled></button>
+        <button class="icon-button" type="button" id="redo" aria-label="Redo" title="Redo" data-icon="redo" disabled></button>
+      </div>
+    </div>
+
+    <div id="status" role="alert" hidden></div>
+  </main>
+
+  <dialog id="save-dialog" aria-labelledby="save-title">
+    <header><h1 id="save-title">Save to...</h1><form method="dialog"><button class="icon-button" type="submit" aria-label="Close" data-icon="close"></button></form></header>
+    <button class="primary-button" type="button" id="save-file"><span data-icon="save"></span>Save to file</button>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <header><h1 id="export-title">Export image</h1><form method="dialog"><button class="icon-button" type="submit" aria-label="Close" data-icon="close"></button></form></header>
+    <button class="primary-button" type="button" id="export-svg"><span data-icon="image"></span>Export to SVG</button>
+  </dialog>
+</body>
+</html>

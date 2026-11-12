@@ -1,0 +1,269 @@
+[
+  {
+    "id": "final-redis-queued-unwatch",
+    "entry": "atomic-durable",
+    "expected": [
+      [
+        "+",
+        "OK"
+      ],
+      [
+        "+",
+        "OK"
+      ],
+      [
+        "+",
+        "QUEUED"
+      ],
+      [
+        "+",
+        "QUEUED"
+      ],
+      [
+        "+",
+        "OK"
+      ],
+      [
+        "*",
+        null
+      ],
+      [
+        "$",
+        null
+      ]
+    ],
+    "trials": [
+      [
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "QUEUED"
+        ],
+        [
+          "+",
+          "QUEUED"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "*",
+          null
+        ],
+        [
+          "$",
+          null
+        ]
+      ],
+      [
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "QUEUED"
+        ],
+        [
+          "+",
+          "QUEUED"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "*",
+          null
+        ],
+        [
+          "$",
+          null
+        ]
+      ]
+    ],
+    "pass": true
+  },
+  {
+    "id": "final-redis-exec-save-time",
+    "entry": "atomic-durable",
+    "expected": {
+      "allQueued": true,
+      "commandCount": 25004,
+      "set": [
+        "+",
+        "OK"
+      ],
+      "pingTail": [
+        "+",
+        "PONG"
+      ],
+      "finalReplies": [
+        [
+          "+",
+          "OK"
+        ],
+        [
+          ":",
+          1
+        ],
+        [
+          "$",
+          "6c697665"
+        ]
+      ]
+    },
+    "trials": [
+      {
+        "allQueued": true,
+        "commandCount": 25004,
+        "set": [
+          "+",
+          "OK"
+        ],
+        "pingTail": [
+          "+",
+          "PONG"
+        ],
+        "finalReplies": [
+          [
+            "+",
+            "OK"
+          ],
+          [
+            ":",
+            1
+          ],
+          [
+            "$",
+            "6c697665"
+          ]
+        ]
+      },
+      {
+        "allQueued": true,
+        "commandCount": 25004,
+        "set": [
+          "+",
+          "OK"
+        ],
+        "pingTail": [
+          "+",
+          "PONG"
+        ],
+        "finalReplies": [
+          [
+            "+",
+            "OK"
+          ],
+          [
+            ":",
+            1
+          ],
+          [
+            "$",
+            "6c697665"
+          ]
+        ]
+      }
+    ],
+    "pass": true
+  },
+  {
+    "id": "final-redis-own-watch-mutation",
+    "entry": "atomic-durable",
+    "expected": [
+      [
+        "+",
+        "OK"
+      ],
+      [
+        "+",
+        "OK"
+      ],
+      [
+        "+",
+        "OK"
+      ],
+      [
+        "+",
+        "QUEUED"
+      ],
+      [
+        "*",
+        null
+      ],
+      [
+        "$",
+        "6368616e676564"
+      ]
+    ],
+    "trials": [
+      [
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "QUEUED"
+        ],
+        [
+          "*",
+          null
+        ],
+        [
+          "$",
+          "6368616e676564"
+        ]
+      ],
+      [
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "OK"
+        ],
+        [
+          "+",
+          "QUEUED"
+        ],
+        [
+          "*",
+          null
+        ],
+        [
+          "$",
+          "6368616e676564"
+        ]
+      ]
+    ],
+    "pass": true
+  }
+]

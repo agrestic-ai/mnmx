@@ -1,0 +1,120 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/submit.js.before	2026-11-04 09:31:08
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/submit.js.after	2026-11-04 09:31:08
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ /** Submission evaluates a fresh candidate, then atomically records its complete outcome. */
+ import { goal, timestamp, refComponent, validateReview } from './goal.js';
+ import { measureIdentity } from './graph.js';
+@@ -12,12 +13,14 @@
+         throw Error('Actor key is not trusted');
+ }
+ export function body(c, id, a, kind, extra = {}) {
+-    return { previous: c.reader.sync(id).tip, kind, requestId: a.requestId, goal: id, lock: c.resolution.lock, actor: a.actor.id, accountable: a.accountable, engine: c.signer.id, serves: a.serves ?? [], why: a.why, at: c.now(), inputs: [], results: [], blocks: [], ...extra };
++    return { previous: c.reader.sync(id).tip, kind, requestId: a.requestId, goal: id, lock: c.resolution.lock, actor: a.actor.id, accountable: a.accountable, engine: c.signer.id, serves: a.serves ?? [], why: a.why, at: c.now(), inputs: [], results: [], blocks: [], ...globalThis.__auditSpread(extra) };
+ }
+ export function targets(c, s) {
+-    for (const scope of [s.scope, ...Object.values(s.scopes ?? {})])
++    for (const scope of [s.scope, ...Object.values(s.scopes ?? {})]) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         if (scope !== undefined)
+             refComponent(scope);
++    }
+     const ids = s.goals ?? (s.goal ? [s.goal] : []);
+     if (!ids.length || new Set(ids).size !== ids.length)
+         throw Error('Unique targets required');
+@@ -30,6 +33,7 @@
+ }
+ function replay(c, s, gs) {
+     for (const g of c.resolution.goals.values()) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         const prior = c.reader.sync(g.id).requests.get(s.requestId);
+         if (prior) {
+             if (!['land', 'reject', 'override'].includes(prior.kind))
+@@ -52,9 +56,11 @@
+     const workspace = workspaces[0], head = c.store.head(workspace), blocks = [];
+     const add = (goal, code, reason) => blocks.push({ goal, code, reason });
+     const repairGoals = new Set(snapshots.flatMap(x => [...x.p.overrides.values()].map(o => o.repair.id)));
+-    for (const id of s.serves ?? [])
++    for (const id of s.serves ?? []) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         if (!c.resolution.goals.has(id) && !repairGoals.has(id))
+             throw Error(`Unknown serves goal ${id}`);
++    }
+     let candidate = head;
+     try {
+         candidate = c.store.candidate(workspace, s.base, s.change);
+@@ -64,13 +70,17 @@
+     }
+     const rules = new Map();
+     for (const g of gs) {
+-        for (const r of c.resolution.rules(g.id))
++        (globalThis.__audit?.bump)("loopIterations", 1);
++        for (const r of c.resolution.rules(g.id)) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             rules.set(hash([r.goal, measureIdentity(r.measure), r.hold]), r);
++        }
+         if (g.measure && !([...rules.values()].some(r => r.goal === g.id && measureIdentity(r.measure) === measureIdentity(g.measure))))
+             rules.set(`tracking:${g.id}`, { goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });
+     }
+     const results = [], admitted = new Map();
+     for (const r of rules.values()) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         const measured = measure(r, s.inputs ?? [], candidate, s.actor.id, s.accountable, c.trust);
+         results.push(measured.result);
+         if (measured.input)
+@@ -81,6 +91,7 @@
+     await Promise.resolve(); // Permit independent writers to run before authorization and CAS.
+     const authorizedAt = c.now(), claims = [];
+     for (const g of gs) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         const scope = s.scopes?.[g.id] ?? s.scope;
+         if (scope) {
+             const claim = c.store.claim(g.id, scope);
+@@ -95,9 +106,11 @@
+         }
+     }
+     const expired = snapshots.flatMap(x => [...x.p.overrides.values()].filter(o => Date.parse(o.expires) <= Date.parse(authorizedAt)).map(o => ({ id: x.g.id, o })));
+-    for (const { id, o } of expired)
++    for (const { id, o } of expired) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         if (!s.serves?.includes(o.repair.id))
+             add(id, 'repair-only', `Expired override requires ${o.repair.id}`);
++    }
+     let override;
+     if (s.override) {
+         const failed = [...new Set(blocks.filter(b => b.code === 'hold').map(b => b.goal))].sort(), requested = [...s.override.holds].sort();
+@@ -116,11 +129,11 @@
+     }
+     const stopping = blocks.filter(b => !(override && b.code === 'hold' && override.holds.includes(b.goal)));
+     const lands = stopping.length === 0;
+-    const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results, blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...(lands ? { expectation: s.expectation, override, claim: (() => {
++    const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results, blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...globalThis.__auditSpread((lands ? { expectation: s.expectation, override, claim: (() => {
+                 const scope = s.scopes?.[g.id] ?? s.scope;
+                 const held = scope ? c.store.claim(g.id, scope) : null;
+                 return held ? c.store.record(held.record).claim : undefined;
+-            })() } : {}) }), s.actor, c.signer));
++            })() } : {})) }), s.actor, c.signer));
+     return { outcome: { status: lands ? 'land' : 'reject', head: lands ? candidate : head, results: records[0].results, blocks: records[0].blocks, records, repairGoals: [...new Map(records.flatMap(r => r.override ? [[r.override.repair.id, r.override.repair]] : [])).values()] }, write: { appends: records.map(r => ({ goal: r.goal, expected: r.previous, record: r })), heads: lands ? [{ workspace, expected: head, value: candidate }] : [{ workspace, expected: head, value: head }], claims: lands ? claims : [], inputs: [...admitted.values()] } };
+ }
+ export async function submit(c, s, preview = false) {
+@@ -132,15 +145,18 @@
+     }
+     const gs = targets(c, s);
+     for (let attempt = 0; attempt <= c.retries; attempt++) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         const prior = replay(c, s, gs);
+         if (prior)
+             return prior;
+         const evaluation = await evaluate(c, s, gs);
+         if (preview)
+-            return { ...evaluation.outcome, records: [] };
++            return { ...globalThis.__auditSpread(evaluation.outcome), records: [] };
+         if (c.store.write(evaluation.write)) {
+-            for (const g of gs)
++            for (const g of gs) {
++                (globalThis.__audit?.bump)("loopIterations", 1);
+                 c.reader.sync(g.id);
++            }
+             return evaluation.outcome;
+         }
+     }

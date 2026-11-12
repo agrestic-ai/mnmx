@@ -1,0 +1,88 @@
+--- iteration13/goals/code-cost.ts
++++ iteration14/goals/code-cost.ts
+@@ -6,6 +6,11 @@
+   statement:
+     "Speed comes from the right structure: the work an operation does grows with what changed, not with history, " +
+     "and no cache, index or fast path exists that a better structure would make unnecessary or that makes the code harder to read.",
++  acceptance: {
++    incremental: "After initial verification with unchanged definitions, current-state reads, request replay, preview and single-record writes process new or currently relevant data without rescanning or copying the accumulated verified prefix merely to recover current state.",
++    accounting: "Cost evidence counts retrieval, decoding, verification, traversal, copying and serialization across increasing retained histories with equal current state, changes and outputs. Cold reconstruction, explicitly requested full-history output and selected historical analytics are accounted for separately according to their actual input and output sizes.",
++    rebuildable: "Any derived state remains subordinate to signed Git truth: reopening or rebuilding, external appends and definition reloads preserve correct results, and a nonextending verified chain is still refused. Improvements do not hide invalidation or make the code harder to read.",
++  },
+   serves: ["code.story"],
+   judge: codeReviewer,
+   criteria: {
+--- iteration13/goals/judges/code-cost.md
++++ iteration14/goals/judges/code-cost.md
+@@ -21,3 +21,27 @@
+ Quote the lines that decided the score, with file and line numbers. Ignore
+ test files. Judge only this quality: narrative order, duplication, module
+ focus and fidelity to the design are other judges' concerns.
++
++## Cost scope and executed evidence
++
++Assess total operation work: retrieval, verification, traversal, copying,
++serialization and derived-state maintenance. For a warmed engine with unchanged
++definitions, extending a verified chain processes new records without reprocessing
++its verified prefix. Repeated current-state reads, request-id replay, preview and
++single-record writes do not scan or copy accumulated history merely to recover
++current state. Account separately for newly affected goals, rules, live claims,
++unresolved overrides and required output size.
++
++Initial verification or rebuilding from authoritative Git may examine the full
++chain. Explicit complete-history output necessarily costs at least its output
++size. Historical analytics may examine their selected sample and perform the
++fitting required by their documented semantics. These allowances do not excuse
++private full-history copies or scans inside incremental operations.
++
++For each public operation report cold and warmed cost drivers, required output,
++and work repeated on unchanged inputs. Compare warmed operations across histories
++of increasing length with equal current state, equal changes and equal output;
++count records visited/copied/decoded and signatures checked, rather than relying
++only on wall-clock timings. Verify externally appended suffixes and cold rebuilds.
++Inspect retained derived structures for necessity, clarity, invalidation and
++rebuildability; neither adding a cache nor removing indexes proves conformance.
+--- iteration13/goals/judges/tests-faithful.md
++++ iteration14/goals/judges/tests-faithful.md
+@@ -20,3 +20,27 @@
+ Quote the test and entry lines that decided the score, with file and line
+ numbers. Judge only the tests against the entries: the quality of the code
+ under test is other judges' concern.
++
++## Causal evidence
++
++Inventory actual runtime test titles. Decompose each named acceptance entry into
++its stated independently falsifiable clauses: positive behavior, refusals,
++boundaries, provenance and unchanged authoritative state after failure. For each
++tagged test identify its fixture, executed operation and detecting assertion for
++each clause. Multiple tests sharing a tag do not excuse a tagged test that checks
++only an unrelated condition; untagged supporting tests are permitted.
++
++A negative fixture must satisfy earlier independent prerequisites so it exercises
++the intended condition. Include a nearby valid positive control. For example,
++duplicate-append refusal uses independently valid signed records sharing the old
++tip, not a record whose altered previous pointer already invalidates its hash.
++
++Execute isolated clause-targeted mutations against unchanged shipped tests. A
++mutation is credited only when the original passes, the mutant remains executable,
++and the named test fails because its required observable result changes.
++Compilation failures, broken setup, unrelated guards, timeouts and failures only
++in other tests are not evidence for that tag. Preserve the mutation, command,
++result and detecting assertion. Equivalent or unsupported mutations remain
++explicitly qualified. Publish the finite fault model and unresolved clauses;
++a passing tag census or source inspection alone is not causal coverage, and
++finite mutation results are not a proof against every possible implementation bug.
+--- iteration13/goals/tests-faithful.ts
++++ iteration14/goals/tests-faithful.ts
+@@ -9,6 +9,11 @@
+ export default goal({
+   id: "tests.faithful",
+   statement: "Every test that names an acceptance entry would fail if that entry's condition stopped being true.",
++  acceptance: {
++    clauses: "Each actual tagged test identifies the stated clauses of its entry and the executed assertions that detect their violation, including required refusals, boundaries and unchanged authoritative state. A nearby behavior or a title alone is not demonstration.",
++    "valid-refusals": "Negative fixtures satisfy independent prerequisites and have a valid positive control, so an earlier unrelated rejection cannot masquerade as testing the named condition.",
++    "causal-evidence": "Isolated targeted mutations with unchanged shipped tests demonstrate that the named tests detect the relevant observable violations. Compilation/setup failures, unrelated guards and failures only in other tests do not count. The clause inventory, executed fault model and unsupported or equivalent mutations are explicit; finite testing is not claimed as exhaustive proof.",
++  },
+   serves: ["recoverable"],
+   judge: codeReviewer,
+   criteria: {

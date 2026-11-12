@@ -1,0 +1,3456 @@
+{
+  "note": "Static exported runtime-symbol reference inventory; references include declaration and public re-export, not proof of runtime call frequency. Public API exports may legitimately have external callers.",
+  "modules": [
+    {
+      "file": "claims.ts",
+      "lines": 46,
+      "header": "/** Claim operations preserve holder authority and checkpoints through atomic signed writes. */",
+      "imports": [
+        "./goal.js",
+        "./records.js",
+        "./submit.js"
+      ],
+      "exports": [
+        {
+          "name": "claim",
+          "kind": "function",
+          "line": 8,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 8,
+              "text": "export function claim(c: Context, a: ClaimRequest): Record {"
+            },
+            {
+              "file": "claims.ts",
+              "line": 17,
+              "text": "throw Error('Invalid claim');"
+            },
+            {
+              "file": "claims.ts",
+              "line": 18,
+              "text": "if (c.store.claim(a.goal, a.scope))"
+            },
+            {
+              "file": "claims.ts",
+              "line": 20,
+              "text": "const r = signRecord(body(c, a.goal, a, 'claim', { claim: { scope: a.scope, estimate: a.estimate, observation: a.observation, expires: a.expires } }), a.actor, c.signer);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 36,
+              "text": "const held = c.store.claim(a.goal, a.scope);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 42,
+              "text": "const r = signRecord(body(c, a.goal, a, 'checkpoint', { claim: c.store.record(held.record).claim, progress: release ? { released: true } : a.progress }), a.actor, c.signer);"
+            },
+            {
+              "file": "engine.ts",
+              "line": 8,
+              "text": "import { claim, checkpoint, type ClaimRequest, type ClaimAction } from './claims.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 40,
+              "text": "claim(request: ClaimRequest) {"
+            },
+            {
+              "file": "engine.ts",
+              "line": 41,
+              "text": "return this.queue.run([request.goal], async () => claim(this.context, request));"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 94,
+              "text": "claim(goal: string, scope: string): ClaimRef | null {"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 102,
+              "text": "if (!r.claim || r.goal !== goal || r.claim.scope !== scope)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 103,
+              "text": "throw Error('Invalid claim ref');"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 104,
+              "text": "return { goal, scope, record: r.hash, actor: r.actor, expires: r.claim.expires };"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 108,
+              "text": "return this.git(['for-each-ref', '--format=%(refname)', `refs/claims/${goal}/`]).split('\\n').filter(Boolean).map(ref => this.claim(goal, ref.split('/').at(-1)!)!);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 139,
+              "text": "throw Error('Invalid claim');"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 172,
+              "text": "throw Error('Missing claim record');"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 78,
+              "text": "claim(goal: string, scope: string): ClaimRef | null {"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 95,
+              "text": "if ((w.appends ?? []).some(a => this.tip(a.goal) !== a.expected) || (w.claims ?? []).some(c => (this.claim(c.goal, c.scope)?.record ?? null) !== c.expected) || (w.heads ?? []).some(h => this.head(h.workspace) !== h.expected))"
+            },
+            {
+              "file": "records.ts",
+              "line": 5,
+              "text": "export type Kind = 'claim' | 'checkpoint' | 'land' | 'reject' | 'override' | 'observe' | 'judgment';"
+            },
+            {
+              "file": "records.ts",
+              "line": 57,
+              "text": "claim?: ClaimData;"
+            },
+            {
+              "file": "signals.ts",
+              "line": 36,
+              "text": "if (!r.claim)"
+            },
+            {
+              "file": "signals.ts",
+              "line": 38,
+              "text": "const key = `${r.goal}/${r.claim.scope}`;"
+            },
+            {
+              "file": "signals.ts",
+              "line": 40,
+              "text": "if (r.kind === 'claim') {"
+            },
+            {
+              "file": "signals.ts",
+              "line": 42,
+              "text": "previous.row.expiredUnfinished = Date.parse(previous.record.claim!.expires) <= Date.parse(r.at);"
+            },
+            {
+              "file": "signals.ts",
+              "line": 43,
+              "text": "const row = { scope: r.claim.scope, estimate: r.claim.estimate, hours: null as number | null, expiredUnfinished: false };"
+            },
+            {
+              "file": "signals.ts",
+              "line": 54,
+              "text": "previous.row.expiredUnfinished = Date.parse(previous.record.claim!.expires) <= Date.parse(r.at);"
+            },
+            {
+              "file": "signals.ts",
+              "line": 59,
+              "text": "row.expiredUnfinished = Date.parse(record.claim!.expires) <= Date.parse(c.now());"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 22,
+              "text": "throw Error('Duplicate claim update');"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 26,
+              "text": "if (c.value.goal !== c.goal || c.value.scope !== c.scope || r.goal !== c.goal || r.claim?.scope !== c.scope || r.claim.expires !== c.value.expires || r.actor !== c.value.actor || r.kind !== 'claim')"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 27,
+              "text": "throw Error('Invalid claim');"
+            },
+            {
+              "file": "stores.ts",
+              "line": 45,
+              "text": "claim(goal: string, scope: string): ClaimRef | null;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 139,
+              "text": "const claim = c.store.claim(g.id, scope);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 140,
+              "text": "if (!claim)"
+            },
+            {
+              "file": "submit.ts",
+              "line": 141,
+              "text": "add(g.id, 'claim-absent', 'Claim is absent');"
+            },
+            {
+              "file": "submit.ts",
+              "line": 142,
+              "text": "else if (Date.parse(claim.expires) <= Date.parse(authorizedAt))"
+            },
+            {
+              "file": "submit.ts",
+              "line": 143,
+              "text": "add(g.id, 'claim-expired', 'Claim expired');"
+            },
+            {
+              "file": "submit.ts",
+              "line": 144,
+              "text": "else if (claim.actor !== s.actor.id)"
+            },
+            {
+              "file": "submit.ts",
+              "line": 145,
+              "text": "add(g.id, 'claim-holder', 'Claim held by another actor');"
+            },
+            {
+              "file": "submit.ts",
+              "line": 147,
+              "text": "claims.push({ goal: g.id, scope, expected: claim.record, value: null });"
+            },
+            {
+              "file": "submit.ts",
+              "line": 172,
+              "text": "const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results, blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...(lands ? { expectation: s.expectation, override, claim: (() => {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 174,
+              "text": "const held = scope ? c.store.claim(g.id, scope) : null;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 175,
+              "text": "return held ? c.store.record(held.record).claim : undefined;"
+            }
+          ]
+        },
+        {
+          "name": "checkpoint",
+          "kind": "function",
+          "line": 30,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 30,
+              "text": "export function checkpoint(c: Context, a: ClaimAction, release = false): Record {"
+            },
+            {
+              "file": "claims.ts",
+              "line": 42,
+              "text": "const r = signRecord(body(c, a.goal, a, 'checkpoint', { claim: c.store.record(held.record).claim, progress: release ? { released: true } : a.progress }), a.actor, c.signer);"
+            },
+            {
+              "file": "engine.ts",
+              "line": 8,
+              "text": "import { claim, checkpoint, type ClaimRequest, type ClaimAction } from './claims.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 43,
+              "text": "checkpoint(request: ClaimAction) {"
+            },
+            {
+              "file": "engine.ts",
+              "line": 44,
+              "text": "return this.queue.run([request.goal], async () => checkpoint(this.context, request));"
+            },
+            {
+              "file": "engine.ts",
+              "line": 47,
+              "text": "return this.queue.run([request.goal], async () => checkpoint(this.context, request, true));"
+            },
+            {
+              "file": "records.ts",
+              "line": 5,
+              "text": "export type Kind = 'claim' | 'checkpoint' | 'land' | 'reject' | 'override' | 'observe' | 'judgment';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 51,
+              "text": "else if (previous && r.kind === 'checkpoint' && (r.progress as {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "engine.ts",
+      "lines": 79,
+      "header": "/** The engine coordinates the concept modules for a headless harness. */",
+      "imports": [
+        "./goal.js",
+        "./graph.js",
+        "./signing.js",
+        "./stores.js",
+        "./read.js",
+        "./submit.js",
+        "./claims.js",
+        "./observe.js",
+        "./judges.js",
+        "./series.js",
+        "./signals.js",
+        "./queue.js"
+      ],
+      "exports": [
+        {
+          "name": "Engine",
+          "kind": "class",
+          "line": 22,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 22,
+              "text": "export class Engine {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "git-store.ts",
+      "lines": 196,
+      "header": "/** Git stores records as commits, claims as refs, and workspaces as untouched branches. */",
+      "imports": [
+        "node:child_process",
+        "./signing.js",
+        "./goal.js",
+        "./records.js",
+        "./stores.js",
+        "./inputs.js",
+        "./store-write.js"
+      ],
+      "exports": [
+        {
+          "name": "GitStore",
+          "kind": "class",
+          "line": 10,
+          "references": [
+            {
+              "file": "git-store.ts",
+              "line": 10,
+              "text": "export class GitStore implements Store {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "goal.ts",
+      "lines": 221,
+      "header": "/** Goals describe accountable intent; mechanical facets and judgments remain distinct. */",
+      "imports": [],
+      "exports": [
+        {
+          "name": "refComponent",
+          "kind": "function",
+          "line": 114,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 2,
+              "text": "import { refComponent, timestamp } from './goal.js';"
+            },
+            {
+              "file": "claims.ts",
+              "line": 13,
+              "text": "refComponent(a.scope);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 35,
+              "text": "refComponent(a.scope);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 4,
+              "text": "import { refComponent } from './goal.js';"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 25,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 29,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 30,
+              "text": "refComponent(scope);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 107,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "goal.ts",
+              "line": 114,
+              "text": "export function refComponent(value: string): void {"
+            },
+            {
+              "file": "goal.ts",
+              "line": 124,
+              "text": "refComponent(g.id);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 4,
+              "text": "import { refComponent } from './goal.js';"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 79,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 80,
+              "text": "refComponent(scope);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 3,
+              "text": "import { refComponent } from './goal.js';"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 9,
+              "text": "refComponent(a.goal);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 18,
+              "text": "refComponent(c.goal);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 19,
+              "text": "refComponent(c.scope);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 2,
+              "text": "import { goal, timestamp, refComponent, validateReview, type Goal, type Review } from './goal.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 69,
+              "text": "refComponent(scope);"
+            }
+          ]
+        },
+        {
+          "name": "demonstrated",
+          "kind": "value",
+          "line": 118,
+          "references": [
+            {
+              "file": "goal.ts",
+              "line": 118,
+              "text": "export const demonstrated: Quantity<{"
+            },
+            {
+              "file": "goal.ts",
+              "line": 119,
+              "text": "demonstrated: string[];"
+            },
+            {
+              "file": "goal.ts",
+              "line": 120,
+              "text": "} | string[]> = { from: 'artifact:demonstrated', version: 1, unit: 'entries', value: () => {"
+            },
+            {
+              "file": "goal.ts",
+              "line": 121,
+              "text": "throw Error('Bind demonstrated with goal()');"
+            },
+            {
+              "file": "goal.ts",
+              "line": 199,
+              "text": "if (g.measure === demonstrated) {"
+            },
+            {
+              "file": "goal.ts",
+              "line": 202,
+              "text": "throw Error('demonstrated requires acceptance entries');"
+            },
+            {
+              "file": "goal.ts",
+              "line": 203,
+              "text": "g.measure = { ...demonstrated, from: `artifact:demonstrated:${g.id}`, value: data => {"
+            },
+            {
+              "file": "goal.ts",
+              "line": 204,
+              "text": "const found = new Set(Array.isArray(data) ? data : data.demonstrated);"
+            }
+          ]
+        },
+        {
+          "name": "validateGoal",
+          "kind": "function",
+          "line": 123,
+          "references": [
+            {
+              "file": "goal.ts",
+              "line": 123,
+              "text": "export function validateGoal(g: Goal): void {"
+            },
+            {
+              "file": "goal.ts",
+              "line": 210,
+              "text": "validateGoal(g);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 2,
+              "text": "import { type Goal, type Measure, type Bound, validateGoal } from './goal.js';"
+            },
+            {
+              "file": "graph.ts",
+              "line": 20,
+              "text": "validateGoal(g);"
+            }
+          ]
+        },
+        {
+          "name": "validateReview",
+          "kind": "function",
+          "line": 162,
+          "references": [
+            {
+              "file": "goal.ts",
+              "line": 134,
+              "text": "validateReview(g.nextReview);"
+            },
+            {
+              "file": "goal.ts",
+              "line": 162,
+              "text": "export function validateReview(review: Review): void {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 2,
+              "text": "import { goal, timestamp, refComponent, validateReview, type Goal, type Review } from './goal.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 184,
+              "text": "validateReview(s.expectation.when);"
+            }
+          ]
+        },
+        {
+          "name": "timestamp",
+          "kind": "function",
+          "line": 166,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 2,
+              "text": "import { refComponent, timestamp } from './goal.js';"
+            },
+            {
+              "file": "claims.ts",
+              "line": 16,
+              "text": "if (!timestamp(a.expires) || Date.parse(a.expires) <= Date.parse(c.now()) || !Number.isFinite(a.estimate) || a.estimate < 0 || !a.observation.trim())"
+            },
+            {
+              "file": "goal.ts",
+              "line": 163,
+              "text": "if ('at' in review ? !timestamp(review.at) : !('on' in review ? review.on : review.evidence)?.trim())"
+            },
+            {
+              "file": "goal.ts",
+              "line": 166,
+              "text": "export function timestamp(s: string): boolean {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 2,
+              "text": "import { goal, timestamp, refComponent, validateReview, type Goal, type Review } from './goal.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 160,
+              "text": "else if (!s.actor.id.startsWith('op:') || !s.override.reason.trim() || !timestamp(expires) || Date.parse(expires) <= Date.parse(authorizedAt) || hash(failed) !== hash(requested) || !failed.length)"
+            }
+          ]
+        },
+        {
+          "name": "goal",
+          "kind": "value",
+          "line": 216,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 2,
+              "text": "import { refComponent, timestamp } from './goal.js';"
+            },
+            {
+              "file": "claims.ts",
+              "line": 6,
+              "text": "goal: string;"
+            },
+            {
+              "file": "claims.ts",
+              "line": 12,
+              "text": "throw Error('Unknown serves goal');"
+            },
+            {
+              "file": "claims.ts",
+              "line": 14,
+              "text": "if (!c.resolution.goals.has(a.goal))"
+            },
+            {
+              "file": "claims.ts",
+              "line": 15,
+              "text": "throw Error('Unknown goal');"
+            },
+            {
+              "file": "claims.ts",
+              "line": 18,
+              "text": "if (c.store.claim(a.goal, a.scope))"
+            },
+            {
+              "file": "claims.ts",
+              "line": 20,
+              "text": "const r = signRecord(body(c, a.goal, a, 'claim', { claim: { scope: a.scope, estimate: a.estimate, observation: a.observation, expires: a.expires } }), a.actor, c.signer);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 21,
+              "text": "if (!c.store.write({ appends: [{ goal: a.goal, expected: r.previous, record: r }], claims: [{ goal: a.goal, scope: a.scope, expected: null, value: { goal: a.goal, scope: a.scope, record: r.hash, actor: r.actor, expires: a.expires } }] }))"
+            },
+            {
+              "file": "claims.ts",
+              "line": 26,
+              "text": "goal: string;"
+            },
+            {
+              "file": "claims.ts",
+              "line": 34,
+              "text": "throw Error('Unknown serves goal');"
+            },
+            {
+              "file": "claims.ts",
+              "line": 36,
+              "text": "const held = c.store.claim(a.goal, a.scope);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 42,
+              "text": "const r = signRecord(body(c, a.goal, a, 'checkpoint', { claim: c.store.record(held.record).claim, progress: release ? { released: true } : a.progress }), a.actor, c.signer);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 43,
+              "text": "if (!c.store.write({ appends: [{ goal: a.goal, expected: r.previous, record: r }], claims: [{ goal: a.goal, scope: a.scope, expected: held.record, value: release ? null : held }] }))"
+            },
+            {
+              "file": "engine.ts",
+              "line": 2,
+              "text": "import type { Goal } from './goal.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 38,
+              "text": "return this.queue.run(request.goals ?? [request.goal!], () => submit(this.context, request));"
+            },
+            {
+              "file": "engine.ts",
+              "line": 41,
+              "text": "return this.queue.run([request.goal], async () => claim(this.context, request));"
+            },
+            {
+              "file": "engine.ts",
+              "line": 44,
+              "text": "return this.queue.run([request.goal], async () => checkpoint(this.context, request));"
+            },
+            {
+              "file": "engine.ts",
+              "line": 47,
+              "text": "return this.queue.run([request.goal], async () => checkpoint(this.context, request, true));"
+            },
+            {
+              "file": "engine.ts",
+              "line": 50,
+              "text": "return this.queue.run([request.goal], async () => observe(this.context, request));"
+            },
+            {
+              "file": "engine.ts",
+              "line": 53,
+              "text": "return this.queue.run([request.goal], async () => judgment(this.context, request));"
+            },
+            {
+              "file": "engine.ts",
+              "line": 61,
+              "text": "throw Error('Unknown goal');"
+            },
+            {
+              "file": "engine.ts",
+              "line": 71,
+              "text": "out.due.push(v.goal.id);"
+            },
+            {
+              "file": "engine.ts",
+              "line": 73,
+              "text": "out.events.push(v.goal.id);"
+            },
+            {
+              "file": "engine.ts",
+              "line": 75,
+              "text": "out.evidence.push(v.goal.id);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 4,
+              "text": "import { refComponent } from './goal.js';"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 24,
+              "text": "private recordRef(goal: string): string {"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 25,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 26,
+              "text": "return `refs/records/${goal}`;"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 28,
+              "text": "private claimRef(goal: string, scope: string): string {"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 29,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 31,
+              "text": "return `refs/claims/${goal}/${scope}`;"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 43,
+              "text": "tip(goal: string): string | null {"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 44,
+              "text": "const commit = this.ref(this.recordRef(goal));"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 56,
+              "text": "suffix(goal: string, after: string | null): Record[] {"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 57,
+              "text": "let commit = this.ref(this.recordRef(goal));"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 94,
+              "text": "claim(goal: string, scope: string): ClaimRef | null {"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 95,
+              "text": "const commit = this.ref(this.claimRef(goal, scope));"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 102,
+              "text": "if (!r.claim || r.goal !== goal || r.claim.scope !== scope)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 104,
+              "text": "return { goal, scope, record: r.hash, actor: r.actor, expires: r.claim.expires };"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 106,
+              "text": "claims(goal: string): ClaimRef[] {"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 107,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 108,
+              "text": "return this.git(['for-each-ref', '--format=%(refname)', `refs/claims/${goal}/`]).split('\\n').filter(Boolean).map(ref => this.claim(goal, ref.split('/').at(-1)!)!);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 123,
+              "text": "const ref = this.recordRef(a.goal);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 125,
+              "text": "if (a.record.goal !== a.goal || a.record.previous !== a.expected)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 133,
+              "text": "const ref = this.claimRef(c.goal, c.scope);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 138,
+              "text": "if (c.value && (c.value.goal !== c.goal || c.value.scope !== c.scope))"
+            },
+            {
+              "file": "goal.ts",
+              "line": 121,
+              "text": "throw Error('Bind demonstrated with goal()');"
+            },
+            {
+              "file": "goal.ts",
+              "line": 216,
+              "text": "export const goal = factory({});"
+            },
+            {
+              "file": "graph.ts",
+              "line": 2,
+              "text": "import { type Goal, type Measure, type Bound, validateGoal } from './goal.js';"
+            },
+            {
+              "file": "graph.ts",
+              "line": 5,
+              "text": "goal: string;"
+            },
+            {
+              "file": "graph.ts",
+              "line": 22,
+              "text": "throw Error(`Duplicate goal ${g.id}`);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 42,
+              "text": "throw Error(`Unknown goal ${id}`);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 77,
+              "text": "throw Error(`Conflicting holds: ${old.goal}, ${r.goal}`);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 105,
+              "text": "merge({ goal: g.id, owner: g.owner, measure: g.measure!, hold: g.hold }, true);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 135,
+              "text": "workspaces[g.id] = this.rules(g.id).map(r => ({ goal: r.goal, identity: measureIdentity(r.measure), hold: r.hold }));"
+            },
+            {
+              "file": "graph.ts",
+              "line": 148,
+              "text": "found.push(`${id}:${a.goal}`);"
+            },
+            {
+              "file": "index.ts",
+              "line": 2,
+              "text": "* goal introduces facets; signing supplies canonical identities for graph resolution."
+            },
+            {
+              "file": "index.ts",
+              "line": 10,
+              "text": "export * from './goal.js';"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 3,
+              "text": "import type { Measure } from './goal.js';"
+            },
+            {
+              "file": "judges.ts",
+              "line": 5,
+              "text": "goal: string;"
+            },
+            {
+              "file": "judges.ts",
+              "line": 19,
+              "text": "throw Error('Unknown serves goal');"
+            },
+            {
+              "file": "judges.ts",
+              "line": 20,
+              "text": "const g = c.resolution.goals.get(a.goal);"
+            },
+            {
+              "file": "judges.ts",
+              "line": 36,
+              "text": "if (prior.goal !== g.id || prior.judgment?.subject !== a.subject || !prior.judgment.judge)"
+            },
+            {
+              "file": "judges.ts",
+              "line": 37,
+              "text": "throw Error('Corroboration must name same goal and subject');"
+            },
+            {
+              "file": "judges.ts",
+              "line": 40,
+              "text": "if (!c.store.write({ appends: [{ goal: g.id, expected: r.previous, record: r }] }))"
+            },
+            {
+              "file": "judges.ts",
+              "line": 48,
+              "text": "const key = JSON.stringify([r.goal, r.judgment.subject]);"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 2,
+              "text": "import type { Measure, Bound } from './goal.js';"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 8,
+              "text": "goal: string;"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 23,
+              "text": "const result: Result = { goal: rule.goal, identity: measureIdentity(m), from: m.from, version: m.version, unit: m.unit, verdict: 'unknown' };"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 4,
+              "text": "import { refComponent } from './goal.js';"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 35,
+              "text": "tip(goal: string): string | null {"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 36,
+              "text": "return this.tips.get(goal) ?? null;"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 44,
+              "text": "suffix(goal: string, after: string | null): Record[] {"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 46,
+              "text": "let tip = this.tip(goal);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 78,
+              "text": "claim(goal: string, scope: string): ClaimRef | null {"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 79,
+              "text": "refComponent(goal);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 81,
+              "text": "return structuredClone(this.locks.get(goal)?.get(scope) ?? null);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 83,
+              "text": "claims(goal: string): ClaimRef[] {"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 84,
+              "text": "return [...this.locks.get(goal)?.values() ?? []].map(x => structuredClone(x));"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 95,
+              "text": "if ((w.appends ?? []).some(a => this.tip(a.goal) !== a.expected) || (w.claims ?? []).some(c => (this.claim(c.goal, c.scope)?.record ?? null) !== c.expected) || (w.heads ?? []).some(h => this.head(h.workspace) !== h.expected))"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 99,
+              "text": "this.tips.set(a.goal, a.record.hash);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 102,
+              "text": "const map = this.locks.get(c.goal) ?? new Map();"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 107,
+              "text": "this.locks.set(c.goal, map);"
+            },
+            {
+              "file": "observe.ts",
+              "line": 8,
+              "text": "goal: string;"
+            },
+            {
+              "file": "observe.ts",
+              "line": 13,
+              "text": "const g = c.resolution.goals.get(a.goal);"
+            },
+            {
+              "file": "observe.ts",
+              "line": 15,
+              "text": "throw Error('Unknown goal');"
+            },
+            {
+              "file": "observe.ts",
+              "line": 18,
+              "text": "throw Error('Unknown serves goal');"
+            },
+            {
+              "file": "observe.ts",
+              "line": 26,
+              "text": "rules.push({ goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });"
+            },
+            {
+              "file": "observe.ts",
+              "line": 29,
+              "text": "const blocks = results.filter(r => c.resolution.goals.get(r.goal)?.hold && r.verdict !== 'pass').map(r => ({ goal: r.goal, code: 'hold', reason: r.reason ?? 'Hold failed' }));"
+            },
+            {
+              "file": "observe.ts",
+              "line": 31,
+              "text": "if (c.store.write({ appends: [{ goal: g.id, expected: r.previous, record: r }], heads: g.workspace ? [{ workspace: g.workspace, expected: head, value: head }] : [], inputs: [...new Map(inputs.map(i => [i.hash, i])).values()] })) {"
+            },
+            {
+              "file": "read.ts",
+              "line": 5,
+              "text": "import type { Goal, Review } from './goal.js';"
+            },
+            {
+              "file": "read.ts",
+              "line": 36,
+              "text": "if (record.goal !== id || record.previous !== previous)"
+            },
+            {
+              "file": "read.ts",
+              "line": 50,
+              "text": "if (o.holds.every(id => r.results.some(x => x.goal === id && x.verdict === 'pass')))"
+            },
+            {
+              "file": "read.ts",
+              "line": 73,
+              "text": "state.blocked.set(b.goal, (state.blocked.get(b.goal) ?? 0) + 1);"
+            },
+            {
+              "file": "read.ts",
+              "line": 105,
+              "text": "throw Error(`Unknown goal ${id}`);"
+            },
+            {
+              "file": "read.ts",
+              "line": 110,
+              "text": "return { goal: { ...structuredClone({ ...g, measure: undefined }), measure: g.measure ? { ...g.measure, ...('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {}) } : undefined }, summary: summary(g), head, certification, nextReview: nextReview ? structuredClone(nextReview) : undefined, review: reviewState(nextReview, now), record: cert ? structuredClone(cert) : undefined, claims: reader.store.claims(id), overrides: structuredClone([...p.overrides.values()]) };"
+            },
+            {
+              "file": "read.ts",
+              "line": 116,
+              "text": "throw Error('Unknown goal');"
+            },
+            {
+              "file": "records.ts",
+              "line": 1,
+              "text": "/** A dual-signed record is the immutable audit unit and a link in its goal's ledger. */"
+            },
+            {
+              "file": "records.ts",
+              "line": 4,
+              "text": "import type { Goal, Review } from './goal.js';"
+            },
+            {
+              "file": "records.ts",
+              "line": 7,
+              "text": "goal: string;"
+            },
+            {
+              "file": "records.ts",
+              "line": 45,
+              "text": "goal: string;"
+            },
+            {
+              "file": "series.ts",
+              "line": 3,
+              "text": "import type { Goal, Quantity } from './goal.js';"
+            },
+            {
+              "file": "series.ts",
+              "line": 44,
+              "text": "const candidates = records.filter(r => r.goal === g.id && r.judgment?.judge?.id === selection.judge);"
+            },
+            {
+              "file": "series.ts",
+              "line": 119,
+              "text": "goal: string;"
+            },
+            {
+              "file": "series.ts",
+              "line": 126,
+              "text": "ratchet = { goal: g.id, bound: Math.min(g.target, latest.smoothed - band), direction: 'min' };"
+            },
+            {
+              "file": "series.ts",
+              "line": 128,
+              "text": "ratchet = { goal: g.id, bound: Math.max(g.target, latest.smoothed + band), direction: 'max' };"
+            },
+            {
+              "file": "signals.ts",
+              "line": 9,
+              "text": "throw Error('Unknown goal');"
+            },
+            {
+              "file": "signals.ts",
+              "line": 20,
+              "text": "return !!cert && c.resolution.rules(s.id).every(rule => cert.results.some(r => r.goal === rule.goal && r.verdict === 'pass'));"
+            },
+            {
+              "file": "signals.ts",
+              "line": 38,
+              "text": "const key = `${r.goal}/${r.claim.scope}`;"
+            },
+            {
+              "file": "signals.ts",
+              "line": 60,
+              "text": "return { stalled: !!own && own.gap !== null && own.gap > 0 && (own.velocity === null || own.velocity <= 0 || own.trend.flat), drift, friction: { lands: lands.length, rejections: state.rejects, rejectionRate: lands.length + state.rejects ? state.rejects / (lands.length + state.rejects) : 0, blocked: Object.fromEntries(state.blocked), overrides, oldestOverrideHours: overrides.length ? Math.max(...overrides.map(x => x.ageHours)) : null }, sizing, calibration: agreement(state.judgments, tolerance), followUp: { overdue: view.review === 'overdue' || view.review === 'due' || [...state.expectations.values()].some(r => ['due', 'overdue'].includes(reviewState(r.expectation!.when, c.now()))), expectation: state.expectation?.expectation, outstanding: [...state.expectations.values()].map(r => ({ requestId: r.requestId, expectation: r.expectation, review: reviewState(r.expectation!.when, c.now()) })) }, failing: !!state.certificate?.results.some(r => c.resolution.goals.get(r.goal)?.hold && r.verdict !== 'pass'), openOverride: state.overrides.size > 0 };"
+            },
+            {
+              "file": "signals.ts",
+              "line": 65,
+              "text": "return s.stalled || s.drift || s.followUp.overdue || s.failing || s.openOverride ? [{ goal: g.id, stalled: s.stalled, drifting: s.drift, overdue: s.followUp.overdue, failing: s.failing, openOverride: s.openOverride }] : [];"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 3,
+              "text": "import { refComponent } from './goal.js';"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 9,
+              "text": "refComponent(a.goal);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 10,
+              "text": "if (chains.has(a.goal) || a.record.goal !== a.goal || a.record.previous !== a.expected)"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 12,
+              "text": "chains.add(a.goal);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 18,
+              "text": "refComponent(c.goal);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 20,
+              "text": "const key = `${c.goal}/${c.scope}`;"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 26,
+              "text": "if (c.value.goal !== c.goal || c.value.scope !== c.scope || r.goal !== c.goal || r.claim?.scope !== c.scope || r.claim.expires !== c.value.expires || r.actor !== c.value.actor || r.kind !== 'claim')"
+            },
+            {
+              "file": "stores.ts",
+              "line": 13,
+              "text": "goal: string;"
+            },
+            {
+              "file": "stores.ts",
+              "line": 21,
+              "text": "goal: string;"
+            },
+            {
+              "file": "stores.ts",
+              "line": 26,
+              "text": "goal: string;"
+            },
+            {
+              "file": "stores.ts",
+              "line": 40,
+              "text": "tip(goal: string): string | null;"
+            },
+            {
+              "file": "stores.ts",
+              "line": 42,
+              "text": "suffix(goal: string, after: string | null): Record[];"
+            },
+            {
+              "file": "stores.ts",
+              "line": 45,
+              "text": "claim(goal: string, scope: string): ClaimRef | null;"
+            },
+            {
+              "file": "stores.ts",
+              "line": 46,
+              "text": "claims(goal: string): ClaimRef[];"
+            },
+            {
+              "file": "submit.ts",
+              "line": 2,
+              "text": "import { goal, timestamp, refComponent, validateReview, type Goal, type Review } from './goal.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 27,
+              "text": "goal?: string;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 34,
+              "text": "[goal: string]: string;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 64,
+              "text": "return { previous: c.reader.sync(id).tip, kind, requestId: a.requestId, goal: id, lock: c.resolution.lock, actor: a.actor.id, accountable: a.accountable, engine: c.signer.id, serves: a.serves ?? [], why: a.why, at: c.now(), inputs: [], results: [], blocks: [], ...extra };"
+            },
+            {
+              "file": "submit.ts",
+              "line": 70,
+              "text": "const ids = s.goals ?? (s.goal ? [s.goal] : []);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 86,
+              "text": "const records = (prior.targets ?? [prior.goal]).map(id => {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 106,
+              "text": "const add = (goal: string, code: string, reason: string) => blocks.push({ goal, code, reason });"
+            },
+            {
+              "file": "submit.ts",
+              "line": 110,
+              "text": "throw Error(`Unknown serves goal ${id}`);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 121,
+              "text": "rules.set(hash([r.goal, measureIdentity(r.measure), r.hold]), r);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 122,
+              "text": "if (g.measure && !([...rules.values()].some(r => r.goal === g.id && measureIdentity(r.measure) === measureIdentity(g.measure!))))"
+            },
+            {
+              "file": "submit.ts",
+              "line": 123,
+              "text": "rules.set(`tracking:${g.id}`, { goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });"
+            },
+            {
+              "file": "submit.ts",
+              "line": 131,
+              "text": "if (c.resolution.goals.get(r.goal)?.hold && measured.result.verdict !== 'pass')"
+            },
+            {
+              "file": "submit.ts",
+              "line": 132,
+              "text": "add(r.goal, 'hold', measured.result.reason ?? 'Hold failed');"
+            },
+            {
+              "file": "submit.ts",
+              "line": 147,
+              "text": "claims.push({ goal: g.id, scope, expected: claim.record, value: null });"
+            },
+            {
+              "file": "submit.ts",
+              "line": 156,
+              "text": "const failed = [...new Set(blocks.filter(b => b.code === 'hold').map(b => b.goal))].sort(), requested = [...s.override.holds].sort();"
+            },
+            {
+              "file": "submit.ts",
+              "line": 166,
+              "text": "const repair = goal({ id: `${gs[0]!.id}.repair.${hash(s.requestId).slice(0, 12)}`, statement: `Restore compliance with ${requested.join(', ')}`, owner, nextReview: { at: expires }, serves: gs.map(g => g.id) });"
+            },
+            {
+              "file": "submit.ts",
+              "line": 170,
+              "text": "const stopping = blocks.filter(b => !(override && b.code === 'hold' && override.holds.includes(b.goal)));"
+            },
+            {
+              "file": "submit.ts",
+              "line": 177,
+              "text": "return { outcome: { status: lands ? 'land' : 'reject', head: lands ? candidate : head, results: records[0]!.results, blocks: records[0]!.blocks, records, repairGoals: [...new Map(records.flatMap(r => r.override ? [[r.override.repair.id, r.override.repair] as const] : [])).values()] }, write: { appends: records.map(r => ({ goal: r.goal, expected: r.previous, record: r })), heads: lands ? [{ workspace, expected: head, value: candidate }] : [{ workspace, expected: head, value: head }], claims: lands ? claims : [], inputs: [...admitted.values()] } };"
+            },
+            {
+              "file": "submit.ts",
+              "line": 200,
+              "text": "return { status: 'conflict', results: [], blocks: [{ goal: gs[0]!.id, code: 'conflict', reason: 'Concurrent update; retry with the same request id' }], records: [], repairGoals: [], retryable: true };"
+            }
+          ]
+        },
+        {
+          "name": "agent",
+          "kind": "function",
+          "line": 217,
+          "references": [
+            {
+              "file": "goal.ts",
+              "line": 217,
+              "text": "export function agent(judge: Judge): Judge {"
+            },
+            {
+              "file": "signing.ts",
+              "line": 35,
+              "text": "if (!/^(op|agent|runner|engine|team|role):\\S+$/.test(s.id))"
+            },
+            {
+              "file": "signing.ts",
+              "line": 58,
+              "text": "if (actor.startsWith('agent:') && (!accountable?.startsWith('op:') || !this.has(accountable)))"
+            },
+            {
+              "file": "signing.ts",
+              "line": 59,
+              "text": "throw Error('An agent needs a trusted accountable person');"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "graph.ts",
+      "lines": 151,
+      "header": "/** Graph resolution propagates governing obligations; serves remains a separate feedback relation. */",
+      "imports": [
+        "./goal.js",
+        "./signing.js"
+      ],
+      "exports": [
+        {
+          "name": "measureIdentity",
+          "kind": "value",
+          "line": 10,
+          "references": [
+            {
+              "file": "graph.ts",
+              "line": 10,
+              "text": "export const measureIdentity = (m: Measure): string => canonical([m.from, m.version, m.unit ?? '']);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 70,
+              "text": "const key = measureIdentity(r.measure), old = rules.get(key);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 135,
+              "text": "workspaces[g.id] = this.rules(g.id).map(r => ({ goal: r.goal, identity: measureIdentity(r.measure), hold: r.hold }));"
+            },
+            {
+              "file": "graph.ts",
+              "line": 146,
+              "text": "const b = after.obligations.get(id)?.find(b => measureIdentity(a.measure) === measureIdentity(b.measure));"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 4,
+              "text": "import { measureIdentity } from './graph.js';"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 23,
+              "text": "const result: Result = { goal: rule.goal, identity: measureIdentity(m), from: m.from, version: m.version, unit: m.unit, verdict: 'unknown' };"
+            },
+            {
+              "file": "observe.ts",
+              "line": 4,
+              "text": "import { measureIdentity } from './graph.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 25,
+              "text": "if (g.measure && !rules.some(r => measureIdentity(r.measure) === measureIdentity(g.measure!)))"
+            },
+            {
+              "file": "series.ts",
+              "line": 4,
+              "text": "import { measureIdentity } from './graph.js';"
+            },
+            {
+              "file": "series.ts",
+              "line": 56,
+              "text": "identity = measureIdentity({ from: selection.from ?? m.from, version: selection.version ?? m.version, unit: selection.unit ?? m.unit } as Quantity);"
+            },
+            {
+              "file": "series.ts",
+              "line": 123,
+              "text": "if (!selection.judge && identity === (m ? measureIdentity(m) : '') && band !== null && band >= 0 && g.hold && latest && recent.length === window && g.target !== undefined) {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 3,
+              "text": "import { type Resolution, type Rule, measureIdentity } from './graph.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 121,
+              "text": "rules.set(hash([r.goal, measureIdentity(r.measure), r.hold]), r);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 122,
+              "text": "if (g.measure && !([...rules.values()].some(r => r.goal === g.id && measureIdentity(r.measure) === measureIdentity(g.measure!))))"
+            }
+          ]
+        },
+        {
+          "name": "Resolution",
+          "kind": "class",
+          "line": 11,
+          "references": [
+            {
+              "file": "graph.ts",
+              "line": 11,
+              "text": "export class Resolution {"
+            },
+            {
+              "file": "graph.ts",
+              "line": 139,
+              "text": "export function resolve(goals: readonly Goal[]): Resolution {"
+            },
+            {
+              "file": "graph.ts",
+              "line": 140,
+              "text": "return new Resolution(goals);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 142,
+              "text": "export function loosenings(before: Resolution, after: Resolution): string[] {"
+            },
+            {
+              "file": "read.ts",
+              "line": 6,
+              "text": "import type { Resolution } from './graph.js';"
+            },
+            {
+              "file": "read.ts",
+              "line": 102,
+              "text": "export function readGoal(resolution: Resolution, reader: Reader, id: string, now: string) {"
+            },
+            {
+              "file": "read.ts",
+              "line": 113,
+              "text": "export function relevantHistory(resolution: Resolution, reader: Reader, id: string): Record[] {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 3,
+              "text": "import { type Resolution, type Rule, measureIdentity } from './graph.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 11,
+              "text": "resolution: Resolution;"
+            }
+          ]
+        },
+        {
+          "name": "resolve",
+          "kind": "function",
+          "line": 139,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 3,
+              "text": "import { resolve } from './graph.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 29,
+              "text": "this.context = { resolution: resolve(options.goals), store: options.store, trust: options.trust, signer: options.signer, reader: new Reader(options.store, options.trust), now: options.now ?? (() => new Date().toISOString()), retries: options.retries ?? 3 };"
+            },
+            {
+              "file": "graph.ts",
+              "line": 139,
+              "text": "export function resolve(goals: readonly Goal[]): Resolution {"
+            },
+            {
+              "file": "queue.ts",
+              "line": 5,
+              "text": "const prior = ids.map(id => this.tails.get(id) ?? Promise.resolve());"
+            },
+            {
+              "file": "queue.ts",
+              "line": 7,
+              "text": "const done = new Promise<void>(resolve => {"
+            },
+            {
+              "file": "queue.ts",
+              "line": 8,
+              "text": "release = resolve;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 134,
+              "text": "await Promise.resolve(); // Permit independent writers to run before authorization and CAS."
+            }
+          ]
+        },
+        {
+          "name": "loosenings",
+          "kind": "function",
+          "line": 142,
+          "references": [
+            {
+              "file": "graph.ts",
+              "line": 142,
+              "text": "export function loosenings(before: Resolution, after: Resolution): string[] {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "index.ts",
+      "lines": 26,
+      "header": "/** Reading order:\n * goal introduces facets; signing supplies canonical identities for graph resolution.\n * inputs and measurement produce verdicts; records sign their history.\n * stores defines CAS, store-write validates it, and memory-store/git-store implement it.\n * read verifies and projects those records. submit coordinates candidate transactions;\n * claims and observe use its signed path. judges records independent evaluations;\n * series and signals explain feedback. queue is the engine's scheduling helper;\n * engine composes these concepts without implementing their policies again.\n */",
+      "imports": [
+        "./goal.js",
+        "./signing.js",
+        "./graph.js",
+        "./inputs.js",
+        "./measurement.js",
+        "./records.js",
+        "./stores.js",
+        "./memory-store.js",
+        "./git-store.js",
+        "./read.js",
+        "./submit.js",
+        "./claims.js",
+        "./observe.js",
+        "./judges.js",
+        "./series.js",
+        "./signals.js",
+        "./engine.js"
+      ],
+      "exports": []
+    },
+    {
+      "file": "inputs.ts",
+      "lines": 35,
+      "header": "/** Attested inputs bind independently produced evidence to one exact candidate. */",
+      "imports": [
+        "./signing.js",
+        "./goal.js"
+      ],
+      "exports": [
+        {
+          "name": "attest",
+          "kind": "function",
+          "line": 12,
+          "references": [
+            {
+              "file": "inputs.ts",
+              "line": 12,
+              "text": "export function attest(signer: Signer, input: {"
+            }
+          ]
+        },
+        {
+          "name": "admit",
+          "kind": "function",
+          "line": 21,
+          "references": [
+            {
+              "file": "inputs.ts",
+              "line": 21,
+              "text": "export function admit(input: Attestation | undefined, measure: Measure, subject: string, actor: string, accountable: string | undefined, trust: KeyRing): Attestation | undefined {"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 5,
+              "text": "import { admit, type Attestation } from './inputs.js';"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 24,
+              "text": "const input = evidence.map(x => admit(x, m, subject, actor, accountable, trust)).find(Boolean);"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "judges.ts",
+      "lines": 79,
+      "header": "/** Judgments preserve the judged definition and compare independent scores on the same subject. */",
+      "imports": [
+        "./submit.js",
+        "./records.js"
+      ],
+      "exports": [
+        {
+          "name": "judgment",
+          "kind": "function",
+          "line": 15,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 10,
+              "text": "import { judgment, type JudgmentRequest } from './judges.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 52,
+              "text": "judgment(request: JudgmentRequest) {"
+            },
+            {
+              "file": "engine.ts",
+              "line": 53,
+              "text": "return this.queue.run([request.goal], async () => judgment(this.context, request));"
+            },
+            {
+              "file": "goal.ts",
+              "line": 141,
+              "text": "throw Error('Invalid judgment definition');"
+            },
+            {
+              "file": "goal.ts",
+              "line": 151,
+              "text": "if (!m || /^(judge|judgment):/.test(m.from))"
+            },
+            {
+              "file": "judges.ts",
+              "line": 15,
+              "text": "export function judgment(c: Context, a: JudgmentRequest): Record {"
+            },
+            {
+              "file": "judges.ts",
+              "line": 24,
+              "text": "throw Error('Invalid judgment');"
+            },
+            {
+              "file": "judges.ts",
+              "line": 36,
+              "text": "if (prior.goal !== g.id || prior.judgment?.subject !== a.subject || !prior.judgment.judge)"
+            },
+            {
+              "file": "judges.ts",
+              "line": 39,
+              "text": "const r = signRecord(body(c, g.id, a, 'judgment', { head: a.subject, judgment: { subject: a.subject, score: a.score, rationale: a.rationale, judge: a.judge, corroborates: a.corroborates, snapshot: { statement: g.statement, acceptance: g.acceptance, criteria: g.criteria } } }), a.actor, c.signer);"
+            },
+            {
+              "file": "judges.ts",
+              "line": 47,
+              "text": "if (r.judgment) {"
+            },
+            {
+              "file": "judges.ts",
+              "line": 48,
+              "text": "const key = JSON.stringify([r.goal, r.judgment.subject]);"
+            },
+            {
+              "file": "judges.ts",
+              "line": 64,
+              "text": "if (Math.abs(ops[i]!.judgment!.score - ops[j]!.judgment!.score) <= tolerance)"
+            },
+            {
+              "file": "judges.ts",
+              "line": 67,
+              "text": "for (const r of group.filter(r => r.judgment?.judge)) {"
+            },
+            {
+              "file": "judges.ts",
+              "line": 68,
+              "text": "const j = r.judgment!, key = JSON.stringify([j.judge!.id, j.judge!.revision]);"
+            },
+            {
+              "file": "judges.ts",
+              "line": 72,
+              "text": "if (Math.abs(op.judgment!.score - j.score) <= tolerance)"
+            },
+            {
+              "file": "read.ts",
+              "line": 68,
+              "text": "if (r.kind === 'judgment')"
+            },
+            {
+              "file": "records.ts",
+              "line": 5,
+              "text": "export type Kind = 'claim' | 'checkpoint' | 'land' | 'reject' | 'override' | 'observe' | 'judgment';"
+            },
+            {
+              "file": "records.ts",
+              "line": 64,
+              "text": "judgment?: Judgment;"
+            },
+            {
+              "file": "series.ts",
+              "line": 44,
+              "text": "const candidates = records.filter(r => r.goal === g.id && r.judgment?.judge?.id === selection.judge);"
+            },
+            {
+              "file": "series.ts",
+              "line": 45,
+              "text": "const revisions = [...new Set(candidates.map(r => r.judgment!.judge!.revision))];"
+            },
+            {
+              "file": "series.ts",
+              "line": 50,
+              "text": "selected = candidates.filter(r => r.judgment!.judge!.revision === revision).map(record => ({ record, value: record.judgment!.score }));"
+            },
+            {
+              "file": "series.ts",
+              "line": 70,
+              "text": "return { at: record.at, head: record.judgment?.subject ?? record.head ?? '', value, smoothed: sum / Math.min(window, i + 1) };"
+            },
+            {
+              "file": "signals.ts",
+              "line": 14,
+              "text": "const revisions = [...new Set(state.judgments.flatMap(r => r.judgment?.judge ? [r.judgment.judge.revision] : []))];"
+            }
+          ]
+        },
+        {
+          "name": "agreement",
+          "kind": "function",
+          "line": 44,
+          "references": [
+            {
+              "file": "judges.ts",
+              "line": 44,
+              "text": "export function agreement(records: readonly Record[], tolerance = 0) {"
+            },
+            {
+              "file": "judges.ts",
+              "line": 78,
+              "text": "return { judges: [...judges].map(([identity, c]) => ({ identity, ...c, agreement: c.pairs ? c.matches / c.pairs : null })), operators: { matches: operatorMatches, pairs: operatorPairs, agreement: operatorPairs ? operatorMatches / operatorPairs : null } };"
+            },
+            {
+              "file": "signals.ts",
+              "line": 5,
+              "text": "import { agreement } from './judges.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 60,
+              "text": "return { stalled: !!own && own.gap !== null && own.gap > 0 && (own.velocity === null || own.velocity <= 0 || own.trend.flat), drift, friction: { lands: lands.length, rejections: state.rejects, rejectionRate: lands.length + state.rejects ? state.rejects / (lands.length + state.rejects) : 0, blocked: Object.fromEntries(state.blocked), overrides, oldestOverrideHours: overrides.length ? Math.max(...overrides.map(x => x.ageHours)) : null }, sizing, calibration: agreement(state.judgments, tolerance), followUp: { overdue: view.review === 'overdue' || view.review === 'due' || [...state.expectations.values()].some(r => ['due', 'overdue'].includes(reviewState(r.expectation!.when, c.now()))), expectation: state.expectation?.expectation, outstanding: [...state.expectations.values()].map(r => ({ requestId: r.requestId, expectation: r.expectation, review: reviewState(r.expectation!.when, c.now()) })) }, failing: !!state.certificate?.results.some(r => c.resolution.goals.get(r.goal)?.hold && r.verdict !== 'pass'), openOverride: state.overrides.size > 0 };"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "measurement.ts",
+      "lines": 62,
+      "header": "/** Measurement turns admitted evidence into explicit three-way verdicts. */",
+      "imports": [
+        "./goal.js",
+        "./graph.js",
+        "./graph.js",
+        "./inputs.js",
+        "./signing.js"
+      ],
+      "exports": [
+        {
+          "name": "measure",
+          "kind": "function",
+          "line": 18,
+          "references": [
+            {
+              "file": "goal.ts",
+              "line": 78,
+              "text": "measure: Quantity;"
+            },
+            {
+              "file": "goal.ts",
+              "line": 86,
+              "text": "measure: Approval;"
+            },
+            {
+              "file": "goal.ts",
+              "line": 93,
+              "text": "measure?: undefined;"
+            },
+            {
+              "file": "goal.ts",
+              "line": 100,
+              "text": "measure?: Measure;"
+            },
+            {
+              "file": "goal.ts",
+              "line": 107,
+              "text": "measure: Check;"
+            },
+            {
+              "file": "goal.ts",
+              "line": 142,
+              "text": "const m = g.measure;"
+            },
+            {
+              "file": "goal.ts",
+              "line": 144,
+              "text": "throw Error(`Invalid measure: ${g.id}`);"
+            },
+            {
+              "file": "goal.ts",
+              "line": 152,
+              "text": "throw Error(`Hold requires mechanical measure: ${g.id}`);"
+            },
+            {
+              "file": "goal.ts",
+              "line": 177,
+              "text": "measure: Check<T, C>;"
+            },
+            {
+              "file": "goal.ts",
+              "line": 199,
+              "text": "if (g.measure === demonstrated) {"
+            },
+            {
+              "file": "goal.ts",
+              "line": 203,
+              "text": "g.measure = { ...demonstrated, from: `artifact:demonstrated:${g.id}`, value: data => {"
+            },
+            {
+              "file": "graph.ts",
+              "line": 7,
+              "text": "measure: Measure;"
+            },
+            {
+              "file": "graph.ts",
+              "line": 17,
+              "text": "goals = goals.map(g => ({ ...structuredClone({ ...g, measure: undefined }), measure: g.measure ? { ...g.measure, ...('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {}) } : undefined }));"
+            },
+            {
+              "file": "graph.ts",
+              "line": 70,
+              "text": "const key = measureIdentity(r.measure), old = rules.get(key);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 105,
+              "text": "merge({ goal: g.id, owner: g.owner, measure: g.measure!, hold: g.hold }, true);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 135,
+              "text": "workspaces[g.id] = this.rules(g.id).map(r => ({ goal: r.goal, identity: measureIdentity(r.measure), hold: r.hold }));"
+            },
+            {
+              "file": "graph.ts",
+              "line": 146,
+              "text": "const b = after.obligations.get(id)?.find(b => measureIdentity(a.measure) === measureIdentity(b.measure));"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 21,
+              "text": "export function admit(input: Attestation | undefined, measure: Measure, subject: string, actor: string, accountable: string | undefined, trust: KeyRing): Attestation | undefined {"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 22,
+              "text": "if (!input || input.from !== measure.from || input.subject !== subject)"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 27,
+              "text": "if ('approval' in measure) {"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 28,
+              "text": "const people = typeof measure.approval === 'string' ? [measure.approval] : measure.approval;"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 18,
+              "text": "export function measure(rule: Rule, evidence: readonly Attestation[], subject: string, actor: string, accountable: string | undefined, trust: KeyRing): {"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 22,
+              "text": "const m = rule.measure;"
+            },
+            {
+              "file": "observe.ts",
+              "line": 3,
+              "text": "import { measure, trackingBound } from './measurement.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 25,
+              "text": "if (g.measure && !rules.some(r => measureIdentity(r.measure) === measureIdentity(g.measure!)))"
+            },
+            {
+              "file": "observe.ts",
+              "line": 26,
+              "text": "rules.push({ goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });"
+            },
+            {
+              "file": "observe.ts",
+              "line": 27,
+              "text": "const measured = rules.map(r => measure(r, a.inputs ?? [], head, a.actor.id, a.accountable, c.trust));"
+            },
+            {
+              "file": "read.ts",
+              "line": 110,
+              "text": "return { goal: { ...structuredClone({ ...g, measure: undefined }), measure: g.measure ? { ...g.measure, ...('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {}) } : undefined }, summary: summary(g), head, certification, nextReview: nextReview ? structuredClone(nextReview) : undefined, review: reviewState(nextReview, now), record: cert ? structuredClone(cert) : undefined, claims: reader.store.claims(id), overrides: structuredClone([...p.overrides.values()]) };"
+            },
+            {
+              "file": "series.ts",
+              "line": 53,
+              "text": "const m = g.measure;"
+            },
+            {
+              "file": "series.ts",
+              "line": 55,
+              "text": "throw Error('Quantity series requires a measure');"
+            },
+            {
+              "file": "series.ts",
+              "line": 85,
+              "text": "const declared = selection.noise ?? (!selection.judge && g.measure && 'value' in g.measure ? g.measure.noise : undefined);"
+            },
+            {
+              "file": "series.ts",
+              "line": 87,
+              "text": "const m = g.measure && 'value' in g.measure ? g.measure : undefined;"
+            },
+            {
+              "file": "signals.ts",
+              "line": 11,
+              "text": "const own = g.measure && 'value' in g.measure ? series(history, g) : null;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 7,
+              "text": "import { measure, trackingBound, type Result } from './measurement.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 121,
+              "text": "rules.set(hash([r.goal, measureIdentity(r.measure), r.hold]), r);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 122,
+              "text": "if (g.measure && !([...rules.values()].some(r => r.goal === g.id && measureIdentity(r.measure) === measureIdentity(g.measure!))))"
+            },
+            {
+              "file": "submit.ts",
+              "line": 123,
+              "text": "rules.set(`tracking:${g.id}`, { goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });"
+            },
+            {
+              "file": "submit.ts",
+              "line": 127,
+              "text": "const measured = measure(r, s.inputs ?? [], candidate, s.actor.id, s.accountable, c.trust);"
+            }
+          ]
+        },
+        {
+          "name": "trackingBound",
+          "kind": "function",
+          "line": 60,
+          "references": [
+            {
+              "file": "measurement.ts",
+              "line": 60,
+              "text": "export function trackingBound(m: Measure): Bound {"
+            },
+            {
+              "file": "observe.ts",
+              "line": 3,
+              "text": "import { measure, trackingBound } from './measurement.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 26,
+              "text": "rules.push({ goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });"
+            },
+            {
+              "file": "submit.ts",
+              "line": 7,
+              "text": "import { measure, trackingBound, type Result } from './measurement.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 123,
+              "text": "rules.set(`tracking:${g.id}`, { goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "memory-store.ts",
+      "lines": 115,
+      "header": "/** The memory store models files and patches with the same atomic write contract as Git. */",
+      "imports": [
+        "./signing.js",
+        "./records.js",
+        "./goal.js",
+        "./store-write.js",
+        "./stores.js",
+        "./inputs.js"
+      ],
+      "exports": [
+        {
+          "name": "MemoryStore",
+          "kind": "class",
+          "line": 8,
+          "references": [
+            {
+              "file": "memory-store.ts",
+              "line": 8,
+              "text": "export class MemoryStore implements Store {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "observe.ts",
+      "lines": 37,
+      "header": "/** Observation rechecks an unchanged head and can retire stale certificates or overrides. */",
+      "imports": [
+        "./submit.js",
+        "./measurement.js",
+        "./graph.js",
+        "./inputs.js",
+        "./records.js"
+      ],
+      "exports": [
+        {
+          "name": "observe",
+          "kind": "function",
+          "line": 11,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 9,
+              "text": "import { observe, type ObserveRequest } from './observe.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 49,
+              "text": "observe(request: ObserveRequest) {"
+            },
+            {
+              "file": "engine.ts",
+              "line": 50,
+              "text": "return this.queue.run([request.goal], async () => observe(this.context, request));"
+            },
+            {
+              "file": "index.ts",
+              "line": 6,
+              "text": "* claims and observe use its signed path. judges records independent evaluations;"
+            },
+            {
+              "file": "index.ts",
+              "line": 22,
+              "text": "export { type ObserveRequest } from './observe.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 11,
+              "text": "export function observe(c: Context, a: ObserveRequest): Record {"
+            },
+            {
+              "file": "observe.ts",
+              "line": 30,
+              "text": "const r = signRecord(body(c, g.id, a, 'observe', { head, results, inputs: [...new Set(inputs.map(i => i.hash))], blocks }), a.actor, c.signer);"
+            },
+            {
+              "file": "read.ts",
+              "line": 45,
+              "text": "if (['land', 'override', 'observe'].includes(r.kind)) {"
+            },
+            {
+              "file": "read.ts",
+              "line": 54,
+              "text": "if (r.kind === 'observe') {"
+            },
+            {
+              "file": "read.ts",
+              "line": 62,
+              "text": "if (r.kind !== 'observe' && r.head) {"
+            },
+            {
+              "file": "records.ts",
+              "line": 5,
+              "text": "export type Kind = 'claim' | 'checkpoint' | 'land' | 'reject' | 'override' | 'observe' | 'judgment';"
+            },
+            {
+              "file": "series.ts",
+              "line": 58,
+              "text": "if (['land', 'override', 'observe'].includes(record.kind)) {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "queue.ts",
+      "lines": 23,
+      "header": "/** Queue helper serializes overlapping target sets for submission and side-call modules. */",
+      "imports": [],
+      "exports": [
+        {
+          "name": "Queue",
+          "kind": "class",
+          "line": 2,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 13,
+              "text": "import { Queue } from './queue.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 24,
+              "text": "private queue = new Queue();"
+            },
+            {
+              "file": "queue.ts",
+              "line": 1,
+              "text": "/** Queue helper serializes overlapping target sets for submission and side-call modules. */"
+            },
+            {
+              "file": "queue.ts",
+              "line": 2,
+              "text": "export class Queue {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "read.ts",
+      "lines": 119,
+      "header": "/** Verified projections retain current state while the signed chain remains authoritative. */",
+      "imports": [
+        "./records.js",
+        "./stores.js",
+        "./signing.js",
+        "./goal.js",
+        "./graph.js"
+      ],
+      "exports": [
+        {
+          "name": "Reader",
+          "kind": "class",
+          "line": 22,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 6,
+              "text": "import { Reader, readGoal, relevantHistory } from './read.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 29,
+              "text": "this.context = { resolution: resolve(options.goals), store: options.store, trust: options.trust, signer: options.signer, reader: new Reader(options.store, options.trust), now: options.now ?? (() => new Date().toISOString()), retries: options.retries ?? 3 };"
+            },
+            {
+              "file": "read.ts",
+              "line": 22,
+              "text": "export class Reader {"
+            },
+            {
+              "file": "read.ts",
+              "line": 102,
+              "text": "export function readGoal(resolution: Resolution, reader: Reader, id: string, now: string) {"
+            },
+            {
+              "file": "read.ts",
+              "line": 113,
+              "text": "export function relevantHistory(resolution: Resolution, reader: Reader, id: string): Record[] {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 6,
+              "text": "import { Reader } from './read.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 15,
+              "text": "reader: Reader;"
+            }
+          ]
+        },
+        {
+          "name": "summary",
+          "kind": "function",
+          "line": 83,
+          "references": [
+            {
+              "file": "read.ts",
+              "line": 83,
+              "text": "export function summary(g: Goal): string {"
+            },
+            {
+              "file": "read.ts",
+              "line": 110,
+              "text": "return { goal: { ...structuredClone({ ...g, measure: undefined }), measure: g.measure ? { ...g.measure, ...('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {}) } : undefined }, summary: summary(g), head, certification, nextReview: nextReview ? structuredClone(nextReview) : undefined, review: reviewState(nextReview, now), record: cert ? structuredClone(cert) : undefined, claims: reader.store.claims(id), overrides: structuredClone([...p.overrides.values()]) };"
+            }
+          ]
+        },
+        {
+          "name": "reviewState",
+          "kind": "function",
+          "line": 93,
+          "references": [
+            {
+              "file": "read.ts",
+              "line": 93,
+              "text": "export function reviewState(review: Review | undefined, now: string): 'due' | 'overdue' | 'scheduled' | 'event' | 'evidence' | 'none' {"
+            },
+            {
+              "file": "read.ts",
+              "line": 110,
+              "text": "return { goal: { ...structuredClone({ ...g, measure: undefined }), measure: g.measure ? { ...g.measure, ...('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {}) } : undefined }, summary: summary(g), head, certification, nextReview: nextReview ? structuredClone(nextReview) : undefined, review: reviewState(nextReview, now), record: cert ? structuredClone(cert) : undefined, claims: reader.store.claims(id), overrides: structuredClone([...p.overrides.values()]) };"
+            },
+            {
+              "file": "signals.ts",
+              "line": 3,
+              "text": "import { readGoal, relevantHistory, reviewState } from './read.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 60,
+              "text": "return { stalled: !!own && own.gap !== null && own.gap > 0 && (own.velocity === null || own.velocity <= 0 || own.trend.flat), drift, friction: { lands: lands.length, rejections: state.rejects, rejectionRate: lands.length + state.rejects ? state.rejects / (lands.length + state.rejects) : 0, blocked: Object.fromEntries(state.blocked), overrides, oldestOverrideHours: overrides.length ? Math.max(...overrides.map(x => x.ageHours)) : null }, sizing, calibration: agreement(state.judgments, tolerance), followUp: { overdue: view.review === 'overdue' || view.review === 'due' || [...state.expectations.values()].some(r => ['due', 'overdue'].includes(reviewState(r.expectation!.when, c.now()))), expectation: state.expectation?.expectation, outstanding: [...state.expectations.values()].map(r => ({ requestId: r.requestId, expectation: r.expectation, review: reviewState(r.expectation!.when, c.now()) })) }, failing: !!state.certificate?.results.some(r => c.resolution.goals.get(r.goal)?.hold && r.verdict !== 'pass'), openOverride: state.overrides.size > 0 };"
+            }
+          ]
+        },
+        {
+          "name": "readGoal",
+          "kind": "function",
+          "line": 102,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 6,
+              "text": "import { Reader, readGoal, relevantHistory } from './read.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 32,
+              "text": "return readGoal(this.context.resolution, this.context.reader, id, this.context.now());"
+            },
+            {
+              "file": "read.ts",
+              "line": 102,
+              "text": "export function readGoal(resolution: Resolution, reader: Reader, id: string, now: string) {"
+            },
+            {
+              "file": "signals.ts",
+              "line": 3,
+              "text": "import { readGoal, relevantHistory, reviewState } from './read.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 10,
+              "text": "const history = relevantHistory(c.resolution, c.reader, id), state = c.reader.sync(id), view = readGoal(c.resolution, c.reader, id, c.now());"
+            }
+          ]
+        },
+        {
+          "name": "relevantHistory",
+          "kind": "function",
+          "line": 113,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 6,
+              "text": "import { Reader, readGoal, relevantHistory } from './read.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 62,
+              "text": "return series(relevantHistory(this.context.resolution, this.context.reader, id), g, selection);"
+            },
+            {
+              "file": "read.ts",
+              "line": 113,
+              "text": "export function relevantHistory(resolution: Resolution, reader: Reader, id: string): Record[] {"
+            },
+            {
+              "file": "signals.ts",
+              "line": 3,
+              "text": "import { readGoal, relevantHistory, reviewState } from './read.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 10,
+              "text": "const history = relevantHistory(c.resolution, c.reader, id), state = c.reader.sync(id), view = readGoal(c.resolution, c.reader, id, c.now());"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "records.ts",
+      "lines": 85,
+      "header": "/** A dual-signed record is the immutable audit unit and a link in its goal's ledger. */",
+      "imports": [
+        "./signing.js",
+        "./measurement.js",
+        "./goal.js"
+      ],
+      "exports": [
+        {
+          "name": "signRecord",
+          "kind": "function",
+          "line": 72,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 3,
+              "text": "import { signRecord, type ClaimData, type Record } from './records.js';"
+            },
+            {
+              "file": "claims.ts",
+              "line": 20,
+              "text": "const r = signRecord(body(c, a.goal, a, 'claim', { claim: { scope: a.scope, estimate: a.estimate, observation: a.observation, expires: a.expires } }), a.actor, c.signer);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 42,
+              "text": "const r = signRecord(body(c, a.goal, a, 'checkpoint', { claim: c.store.record(held.record).claim, progress: release ? { released: true } : a.progress }), a.actor, c.signer);"
+            },
+            {
+              "file": "judges.ts",
+              "line": 3,
+              "text": "import { signRecord, type Record } from './records.js';"
+            },
+            {
+              "file": "judges.ts",
+              "line": 39,
+              "text": "const r = signRecord(body(c, g.id, a, 'judgment', { head: a.subject, judgment: { subject: a.subject, score: a.score, rationale: a.rationale, judge: a.judge, corroborates: a.corroborates, snapshot: { statement: g.statement, acceptance: g.acceptance, criteria: g.criteria } } }), a.actor, c.signer);"
+            },
+            {
+              "file": "observe.ts",
+              "line": 6,
+              "text": "import { signRecord, type Record } from './records.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 30,
+              "text": "const r = signRecord(body(c, g.id, a, 'observe', { head, results, inputs: [...new Set(inputs.map(i => i.hash))], blocks }), a.actor, c.signer);"
+            },
+            {
+              "file": "records.ts",
+              "line": 72,
+              "text": "export function signRecord(body: RecordBody, actor: Signer, engine: Signer): Record {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 8,
+              "text": "import { type Record, type RecordBody, type Block, type Override, signRecord } from './records.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 172,
+              "text": "const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results, blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...(lands ? { expectation: s.expectation, override, claim: (() => {"
+            }
+          ]
+        },
+        {
+          "name": "verifyRecord",
+          "kind": "function",
+          "line": 80,
+          "references": [
+            {
+              "file": "git-store.ts",
+              "line": 5,
+              "text": "import { verifyRecord, type Record } from './records.js';"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 101,
+              "text": "verifyRecord(r, this.trust);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 3,
+              "text": "import { verifyRecord, type Record } from './records.js';"
+            },
+            {
+              "file": "read.ts",
+              "line": 2,
+              "text": "import { verifyRecord, type Record, type Override } from './records.js';"
+            },
+            {
+              "file": "read.ts",
+              "line": 35,
+              "text": "verifyRecord(record, this.trust);"
+            },
+            {
+              "file": "records.ts",
+              "line": 80,
+              "text": "export function verifyRecord(record: Record, trust: KeyRing): void {"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 4,
+              "text": "import { verifyRecord } from './records.js';"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 15,
+              "text": "verifyRecord(a.record, store.trust);"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "series.ts",
+      "lines": 131,
+      "header": "/** Series select one complete identity before computing conservative historical analytics. */",
+      "imports": [
+        "./records.js",
+        "./goal.js",
+        "./graph.js"
+      ],
+      "exports": [
+        {
+          "name": "series",
+          "kind": "function",
+          "line": 32,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 11,
+              "text": "import { series, type Selection } from './series.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 58,
+              "text": "series(id: string, selection: Selection = {}) {"
+            },
+            {
+              "file": "engine.ts",
+              "line": 62,
+              "text": "return series(relevantHistory(this.context.resolution, this.context.reader, id), g, selection);"
+            },
+            {
+              "file": "index.ts",
+              "line": 7,
+              "text": "* series and signals explain feedback. queue is the engine's scheduling helper;"
+            },
+            {
+              "file": "index.ts",
+              "line": 24,
+              "text": "export * from './series.js';"
+            },
+            {
+              "file": "series.ts",
+              "line": 32,
+              "text": "export function series(records: readonly Record[], g: Goal, selection: Selection = {}) {"
+            },
+            {
+              "file": "series.ts",
+              "line": 55,
+              "text": "throw Error('Quantity series requires a measure');"
+            },
+            {
+              "file": "signals.ts",
+              "line": 4,
+              "text": "import { series } from './series.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 11,
+              "text": "const own = g.measure && 'value' in g.measure ? series(history, g) : null;"
+            },
+            {
+              "file": "signals.ts",
+              "line": 16,
+              "text": "const scores = revision ? series(state.judgments, g, { judge: g.judge.id, revision }) : null;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "signals.ts",
+      "lines": 67,
+      "header": "/** Signals explain feedback and roll it through serves without turning health into gates. */",
+      "imports": [
+        "./submit.js",
+        "./read.js",
+        "./series.js",
+        "./judges.js"
+      ],
+      "exports": [
+        {
+          "name": "signals",
+          "kind": "function",
+          "line": 6,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 12,
+              "text": "import { signals, rollup } from './signals.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 64,
+              "text": "signals(id: string, tolerance = 0) {"
+            },
+            {
+              "file": "engine.ts",
+              "line": 65,
+              "text": "return structuredClone({ ...signals(this.context, id, tolerance), serving: rollup(this.context, id) });"
+            },
+            {
+              "file": "index.ts",
+              "line": 7,
+              "text": "* series and signals explain feedback. queue is the engine's scheduling helper;"
+            },
+            {
+              "file": "index.ts",
+              "line": 25,
+              "text": "export { signals, rollup } from './signals.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 6,
+              "text": "export function signals(c: Context, id: string, tolerance = 0) {"
+            },
+            {
+              "file": "signals.ts",
+              "line": 64,
+              "text": "const s = signals(c, g.id);"
+            }
+          ]
+        },
+        {
+          "name": "rollup",
+          "kind": "function",
+          "line": 62,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 12,
+              "text": "import { signals, rollup } from './signals.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 65,
+              "text": "return structuredClone({ ...signals(this.context, id, tolerance), serving: rollup(this.context, id) });"
+            },
+            {
+              "file": "index.ts",
+              "line": 25,
+              "text": "export { signals, rollup } from './signals.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 62,
+              "text": "export function rollup(c: Context, id: string) {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "signing.ts",
+      "lines": 63,
+      "header": "/** Canonical signing gives records and inputs the same identity-bound trust semantics. */",
+      "imports": [
+        "node:crypto"
+      ],
+      "exports": [
+        {
+          "name": "canonical",
+          "kind": "function",
+          "line": 3,
+          "references": [
+            {
+              "file": "git-store.ts",
+              "line": 3,
+              "text": "import { canonical, hash, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 37,
+              "text": "return this.git(['hash-object', '-w', '--stdin'], canonical(data));"
+            },
+            {
+              "file": "graph.ts",
+              "line": 3,
+              "text": "import { canonical, hash } from './signing.js';"
+            },
+            {
+              "file": "graph.ts",
+              "line": 10,
+              "text": "export const measureIdentity = (m: Measure): string => canonical([m.from, m.version, m.unit ?? '']);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 80,
+              "text": "if (canonical(a.choice) !== canonical(b.choice)) {"
+            },
+            {
+              "file": "graph.ts",
+              "line": 147,
+              "text": "if (!b || ('choice' in a.hold && ('choice' in b.hold) && canonical(a.hold.choice) !== canonical(b.hold.choice)) || (!('choice' in a.hold) && !('required' in a.hold) && !('choice' in b.hold) && !('required' in b.hold) && ((b.hold.min ?? -Infinity) < (a.hold.min ?? -Infinity) || (b.hold.max ?? Infinity) > (a.hold.max ?? Infinity))))"
+            },
+            {
+              "file": "index.ts",
+              "line": 2,
+              "text": "* goal introduces facets; signing supplies canonical identities for graph resolution."
+            },
+            {
+              "file": "records.ts",
+              "line": 2,
+              "text": "import { canonical, hash, type Signer, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "records.ts",
+              "line": 73,
+              "text": "body = JSON.parse(canonical(body)) as RecordBody;"
+            },
+            {
+              "file": "signing.ts",
+              "line": 3,
+              "text": "export function canonical(value: unknown): string {"
+            },
+            {
+              "file": "signing.ts",
+              "line": 5,
+              "text": "throw Error('Undefined is not canonical JSON');"
+            },
+            {
+              "file": "signing.ts",
+              "line": 12,
+              "text": "return `[${value.map(canonical).join(',')}]`;"
+            },
+            {
+              "file": "signing.ts",
+              "line": 13,
+              "text": "return `{${Object.keys(value).filter(k => (value as any)[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canonical((value as any)[k])}`).join(',')}}`;"
+            },
+            {
+              "file": "signing.ts",
+              "line": 16,
+              "text": "return createHash('sha256').update(canonical(value)).digest('hex');"
+            },
+            {
+              "file": "signing.ts",
+              "line": 26,
+              "text": "return { id, publicKey, sign: value => sign(null, Buffer.from(canonical(value)), key).toString('base64') };"
+            },
+            {
+              "file": "signing.ts",
+              "line": 48,
+              "text": "return verify(null, Buffer.from(canonical(data)), key, Buffer.from(signature, 'base64'));"
+            }
+          ]
+        },
+        {
+          "name": "hash",
+          "kind": "function",
+          "line": 15,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 21,
+              "text": "if (!c.store.write({ appends: [{ goal: a.goal, expected: r.previous, record: r }], claims: [{ goal: a.goal, scope: a.scope, expected: null, value: { goal: a.goal, scope: a.scope, record: r.hash, actor: r.actor, expires: a.expires } }] }))"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 3,
+              "text": "import { canonical, hash, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 37,
+              "text": "return this.git(['hash-object', '-w', '--stdin'], canonical(data));"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 41,
+              "text": "return this.git(['commit-tree', tree, ...(parent ? ['-p', parent] : [])], `${record.hash}\\n`);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 45,
+              "text": "return commit ? this.decode(commit).hash : null;"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 52,
+              "text": "if (r.hash !== id)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 61,
+              "text": "if (r.hash === after)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 68,
+              "text": "if ((parent ? this.decode(parent).hash : null) !== r.previous)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 104,
+              "text": "return { goal, scope, record: r.hash, actor: r.actor, expires: r.claim.expires };"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 128,
+              "text": "if ((old ? this.decode(old).hash : null) !== a.expected)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 136,
+              "text": "if ((old ? this.decode(old).hash : null) !== c.expected)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 148,
+              "text": "const { hash: address, ...body } = i;"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 149,
+              "text": "if (hash(body) !== address)"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 160,
+              "text": "objects.set(a.record.hash, oid);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 162,
+              "text": "const ref = `refs/record-objects/${a.record.hash}`;"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 183,
+              "text": "const ref = `refs/inputs/${i.hash}`;"
+            },
+            {
+              "file": "graph.ts",
+              "line": 3,
+              "text": "import { canonical, hash } from './signing.js';"
+            },
+            {
+              "file": "graph.ts",
+              "line": 38,
+              "text": "this.lock = hash(this.lockfile().workspaces);"
+            },
+            {
+              "file": "graph.ts",
+              "line": 130,
+              "text": "hash?: string;"
+            },
+            {
+              "file": "graph.ts",
+              "line": 136,
+              "text": "return { workspaces, ...(this.lock ? { hash: this.lock } : {}) };"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 2,
+              "text": "import { hash, type Signer, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 10,
+              "text": "hash: string;"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 19,
+              "text": "return { ...signed, hash: hash(signed) };"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 24,
+              "text": "const { hash: address, signature, ...body } = input;"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 25,
+              "text": "if (hash({ ...body, signature }) !== address || !trust.verify(body.signer, body, signature))"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 28,
+              "text": "result.input = input.hash;"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 2,
+              "text": "import { hash, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 24,
+              "text": "const id = hash(files);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 74,
+              "text": "const id = hash(current);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 98,
+              "text": "this.records.set(a.record.hash, structuredClone(a.record));"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 99,
+              "text": "this.tips.set(a.goal, a.record.hash);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 112,
+              "text": "this.inputs.set(i.hash, structuredClone(i));"
+            },
+            {
+              "file": "observe.ts",
+              "line": 30,
+              "text": "const r = signRecord(body(c, g.id, a, 'observe', { head, results, inputs: [...new Set(inputs.map(i => i.hash))], blocks }), a.actor, c.signer);"
+            },
+            {
+              "file": "observe.ts",
+              "line": 31,
+              "text": "if (c.store.write({ appends: [{ goal: g.id, expected: r.previous, record: r }], heads: g.workspace ? [{ workspace: g.workspace, expected: head, value: head }] : [], inputs: [...new Map(inputs.map(i => [i.hash, i])).values()] })) {"
+            },
+            {
+              "file": "read.ts",
+              "line": 38,
+              "text": "previous = record.hash;"
+            },
+            {
+              "file": "read.ts",
+              "line": 41,
+              "text": "state.tip = r.hash;"
+            },
+            {
+              "file": "read.ts",
+              "line": 53,
+              "text": "state.overrides.set(r.hash, r.override);"
+            },
+            {
+              "file": "read.ts",
+              "line": 60,
+              "text": "state.expectations.set(r.hash, r);"
+            },
+            {
+              "file": "read.ts",
+              "line": 118,
+              "text": "return [...new Map(sources.flatMap(x => reader.history(x.id)).map(r => [r.hash, r])).values()];"
+            },
+            {
+              "file": "records.ts",
+              "line": 2,
+              "text": "import { canonical, hash, type Signer, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "records.ts",
+              "line": 70,
+              "text": "hash: string;"
+            },
+            {
+              "file": "records.ts",
+              "line": 78,
+              "text": "return { ...signed, engineSignature, hash: hash({ ...signed, engineSignature }) };"
+            },
+            {
+              "file": "records.ts",
+              "line": 81,
+              "text": "const { hash: address, engineSignature, signature, ...body } = record;"
+            },
+            {
+              "file": "records.ts",
+              "line": 83,
+              "text": "if (!body.engine.startsWith('engine:') || hash({ ...body, signature, engineSignature }) !== address || !trust.verify(body.actor, body, signature) || !trust.verify(body.engine, { ...body, signature }, engineSignature))"
+            },
+            {
+              "file": "signing.ts",
+              "line": 15,
+              "text": "export function hash(value: unknown): string {"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 5,
+              "text": "import { hash } from './signing.js';"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 25,
+              "text": "const r = w.appends?.find(a => a.record.hash === c.value!.record)?.record ?? store.record(c.value.record);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 36,
+              "text": "const { hash: address, ...signed } = i;"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 38,
+              "text": "if (hash(signed) !== address || !store.trust?.verify(i.signer, body, signature))"
+            },
+            {
+              "file": "stores.ts",
+              "line": 41,
+              "text": "record(hash: string): Record;"
+            },
+            {
+              "file": "stores.ts",
+              "line": 47,
+              "text": "input(hash: string): Attestation | undefined;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 4,
+              "text": "import { type Signer, type KeyRing, hash } from './signing.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 121,
+              "text": "rules.set(hash([r.goal, measureIdentity(r.measure), r.hold]), r);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 130,
+              "text": "admitted.set(measured.input.hash, measured.input);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 160,
+              "text": "else if (!s.actor.id.startsWith('op:') || !s.override.reason.trim() || !timestamp(expires) || Date.parse(expires) <= Date.parse(authorizedAt) || hash(failed) !== hash(requested) || !failed.length)"
+            },
+            {
+              "file": "submit.ts",
+              "line": 166,
+              "text": "const repair = goal({ id: `${gs[0]!.id}.repair.${hash(s.requestId).slice(0, 12)}`, statement: `Restore compliance with ${requested.join(', ')}`, owner, nextReview: { at: expires }, serves: gs.map(g => g.id) });"
+            }
+          ]
+        },
+        {
+          "name": "ed25519Signer",
+          "kind": "function",
+          "line": 23,
+          "references": [
+            {
+              "file": "signing.ts",
+              "line": 23,
+              "text": "export function ed25519Signer(id: string, privateKey?: KeyObject | string): Signer {"
+            }
+          ]
+        },
+        {
+          "name": "KeyRing",
+          "kind": "class",
+          "line": 28,
+          "references": [
+            {
+              "file": "engine.ts",
+              "line": 4,
+              "text": "import { type Signer, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 17,
+              "text": "trust: KeyRing;"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 3,
+              "text": "import { canonical, hash, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 11,
+              "text": "constructor(readonly directory: string, public trust?: KeyRing) {"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 2,
+              "text": "import { hash, type Signer, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 21,
+              "text": "export function admit(input: Attestation | undefined, measure: Measure, subject: string, actor: string, accountable: string | undefined, trust: KeyRing): Attestation | undefined {"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 6,
+              "text": "import type { KeyRing } from './signing.js';"
+            },
+            {
+              "file": "measurement.ts",
+              "line": 18,
+              "text": "export function measure(rule: Rule, evidence: readonly Attestation[], subject: string, actor: string, accountable: string | undefined, trust: KeyRing): {"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 2,
+              "text": "import { hash, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 9,
+              "text": "trust?: KeyRing;"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 18,
+              "text": "} = {}, trust?: KeyRing) {"
+            },
+            {
+              "file": "read.ts",
+              "line": 4,
+              "text": "import type { KeyRing } from './signing.js';"
+            },
+            {
+              "file": "read.ts",
+              "line": 24,
+              "text": "constructor(readonly store: Store, readonly trust: KeyRing) {"
+            },
+            {
+              "file": "records.ts",
+              "line": 2,
+              "text": "import { canonical, hash, type Signer, type KeyRing } from './signing.js';"
+            },
+            {
+              "file": "records.ts",
+              "line": 80,
+              "text": "export function verifyRecord(record: Record, trust: KeyRing): void {"
+            },
+            {
+              "file": "signing.ts",
+              "line": 28,
+              "text": "export class KeyRing {"
+            },
+            {
+              "file": "stores.ts",
+              "line": 4,
+              "text": "import type { KeyRing } from './signing.js';"
+            },
+            {
+              "file": "stores.ts",
+              "line": 39,
+              "text": "trust?: KeyRing;"
+            },
+            {
+              "file": "submit.ts",
+              "line": 4,
+              "text": "import { type Signer, type KeyRing, hash } from './signing.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 13,
+              "text": "trust: KeyRing;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store-write.ts",
+      "lines": 41,
+      "header": "/** Shared validation helper keeps the Git and memory store write contracts identical. */",
+      "imports": [
+        "./stores.js",
+        "./goal.js",
+        "./records.js",
+        "./signing.js"
+      ],
+      "exports": [
+        {
+          "name": "validateWrite",
+          "kind": "function",
+          "line": 6,
+          "references": [
+            {
+              "file": "git-store.ts",
+              "line": 8,
+              "text": "import { validateWrite } from './store-write.js';"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 115,
+              "text": "validateWrite(this, w);"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 5,
+              "text": "import { validateWrite } from './store-write.js';"
+            },
+            {
+              "file": "memory-store.ts",
+              "line": 91,
+              "text": "validateWrite(this, w);"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 6,
+              "text": "export function validateWrite(store: Store, w: Write): void {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "stores.ts",
+      "lines": 49,
+      "header": "/** Stores expose immutable objects and one atomic compare-and-swap write. */",
+      "imports": [
+        "./records.js",
+        "./inputs.js",
+        "./signing.js"
+      ],
+      "exports": []
+    },
+    {
+      "file": "submit.ts",
+      "lines": 201,
+      "header": "/** Submission evaluates a fresh candidate, then atomically records its complete outcome. */",
+      "imports": [
+        "./goal.js",
+        "./graph.js",
+        "./signing.js",
+        "./stores.js",
+        "./read.js",
+        "./measurement.js",
+        "./records.js",
+        "./inputs.js"
+      ],
+      "exports": [
+        {
+          "name": "authorize",
+          "kind": "function",
+          "line": 56,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 4,
+              "text": "import { authorize, body, type Action, type Context } from './submit.js';"
+            },
+            {
+              "file": "claims.ts",
+              "line": 9,
+              "text": "authorize(c, a);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 31,
+              "text": "authorize(c, a);"
+            },
+            {
+              "file": "judges.ts",
+              "line": 2,
+              "text": "import { authorize, body, type Context, type Action } from './submit.js';"
+            },
+            {
+              "file": "judges.ts",
+              "line": 16,
+              "text": "authorize(c, a);"
+            },
+            {
+              "file": "observe.ts",
+              "line": 2,
+              "text": "import { authorize, body, type Action, type Context } from './submit.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 12,
+              "text": "authorize(c, a);"
+            },
+            {
+              "file": "submit.ts",
+              "line": 56,
+              "text": "export function authorize(c: Context, a: Action): void {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 180,
+              "text": "authorize(c, s);"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "kind": "function",
+          "line": 63,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 4,
+              "text": "import { authorize, body, type Action, type Context } from './submit.js';"
+            },
+            {
+              "file": "claims.ts",
+              "line": 20,
+              "text": "const r = signRecord(body(c, a.goal, a, 'claim', { claim: { scope: a.scope, estimate: a.estimate, observation: a.observation, expires: a.expires } }), a.actor, c.signer);"
+            },
+            {
+              "file": "claims.ts",
+              "line": 42,
+              "text": "const r = signRecord(body(c, a.goal, a, 'checkpoint', { claim: c.store.record(held.record).claim, progress: release ? { released: true } : a.progress }), a.actor, c.signer);"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 148,
+              "text": "const { hash: address, ...body } = i;"
+            },
+            {
+              "file": "git-store.ts",
+              "line": 149,
+              "text": "if (hash(body) !== address)"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 17,
+              "text": "const body = { ...input, signer: signer.id };"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 18,
+              "text": "const signed = { ...body, signature: signer.sign(body) };"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 24,
+              "text": "const { hash: address, signature, ...body } = input;"
+            },
+            {
+              "file": "inputs.ts",
+              "line": 25,
+              "text": "if (hash({ ...body, signature }) !== address || !trust.verify(body.signer, body, signature))"
+            },
+            {
+              "file": "judges.ts",
+              "line": 2,
+              "text": "import { authorize, body, type Context, type Action } from './submit.js';"
+            },
+            {
+              "file": "judges.ts",
+              "line": 39,
+              "text": "const r = signRecord(body(c, g.id, a, 'judgment', { head: a.subject, judgment: { subject: a.subject, score: a.score, rationale: a.rationale, judge: a.judge, corroborates: a.corroborates, snapshot: { statement: g.statement, acceptance: g.acceptance, criteria: g.criteria } } }), a.actor, c.signer);"
+            },
+            {
+              "file": "observe.ts",
+              "line": 2,
+              "text": "import { authorize, body, type Action, type Context } from './submit.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 30,
+              "text": "const r = signRecord(body(c, g.id, a, 'observe', { head, results, inputs: [...new Set(inputs.map(i => i.hash))], blocks }), a.actor, c.signer);"
+            },
+            {
+              "file": "records.ts",
+              "line": 72,
+              "text": "export function signRecord(body: RecordBody, actor: Signer, engine: Signer): Record {"
+            },
+            {
+              "file": "records.ts",
+              "line": 73,
+              "text": "body = JSON.parse(canonical(body)) as RecordBody;"
+            },
+            {
+              "file": "records.ts",
+              "line": 74,
+              "text": "if (body.actor !== actor.id || body.engine !== engine.id)"
+            },
+            {
+              "file": "records.ts",
+              "line": 76,
+              "text": "const signature = actor.sign(body), signed = { ...body, signature };"
+            },
+            {
+              "file": "records.ts",
+              "line": 81,
+              "text": "const { hash: address, engineSignature, signature, ...body } = record;"
+            },
+            {
+              "file": "records.ts",
+              "line": 82,
+              "text": "trust.actor(body.actor, body.accountable);"
+            },
+            {
+              "file": "records.ts",
+              "line": 83,
+              "text": "if (!body.engine.startsWith('engine:') || hash({ ...body, signature, engineSignature }) !== address || !trust.verify(body.actor, body, signature) || !trust.verify(body.engine, { ...body, signature }, engineSignature))"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 37,
+              "text": "const { signature, ...body } = signed;"
+            },
+            {
+              "file": "store-write.ts",
+              "line": 38,
+              "text": "if (hash(signed) !== address || !store.trust?.verify(i.signer, body, signature))"
+            },
+            {
+              "file": "submit.ts",
+              "line": 63,
+              "text": "export function body(c: Context, id: string, a: Action, kind: RecordBody['kind'], extra: Partial<RecordBody> = {}): RecordBody {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 172,
+              "text": "const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results, blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...(lands ? { expectation: s.expectation, override, claim: (() => {"
+            }
+          ]
+        },
+        {
+          "name": "targets",
+          "kind": "function",
+          "line": 66,
+          "references": [
+            {
+              "file": "records.ts",
+              "line": 65,
+              "text": "targets?: string[];"
+            },
+            {
+              "file": "submit.ts",
+              "line": 66,
+              "text": "export function targets(c: Context, s: Submit): Goal[] {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 72,
+              "text": "throw Error('Unique targets required');"
+            },
+            {
+              "file": "submit.ts",
+              "line": 86,
+              "text": "const records = (prior.targets ?? [prior.goal]).map(id => {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 172,
+              "text": "const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results, blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...(lands ? { expectation: s.expectation, override, claim: (() => {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 186,
+              "text": "const gs = targets(c, s);"
+            }
+          ]
+        },
+        {
+          "name": "evaluate",
+          "kind": "function",
+          "line": 100,
+          "references": [
+            {
+              "file": "submit.ts",
+              "line": 100,
+              "text": "export async function evaluate(c: Context, s: Submit, gs: Goal[]): Promise<Evaluation> {"
+            },
+            {
+              "file": "submit.ts",
+              "line": 191,
+              "text": "const evaluation = await evaluate(c, s, gs);"
+            }
+          ]
+        },
+        {
+          "name": "submit",
+          "kind": "function",
+          "line": 179,
+          "references": [
+            {
+              "file": "claims.ts",
+              "line": 4,
+              "text": "import { authorize, body, type Action, type Context } from './submit.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 7,
+              "text": "import { submit, type Submit, type Context } from './submit.js';"
+            },
+            {
+              "file": "engine.ts",
+              "line": 35,
+              "text": "return submit(this.context, request, true);"
+            },
+            {
+              "file": "engine.ts",
+              "line": 37,
+              "text": "submit(request: Submit) {"
+            },
+            {
+              "file": "engine.ts",
+              "line": 38,
+              "text": "return this.queue.run(request.goals ?? [request.goal!], () => submit(this.context, request));"
+            },
+            {
+              "file": "index.ts",
+              "line": 5,
+              "text": "* read verifies and projects those records. submit coordinates candidate transactions;"
+            },
+            {
+              "file": "index.ts",
+              "line": 20,
+              "text": "export { type Action, type Submit, type Outcome } from './submit.js';"
+            },
+            {
+              "file": "judges.ts",
+              "line": 2,
+              "text": "import { authorize, body, type Context, type Action } from './submit.js';"
+            },
+            {
+              "file": "observe.ts",
+              "line": 2,
+              "text": "import { authorize, body, type Action, type Context } from './submit.js';"
+            },
+            {
+              "file": "signals.ts",
+              "line": 2,
+              "text": "import type { Context } from './submit.js';"
+            },
+            {
+              "file": "submit.ts",
+              "line": 179,
+              "text": "export async function submit(c: Context, s: Submit, preview = false): Promise<Outcome> {"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

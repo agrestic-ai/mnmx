@@ -1,0 +1,369 @@
+[
+  {
+    "id": "final-rg-class-bracket",
+    "entry": "core",
+    "fixture": {
+      "text": "]\na\nb\n"
+    },
+    "args": [
+      "^[]a]$",
+      "text"
+    ],
+    "expected": {
+      "code": 0,
+      "stdout": "]\na\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "code": 2,
+      "stdout": "",
+      "stderr": "rg: empty character class operand\n"
+    },
+    "original": {
+      "code": 0,
+      "stdout": "]\na\n",
+      "stderr": ""
+    },
+    "agreement": false
+  },
+  {
+    "id": "final-rg-class-range-dash",
+    "entry": "core",
+    "fixture": {
+      "text": "-\na\nb\nd\ne\n"
+    },
+    "args": [
+      "^[-a-d]$",
+      "text"
+    ],
+    "expected": {
+      "code": 0,
+      "stdout": "-\na\nb\nd\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "code": 0,
+      "stdout": "-\na\nb\nd\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "-\na\nb\nd\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-sorted-path-prefix",
+    "entry": "output",
+    "fixture": {
+      "a/z": "hit\n",
+      "a-file": "hit\n",
+      "z": "hit\n"
+    },
+    "args": [
+      "hit",
+      "."
+    ],
+    "expected": {
+      "code": 0,
+      "stdout": "./a/z:hit\n./a-file:hit\n./z:hit\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "code": 0,
+      "stdout": "./a/z:hit\n./a-file:hit\n./z:hit\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "./a/z:hit\n./a-file:hit\n./z:hit\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-glob-overrides-ignore",
+    "entry": "walk",
+    "fixture": {
+      ".ignore": "cache/\n",
+      "cache/keep.txt": "hit\n",
+      "cache/omit.log": "hit\n"
+    },
+    "args": [
+      "-g",
+      "*.txt",
+      "hit",
+      "."
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "original": {
+      "code": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-leading-ignore-indentation",
+    "entry": "walk",
+    "fixture": {
+      ".ignore": "  lead.txt\n",
+      "  lead.txt": "hit\n",
+      "lead.txt": "hit\n"
+    },
+    "args": [
+      "hit",
+      "."
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 0,
+      "stdout": "./lead.txt:hit\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "./lead.txt:hit\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-invalid-context-value",
+    "entry": "context",
+    "fixture": {
+      "a": "one\ntwo\nthree hit\nfour\nfive\n"
+    },
+    "args": [
+      "-Bn",
+      "hit",
+      "a"
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 2,
+      "stdout": "",
+      "stderr": "rg: -B expects a nonnegative context count\n"
+    },
+    "original": {
+      "code": 2,
+      "stdout": "",
+      "stderr": "rg: error parsing flag -B: value is not a valid number: invalid digit found in string\n"
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-duplicate-stdin",
+    "entry": "streams",
+    "fixture": {},
+    "args": [
+      "-H",
+      "hit",
+      "-",
+      "-"
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 0,
+      "stdout": "<stdin>:hit\n<stdin>:hit\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "<stdin>:hit\n",
+      "stderr": ""
+    },
+    "agreement": false
+  },
+  {
+    "id": "final-rg-hidden-glob",
+    "entry": "walk",
+    "fixture": {
+      ".dot/keep.txt": "hit\n",
+      ".match.txt": "hit\n",
+      "plain.txt": "hit\n"
+    },
+    "args": [
+      "-g",
+      "*.txt",
+      "hit",
+      "."
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 0,
+      "stdout": "./.match.txt:hit\n./plain.txt:hit\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "./.match.txt:hit\n./plain.txt:hit\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-word-alternation",
+    "entry": "filters",
+    "fixture": {
+      "a": "πcat catθ\n猫\n cat!\n"
+    },
+    "args": [
+      "-ow",
+      "-e",
+      "cat",
+      "-e",
+      "猫",
+      "a"
+    ],
+    "expected": {
+      "code": 0,
+      "stdout": "猫\ncat\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "code": 0,
+      "stdout": "猫\ncat\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "猫\ncat\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-context-adjacent",
+    "entry": "context",
+    "fixture": {
+      "a": "hit\nfirst\nsecond\nhit\n"
+    },
+    "args": [
+      "-nC",
+      "1",
+      "hit",
+      "a"
+    ],
+    "expected": {
+      "code": 0,
+      "stdout": "1:hit\n2-first\n3-second\n4:hit\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "code": 0,
+      "stdout": "1:hit\n2-first\n3-second\n4:hit\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "1:hit\n2-first\n3-second\n4:hit\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-explicit-file-glob",
+    "entry": "walk",
+    "fixture": {
+      "a": "hit\n"
+    },
+    "args": [
+      "-g",
+      "!a",
+      "hit",
+      "a"
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 0,
+      "stdout": "hit\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "hit\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-prefix-explicit-directory",
+    "entry": "output",
+    "fixture": {
+      "dir/a": "hit\n"
+    },
+    "args": [
+      "hit",
+      "dir/."
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 0,
+      "stdout": "dir/./a:hit\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 0,
+      "stdout": "dir/./a:hit\n",
+      "stderr": ""
+    },
+    "agreement": true
+  },
+  {
+    "id": "final-rg-nested-quantifiers",
+    "entry": "core",
+    "fixture": {
+      "text": "a\naa\naaa\naaaa\naaaaa\n"
+    },
+    "args": [
+      "^a{2}{2}$",
+      "text"
+    ],
+    "expected": {
+      "code": 0,
+      "stdout": "aaaa\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "code": 2,
+      "stdout": "",
+      "stderr": "rg: Invalid regular expression: /(?:^\\u{61}{2}{2}$)/v: Nothing to repeat\n"
+    },
+    "original": {
+      "code": 0,
+      "stdout": "aaaa\n",
+      "stderr": ""
+    },
+    "agreement": false
+  },
+  {
+    "id": "final-rg-duplicate-capture-name",
+    "entry": "exits",
+    "fixture": {
+      "text": "ab\n"
+    },
+    "args": [
+      "^(?<dup>a)(?<dup>b)$",
+      "text"
+    ],
+    "expected": null,
+    "candidate": {
+      "code": 0,
+      "stdout": "ab\n",
+      "stderr": ""
+    },
+    "original": {
+      "code": 2,
+      "stdout": "",
+      "stderr": "rg: regex parse error:\n    (?:^(?<dup>a)(?<dup>b)$)\n           ^^^      ^^^\nerror: duplicate capture group name\n"
+    },
+    "agreement": false
+  }
+]

@@ -14,8 +14,9 @@ describe("Agrestic's own goals", () => {
 
   it("root every goal but a policy package in a principle", () => {
     const graph = new GoalGraph(goals);
+    const principleIds = new Set(principles.map((g) => g.id));
     const policy = (id: string) => graph.governs(id).length > 0 && !graph.get(id).hold;
-    const unrooted = graph.all().filter((g) => !g.serves.length && !principles.includes(g) && !policy(g.id));
+    const unrooted = graph.all().filter((g) => !g.serves.length && !principleIds.has(g.id) && !policy(g.id));
     assert.deepEqual(unrooted.map((g) => g.id), []);
   });
 });

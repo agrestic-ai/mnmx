@@ -1,0 +1,165 @@
+[
+  {
+    "id": "rosetta.context.charter",
+    "statement": "Deliver the documented rosetta compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "rosetta-state",
+        "rosetta-translate"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "rosetta.context.compatibility",
+              "scope": "rosetta.context.charter"
+            },
+            {
+              "goal": "rosetta.context.clarity",
+              "scope": "rosetta.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "rosetta.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "rosetta.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rosetta.context.compatibility",
+    "statement": "Preserve every stated rosetta public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "rosetta.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "rosetta.context.focus",
+    "statement": "Resolve translations using the explicit or selected locale, empty missing translations, and the documented interpolation behavior.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "rosetta.context.compatibility"
+    ]
+  },
+  {
+    "id": "rosetta.context.implementation",
+    "statement": "Implement and validate the complete rosetta slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "rosetta.context.charter"
+    ],
+    "context": {
+      "parent": "rosetta.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "rosetta.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "rosetta.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "rosetta.context.focus",
+              "scope": "rosetta.context.implementation"
+            },
+            {
+              "goal": "rosetta.context.clarity",
+              "scope": "rosetta.context.implementation"
+            }
+          ],
+          "because": "Resolve translations using the explicit or selected locale, empty missing translations, and the documented interpolation behavior. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rosetta-state",
+    "statement": "Provide state behavior for rosetta. Default production translation API: locale state, shallow table merging, dot/array key lookup, template interpolation, translation callbacks, missing values and live table access.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "initial-locale": "New instance has empty locale; locale truthy argument sets it and falsey arguments query it.",
+      "merge-table": "set returns undefined, creates languages and shallowly merges or overrides top-level keys.",
+      "live-table": "table returns undefined for missing language and live dictionary reference for existing language.",
+      "instance-isolation": "Instances created without shared dictionaries maintain separate locale and translation state."
+    },
+    "context": {
+      "parent": "rosetta.context.implementation"
+    },
+    "serves": [
+      "rosetta.context.compatibility"
+    ]
+  },
+  {
+    "id": "rosetta-translate",
+    "statement": "Provide translate behavior for rosetta. Default production translation API: locale state, shallow table merging, dot/array key lookup, template interpolation, translation callbacks, missing values and live table access.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "basic-translation": "Translation uses selected locale and interpolates provided template data.",
+      "locale-override": "Explicit translation locale overrides selection for one call without changing selected locale.",
+      "nested-paths": "Translation key supports dotted string and array path including numeric array indices.",
+      "template-paths": "Template supports trimmed nested data paths; unresolved/null placeholders become empty strings; zero/false retain text.",
+      "callback": "Function translation receives params by identity and its return value is returned.",
+      "missing-translation": "Missing locale, missing key, or translation before locale selection quietly returns empty string.",
+      "raw-values": "Non-string non-function translation values such as 0, false, null and objects pass through unchanged."
+    },
+    "context": {
+      "parent": "rosetta.context.implementation"
+    },
+    "serves": [
+      "rosetta.context.compatibility"
+    ]
+  }
+]

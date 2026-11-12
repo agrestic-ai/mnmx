@@ -1,0 +1,348 @@
+[
+  {
+    "id": "quick-lru.context.charter",
+    "statement": "Deliver the documented quick-lru compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "quick-lru-validate",
+        "quick-lru-values",
+        "quick-lru-delete",
+        "quick-lru-update",
+        "quick-lru-pressure",
+        "quick-lru-expiry",
+        "quick-lru-ttl",
+        "quick-lru-iteration",
+        "quick-lru-resize",
+        "quick-lru-evict"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "quick-lru.context.compatibility",
+              "scope": "quick-lru.context.charter"
+            },
+            {
+              "goal": "quick-lru.context.clarity",
+              "scope": "quick-lru.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "quick-lru.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "quick-lru.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "quick-lru.context.compatibility",
+    "statement": "Preserve every stated quick-lru public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "quick-lru.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "quick-lru.context.focus",
+    "statement": "Preserve cache identity, iteration and eviction semantics across generation boundaries.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru.context.implementation",
+    "statement": "Implement and validate the complete quick-lru slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "quick-lru.context.charter"
+    ],
+    "context": {
+      "parent": "quick-lru.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "quick-lru.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "quick-lru.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "quick-lru.context.focus",
+              "scope": "quick-lru.context.implementation"
+            },
+            {
+              "goal": "quick-lru.context.clarity",
+              "scope": "quick-lru.context.implementation"
+            }
+          ],
+          "because": "Preserve cache identity, iteration and eviction semantics across generation boundaries. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "quick-lru-validate",
+    "statement": "Nonpositive maxSize throws TypeError.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "validate": "Nonpositive maxSize throws TypeError."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-values",
+    "statement": "set/get/has preserve arbitrary key and value identity, including undefined values.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "values": "set/get/has preserve arbitrary key and value identity, including undefined values."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-delete",
+    "statement": "delete reports removal and clear empties the cache without eviction callback.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "delete": "delete reports removal and clear empties the cache without eviction callback."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-update",
+    "statement": "Replacing a key exposes only the latest value and one visible entry.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "update": "Replacing a key exposes only the latest value and one visible entry."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-pressure",
+    "statement": "Sustained insertion evicts old untouched keys and reported size stays within target.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "pressure": "Sustained insertion evicts old untouched keys and reported size stays within target."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-expiry",
+    "statement": "Per-item maxAge overrides default, expired reads remove entries and notify eviction.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "expiry": "Per-item maxAge overrides default, expired reads remove entries and notify eviction."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-ttl",
+    "statement": "expiresIn returns undefined for missing, Infinity for immortal and remaining time for expiring entries without deleting.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "ttl": "expiresIn returns undefined for missing, Infinity for immortal and remaining time for expiring entries without deleting."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-iteration",
+    "statement": "Unpromoted entries enumerate oldest first through entries and reverse through entriesDescending; forEach gets value,key,cache.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "iteration": "Unpromoted entries enumerate oldest first through entries and reverse through entriesDescending; forEach gets value,key,cache."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-resize",
+    "statement": "Shrinking removes oldest entries and updates maxSize; invalid resize throws.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "resize": "Shrinking removes oldest entries and updates maxSize; invalid resize throws."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  },
+  {
+    "id": "quick-lru-evict",
+    "statement": "evict removes oldest entries with callbacks but keeps at least one live item.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "evict": "evict removes oldest entries with callbacks but keeps at least one live item."
+    },
+    "context": {
+      "parent": "quick-lru.context.implementation"
+    },
+    "serves": [
+      "quick-lru.context.compatibility"
+    ]
+  }
+]

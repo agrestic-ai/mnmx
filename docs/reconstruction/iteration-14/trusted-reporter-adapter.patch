@@ -1,0 +1,21 @@
+--- a/scripts/runner.ts
++++ b/scripts/runner.ts
+@@ -70,6 +70,8 @@
+ }
+ 
+ function parseTests(text: string, ok: boolean): { ok: boolean; passed: number; failed: number; runner: string } {
++  const eventSummary = /(\d+) tests; (\d+) failed; (\d+) mistagged/.exec(text);
++  if (eventSummary) return { ok, passed: +eventSummary[1]! - +eventSummary[2]!, failed: +eventSummary[2]!, runner: "node:test-events" };
+   const node = /ℹ pass (\d+)[\s\S]*?ℹ fail (\d+)/.exec(text);
+   if (node) return { ok, passed: +node[1]!, failed: +node[2]!, runner: "node:test" };
+   const vitest = /Tests\s+(?:(\d+) failed \| )?(\d+) passed/.exec(text);
+@@ -91,7 +93,8 @@
+   const failed = new Set<string>();
+   const mistagged = new Set<string>();
+   for (const line of text.split("\n")) {
+-    const mark = /^\s*([✔✓✖✗×])\s+(.*)$/.exec(line);
++    const normalizedLine = line.replace(/^PASS /, "✔ ").replace(/^FAIL /, "✖ ");
++    const mark = /^\s*([✔✓✖✗×])\s+(.*)$/.exec(normalizedLine);
+     if (!mark) continue;
+     const tags = [...mark[2]!.matchAll(/([a-z0-9][a-z0-9._-]*)#([a-z0-9]+(?:-[a-z0-9]+)*)/g)].map((m) => m[0]);
+     if (!tags.length) continue;

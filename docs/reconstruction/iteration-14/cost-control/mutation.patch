@@ -1,0 +1,10 @@
+--- docs/reconstruction/iteration-14/cost-control/read.before.js	2026-11-04 09:33:28
++++ docs/reconstruction/iteration-14/cost-control/read.after.js	2026-11-04 09:33:28
+@@ -15,6 +15,7 @@
+             state = { tip: null, certificates: new Map(), expectations: new Map(), requests: new Map(), overrides: new Map(), judgments: [], lands: new Map(), count: 0, rejects: 0, blocked: new Map() };
+             this.states.set(id, state);
+         }
++        this.store.suffix(id, null); // evaluator-only redundant prefix work
+         const suffix = this.store.suffix(id, state.tip);
+         let previous = state.tip;
+         for (const record of suffix) {

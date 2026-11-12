@@ -1,0 +1,56 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/read.js.before	2026-11-04 09:26:12
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/read.js.after	2026-11-04 09:26:12
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ /** Verified projections retain current state while the signed chain remains authoritative. */
+ import { verifyRecord } from './records.js';
+ export class Reader {
+@@ -17,12 +18,14 @@
+         const suffix = this.store.suffix(id, state.tip);
+         let previous = state.tip;
+         for (const record of suffix) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             verifyRecord(record, this.trust);
+             if (record.goal !== id || record.previous !== previous)
+                 throw Error('Broken record chain');
+             previous = record.hash;
+         }
+         for (const r of suffix) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             state.tip = r.hash;
+             state.latest = r;
+             state.requests.set(r.requestId, r);
+@@ -31,9 +34,11 @@
+                 state.certificate = r;
+                 if (r.head)
+                     state.certificates.set(r.head, r);
+-                for (const [key, o] of state.overrides)
++                for (const [key, o] of state.overrides) {
++                    (globalThis.__audit?.bump)("loopIterations", 1);
+                     if (o.holds.every(id => r.results.some(x => x.goal === id && x.verdict === 'pass')))
+                         state.overrides.delete(key);
++                }
+                 if (r.override)
+                     state.overrides.set(r.hash, r.override);
+                 if (r.kind === 'observe') {
+@@ -54,8 +59,10 @@
+                 state.judgments.push(r);
+             if (r.kind === 'reject') {
+                 state.rejects++;
+-                for (const b of r.blocks)
++                for (const b of r.blocks) {
++                    (globalThis.__audit?.bump)("loopIterations", 1);
+                     state.blocked.set(b.goal, (state.blocked.get(b.goal) ?? 0) + 1);
++                }
+             }
+         }
+         return state;
+@@ -92,7 +99,7 @@
+     const cert = p.certificates.get(head);
+     const certification = !cert || cert.head !== head ? 'uncertified' : cert.lock !== resolution.lock ? 'stale' : p.overrides.size ? 'overridden' : cert.blocks.length === 0 ? 'certified' : 'failing';
+     const nextReview = p.expectation?.expectation?.when ?? g.nextReview;
+-    return { goal: { ...structuredClone({ ...g, measure: undefined }), measure: g.measure ? { ...g.measure, ...('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {}) } : undefined }, summary: summary(g), head, certification, nextReview: nextReview ? structuredClone(nextReview) : undefined, review: reviewState(nextReview, now), record: cert ? structuredClone(cert) : undefined, claims: reader.store.claims(id), overrides: structuredClone([...p.overrides.values()]) };
++    return { goal: { ...globalThis.__auditSpread(structuredClone({ ...globalThis.__auditSpread(g), measure: undefined })), measure: g.measure ? { ...globalThis.__auditSpread(g.measure), ...globalThis.__auditSpread(('approval' in g.measure ? { approval: typeof g.measure.approval === 'string' ? g.measure.approval : [...g.measure.approval] } : {})) } : undefined }, summary: summary(g), head, certification, nextReview: nextReview ? structuredClone(nextReview) : undefined, review: reviewState(nextReview, now), record: cert ? structuredClone(cert) : undefined, claims: reader.store.claims(id), overrides: structuredClone([...p.overrides.values()]) };
+ }
+ /** Explicit historical retrieval for analytics; current-state read never calls this. */
+ export function relevantHistory(resolution, reader, id) {

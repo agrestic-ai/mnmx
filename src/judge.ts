@@ -5,7 +5,7 @@
  */
 import { short, type Hash } from "./hash.ts";
 import type { Goal, GoalId, Judge } from "./goal.ts";
-import { landed, type Record } from "./record.ts";
+import type { Record } from "./record.ts";
 import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
 import type { Context } from "./context.ts";
 
@@ -78,10 +78,8 @@ export async function judge<C>(ctx: Context<C>, req: JudgmentRequest): Promise<R
 /** Whoever landed the subject does not score it. */
 async function refuseSelfScoring<C>(ctx: Context<C>, goal: Goal, subject: Hash, actor: Actor): Promise<void> {
   for (const g of [goal, ...ctx.graph.below(goal.id)]) {
-    for (const r of await ctx.records(g.id)) {
-      if (landed(r) && r.head === subject && r.actor === actor) {
-        throw new Error(`${actor} landed ${short(subject)} and cannot judge it`);
-      }
+    if ((await ctx.history(g.id)).landers.get(subject)?.has(actor)) {
+      throw new Error(`${actor} landed ${short(subject)} and cannot judge it`);
     }
   }
 }

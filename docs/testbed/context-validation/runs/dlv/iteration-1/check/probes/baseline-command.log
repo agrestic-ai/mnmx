@@ -1,0 +1,47 @@
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node --version
+v26.13.0
+$ shasum -a 256 /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/dlv/evaluator/original-snapshot.tar.gz
+3992a087b1b0442fb5b30d7919a969868435b693519a1ac3f2ec902d12c389c2  /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/dlv/evaluator/original-snapshot.tar.gz
+
+$ tar -xzf /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/dlv/evaluator/original-snapshot.tar.gz -C /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-dlv-b9jw8zd5
+exit 0
+Pinned original
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/evaluator/probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-dlv-b9jw8zd5 --original
+exit 0
+10/10 passing
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/history/evaluation/independent-probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-dlv-b9jw8zd5 --original
+exit 0
+3/3 passing
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/breadth-probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-dlv-b9jw8zd5 --original
+exit 0
+2/3 passing
+dlv-B-empty-string-property (fail)
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'fallback' !== 0
+
+    at dlv-B-empty-string-property (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/breadth-probes.mjs:10:12)
+    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/breadth-probes.mjs:43:15
+    at Array.map (<anonymous>)
+    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/breadth-probes.mjs:40:20
+
+Pinned original failure reproduction
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/breadth-probes.mjs /var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-audit-dlv-b9jw8zd5 --original
+exit 0
+Reproduced: dlv-B-empty-string-property
+
+Most recent historical reconstruction (comparison only)
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/evaluator/probes.mjs /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/dlv/iteration-2/frozen
+exit 0
+10/10 passing
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/history/evaluation/independent-probes.mjs /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/dlv/iteration-2/frozen
+exit 0
+3/3 passing
+
+$ /Users/kyle/.nvm/versions/node/v26.13.0/bin/node /Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dlv/breadth-probes.mjs /Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/dlv/iteration-2/frozen
+exit 0
+3/3 passing
+

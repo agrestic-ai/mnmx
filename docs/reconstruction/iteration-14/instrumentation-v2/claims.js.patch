@@ -1,0 +1,32 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/claims.js.before	2026-11-04 09:26:12
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/claims.js.after	2026-11-04 09:26:12
+@@ -1,12 +1,15 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ /** Claim operations preserve holder authority and checkpoints through atomic signed writes. */
+ import { refComponent, timestamp } from './goal.js';
+ import { signRecord } from './records.js';
+ import { authorize, body } from './submit.js';
+ export function claim(c, a) {
+     authorize(c, a);
+-    for (const id of a.serves ?? [])
++    for (const id of a.serves ?? []) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         if (!c.resolution.goals.has(id))
+             throw Error('Unknown serves goal');
++    }
+     refComponent(a.scope);
+     if (!c.resolution.goals.has(a.goal))
+         throw Error('Unknown goal');
+@@ -21,9 +24,11 @@
+ }
+ export function checkpoint(c, a, release = false) {
+     authorize(c, a);
+-    for (const id of a.serves ?? [])
++    for (const id of a.serves ?? []) {
++        (globalThis.__audit?.bump)("loopIterations", 1);
+         if (!c.resolution.goals.has(id))
+             throw Error('Unknown serves goal');
++    }
+     refComponent(a.scope);
+     const held = c.store.claim(a.goal, a.scope);
+     if (!held)

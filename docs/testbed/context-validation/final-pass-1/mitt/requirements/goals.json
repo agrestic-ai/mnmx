@@ -1,0 +1,141 @@
+[
+  {
+    "id": "mitt.context.charter",
+    "statement": "Deliver the documented mitt compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "mitt-core"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "mitt.context.compatibility",
+              "scope": "mitt.context.charter"
+            },
+            {
+              "goal": "mitt.context.clarity",
+              "scope": "mitt.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "mitt.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "mitt.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "mitt.context.compatibility",
+    "statement": "Preserve every stated mitt public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "mitt.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "mitt.context.focus",
+    "statement": "Preserve synchronous event ordering, handler identity and mutation-during-dispatch semantics.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "mitt.context.compatibility"
+    ]
+  },
+  {
+    "id": "mitt.context.implementation",
+    "statement": "Implement and validate the complete mitt slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "mitt.context.charter"
+    ],
+    "context": {
+      "parent": "mitt.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "mitt.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "mitt.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "mitt.context.focus",
+              "scope": "mitt.context.implementation"
+            },
+            {
+              "goal": "mitt.context.clarity",
+              "scope": "mitt.context.implementation"
+            }
+          ],
+          "because": "Preserve synchronous event ordering, handler identity and mutation-during-dispatch semantics. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "mitt-core",
+    "statement": "Create independent synchronous event emitters. all is the supplied Map or a new Map; keys may be strings/symbols. on appends handlers, allowing duplicates; emit invokes matching handlers in registration order with payload identity then wildcard handlers with (type,payload). Methods work detached from their object. off(type,handler) removes one matching registration and ignores absent handlers; off(type) removes all for that type. all.clear removes every registration. Matching handler iteration is a snapshot: handlers removed during a dispatch still run for that dispatch, additions wait until next. Handler exceptions propagate and stop subsequent delivery.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "payload": "Synchronous ordered payload delivery: same payload ordered.",
+      "wildcard": "Typed handlers before wildcard: type payload args.",
+      "symbols": "Support symbol event names: symbol delivered.",
+      "off-one": "Remove one duplicate only: one delivery.",
+      "off-all": "Remove all per type safely: other type retained.",
+      "map": "Use supplied registration Map: same map and clear.",
+      "isolation": "Separate emitters and detached methods: one event.",
+      "snapshot": "Snapshot current typed handler list: removed runs now, addition later.",
+      "throw": "Handler exception stops dispatch: same error no later calls.",
+      "case-sensitive": "Distinct case and unknown events: one event."
+    },
+    "context": {
+      "parent": "mitt.context.implementation"
+    },
+    "serves": [
+      "mitt.context.compatibility"
+    ]
+  }
+]

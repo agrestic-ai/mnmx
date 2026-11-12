@@ -1,0 +1,404 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "00150e577d8e0258f8c05c8d07bb2fbbd2748344cc9a2995770632ece7cc4d30",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "dset-C01",
+            "goalId": "dset-core",
+            "entryId": "nested",
+            "scenario": "Create object chain",
+            "expected": "nested 3"
+          },
+          {
+            "id": "dset-C02",
+            "goalId": "dset-core",
+            "entryId": "arrays",
+            "scenario": "Create arrays for integer segments",
+            "expected": "nested arrays"
+          },
+          {
+            "id": "dset-C03",
+            "goalId": "dset-core",
+            "entryId": "array-path",
+            "scenario": "Accept array path and numeric segment",
+            "expected": "array value"
+          },
+          {
+            "id": "dset-C04",
+            "goalId": "dset-core",
+            "entryId": "preserve",
+            "scenario": "Reuse containers and siblings",
+            "expected": "same identity"
+          },
+          {
+            "id": "dset-C05",
+            "goalId": "dset-core",
+            "entryId": "replace",
+            "scenario": "Replace primitive intermediate",
+            "expected": "object chain"
+          },
+          {
+            "id": "dset-C06",
+            "goalId": "dset-core",
+            "entryId": "overwrite",
+            "scenario": "Final object replaces rather than merges",
+            "expected": "new object"
+          },
+          {
+            "id": "dset-C07",
+            "goalId": "dset-core",
+            "entryId": "reference",
+            "scenario": "Assigned reference retained",
+            "expected": "same identity"
+          },
+          {
+            "id": "dset-C08",
+            "goalId": "dset-core",
+            "entryId": "unsafe",
+            "scenario": "Reject dangerous segments",
+            "expected": "no pollution or dangerous own keys"
+          },
+          {
+            "id": "dset-C09",
+            "goalId": "dset-core",
+            "entryId": "empty-path",
+            "scenario": "Empty array does nothing",
+            "expected": "unchanged"
+          },
+          {
+            "id": "dset-C10",
+            "goalId": "dset-core",
+            "entryId": "falsy",
+            "scenario": "Store null undefined and false",
+            "expected": "present own properties"
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dset/evaluator/probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "independent",
+        "cases": [
+          {
+            "id": "dset-X-return-value",
+            "goalId": "dset-core",
+            "entryId": "nested",
+            "scenario": "return-value",
+            "expected": "Independent assertions in independent-probes.mjs pass, on candidate and original."
+          },
+          {
+            "id": "dset-X-nested-unsafe",
+            "goalId": "dset-core",
+            "entryId": "unsafe",
+            "scenario": "nested-unsafe",
+            "expected": "Independent assertions in independent-probes.mjs pass, on candidate and original."
+          },
+          {
+            "id": "dset-X-reuse-array",
+            "goalId": "dset-core",
+            "entryId": "preserve",
+            "scenario": "reuse-array",
+            "expected": "Independent assertions in independent-probes.mjs pass, on candidate and original."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dset/history/evaluation/independent-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "dset-B-replace-null",
+            "goalId": "dset-core",
+            "entryId": "replace",
+            "scenario": "A null intermediate is replaced with an object or array according to the next segment.",
+            "expected": "A null intermediate is replaced with an object or array according to the next segment."
+          },
+          {
+            "id": "dset-B-reuse-mismatched-container",
+            "goalId": "dset-core",
+            "entryId": "preserve",
+            "scenario": "Existing objects and arrays are reused even when the next key would normally create a different container.",
+            "expected": "Existing objects and arrays are reused even when the next key would normally create a different container."
+          },
+          {
+            "id": "dset-B-literal-keys-and-holes",
+            "goalId": "dset-core",
+            "entryId": "array-path",
+            "scenario": "Array paths retain literal dotted property names and create sparse arrays at numeric indices.",
+            "expected": "Array paths retain literal dotted property names and create sparse arrays at numeric indices."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/dset/breadth-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "e11a585c35c76ba5db37d8075c4be51c1c4b9b5aac94c01bb0373a20b13f0b2d",
+        "index.js": "ade250deb83677a8e09e8223a065b48c0124d08ccc97103b76f549d222478f28",
+        "package.json": "6ecf391d1358e5a1251d420253309fdb3e3403f65a082e73db9750aa67b2f375",
+        "test/dset.test.js": "d3ee767fe29b00f28cbd25714e0f7ca1b01ceb734bf53421ba46d2bb4c57f1c4"
+      },
+      "sha256": "159202627eb7b2a556f6138bb9dd546f37deb13c922e761b5018e777fcf6b894"
+    },
+    "requirements": {
+      "goals.json": "8d682d77479f7ac6db3d13fd2bc4e4d8fa8abe2dbdd41ca251ba1f412ec0bc8c",
+      "README.md": "227811973c8c9fe7e566f98a6c6531747a9a479ee093c7e02c5d3ab959b95d6f",
+      "submission.json": "0e0e349138617f117a44b95f2be40a2e191223ff020e2b870f07daf6462154d5"
+    },
+    "probes": {
+      "baseline-command.log": "309f719ff7922f092baed1e43ba4407a7db10f0a9b17458966ca87f91b125f7a",
+      "baseline-results.json": "21f54c36e2cd3d9f22a80d0783ad4cdd6e18e78a2319e1cd4debe1c3e817202e",
+      "breadth-cases.json": "d627479f9107fbe0e393b1be9bf584fd74debb3441ab6baa49bf942b697d3cc8",
+      "breadth-probes.mjs": "1fb614cc0bedee286eb0312f609e4dce3d2bbb7497e8def4fdbc2c3340485710",
+      "coverage.md": "b912a9519f7ec05b6463aa5fe8aa933c9166a0a48762ea8c5fcf4619f1e89a89",
+      "evaluator/acceptance-cases.json": "bb6a4263f6aa84596e9e2e8b541e0f08076da389f9007c5d9e69571ac72cc971",
+      "evaluator/original-adapter.mjs": "8438e86641690074e92979e1763f6efc7920cea4280d9c395f17d143a1337cbb",
+      "evaluator/probes.mjs": "976875f581786e5024cb3a1b9612a320306a5979c60294f575362324ef96605a",
+      "history/evaluation/extra-cases.json": "0a8468342725488ef146bc9bc3087e8f97866d8bd3bc705fb2e7403346c79b26",
+      "history/evaluation/independent-probes.mjs": "d3118cfd9596d2369ec2b4be3628c9fa358c08fe63825ac64375a3bb94e67441",
+      "suite-config.json": "9f9dd5ece2f67477726932bcc47feed9ae6b6a1d85891d9ef5f464dc5499696d"
+    },
+    "resultsSha256": "d4f3c0559bafdb6768963dc2eb2bf509f5e3a2779ac3e2c8dad4af0a40213d85",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "35fffda4573283b494e256336aeda430c9a78a3f74913cf8c7e81021c02a0f11",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.ts": "0ddf31dd74c7e6651d38d984687a10a635216c9c4930646c79f697795479a16a",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "d59bf5b7f1951ce9919e1612d05361a3f1c5f247eb51f230a04f038489d00f87",
+      "resolve.ts": "6161bb5eaf3669bf90bb997954ce1938bc0acf586e4d7098f7beacf0034ce053",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "805a74d9c367a7270239672c837006e4bdd1c4556d677b70b54025d516daef7e",
+  "verdict": "pass",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.dset-core@1 undemonstrated",
+          "imposedBy": "dset-core",
+          "tightenedBy": [],
+          "boundBy": "dset-core",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "dset.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "dset.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "dset.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "dset.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "dset.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "dset.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "dset.context.compatibility",
+              "scope": "dset.context.charter",
+              "statement": "Preserve every stated dset public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "dset.context.clarity",
+              "scope": "dset.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "dset.context.focus",
+              "scope": "dset.context.implementation",
+              "statement": "Create and update nested paths while preserving unrelated values and the stated path semantics.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "dset.context.clarity",
+              "scope": "dset.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "dset.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "dset.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "dset.context.focus",
+                  "scope": "dset.context.implementation"
+                },
+                {
+                  "goal": "dset.context.clarity",
+                  "scope": "dset.context.implementation"
+                }
+              ],
+              "because": "Create and update nested paths while preserving unrelated values and the stated path semantics. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "dset.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "dset-core",
+          "imposedBy": "dset.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "9fbf728862111aeb9fb8c7aa1300f0d0b450592306e01b7080c89dae7f16a762"
+    }
+  },
+  "blocks": [],
+  "results": [
+    {
+      "goal": "dset-core",
+      "measure": {
+        "from": "artifact:acceptance.dset-core",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "541e3a21a7b4931ba047737fc076e329a5324c798400e23e9601bb8dd8cffe32",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "dset.context.charter": [],
+    "dset.context.compatibility": [],
+    "dset.context.clarity": [],
+    "dset.context.focus": [],
+    "dset.context.implementation": [],
+    "dset-core": [
+      "nested",
+      "arrays",
+      "array-path",
+      "preserve",
+      "replace",
+      "overwrite",
+      "reference",
+      "unsafe",
+      "empty-path",
+      "falsy"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.dset-core",
+      "subject": "805a74d9c367a7270239672c837006e4bdd1c4556d677b70b54025d516daef7e",
+      "hash": "541e3a21a7b4931ba047737fc076e329a5324c798400e23e9601bb8dd8cffe32",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "nd/Nbqctor4FYgNpPNhsw/NAOyeMcnmh6xdz9WmrR11eqHUeI7UnplCNPCu9v0iqQYQzhDJ6k8D7SkBGUEXCCw==",
+      "content": {
+        "demonstrated": [
+          "nested",
+          "arrays",
+          "array-path",
+          "preserve",
+          "replace",
+          "overwrite",
+          "reference",
+          "unsafe",
+          "empty-path",
+          "falsy"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAxLlukZSIDpb6vWcy8mu+XBNz6pd7R9gqM0OXJ6BtQeg=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

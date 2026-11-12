@@ -1,0 +1,36 @@
+globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x;
+/** Observation rechecks an unchanged head and can retire stale certificates or overrides. */
+import { authorize, body } from './submit.js';
+import { measure, trackingBound } from './measurement.js';
+import { measureIdentity } from './graph.js';
+import { signRecord } from './records.js';
+export function observe(c, a) {
+    authorize(c, a);
+    const g = c.resolution.goals.get(a.goal);
+    if (!g)
+        throw Error('Unknown goal');
+    for (const s of a.serves ?? []) {
+        (globalThis.__audit?.bump)("loopIterations", 1);
+        if (!c.resolution.goals.has(s))
+            throw Error('Unknown serves goal');
+    }
+    const prior = c.reader.sync(g.id).requests.get(a.requestId);
+    if (prior)
+        return prior;
+    for (let attempt = 0; attempt <= c.retries; attempt++) {
+        (globalThis.__audit?.bump)("loopIterations", 1);
+        const head = g.workspace ? c.store.head(g.workspace) : g.id;
+        const rules = [...c.resolution.rules(g.id)];
+        if (g.measure && !rules.some(r => measureIdentity(r.measure) === measureIdentity(g.measure)))
+            rules.push({ goal: g.id, owner: g.owner, measure: g.measure, hold: trackingBound(g.measure) });
+        const measured = rules.map(r => measure(r, a.inputs ?? [], head, a.actor.id, a.accountable, c.trust));
+        const results = measured.map(x => x.result), inputs = measured.flatMap(x => x.input ? [x.input] : []);
+        const blocks = results.filter(r => c.resolution.goals.get(r.goal)?.hold && r.verdict !== 'pass').map(r => ({ goal: r.goal, code: 'hold', reason: r.reason ?? 'Hold failed' }));
+        const r = signRecord(body(c, g.id, a, 'observe', { head, results, inputs: [...new Set(inputs.map(i => i.hash))], blocks }), a.actor, c.signer);
+        if (c.store.write({ appends: [{ goal: g.id, expected: r.previous, record: r }], heads: g.workspace ? [{ workspace: g.workspace, expected: head, value: head }] : [], inputs: [...new Map(inputs.map(i => [i.hash, i])).values()] })) {
+            c.reader.sync(g.id);
+            return r;
+        }
+    }
+    throw Error('Retryable observation conflict');
+}

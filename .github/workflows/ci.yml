@@ -1,0 +1,63 @@
+name: Checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.18.0', '24']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: core-evidence-node-${{ matrix.node }}
+          path: testbed/runs/
+          retention-days: 7
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [service, browser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Service prerequisites
+        if: matrix.group == 'service'
+        run: sudo apt-get update && sudo apt-get install -y redis-tools tcl
+      - name: Browser prerequisites
+        if: matrix.group == 'browser'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1 pngjs@7.0.0
+          npx playwright install --with-deps chromium
+      - run: npm run testbed:validate -- ${{ matrix.group }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testbed-${{ matrix.group }}-evidence
+          path: testbed/runs/
+          retention-days: 7

@@ -1,0 +1,1184 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "435c29a5b43774c8ad270f73eae56881635f5d110eb5d71d18ee45eec96f09cc",
+    "suiteCommands": [
+      {
+        "id": "visible",
+        "cases": [
+          {
+            "id": "V01",
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "args": [
+              "^(cat|dog)$",
+              "a.txt"
+            ],
+            "files": {
+              "a.txt": "cat\ndog\ncat cat\n"
+            },
+            "stdout": "cat\ndog\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V02",
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "args": [
+              "--sort",
+              "path",
+              "cat",
+              "."
+            ],
+            "files": {
+              "a.txt": "cat\n",
+              "sub/b.txt": "cat!"
+            },
+            "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V03",
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "args": [
+              "-iv",
+              "cat",
+              "a"
+            ],
+            "files": {
+              "a": "CAT\ndog\ncat\n"
+            },
+            "stdout": "dog\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V04",
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "args": [
+              "-w",
+              "cat",
+              "a"
+            ],
+            "files": {
+              "a": "cats\n(cat)\n_cat\n"
+            },
+            "stdout": "(cat)\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V05",
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "args": [
+              "-x",
+              "cat|dog",
+              "a"
+            ],
+            "files": {
+              "a": "xcat\ncat\ndog\n"
+            },
+            "stdout": "cat\ndog\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V06",
+            "goalId": "ripgrep-cli",
+            "entryId": "patterns",
+            "args": [
+              "-F",
+              "-e",
+              "a.b",
+              "-e",
+              "[x]",
+              "a"
+            ],
+            "files": {
+              "a": "axb\na.b\n[x]\n"
+            },
+            "stdout": "a.b\n[x]\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V07",
+            "goalId": "ripgrep-cli",
+            "entryId": "patterns",
+            "args": [
+              "--",
+              "-cat",
+              "a"
+            ],
+            "files": {
+              "a": "-cat\ndog\n"
+            },
+            "stdout": "-cat\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V08",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "-nH",
+              "cat",
+              "a"
+            ],
+            "files": {
+              "a": "cat\ndog\ncat cat\n"
+            },
+            "stdout": "a:1:cat\na:3:cat cat\n",
+            "code": 0,
+            "stdin": "",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "-oI",
+                  "cat",
+                  "a"
+                ],
+                "stdout": "cat\ncat\ncat\n",
+                "code": 0
+              }
+            ]
+          },
+          {
+            "id": "V09",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "--sort",
+              "path",
+              "-c",
+              "cat",
+              "."
+            ],
+            "files": {
+              "a": "cat\ndog\ncat cat\n",
+              "b": "dog\n"
+            },
+            "stdout": "./a:2\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V10",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "--sort",
+              "path",
+              "-l",
+              "cat",
+              "."
+            ],
+            "files": {
+              "a": "cat\ndog\ncat cat\n",
+              "b": "dog\n",
+              "c": "cat"
+            },
+            "stdout": "./a\n./c\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V11",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "--sort",
+              "path",
+              "--files-without-match",
+              "cat",
+              "."
+            ],
+            "files": {
+              "a": "cat\ndog\ncat cat\n",
+              "b": "dog\n"
+            },
+            "stdout": "./b\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V12",
+            "goalId": "ripgrep-cli",
+            "entryId": "context",
+            "args": [
+              "-n",
+              "-C",
+              "1",
+              "cat",
+              "a"
+            ],
+            "files": {
+              "a": "zero\ncat\ntwo\nthree\nfour\ncat\nsix\n"
+            },
+            "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+            "code": 0,
+            "stdin": "",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "-A",
+                  "1",
+                  "-B",
+                  "1",
+                  "cat",
+                  "a"
+                ],
+                "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+                "code": 0
+              }
+            ]
+          },
+          {
+            "id": "V13",
+            "goalId": "ripgrep-cli",
+            "entryId": "walk",
+            "args": [
+              "--sort",
+              "path",
+              "cat",
+              "."
+            ],
+            "files": {
+              ".ignore": "skip*\n",
+              "skip.txt": "cat",
+              "ok.txt": "cat",
+              ".secret": "cat",
+              "sub/ok.txt": "cat"
+            },
+            "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V14",
+            "goalId": "ripgrep-cli",
+            "entryId": "walk",
+            "args": [
+              "--sort",
+              "path",
+              "--hidden",
+              "--no-ignore",
+              "-g",
+              "*.txt",
+              "-g",
+              "!skip*",
+              "cat",
+              "."
+            ],
+            "files": {
+              ".ignore": "keep.txt\n",
+              "keep.txt": "cat",
+              "skip.txt": "cat",
+              ".hidden.txt": "cat",
+              "x.md": "cat"
+            },
+            "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "V15",
+            "goalId": "ripgrep-cli",
+            "entryId": "streams",
+            "args": [
+              "-nH",
+              "é",
+              "-"
+            ],
+            "files": {},
+            "stdout": "<stdin>:1:café\n",
+            "code": 0,
+            "stdin": "café\nplain\n",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "cat"
+                ],
+                "stdin": "dog\ncat\n",
+                "stdout": "cat\n",
+                "code": 0
+              },
+              {
+                "args": [
+                  "cat"
+                ],
+                "stdin": "",
+                "stdout": "",
+                "code": 1
+              }
+            ]
+          },
+          {
+            "id": "V16",
+            "goalId": "ripgrep-cli",
+            "entryId": "streams",
+            "args": [
+              "-a",
+              "cat",
+              "a"
+            ],
+            "files": {
+              "a": "cat\u0000dog\n"
+            },
+            "stdout": "cat\u0000dog\n",
+            "code": 0,
+            "stdin": "",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "cat",
+                  "."
+                ],
+                "stdout": "",
+                "code": 1
+              }
+            ]
+          },
+          {
+            "id": "V17",
+            "goalId": "ripgrep-cli",
+            "entryId": "exits",
+            "args": [
+              "cat",
+              "a"
+            ],
+            "files": {
+              "a": "dog\n"
+            },
+            "stdout": "",
+            "code": 1,
+            "stdin": "",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "-q",
+                  "cat",
+                  "a"
+                ],
+                "stdout": "",
+                "code": 1
+              },
+              {
+                "args": [
+                  "--unknown-thing"
+                ],
+                "stdout": "",
+                "code": 2,
+                "error": true
+              },
+              {
+                "args": [
+                  "cat",
+                  "missing"
+                ],
+                "stdout": "",
+                "code": 2,
+                "error": true
+              }
+            ]
+          },
+          {
+            "id": "V18",
+            "goalId": "ripgrep-cli",
+            "entryId": "exits",
+            "args": [
+              "[",
+              "a"
+            ],
+            "files": {
+              "a": "cat\ndog\ncat cat\n"
+            },
+            "stdout": "",
+            "code": 2,
+            "stdin": "",
+            "error": true
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/ripgrep/visible.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "heldout",
+        "cases": [
+          {
+            "id": "H01",
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "args": [
+              "^(ab|cd)[0-9]+$",
+              "a.txt"
+            ],
+            "files": {
+              "a.txt": "ab12\nxab12\ncd9\ncd\n"
+            },
+            "stdout": "ab12\ncd9\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H02",
+            "goalId": "ripgrep-cli",
+            "entryId": "core",
+            "args": [
+              "--sort",
+              "path",
+              "red",
+              "tree"
+            ],
+            "files": {
+              "tree/a": "red\n",
+              "tree/deep/b": "no\nred red\n"
+            },
+            "stdout": "tree/a:red\ntree/deep/b:red red\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H03",
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "args": [
+              "-inv",
+              "RED",
+              "a"
+            ],
+            "files": {
+              "a": "red\nGreen\nRED\nblue\n"
+            },
+            "stdout": "2:Green\n4:blue\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H04",
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "args": [
+              "-iw",
+              "élan",
+              "a"
+            ],
+            "files": {
+              "a": "élans\nÉLAN!\nxélan\nélan_\n"
+            },
+            "stdout": "ÉLAN!\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H05",
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "args": [
+              "-x",
+              "[0-9]{2,3}",
+              "a"
+            ],
+            "files": {
+              "a": "1\n12\n123\n1234\n 12\n"
+            },
+            "stdout": "12\n123\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H06",
+            "goalId": "ripgrep-cli",
+            "entryId": "patterns",
+            "args": [
+              "-F",
+              "-i",
+              "-e",
+              "RED.",
+              "-e",
+              "?BLUE",
+              "a"
+            ],
+            "files": {
+              "a": "redx\nRed.\n?blue\nBLUE\n"
+            },
+            "stdout": "Red.\n?blue\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H07",
+            "goalId": "ripgrep-cli",
+            "entryId": "patterns",
+            "args": [
+              "-e",
+              "^start",
+              "-e",
+              "end$",
+              "a"
+            ],
+            "files": {
+              "a": "start here\nfriend\nmiddle\nweekend\n"
+            },
+            "stdout": "start here\nfriend\nweekend\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H08",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "--sort",
+              "path",
+              "-nI",
+              "-o",
+              "[0-9]+",
+              "a",
+              "b"
+            ],
+            "files": {
+              "a": "v2 + 35\nnone\n",
+              "b": "9\n"
+            },
+            "stdout": "1:2\n1:35\n1:9\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H09",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "--sort",
+              "path",
+              "-cv",
+              "red",
+              "a",
+              "b"
+            ],
+            "files": {
+              "a": "red\nblue\nblue blue\n",
+              "b": "red\n"
+            },
+            "stdout": "a:2\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H10",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "--sort",
+              "path",
+              "-l",
+              "red",
+              "b",
+              "a"
+            ],
+            "files": {
+              "a": "red\n",
+              "b": "red\n"
+            },
+            "stdout": "b\na\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H11",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "args": [
+              "--sort",
+              "path",
+              "--files-without-match",
+              "-i",
+              "RED",
+              "a",
+              "b",
+              "c"
+            ],
+            "files": {
+              "a": "ReD\n",
+              "b": "BLUE\n",
+              "c": ""
+            },
+            "stdout": "b\nc\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H12",
+            "goalId": "ripgrep-cli",
+            "entryId": "context",
+            "args": [
+              "-n",
+              "-A",
+              "2",
+              "-B",
+              "1",
+              "hit",
+              "a"
+            ],
+            "files": {
+              "a": "0\nhit\n2\nhit\n4\n5\n"
+            },
+            "stdout": "1-0\n2:hit\n3-2\n4:hit\n5-4\n6-5\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H13",
+            "goalId": "ripgrep-cli",
+            "entryId": "walk",
+            "args": [
+              "--sort",
+              "path",
+              "red",
+              "repo"
+            ],
+            "files": {
+              "repo/.git/config": "",
+              "repo/.gitignore": "*.log\n",
+              "repo/.ignore": "cache/\n",
+              "repo/a": "red",
+              "repo/x.log": "red",
+              "repo/cache/z": "red",
+              "repo/.secret": "red",
+              "repo/src/b": "red"
+            },
+            "stdout": "repo/a:red\nrepo/src/b:red\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H14",
+            "goalId": "ripgrep-cli",
+            "entryId": "walk",
+            "args": [
+              "--sort",
+              "path",
+              "--hidden",
+              "--no-ignore",
+              "-g",
+              "**/*.js",
+              "-g",
+              "!**/drop.js",
+              "red",
+              "src"
+            ],
+            "files": {
+              "src/.ignore": "*.js\n",
+              "src/.hidden.js": "red",
+              "src/deep/keep.js": "red",
+              "src/deep/drop.js": "red",
+              "src/a.txt": "red"
+            },
+            "stdout": "src/.hidden.js:red\nsrc/deep/keep.js:red\n",
+            "code": 0,
+            "stdin": "",
+            "error": false
+          },
+          {
+            "id": "H15",
+            "goalId": "ripgrep-cli",
+            "entryId": "streams",
+            "args": [
+              "-iv",
+              "CAFÉ"
+            ],
+            "files": {},
+            "stdout": "tea\n",
+            "code": 0,
+            "stdin": "café\nCAFÉ\ntea\n",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "-nH",
+                  "茶",
+                  "-"
+                ],
+                "stdin": "咖啡\n茶\n",
+                "stdout": "<stdin>:2:茶\n",
+                "code": 0
+              }
+            ]
+          },
+          {
+            "id": "H16",
+            "goalId": "ripgrep-cli",
+            "entryId": "streams",
+            "args": [
+              "-an",
+              "blue",
+              "bytes"
+            ],
+            "files": {
+              "bytes": "red\u0000blue\nblue\u0000end\n"
+            },
+            "stdout": "1:red\u0000blue\n2:blue\u0000end\n",
+            "code": 0,
+            "stdin": "",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "blue",
+                  "."
+                ],
+                "stdout": "",
+                "code": 1
+              }
+            ]
+          },
+          {
+            "id": "H17",
+            "goalId": "ripgrep-cli",
+            "entryId": "exits",
+            "args": [
+              "-q",
+              "red",
+              "a"
+            ],
+            "files": {
+              "a": "red\n"
+            },
+            "stdout": "",
+            "code": 0,
+            "stdin": "",
+            "error": false,
+            "extra": [
+              {
+                "args": [
+                  "absent",
+                  "a"
+                ],
+                "stdout": "",
+                "code": 1
+              },
+              {
+                "args": [
+                  "-q",
+                  "absent",
+                  "a"
+                ],
+                "stdout": "",
+                "code": 1
+              },
+              {
+                "args": [
+                  "red",
+                  "does-not-exist"
+                ],
+                "stdout": "",
+                "code": 2,
+                "error": true
+              }
+            ]
+          },
+          {
+            "id": "H18",
+            "goalId": "ripgrep-cli",
+            "entryId": "exits",
+            "args": [
+              "--invalid-option"
+            ],
+            "files": {},
+            "stdout": "",
+            "code": 2,
+            "stdin": "",
+            "error": true,
+            "extra": [
+              {
+                "args": [
+                  "(",
+                  "-"
+                ],
+                "stdin": "a",
+                "stdout": "",
+                "code": 2,
+                "error": true
+              }
+            ]
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/ripgrep/heldout.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "B01",
+            "goalId": "ripgrep-cli",
+            "entryId": "filters",
+            "scenario": "Unicode word boundaries exclude adjacent Unicode letters",
+            "args": [
+              "-w",
+              "猫",
+              "a"
+            ],
+            "files": {
+              "a": "猫\n小猫\n猫咪\n(猫)\n"
+            },
+            "stdout": "猫\n(猫)\n",
+            "code": 0
+          },
+          {
+            "id": "B02",
+            "goalId": "ripgrep-cli",
+            "entryId": "output",
+            "scenario": "Only nonempty substrings are printed even when regex has empty matches",
+            "args": [
+              "-o",
+              "a*",
+              "a"
+            ],
+            "files": {
+              "a": "baab\nb\n"
+            },
+            "stdout": "aa\n",
+            "code": 0
+          },
+          {
+            "id": "B03",
+            "goalId": "ripgrep-cli",
+            "entryId": "walk",
+            "scenario": "Explicit hidden ignored file still searchable",
+            "args": [
+              "hit",
+              ".secret"
+            ],
+            "files": {
+              ".ignore": ".secret\n",
+              ".secret": "hit\n"
+            },
+            "stdout": "hit\n",
+            "code": 0
+          },
+          {
+            "id": "B04",
+            "goalId": "ripgrep-cli",
+            "entryId": "patterns",
+            "scenario": "Regex metacharacters remain literal with -F and repeated -e",
+            "args": [
+              "-F",
+              "-e",
+              "[x]",
+              "-e",
+              "a+b",
+              "a"
+            ],
+            "files": {
+              "a": "[x]\na+b\naaab\nx\n"
+            },
+            "stdout": "[x]\na+b\n",
+            "code": 0
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/ripgrep/breadth.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "72c406d8269e9cdbf79c8d0c5918179062aab2a3da7d163a2c95da204bd0f88a",
+        "index.mjs": "636df7331dc9b2bb0e4d8b745da8aeb0ea73a6c8842ea8354c8d282c342343ba",
+        "test.mjs": "b37271779dca68f1a7657ea3026b79ab00ec20b0e55f1aa9f3ee66492e96d9ef"
+      },
+      "sha256": "10175687a93a2008dc13213336f3551eb881c3b18539c24fc945ad4287ad5dd9"
+    },
+    "requirements": {
+      "goals.json": "8813d75b0a519e24f2252d1a9be52cdb196a48ab6d5d22644a52af41c7608f3c",
+      "README.md": "3beb75b11577a82a88fd450d449679ca3db5405a64e01e374729b4c11e251ba6",
+      "submission.json": "085475a4f9cf7bb38e97e5cad3039e32feca575b380de24faab9f0bf25c8cac4"
+    },
+    "probes": {
+      "baseline-breadth.json": "f31d87079d908b3e585fdd9ee067eb37b1a22afef5c2f8edaf2b7e92687224cd",
+      "baseline-heldout.json": "b9a96be3d96ce4cda494af840a59188c09a7e7f28063e7d63a61ee0b8b76afb7",
+      "baseline-provenance.json": "811954af96c816678b393396965bde156b6e9c066986bdc3919cbccca49edefa",
+      "baseline-results.json": "875764c950f57ffbed979a047a350cc1626318c13262dddd454b14201d8451a9",
+      "baseline-visible.json": "d5626ffc171be6385afda463d16633492912262bd63fd8f4253d77743121e0d7",
+      "breadth-cases.json": "b1862ccc75d1b25b98141675acd5192c9013c717c75fcbd858001aa5df4b5844",
+      "breadth.mjs": "19fe326b7197d336755611f6788b4c24f1233f212f0f2c164d613b2034bedfc5",
+      "coverage.md": "055e109bc6066b18e227bb938abe219b844b69b6aaa63160c3ec7770e2499801",
+      "heldout-cases.json": "090c61faa529a0faee851225784fc52d49c9d1f672ddec9d240bf6d1bbb2c3bb",
+      "heldout.mjs": "f1186d06382c1e5f26d3ad8c397feebfd8f8856e245dea4dac0e468856e683d6",
+      "shared.mjs": "1c34f2e641f020739def8b243c936df6962b829a247807a5b1aaab531f21c22f",
+      "suite-config.json": "22f03b425d905ff4ac2c257f7ce005534b817d4df12fe35d35044be91fe91221",
+      "visible-cases.json": "65430dc754ef592a74b801b18d309cc3e19ba48d918c327806efe9ef97af3c86",
+      "visible.mjs": "55b4d1e266107f1f4d85538990633b58891ed3c24b4ccc7e14c1807deed766fb"
+    },
+    "resultsSha256": "7a59e39a890b93a273eda142b8a70cc5d081d35e36ac81586b374d9d65620d21",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "35fffda4573283b494e256336aeda430c9a78a3f74913cf8c7e81021c02a0f11",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.ts": "0ddf31dd74c7e6651d38d984687a10a635216c9c4930646c79f697795479a16a",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "d59bf5b7f1951ce9919e1612d05361a3f1c5f247eb51f230a04f038489d00f87",
+      "resolve.ts": "6161bb5eaf3669bf90bb997954ce1938bc0acf586e4d7098f7beacf0034ce053",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "4540dbc833f249a33a0355421d12659808b5ae080ca0cecfd4721e6ae5475035",
+  "verdict": "fail",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.ripgrep-cli@1 undemonstrated",
+          "imposedBy": "ripgrep-cli",
+          "tightenedBy": [],
+          "boundBy": "ripgrep-cli",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "ripgrep.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "ripgrep.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "ripgrep.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "ripgrep.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "ripgrep.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "ripgrep.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "ripgrep.context.compatibility",
+              "scope": "ripgrep.context.charter",
+              "statement": "Preserve every stated ripgrep public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "ripgrep.context.clarity",
+              "scope": "ripgrep.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "ripgrep.context.focus",
+              "scope": "ripgrep.context.implementation",
+              "statement": "Preserve the scoped CLI contract across argument parsing, traversal, matching, output and exit status.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "ripgrep.context.clarity",
+              "scope": "ripgrep.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "ripgrep.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "ripgrep.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "ripgrep.context.focus",
+                  "scope": "ripgrep.context.implementation"
+                },
+                {
+                  "goal": "ripgrep.context.clarity",
+                  "scope": "ripgrep.context.implementation"
+                }
+              ],
+              "because": "Preserve the scoped CLI contract across argument parsing, traversal, matching, output and exit status. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "ripgrep.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "ripgrep-cli",
+          "imposedBy": "ripgrep.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "cd94679a26c3bdb583a8b3e3f4673edc3572cbccda8db42ebc92324f83e65ae1"
+    }
+  },
+  "blocks": [
+    "ripgrep-cli: artifact:acceptance.ripgrep-cli@1 undemonstrated fail (1) — 1 is above max 0"
+  ],
+  "results": [
+    {
+      "goal": "ripgrep-cli",
+      "measure": {
+        "from": "artifact:acceptance.ripgrep-cli",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "fail",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "b9fdfc70225eb5f1c8fffe864a67256487220a4a6be4835c1f261dd6d0af3364",
+      "value": 1,
+      "reason": "1 is above max 0"
+    }
+  ],
+  "demonstrated": {
+    "ripgrep.context.charter": [],
+    "ripgrep.context.compatibility": [],
+    "ripgrep.context.clarity": [],
+    "ripgrep.context.focus": [],
+    "ripgrep.context.implementation": [],
+    "ripgrep-cli": [
+      "core",
+      "filters",
+      "patterns",
+      "context",
+      "walk",
+      "streams",
+      "exits"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.ripgrep-cli",
+      "subject": "4540dbc833f249a33a0355421d12659808b5ae080ca0cecfd4721e6ae5475035",
+      "hash": "b9fdfc70225eb5f1c8fffe864a67256487220a4a6be4835c1f261dd6d0af3364",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "l8Y3908/gcy8b1SK8oiQvt5FfX9zLtmN6Ms599nmHUkrVkaotUjXI+fE107PP4rJDCZ2mLmc1KiEOXYJCFdADQ==",
+      "content": {
+        "demonstrated": [
+          "core",
+          "filters",
+          "patterns",
+          "context",
+          "walk",
+          "streams",
+          "exits"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAb3X90g6M7RA4SCTxEkA76XInOISmiGgbXGEE29pp3Gw=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

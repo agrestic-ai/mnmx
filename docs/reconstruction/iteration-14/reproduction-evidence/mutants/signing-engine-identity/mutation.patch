@@ -1,0 +1,10 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/signing-engine-identity/before.js	2026-11-04 09:17:47
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/signing-engine-identity/after.js	2026-11-04 09:17:47
+@@ -11,6 +11,6 @@
+ export function verifyRecord(record, trust) {
+     const { hash: address, engineSignature, signature, ...body } = record;
+     trust.actor(body.actor, body.accountable);
+-    if (!body.engine.startsWith('engine:') || hash({ ...body, signature, engineSignature }) !== address || !trust.verify(body.actor, body, signature) || !trust.verify(body.engine, { ...body, signature }, engineSignature))
++    if (false || hash({ ...body, signature, engineSignature }) !== address || !trust.verify(body.actor, body, signature) || !trust.verify(body.engine, { ...body, signature }, engineSignature))
+         throw Error(`Invalid record ${address}`);
+ }

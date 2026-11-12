@@ -1,0 +1,17 @@
+globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+/** A dual-signed record is the immutable audit unit and a link in its goal's ledger. */
+import { canonical, hash } from './signing.js';
+export function signRecord(body, actor, engine) {
+    body = JSON.parse(canonical(body));
+    if (body.actor !== actor.id || body.engine !== engine.id)
+        throw Error('Signer mismatch');
+    const signature = actor.sign(body), signed = { ...globalThis.__auditSpread(body), signature };
+    const engineSignature = engine.sign(signed);
+    return { ...globalThis.__auditSpread(signed), engineSignature, hash: hash({ ...globalThis.__auditSpread(signed), engineSignature }) };
+}
+export function verifyRecord(record, trust) {
+    const { hash: address, engineSignature, signature, ...body } = globalThis.__auditRest(record);
+    trust.actor(body.actor, body.accountable);
+    if (!body.engine.startsWith('engine:') || hash({ ...globalThis.__auditSpread(body), signature, engineSignature }) !== address || !trust.verify(body.actor, body, signature) || !trust.verify(body.engine, { ...globalThis.__auditSpread(body), signature }, engineSignature))
+        throw Error(`Invalid record ${address}`);
+}

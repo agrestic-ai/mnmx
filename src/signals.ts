@@ -8,11 +8,11 @@
 import type { Hash } from "./hash.ts";
 import type { Goal, GoalId } from "./goal.ts";
 import { failing } from "./measure.ts";
-import { landed, measured, recordHash, type Record } from "./record.ts";
+import { landed, recordHash, type Record } from "./record.ts";
 import { agreement, type Agreement } from "./judge.ts";
 import { directionOf, forecast, gap, noiseBand, ratchet, series, trajectory, velocity, type Point, type Proposal, type Velocity } from "./series.ts";
-import { openOverrides } from "./submit.ts";
-import { isDue } from "./read.ts";
+import { historyState, type HistoryState } from "./history.ts";
+import { reviewDue } from "./read.ts";
 import { hoursBetween, past, type Context } from "./context.ts";
 import { isPerson } from "./signing.ts";
 
@@ -64,32 +64,44 @@ export type Rollup = {
 };
 
 type Own = Omit<Signals, "rollup">;
+type SignalHistory = { records: Record[]; state: HistoryState };
+type Histories = (id: GoalId) => Promise<SignalHistory>;
 
 export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> {
   const goal = ctx.graph.get(id, "signals");
+  // Aggregate histories include measurements from governed workspaces. Keep
+  // them local to this calculation; chain reviews still use the goal's own history.
+  const cache = new Map<GoalId, Promise<SignalHistory>>();
+  const histories: Histories = (id) => {
+    let pending = cache.get(id);
+    if (!pending) {
+      pending = ctx.recordsFor(id).then((records) => ({ records, state: historyState(records) }));
+      cache.set(id, pending);
+    }
+    return pending;
+  };
   const rollup: Rollup = { stalled: [], drifting: [], overdue: [], failing: [], overridden: [] };
   for (const g of ctx.graph.below(goal.id)) {
-    const s = await own(ctx, g.id);
+    const s = await own(ctx, g.id, histories);
     if (s.stalled) rollup.stalled.push(g.id);
     if (s.drift.drifting) rollup.drifting.push(g.id);
     if (s.followUp.overdueReview) rollup.overdue.push(g.id);
-    const records = await ctx.recordsFor(g.id);
-    if (failingNow(g, records)) rollup.failing.push(g.id);
-    if (openOverrides(records).some((o) => g.workspace !== undefined || o.override.holds.includes(g.id))) rollup.overridden.push(g.id);
+    const { state } = await histories(g.id);
+    if (failingNow(g, state.lastMeasured)) rollup.failing.push(g.id);
+    if (state.open.some((o) => g.workspace !== undefined || o.override.holds.includes(g.id))) rollup.overridden.push(g.id);
   }
-  return { ...(await own(ctx, goal.id)), rollup };
+  return { ...(await own(ctx, goal.id, histories)), rollup };
 }
 
 /** A workspace goal fails on any of its results; any other goal on the results named after it. */
-function failingNow(g: Goal, records: Record[]): boolean {
-  const last = [...records].reverse().find(measured);
+function failingNow(g: Goal, last: Record | null): boolean {
   return !!last && failing(last.results).some((r) => g.workspace !== undefined || r.goal === g.id);
 }
 
-async function own<C>(ctx: Context<C>, id: GoalId): Promise<Own> {
+async function own<C>(ctx: Context<C>, id: GoalId, histories: Histories): Promise<Own> {
   const goal = ctx.graph.get(id, "signals");
   const now = ctx.now();
-  const records = await ctx.recordsFor(goal.id);
+  const { records, state } = await histories(goal.id);
 
   let quantity: Signals["quantity"] = null;
   if (goal.measure?.kind === "quantity") {
@@ -115,18 +127,18 @@ async function own<C>(ctx: Context<C>, id: GoalId): Promise<Own> {
     goal: goal.id,
     quantity,
     stalled,
-    drift: await drift(ctx, goal.id, records),
-    friction: friction(records, now),
+    drift: await drift(ctx, goal.id, records, histories),
+    friction: friction(records, state, now),
     sizing: sizing(records),
     calibration: judges(records).map((j) => agreement(records, j)),
     followUp: {
-      overdueReview: isDue(goal, now, await ctx.records(goal.id)),
+      overdueReview: reviewDue(goal, now, (await ctx.history(goal.id)).nextReview(goal)),
       unobserved: unobserved(records, now),
     },
   };
 }
 
-async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[]): Promise<Signals["drift"]> {
+async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[], histories: Histories): Promise<Signals["drift"]> {
   const falling = judges(records).filter((j) => {
     const v = velocity(trajectory(series(records, "judgment", { judge: j })), "up");
     return v !== null && !v.flat && v.perWeek < 0;
@@ -134,18 +146,18 @@ async function drift<C>(ctx: Context<C>, id: GoalId, records: Record[]): Promise
   const holds = ctx.graph.servedBy(id).filter((g) => g.hold);
   let holdsPass = holds.length > 0;
   for (const h of holds) {
-    const last = [...(await ctx.recordsFor(h.id))].reverse().find(measured);
+    const last = (await histories(h.id)).state.lastMeasured;
     if (!last || failing(last.results).length) holdsPass = false;
   }
   return { falling, holdsPass, drifting: falling.length > 0 && holdsPass };
 }
 
-function friction(records: Record[], now: Date): Signals["friction"] {
+function friction(records: Record[], state: HistoryState, now: Date): Signals["friction"] {
   const lands = records.filter(landed).length;
   const rejects = records.filter((r) => r.kind === "reject");
   const blocksByHold: { [hold: GoalId]: number } = {};
   for (const r of rejects) for (const f of failing(r.results)) blocksByHold[f.goal] = (blocksByHold[f.goal] ?? 0) + 1;
-  const open = openOverrides(records);
+  const open = state.open;
   const oldest = open[0]?.record.at;
   return {
     lands,
@@ -161,7 +173,7 @@ function sizing(records: Record[]): Signals["sizing"] {
     .filter((r) => r.kind === "claim" && r.claim)
     .map((c) => {
       const scope = c.claim!.scope;
-      const later = records.filter((r) => r.at > c.at);
+      const later = records.filter((r) => r.goal === c.goal && r.at > c.at);
       const land = later.find((r) => landed(r) && r.scope === scope);
       const expired = !land && later.some((r) => r.kind === "checkpoint" && r.claim?.scope === scope && r.claim.ended === "expired");
       return { scope, estimate: c.claim!.estimate, hours: land ? hoursBetween(c.at, land.at) : null, expired };
@@ -171,7 +183,7 @@ function sizing(records: Record[]): Signals["sizing"] {
 function unobserved(records: Record[], now: Date): Signals["followUp"]["unobserved"] {
   return records
     .filter((r) => landed(r) && r.expect && past(r.expect.observableBy, now))
-    .filter((land) => !records.some((r) => r.kind === "observe" && r.at > land.expect!.observableBy))
+    .filter((land) => !records.some((r) => r.goal === land.goal && r.kind === "observe" && r.at > land.expect!.observableBy))
     .map((r) => ({ record: recordHash(r), outcome: r.expect!.outcome, observableBy: r.expect!.observableBy }));
 }
 

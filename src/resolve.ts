@@ -1,3 +1,4 @@
+import { resolveContext } from "./goal-context.ts";
 /**
  * Resolution builds a goal's obligations by following accepted governs edges,
  * root first. The submitter never chooses which apply.
@@ -10,6 +11,7 @@
  */
 import { hashOf, type Hash } from "./hash.ts";
 import {
+  immutablePolicy,
   isChoice,
   isJudgment,
   isThreshold,
@@ -24,6 +26,7 @@ import {
 import type { GoalGraph } from "./graph.ts";
 
 export type Obligation = {
+  protectedBy?: GoalId[];
   measure: MeasureKey;
   /** The goal whose authority the bound carries; only its owner can loosen it. */
   imposedBy: GoalId;
@@ -44,7 +47,7 @@ export type Resolution = {
   /** Governors root first, then the goal itself. */
   chain: GoalId[];
   obligations: Obligation[];
-  /** Hash of everything above that affects a verdict. Lands are checked against it. */
+  /** Hash of adopted measure obligations; lifecycle and dependency readiness are separate gates. */
   lock: Hash;
 };
 
@@ -64,7 +67,12 @@ export class ResolutionError extends Error {
   }
 }
 
-export function resolve(graph: GoalGraph, goalId: GoalId): Resolution {
+export function resolve(graph: GoalGraph, goalId: GoalId): Resolution { return resolveInternal(graph, goalId, false); }
+
+/** Policy packages are imported independently of their organizational context. */
+export function resolvePolicy(graph: GoalGraph, goalId: GoalId): Resolution { return resolveInternal(graph, goalId, true); }
+
+function resolveInternal(graph: GoalGraph, goalId: GoalId, policyOnly: boolean): Resolution {
   const self = graph.get(goalId);
   const chain = [...graph.governors(goalId), self];
   const obligations = new Map<MeasureKey, Obligation>();
@@ -97,8 +105,36 @@ export function resolve(graph: GoalGraph, goalId: GoalId): Resolution {
 
   if (conflicts.length) throw new ResolutionError(goalId, conflicts);
 
+  if (!policyOnly) {
+    const floors = new Map<MeasureKey, Obligation>();
+    for (const adoption of resolveContext(graph, goalId)?.obligations ?? []) {
+      for (const floor of resolvePolicy(graph, adoption.goal).obligations) {
+        const previous = floors.get(floor.measure);
+        let authority = floor;
+        let bound = { ...floor.bound, open: false };
+        if (previous) {
+          if (isThreshold(previous.bound) && isThreshold(bound)) {
+            const combined = tighten(previous.bound, bound);
+            authority = combined.changed
+              ? { ...previous, boundBy: floor.boundBy, tightenedBy: [...new Set([...previous.tightenedBy, floor.boundBy])] }
+              : previous;
+            bound = { ...combined.bound, open: false };
+            if (isThreshold(bound) && bound.min !== undefined && bound.max !== undefined && bound.min > bound.max) throw new ResolutionError(goalId, [{ measure: floor.measure, between: [previous.boundBy, floor.boundBy], reason: 'incompatible protected bounds' }]);
+          } else if (hashOf(previous.bound) !== hashOf(bound)) throw new ResolutionError(goalId, [{ measure: floor.measure, between: [previous.boundBy, floor.boundBy], reason: 'incompatible protected choices' }]);
+        }
+        floors.set(floor.measure, { ...authority, bound, open: false, protectedBy: [...new Set([...(previous?.protectedBy ?? []), adoption.imposedBy])].sort() });
+      }
+    }
+    for (const floor of floors.values()) {
+      const existing = obligations.get(floor.measure);
+      if (!existing) { obligations.set(floor.measure, floor); continue; }
+      const merged = merge(floor, { ...self, id: existing.boundBy, hold: existing.bound });
+      if ("reason" in merged) throw new ResolutionError(goalId, [{ measure: floor.measure, between: [floor.boundBy, existing.boundBy], reason: merged.reason }]);
+      obligations.set(floor.measure, { ...merged, open: false, protectedBy: floor.protectedBy! });
+    }
+  }
   const list = [...obligations.values()];
-  return { goal: goalId, chain: chain.map((g) => g.id), obligations: list, lock: lockHash(self, chain, list) };
+  return immutablePolicy({ goal: goalId, chain: chain.map((g) => g.id), obligations: list, lock: lockHash(self, chain, list) });
 }
 
 /** A governed goal meeting an inherited bound on the same measure. */
@@ -158,6 +194,7 @@ function lockHash(self: Goal, chain: Goal[], obligations: Obligation[]): Hash {
 }
 
 export type SerializedObligation = {
+  protectedBy?: GoalId[];
   measure: MeasureKey;
   imposedBy: GoalId;
   tightenedBy: GoalId[];
@@ -179,11 +216,12 @@ export function serializeObligation(o: Obligation): SerializedObligation {
     kind: o.definition.kind,
   };
   if (o.delegatedBy) out.delegatedBy = o.delegatedBy;
+  if (o.protectedBy?.length) out.protectedBy = o.protectedBy;
   return out;
 }
 
 /** Rules as resolved: a resolution, or a lockfile's entry for one goal. */
-type Rules = { obligations: ReadonlyArray<{ measure: MeasureKey; bound: Bound }> };
+type Rules = { obligations: ReadonlyArray<{ measure: MeasureKey; bound: Bound; protectedBy?: GoalId[] }> };
 
 /**
  * Steering is a diff of resolved rules: what `head` loosens of `base`, as
@@ -198,8 +236,20 @@ export function loosenings(base: Rules, head: Rules): Array<{ measure: MeasureKe
       out.push({ measure: before.measure, from: before.bound, to: null });
       continue;
     }
+    // Removing the last protector restores break-glass authority even if the
+    // numerical bound is unchanged. That is a policy loosening too.
+    if (before.protectedBy?.length && !now.protectedBy?.length) {
+      out.push({ measure: before.measure, from: before.bound, to: now.bound });
+      continue;
+    }
     if (isThreshold(before.bound) && isThreshold(now.bound)) {
-      if (tighten(before.bound, now.bound).loosens) out.push({ measure: before.measure, from: before.bound, to: now.bound });
+      // These are complete resolved rules, not a child's partial tightening.
+      // An omitted endpoint therefore removes a restriction.
+      if ((before.bound.min !== undefined && (now.bound.min === undefined || now.bound.min < before.bound.min)) ||
+          (before.bound.max !== undefined && (now.bound.max === undefined || now.bound.max > before.bound.max)) ||
+          (!before.bound.open && now.bound.open)) {
+        out.push({ measure: before.measure, from: before.bound, to: now.bound });
+      }
     } else if (isChoice(before.bound) && isChoice(now.bound)) {
       if (!before.bound.open && now.bound.open) out.push({ measure: before.measure, from: before.bound, to: now.bound });
     }

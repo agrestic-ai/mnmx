@@ -1,0 +1,309 @@
+{
+  "note": "Independent control fixtures never substitute for or repair shipped tests. Positive/negative controls validate fault observability; only unchanged named test kills count.",
+  "results": [
+    {
+      "id": "calibration-revisions",
+      "baseline": {
+        "observation": {
+          "judges": [
+            {
+              "identity": "[\"reviewer\",\"one\"]",
+              "matches": 1,
+              "pairs": 1,
+              "agreement": 1
+            },
+            {
+              "identity": "[\"reviewer\",\"two\"]",
+              "matches": 0,
+              "pairs": 1,
+              "agreement": 0
+            }
+          ],
+          "operators": {
+            "matches": 0,
+            "pairs": 0,
+            "agreement": null
+          }
+        },
+        "violation": false
+      },
+      "mutant": {
+        "observation": {
+          "judges": [
+            {
+              "identity": "[\"reviewer\",\"one\"]",
+              "matches": 1,
+              "pairs": 2,
+              "agreement": 0.5
+            }
+          ],
+          "operators": {
+            "matches": 0,
+            "pairs": 0,
+            "agreement": null
+          }
+        },
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    },
+    {
+      "id": "workspace-own-judgments",
+      "baseline": {
+        "observation": {
+          "backends": [
+            {
+              "backend": "memory",
+              "values": [
+                2,
+                3
+              ],
+              "judgments": [
+                4
+              ],
+              "ownObserve": true,
+              "unrelatedExcluded": true
+            },
+            {
+              "backend": "git",
+              "values": [
+                2,
+                3
+              ],
+              "judgments": [
+                4
+              ],
+              "ownObserve": true,
+              "unrelatedExcluded": true
+            }
+          ]
+        },
+        "violation": false
+      },
+      "mutant": {
+        "observation": {
+          "backends": [
+            {
+              "backend": "memory",
+              "values": [
+                2,
+                3
+              ],
+              "judgments": [],
+              "ownObserve": true,
+              "unrelatedExcluded": true
+            },
+            {
+              "backend": "git",
+              "values": [
+                2,
+                3
+              ],
+              "judgments": [],
+              "ownObserve": true,
+              "unrelatedExcluded": true
+            }
+          ]
+        },
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    },
+    {
+      "id": "retry-remeasure",
+      "baseline": {
+        "measures": 2,
+        "writes": 2,
+        "violation": false
+      },
+      "mutant": {
+        "measures": 1,
+        "writes": 2,
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    },
+    {
+      "id": "atomic-multi-target",
+      "baseline": {
+        "positive": {
+          "result": true,
+          "unchanged": false,
+          "headMoved": true,
+          "claim": null,
+          "input": {
+            "from": "artifact:count",
+            "subject": "955d7395cb1cd574f6636ce099051c85bdf454bb49d7baa8efc8978e02976943",
+            "payload": 2,
+            "signer": "runner:ci",
+            "signature": "iQufEEGPe0g6Gj2TP2775kZT04QTPXCst36lkolpQRiRv0wtxumF6Wae4jOcFv8cwEYRX9oQhgNmAolNqJPTAA==",
+            "hash": "113f234df20043b1d3e6317a8e55fd32194d1a0042f94e7343b308afc4fca627"
+          },
+          "tips": [
+            true,
+            true
+          ]
+        },
+        "negative": {
+          "result": false,
+          "unchanged": true,
+          "headMoved": false,
+          "claim": {
+            "goal": "main",
+            "scope": "work",
+            "record": "aa1e257495ffa3d3f3dfb440859ed6d8cbbe644cd27d946cb407666e1c60d663",
+            "actor": "op:owner",
+            "expires": "2026-04-01T00:00:00Z"
+          },
+          "tips": [
+            false,
+            false
+          ]
+        },
+        "violation": false
+      },
+      "mutant": {
+        "positive": {
+          "result": true,
+          "unchanged": false,
+          "headMoved": true,
+          "claim": null,
+          "input": {
+            "from": "artifact:count",
+            "subject": "955d7395cb1cd574f6636ce099051c85bdf454bb49d7baa8efc8978e02976943",
+            "payload": 2,
+            "signer": "runner:ci",
+            "signature": "S7QuH2dwpLOZA6f85cQw9ZRs39Tf3cpLiPCDEGEBVDEiAWpNjEgJPUJcBKyA9pyWBXZHMzAE05xvwkvKs1BMBA==",
+            "hash": "8c947fa4c548d2494140c10c41d727073d1280ec57888ff8a3e14086ceb9ff19"
+          },
+          "tips": [
+            true,
+            true
+          ]
+        },
+        "negative": {
+          "result": false,
+          "unchanged": false,
+          "headMoved": false,
+          "claim": null,
+          "input": {
+            "from": "artifact:count",
+            "subject": "955d7395cb1cd574f6636ce099051c85bdf454bb49d7baa8efc8978e02976943",
+            "payload": 2,
+            "signer": "runner:ci",
+            "signature": "S7QuH2dwpLOZA6f85cQw9ZRs39Tf3cpLiPCDEGEBVDEiAWpNjEgJPUJcBKyA9pyWBXZHMzAE05xvwkvKs1BMBA==",
+            "hash": "8c947fa4c548d2494140c10c41d727073d1280ec57888ff8a3e14086ceb9ff19"
+          },
+          "tips": [
+            true,
+            false
+          ]
+        },
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    },
+    {
+      "id": "snapshot-acceptance",
+      "baseline": {
+        "snapshot": {
+          "acceptance": {
+            "clear": "Clearly stated"
+          },
+          "criteria": {
+            "prompt": "Explain correctness",
+            "scale": {
+              "1": "poor",
+              "2": "limited",
+              "3": "adequate",
+              "4": "good",
+              "5": "excellent"
+            }
+          },
+          "statement": "Test requirement"
+        },
+        "violation": false
+      },
+      "mutant": {
+        "snapshot": {
+          "criteria": {
+            "prompt": "Explain correctness",
+            "scale": {
+              "1": "poor",
+              "2": "limited",
+              "3": "adequate",
+              "4": "good",
+              "5": "excellent"
+            }
+          },
+          "statement": "Test requirement"
+        },
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    },
+    {
+      "id": "reject-results",
+      "baseline": {
+        "positive": "land",
+        "results": [
+          {
+            "from": "artifact:count",
+            "goal": "main",
+            "identity": "[\"artifact:count\",1,\"items\"]",
+            "input": "1930776bfb928ea5762b848a4a325c1b2d4ec237f3896303be2196ea5a045887",
+            "unit": "items",
+            "value": 0,
+            "verdict": "fail",
+            "version": 1
+          }
+        ],
+        "violation": false
+      },
+      "mutant": {
+        "positive": "land",
+        "results": [],
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    },
+    {
+      "id": "one-append-claim-preservation",
+      "baseline": {
+        "refused": true,
+        "positive": true,
+        "retained": true,
+        "violation": false
+      },
+      "mutant": {
+        "refused": true,
+        "positive": true,
+        "retained": false,
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    },
+    {
+      "id": "signing-engine-identity",
+      "baseline": {
+        "positive": true,
+        "refused": true,
+        "violation": false
+      },
+      "mutant": {
+        "positive": true,
+        "refused": false,
+        "violation": true
+      },
+      "observableFault": true,
+      "shippedNamedTestStatus": "survived"
+    }
+  ]
+}

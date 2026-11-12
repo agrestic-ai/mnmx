@@ -1,0 +1,6338 @@
+{
+  "measurement": {
+    "verdict": "pass",
+    "blocks": [],
+    "demonstrated": {
+      "ripgrep.context.charter": [],
+      "ripgrep.context.compatibility": [],
+      "ripgrep.context.clarity": [],
+      "ripgrep.context.focus": [],
+      "ripgrep.context.implementation": [],
+      "ripgrep-cli": [
+        "core",
+        "filters",
+        "patterns",
+        "output",
+        "context",
+        "walk",
+        "streams",
+        "exits"
+      ]
+    }
+  },
+  "candidateTotals": {
+    "pass": 86
+  },
+  "pinnedOriginalTotals": {
+    "pass": 85,
+    "fail": 1
+  },
+  "cases": [
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V01",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^(cat|dog)$",
+              "a.txt"
+            ],
+            "status": 0,
+            "stdout": "cat\ndog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\ndog\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V01",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^(cat|dog)$",
+              "a.txt"
+            ],
+            "status": 0,
+            "stdout": "cat\ndog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\ndog\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V02",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V02",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V03",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-iv",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "dog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "dog\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V03",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-iv",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "dog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "dog\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V04",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-w",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "(cat)\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "(cat)\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V04",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-w",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "(cat)\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "(cat)\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V05",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-x",
+              "cat|dog",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "cat\ndog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\ndog\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V05",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-x",
+              "cat|dog",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "cat\ndog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\ndog\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V06",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-F",
+              "-e",
+              "a.b",
+              "-e",
+              "[x]",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "a.b\n[x]\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "a.b\n[x]\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V06",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-F",
+              "-e",
+              "a.b",
+              "-e",
+              "[x]",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "a.b\n[x]\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "a.b\n[x]\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V07",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--",
+              "-cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "-cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "-cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V07",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--",
+              "-cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "-cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "-cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V08",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-nH",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "a:1:cat\na:3:cat cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "a:1:cat\na:3:cat cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-oI",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "cat\ncat\ncat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\ncat\ncat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V08",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-nH",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "a:1:cat\na:3:cat cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "a:1:cat\na:3:cat cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-oI",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "cat\ncat\ncat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\ncat\ncat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V09",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-c",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./a:2\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./a:2\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V09",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-c",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./a:2\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./a:2\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V10",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-l",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./a\n./c\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./a\n./c\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V10",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-l",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./a\n./c\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./a\n./c\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V11",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--files-without-match",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./b\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./b\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V11",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--files-without-match",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./b\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./b\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V12",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-n",
+              "-C",
+              "1",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-A",
+              "1",
+              "-B",
+              "1",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V12",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-n",
+              "-C",
+              "1",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-A",
+              "1",
+              "-B",
+              "1",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V13",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V13",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V14",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--hidden",
+              "--no-ignore",
+              "-g",
+              "*.txt",
+              "-g",
+              "!skip*",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V14",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--hidden",
+              "--no-ignore",
+              "-g",
+              "*.txt",
+              "-g",
+              "!skip*",
+              "cat",
+              "."
+            ],
+            "status": 0,
+            "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V15",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-nH",
+              "\u00e9",
+              "-"
+            ],
+            "status": 0,
+            "stdout": "<stdin>:1:caf\u00e9\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "<stdin>:1:caf\u00e9\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat"
+            ],
+            "status": 0,
+            "stdout": "cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V15",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-nH",
+              "\u00e9",
+              "-"
+            ],
+            "status": 0,
+            "stdout": "<stdin>:1:caf\u00e9\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "<stdin>:1:caf\u00e9\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat"
+            ],
+            "status": 0,
+            "stdout": "cat\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V16",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-a",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "cat\u0000dog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\u0000dog\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat",
+              "."
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V16",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-a",
+              "cat",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "cat\u0000dog\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "cat\u0000dog\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat",
+              "."
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V17",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-q",
+              "cat",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--unknown-thing"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: unknown option: --unknown-thing\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat",
+              "missing"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: ENOENT: no such file or directory, lstat '/private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-case-e9qkdR/missing'\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V17",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-q",
+              "cat",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--unknown-thing"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: unrecognized flag --unknown-thing\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "cat",
+              "missing"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: missing: IO error for operation on missing: No such file or directory (os error 2)\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "visible",
+      "candidate": {
+        "id": "V18",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "[",
+              "a"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: unclosed character class\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "V18",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "[",
+              "a"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: regex parse error:\n    (?:[)\n       ^\nerror: unclosed character class\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H01",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^(ab|cd)[0-9]+$",
+              "a.txt"
+            ],
+            "status": 0,
+            "stdout": "ab12\ncd9\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "ab12\ncd9\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H01",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^(ab|cd)[0-9]+$",
+              "a.txt"
+            ],
+            "status": 0,
+            "stdout": "ab12\ncd9\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "ab12\ncd9\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H02",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "red",
+              "tree"
+            ],
+            "status": 0,
+            "stdout": "tree/a:red\ntree/deep/b:red red\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "tree/a:red\ntree/deep/b:red red\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H02",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "red",
+              "tree"
+            ],
+            "status": 0,
+            "stdout": "tree/a:red\ntree/deep/b:red red\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "tree/a:red\ntree/deep/b:red red\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H03",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-inv",
+              "RED",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "2:Green\n4:blue\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "2:Green\n4:blue\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H03",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-inv",
+              "RED",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "2:Green\n4:blue\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "2:Green\n4:blue\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H04",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-iw",
+              "\u00e9lan",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "\u00c9LAN!\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "\u00c9LAN!\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H04",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-iw",
+              "\u00e9lan",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "\u00c9LAN!\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "\u00c9LAN!\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H05",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-x",
+              "[0-9]{2,3}",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "12\n123\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "12\n123\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H05",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-x",
+              "[0-9]{2,3}",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "12\n123\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "12\n123\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H06",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-F",
+              "-i",
+              "-e",
+              "RED.",
+              "-e",
+              "?BLUE",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "Red.\n?blue\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "Red.\n?blue\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H06",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-F",
+              "-i",
+              "-e",
+              "RED.",
+              "-e",
+              "?BLUE",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "Red.\n?blue\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "Red.\n?blue\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H07",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-e",
+              "^start",
+              "-e",
+              "end$",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "start here\nfriend\nweekend\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "start here\nfriend\nweekend\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H07",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-e",
+              "^start",
+              "-e",
+              "end$",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "start here\nfriend\nweekend\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "start here\nfriend\nweekend\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H08",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-nI",
+              "-o",
+              "[0-9]+",
+              "a",
+              "b"
+            ],
+            "status": 0,
+            "stdout": "1:2\n1:35\n1:9\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1:2\n1:35\n1:9\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H08",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-nI",
+              "-o",
+              "[0-9]+",
+              "a",
+              "b"
+            ],
+            "status": 0,
+            "stdout": "1:2\n1:35\n1:9\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1:2\n1:35\n1:9\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H09",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-cv",
+              "red",
+              "a",
+              "b"
+            ],
+            "status": 0,
+            "stdout": "a:2\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "a:2\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H09",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-cv",
+              "red",
+              "a",
+              "b"
+            ],
+            "status": 0,
+            "stdout": "a:2\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "a:2\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H10",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-l",
+              "red",
+              "b",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "b\na\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "b\na\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H10",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "-l",
+              "red",
+              "b",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "b\na\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "b\na\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H11",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--files-without-match",
+              "-i",
+              "RED",
+              "a",
+              "b",
+              "c"
+            ],
+            "status": 0,
+            "stdout": "b\nc\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "b\nc\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H11",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--files-without-match",
+              "-i",
+              "RED",
+              "a",
+              "b",
+              "c"
+            ],
+            "status": 0,
+            "stdout": "b\nc\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "b\nc\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H12",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-n",
+              "-A",
+              "2",
+              "-B",
+              "1",
+              "hit",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "1-0\n2:hit\n3-2\n4:hit\n5-4\n6-5\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1-0\n2:hit\n3-2\n4:hit\n5-4\n6-5\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H12",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-n",
+              "-A",
+              "2",
+              "-B",
+              "1",
+              "hit",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "1-0\n2:hit\n3-2\n4:hit\n5-4\n6-5\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1-0\n2:hit\n3-2\n4:hit\n5-4\n6-5\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H13",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "red",
+              "repo"
+            ],
+            "status": 0,
+            "stdout": "repo/a:red\nrepo/src/b:red\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "repo/a:red\nrepo/src/b:red\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H13",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "red",
+              "repo"
+            ],
+            "status": 0,
+            "stdout": "repo/a:red\nrepo/src/b:red\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "repo/a:red\nrepo/src/b:red\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H14",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--hidden",
+              "--no-ignore",
+              "-g",
+              "**/*.js",
+              "-g",
+              "!**/drop.js",
+              "red",
+              "src"
+            ],
+            "status": 0,
+            "stdout": "src/.hidden.js:red\nsrc/deep/keep.js:red\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "src/.hidden.js:red\nsrc/deep/keep.js:red\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H14",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--sort",
+              "path",
+              "--hidden",
+              "--no-ignore",
+              "-g",
+              "**/*.js",
+              "-g",
+              "!**/drop.js",
+              "red",
+              "src"
+            ],
+            "status": 0,
+            "stdout": "src/.hidden.js:red\nsrc/deep/keep.js:red\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "src/.hidden.js:red\nsrc/deep/keep.js:red\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H15",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-iv",
+              "CAF\u00c9"
+            ],
+            "status": 0,
+            "stdout": "tea\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "tea\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-nH",
+              "\u8336",
+              "-"
+            ],
+            "status": 0,
+            "stdout": "<stdin>:2:\u8336\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "<stdin>:2:\u8336\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H15",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-iv",
+              "CAF\u00c9"
+            ],
+            "status": 0,
+            "stdout": "tea\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "tea\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-nH",
+              "\u8336",
+              "-"
+            ],
+            "status": 0,
+            "stdout": "<stdin>:2:\u8336\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "<stdin>:2:\u8336\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H16",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-an",
+              "blue",
+              "bytes"
+            ],
+            "status": 0,
+            "stdout": "1:red\u0000blue\n2:blue\u0000end\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1:red\u0000blue\n2:blue\u0000end\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "blue",
+              "."
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H16",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-an",
+              "blue",
+              "bytes"
+            ],
+            "status": 0,
+            "stdout": "1:red\u0000blue\n2:blue\u0000end\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "1:red\u0000blue\n2:blue\u0000end\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "blue",
+              "."
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H17",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-q",
+              "red",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "absent",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-q",
+              "absent",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "red",
+              "does-not-exist"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: ENOENT: no such file or directory, lstat '/private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-case-2oVaWZ/does-not-exist'\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H17",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-q",
+              "red",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "absent",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-q",
+              "absent",
+              "a"
+            ],
+            "status": 1,
+            "stdout": "",
+            "stderr": "",
+            "expected": {
+              "status": 1,
+              "stdout": "",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "red",
+              "does-not-exist"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: does-not-exist: IO error for operation on does-not-exist: No such file or directory (os error 2)\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "heldout",
+      "candidate": {
+        "id": "H18",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--invalid-option"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: unknown option: --invalid-option\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "(",
+              "-"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: unclosed group\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "H18",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "--invalid-option"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: unrecognized flag --invalid-option\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "(",
+              "-"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: regex parse error:\n    (?:()\n    ^\nerror: unclosed group\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "breadth",
+      "candidate": {
+        "id": "B01",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-w",
+              "\u732b",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "\u732b\n(\u732b)\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "\u732b\n(\u732b)\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "B01",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-w",
+              "\u732b",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "\u732b\n(\u732b)\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "\u732b\n(\u732b)\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "breadth",
+      "candidate": {
+        "id": "B02",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-o",
+              "a*",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "aa\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "aa\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "B02",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "status": "fail",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-o",
+              "a*",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "\naa\n\n\n\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "aa\n",
+              "stderr": ""
+            },
+            "pass": false
+          }
+        ]
+      }
+    },
+    {
+      "suite": "breadth",
+      "candidate": {
+        "id": "B03",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "hit",
+              ".secret"
+            ],
+            "status": 0,
+            "stdout": "hit\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "hit\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "B03",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "hit",
+              ".secret"
+            ],
+            "status": 0,
+            "stdout": "hit\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "hit\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "breadth",
+      "candidate": {
+        "id": "B04",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-F",
+              "-e",
+              "[x]",
+              "-e",
+              "a+b",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "[x]\na+b\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "[x]\na+b\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "B04",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-F",
+              "-e",
+              "[x]",
+              "-e",
+              "a+b",
+              "a"
+            ],
+            "status": 0,
+            "stdout": "[x]\na+b\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "[x]\na+b\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "breadth",
+      "candidate": {
+        "id": "final-rg-class-bracket",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^[]a]$",
+              "text"
+            ],
+            "status": 0,
+            "stdout": "]\na\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "]\na\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^[^]a]$",
+              "text"
+            ],
+            "status": 0,
+            "stdout": "b\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "b\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "final-rg-class-bracket",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^[]a]$",
+              "text"
+            ],
+            "status": 0,
+            "stdout": "]\na\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "]\na\n",
+              "stderr": ""
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^[^]a]$",
+              "text"
+            ],
+            "status": 0,
+            "stdout": "b\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "b\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "breadth",
+      "candidate": {
+        "id": "final-rg-nested-quantifiers",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^a{2}{2}$",
+              "text"
+            ],
+            "status": 0,
+            "stdout": "aaaa\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "aaaa\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "final-rg-nested-quantifiers",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^a{2}{2}$",
+              "text"
+            ],
+            "status": 0,
+            "stdout": "aaaa\n",
+            "stderr": "",
+            "expected": {
+              "status": 0,
+              "stdout": "aaaa\n",
+              "stderr": ""
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "breadth",
+      "candidate": {
+        "id": "final-rg-duplicate-capture-name",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^(?<dup>a)(?<dup>b)$",
+              "text"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: duplicate capture name dup\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-e",
+              "(?<dup>a)",
+              "-e",
+              "(?<dup>b)",
+              "text"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: duplicate capture name dup\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      },
+      "pinnedOriginal": {
+        "id": "final-rg-duplicate-capture-name",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "status": "pass",
+        "details": [
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "^(?<dup>a)(?<dup>b)$",
+              "text"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: regex parse error:\n    (?:^(?<dup>a)(?<dup>b)$)\n           ^^^      ^^^\nerror: duplicate capture group name\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          },
+          {
+            "args": [
+              "--color",
+              "never",
+              "--no-heading",
+              "--no-config",
+              "--no-ignore-global",
+              "--no-ignore-parent",
+              "--no-mmap",
+              "-e",
+              "(?<dup>a)",
+              "-e",
+              "(?<dup>b)",
+              "text"
+            ],
+            "status": 2,
+            "stdout": "",
+            "stderr": "rg: regex parse error:\n    (?:(?<dup>a))|(?:(?<dup>b))\n          ^^^           ^^^\nerror: duplicate capture group name\n",
+            "expected": {
+              "status": 2,
+              "stdout": "",
+              "stderr": "nonempty"
+            },
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R01",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Terminal stdin defaults to recursive current directory",
+        "args": [
+          "--sort",
+          "path",
+          "-I",
+          "hit"
+        ],
+        "files": {
+          "z": "hit z",
+          "sub/a": "miss\nhit sub\n"
+        },
+        "tty": true,
+        "stdin": "",
+        "expected": {
+          "stdout": "hit sub\nhit z\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit sub\nhit z\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R01",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Terminal stdin defaults to recursive current directory",
+        "args": [
+          "--sort",
+          "path",
+          "-I",
+          "hit"
+        ],
+        "files": {
+          "z": "hit z",
+          "sub/a": "miss\nhit sub\n"
+        },
+        "tty": true,
+        "stdin": "",
+        "expected": {
+          "stdout": "hit sub\nhit z\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit sub\nhit z\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R02",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Decimal digit class includes non-ASCII decimal digits",
+        "args": [
+          "^\\d+$",
+          "a"
+        ],
+        "files": {
+          "a": "2\n\u0662\n\u00b2\nX\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "2\n\u0662\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "2\n\u0662\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R02",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Decimal digit class includes non-ASCII decimal digits",
+        "args": [
+          "^\\d+$",
+          "a"
+        ],
+        "files": {
+          "a": "2\n\u0662\n\u00b2\nX\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "2\n\u0662\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "2\n\u0662\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R03",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Regex word class includes non-ASCII letters and marks",
+        "args": [
+          "^\\w+$",
+          "a"
+        ],
+        "files": {
+          "a": "cat\n\u732b\ne\u0301\n()\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "cat\n\u732b\ne\u0301\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "cat\n\u732b\ne\u0301\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R03",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Regex word class includes non-ASCII letters and marks",
+        "args": [
+          "^\\w+$",
+          "a"
+        ],
+        "files": {
+          "a": "cat\n\u732b\ne\u0301\n()\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "cat\n\u732b\ne\u0301\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "cat\n\u732b\ne\u0301\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R04",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Dot matches Unicode line separator within an LF line",
+        "args": [
+          "^left.right$",
+          "a"
+        ],
+        "files": {
+          "a": "left\u2028right\nleft\nright\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "left\u2028right\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "left\u2028right\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R04",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Dot matches Unicode line separator within an LF line",
+        "args": [
+          "^left.right$",
+          "a"
+        ],
+        "files": {
+          "a": "left\u2028right\nleft\nright\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "left\u2028right\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "left\u2028right\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R05",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Word boundary treats combining marks as word characters",
+        "args": [
+          "-w",
+          "e",
+          "a"
+        ],
+        "files": {
+          "a": "e\ne\u0301\n(e)\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "e\n(e)\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "e\n(e)\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R05",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Word boundary treats combining marks as word characters",
+        "args": [
+          "-w",
+          "e",
+          "a"
+        ],
+        "files": {
+          "a": "e\ne\u0301\n(e)\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "e\n(e)\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "e\n(e)\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R06",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Word boundary includes Unicode Join_Control",
+        "args": [
+          "-w",
+          "cat",
+          "a"
+        ],
+        "files": {
+          "a": "cat\u200d\n\u200ccat\n(cat)\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "(cat)\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "(cat)\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R06",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Word boundary includes Unicode Join_Control",
+        "args": [
+          "-w",
+          "cat",
+          "a"
+        ],
+        "files": {
+          "a": "cat\u200d\n\u200ccat\n(cat)\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "(cat)\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "(cat)\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R07",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Whole-line, literal, insensitive, and inverted filters compose",
+        "args": [
+          "-xFiv",
+          "a.b",
+          "a"
+        ],
+        "files": {
+          "a": "A.B\na.b\naxb\na.b!"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "axb\na.b!\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "axb\na.b!\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R07",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Whole-line, literal, insensitive, and inverted filters compose",
+        "args": [
+          "-xFiv",
+          "a.b",
+          "a"
+        ],
+        "files": {
+          "a": "A.B\na.b\naxb\na.b!"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "axb\na.b!\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "axb\na.b!\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R08",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "description": "End-of-options applies to dash-prefixed pattern and path",
+        "args": [
+          "--",
+          "-hit",
+          "-file"
+        ],
+        "files": {
+          "-file": "-hit\nmiss"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "-hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "-hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R08",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "description": "End-of-options applies to dash-prefixed pattern and path",
+        "args": [
+          "--",
+          "-hit",
+          "-file"
+        ],
+        "files": {
+          "-file": "-hit\nmiss"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "-hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "-hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R09",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "description": "Combined flags can carry an attached pattern value",
+        "args": [
+          "-FieA+B",
+          "a"
+        ],
+        "files": {
+          "a": "a+b\naaab\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "a+b\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "a+b\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R09",
+        "goalId": "ripgrep-cli",
+        "entryId": "patterns",
+        "description": "Combined flags can carry an attached pattern value",
+        "args": [
+          "-FieA+B",
+          "a"
+        ],
+        "files": {
+          "a": "a+b\naaab\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "a+b\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "a+b\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R10",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Repeated patterns sharing a start position in only-matching mode",
+        "args": [
+          "-o",
+          "-e",
+          "a",
+          "-e",
+          "ab",
+          "a"
+        ],
+        "files": {
+          "a": "ab\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "a\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "a\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R10",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Repeated patterns sharing a start position in only-matching mode",
+        "args": [
+          "-o",
+          "-e",
+          "a",
+          "-e",
+          "ab",
+          "a"
+        ],
+        "files": {
+          "a": "ab\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "a\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "a\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R11",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Reversed explicit files under path sort in line mode",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "z",
+          "a"
+        ],
+        "files": {
+          "z": "hit!",
+          "a": "hit?"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "z:hit!\na:hit?\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "z:hit!\na:hit?\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R11",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Reversed explicit files under path sort in line mode",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "z",
+          "a"
+        ],
+        "files": {
+          "z": "hit!",
+          "a": "hit?"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "z:hit!\na:hit?\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "z:hit!\na:hit?\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R12",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Reversed explicit files under path sort in count mode",
+        "args": [
+          "--sort",
+          "path",
+          "-c",
+          "hit",
+          "z",
+          "a"
+        ],
+        "files": {
+          "z": "hit\nhit!",
+          "a": "hit?"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "z:2\na:1\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "z:2\na:1\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R12",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Reversed explicit files under path sort in count mode",
+        "args": [
+          "--sort",
+          "path",
+          "-c",
+          "hit",
+          "z",
+          "a"
+        ],
+        "files": {
+          "z": "hit\nhit!",
+          "a": "hit?"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "z:2\na:1\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "z:2\na:1\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R13",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Recursive path sorting with filename suppression",
+        "args": [
+          "--sort",
+          "path",
+          "-I",
+          "hit",
+          "."
+        ],
+        "files": {
+          "s/c": "hit3",
+          "a": "hit1",
+          "b": "hit2"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "hit1\nhit2\nhit3\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit1\nhit2\nhit3\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R13",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Recursive path sorting with filename suppression",
+        "args": [
+          "--sort",
+          "path",
+          "-I",
+          "hit",
+          "."
+        ],
+        "files": {
+          "s/c": "hit3",
+          "a": "hit1",
+          "b": "hit2"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "hit1\nhit2\nhit3\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit1\nhit2\nhit3\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R14",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "description": "Disjoint groups across explicit files in context mode",
+        "args": [
+          "--sort",
+          "path",
+          "-n",
+          "-A",
+          "1",
+          "hit",
+          "a",
+          "b"
+        ],
+        "files": {
+          "a": "hit\na\n",
+          "b": "hit\nb\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "a:1:hit\na-2-a\n--\nb:1:hit\nb-2-b\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "a:1:hit\na-2-a\n--\nb:1:hit\nb-2-b\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R14",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "description": "Disjoint groups across explicit files in context mode",
+        "args": [
+          "--sort",
+          "path",
+          "-n",
+          "-A",
+          "1",
+          "hit",
+          "a",
+          "b"
+        ],
+        "files": {
+          "a": "hit\na\n",
+          "b": "hit\nb\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "a:1:hit\na-2-a\n--\nb:1:hit\nb-2-b\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "a:1:hit\na-2-a\n--\nb:1:hit\nb-2-b\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R15",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "description": "Explicit zero context prints only selected lines",
+        "args": [
+          "-n",
+          "-C",
+          "0",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "zero\nhit\ntwo\nhit\nfour"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "2:hit\n4:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "2:hit\n4:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R15",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "description": "Explicit zero context prints only selected lines",
+        "args": [
+          "-n",
+          "-C",
+          "0",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "zero\nhit\ntwo\nhit\nfour"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "2:hit\n4:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "2:hit\n4:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R16",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "description": "Asymmetric context values alongside symmetric context",
+        "args": [
+          "-n",
+          "-A",
+          "1",
+          "-C",
+          "2",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "0\n1\nhit\n3\n4"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "1-0\n2-1\n3:hit\n4-3\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "1-0\n2-1\n3:hit\n4-3\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R16",
+        "goalId": "ripgrep-cli",
+        "entryId": "context",
+        "description": "Asymmetric context values alongside symmetric context",
+        "args": [
+          "-n",
+          "-A",
+          "1",
+          "-C",
+          "2",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "0\n1\nhit\n3\n4"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "1-0\n2-1\n3:hit\n4-3\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "1-0\n2-1\n3:hit\n4-3\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R17",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Nested ignore scope and negation restore an allowed file",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "*.tmp\n",
+          "x.tmp": "hit",
+          "sub/.ignore": "!keep.tmp\n",
+          "sub/keep.tmp": "hit",
+          "sub/drop.tmp": "hit",
+          "z.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./sub/keep.tmp:hit\n./z.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./sub/keep.tmp:hit\n./z.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R17",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Nested ignore scope and negation restore an allowed file",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "*.tmp\n",
+          "x.tmp": "hit",
+          "sub/.ignore": "!keep.tmp\n",
+          "sub/keep.tmp": "hit",
+          "sub/drop.tmp": "hit",
+          "z.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./sub/keep.tmp:hit\n./z.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./sub/keep.tmp:hit\n./z.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R18",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Unescaped trailing spaces are stripped from ignore rules",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "skip.txt  \n",
+          "skip.txt": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R18",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Unescaped trailing spaces are stripped from ignore rules",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "skip.txt  \n",
+          "skip.txt": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R19",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Escaped leading # and ! in ignore rules",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "\\#literal\n\\!literal\n",
+          "#literal": "hit",
+          "!literal": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R19",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Escaped leading # and ! in ignore rules",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "\\#literal\n\\!literal\n",
+          "#literal": "hit",
+          "!literal": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R20",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "An anchored exclusion glob only matches its relative root",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!/skip.txt",
+          "hit",
+          "."
+        ],
+        "files": {
+          "skip.txt": "hit",
+          "sub/skip.txt": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./sub/skip.txt:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./sub/skip.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R20",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "An anchored exclusion glob only matches its relative root",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!/skip.txt",
+          "hit",
+          "."
+        ],
+        "files": {
+          "skip.txt": "hit",
+          "sub/skip.txt": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./sub/skip.txt:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./sub/skip.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R21",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Double-star exclusion of a named directory excludes its subtree",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!**/cache",
+          "hit",
+          "."
+        ],
+        "files": {
+          "cache/a.txt": "hit",
+          "sub/cache/b.txt": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R21",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Double-star exclusion of a named directory excludes its subtree",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!**/cache",
+          "hit",
+          "."
+        ],
+        "files": {
+          "cache/a.txt": "hit",
+          "sub/cache/b.txt": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R22",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Later positive glob re-includes a matching file",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!*.txt",
+          "-g",
+          "keep.txt",
+          "hit",
+          "."
+        ],
+        "files": {
+          "keep.txt": "hit",
+          "drop.txt": "hit",
+          "a.md": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R22",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Later positive glob re-includes a matching file",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!*.txt",
+          "-g",
+          "keep.txt",
+          "hit",
+          "."
+        ],
+        "files": {
+          "keep.txt": "hit",
+          "drop.txt": "hit",
+          "a.md": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R23",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Explicit inclusion glob overrides .ignore",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "*.txt",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "*.txt\n",
+          "keep.txt": "hit",
+          "a.md": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R23",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Explicit inclusion glob overrides .ignore",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "*.txt",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "*.txt\n",
+          "keep.txt": "hit",
+          "a.md": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R24",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Git ignore activates only under a Git marker",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          "one/.git/config": "",
+          "one/.gitignore": "*.txt\n",
+          "one/a.txt": "hit",
+          "one/a.md": "hit",
+          "two/.gitignore": "*.txt\n",
+          "two/a.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./one/a.md:hit\n./two/a.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./one/a.md:hit\n./two/a.txt:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R24",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Git ignore activates only under a Git marker",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          "one/.git/config": "",
+          "one/.gitignore": "*.txt\n",
+          "one/a.txt": "hit",
+          "one/a.md": "hit",
+          "two/.gitignore": "*.txt\n",
+          "two/a.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./one/a.md:hit\n./two/a.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./one/a.md:hit\n./two/a.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R25",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "Explicit stdin mixed with a regular file names both",
+        "args": [
+          "--sort",
+          "path",
+          "-n",
+          "hit",
+          "-",
+          "a"
+        ],
+        "files": {
+          "a": "miss\nhit file"
+        },
+        "tty": false,
+        "stdin": "hit pipe",
+        "expected": {
+          "stdout": "<stdin>:1:hit pipe\na:2:hit file\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "v2 probe fix: request deterministic traversal for mixed stdin/file output; initial unsorted baseline observed both orders",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "<stdin>:1:hit pipe\na:2:hit file\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R25",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "Explicit stdin mixed with a regular file names both",
+        "args": [
+          "--sort",
+          "path",
+          "-n",
+          "hit",
+          "-",
+          "a"
+        ],
+        "files": {
+          "a": "miss\nhit file"
+        },
+        "tty": false,
+        "stdin": "hit pipe",
+        "expected": {
+          "stdout": "<stdin>:1:hit pipe\na:2:hit file\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "v2 probe fix: request deterministic traversal for mixed stdin/file output; initial unsorted baseline observed both orders",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "<stdin>:1:hit pipe\na:2:hit file\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R26",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "Zero-width regex still selects no lines from empty stdin",
+        "args": [
+          "^$"
+        ],
+        "files": {},
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 1,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 1,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R26",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "Zero-width regex still selects no lines from empty stdin",
+        "args": [
+          "^$"
+        ],
+        "files": {},
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 1,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 1,
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R27",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "Recursive binary detected even after a selected line",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          "binary": "hit\n\u0000after",
+          "text": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./text:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./text:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R27",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "Recursive binary detected even after a selected line",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          "binary": "hit\n\u0000after",
+          "text": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./text:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./text:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R28",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "-a preserves NUL in explicit piped stdin",
+        "args": [
+          "-anH",
+          "hit",
+          "-"
+        ],
+        "files": {},
+        "tty": false,
+        "stdin": "hit\u0000tail",
+        "expected": {
+          "stdout": "<stdin>:1:hit\u0000tail\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "<stdin>:1:hit\u0000tail\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R28",
+        "goalId": "ripgrep-cli",
+        "entryId": "streams",
+        "description": "-a preserves NUL in explicit piped stdin",
+        "args": [
+          "-anH",
+          "hit",
+          "-"
+        ],
+        "files": {},
+        "tty": false,
+        "stdin": "hit\u0000tail",
+        "expected": {
+          "stdout": "<stdin>:1:hit\u0000tail\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "<stdin>:1:hit\u0000tail\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R29",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "Malformed quantifier gets a diagnostic",
+        "args": [
+          "a{3,2}",
+          "a"
+        ],
+        "files": {
+          "a": "aaa"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 2,
+          "stderr": "nonempty"
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 2,
+          "stdout": "",
+          "stderr": "rg: Invalid regular expression: /(?:(?:a{3,2}))/gv: numbers out of order in {} quantifier\n"
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R29",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "Malformed quantifier gets a diagnostic",
+        "args": [
+          "a{3,2}",
+          "a"
+        ],
+        "files": {
+          "a": "aaa"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 2,
+          "stderr": "nonempty"
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 2,
+          "stdout": "",
+          "stderr": "rg: regex parse error:\n    (?:a{3,2})\n        ^^^^^\nerror: invalid repetition count range, the start must be <= the end\n"
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R30",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "An unknown option still errors if named like a JavaScript property",
+        "args": [
+          "--constructor",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 2,
+          "stderr": "nonempty"
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 2,
+          "stdout": "",
+          "stderr": "rg: unknown option: --constructor\n"
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R30",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "An unknown option still errors if named like a JavaScript property",
+        "args": [
+          "--constructor",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 2,
+          "stderr": "nonempty"
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 2,
+          "stdout": "",
+          "stderr": "rg: unrecognized flag --constructor\n"
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R31",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "An inaccessible explicit path errors alongside a match",
+        "args": [
+          "hit",
+          "missing",
+          "a"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "a:hit\n",
+          "code": 2,
+          "stderr": "nonempty"
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 2,
+          "stdout": "a:hit\n",
+          "stderr": "rg: ENOENT: no such file or directory, lstat '/private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/rg-context-v2-_zfg434s/missing'\n"
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R31",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "An inaccessible explicit path errors alongside a match",
+        "args": [
+          "hit",
+          "missing",
+          "a"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "a:hit\n",
+          "code": 2,
+          "stderr": "nonempty"
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 2,
+          "stdout": "a:hit\n",
+          "stderr": "rg: missing: No such file or directory (os error 2)\n"
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R32",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "Quiet status with a matching operand preceding an error",
+        "args": [
+          "--sort",
+          "path",
+          "-q",
+          "hit",
+          "a",
+          "missing"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R32",
+        "goalId": "ripgrep-cli",
+        "entryId": "exits",
+        "description": "Quiet status with a matching operand preceding an error",
+        "args": [
+          "--sort",
+          "path",
+          "-q",
+          "hit",
+          "a",
+          "missing"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R33",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "CRLF framing and byte retention",
+        "args": [
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit\r\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "hit\r\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit\r\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R33",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "CRLF framing and byte retention",
+        "args": [
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit\r\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "hit\r\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit\r\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R34",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Quiet suppresses matched file-list output",
+        "args": [
+          "-ql",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R34",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Quiet suppresses matched file-list output",
+        "args": [
+          "-ql",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R35",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Hidden file under a .git directory when --hidden is enabled",
+        "args": [
+          "--sort",
+          "path",
+          "--hidden",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".git/config": "hit",
+          ".hidden": "hit",
+          "visible": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./.git/config:hit\n./.hidden:hit\n./visible:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./.git/config:hit\n./.hidden:hit\n./visible:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R35",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Hidden file under a .git directory when --hidden is enabled",
+        "args": [
+          "--sort",
+          "path",
+          "--hidden",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".git/config": "hit",
+          ".hidden": "hit",
+          "visible": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./.git/config:hit\n./.hidden:hit\n./visible:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./.git/config:hit\n./.hidden:hit\n./visible:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R36",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Ignore class precedence with parent .ignore and nested .gitignore",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".git/config": "",
+          ".ignore": "*.txt\n",
+          "sub/.gitignore": "!a.txt\n",
+          "sub/a.txt": "hit",
+          "sub/b.md": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./sub/b.md:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./sub/b.md:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R36",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Ignore class precedence with parent .ignore and nested .gitignore",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".git/config": "",
+          ".ignore": "*.txt\n",
+          "sub/.gitignore": "!a.txt\n",
+          "sub/a.txt": "hit",
+          "sub/b.md": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./sub/b.md:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./sub/b.md:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R37",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Word and whole-line matching together",
+        "args": [
+          "-wx",
+          "cat",
+          "a"
+        ],
+        "files": {
+          "a": "cat\n(cat)\nxcat\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "cat\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "cat\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R37",
+        "goalId": "ripgrep-cli",
+        "entryId": "filters",
+        "description": "Word and whole-line matching together",
+        "args": [
+          "-wx",
+          "cat",
+          "a"
+        ],
+        "files": {
+          "a": "cat\n(cat)\nxcat\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "cat\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "cat\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R38",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Default PTY traversal prefix without explicit dot",
+        "args": [
+          "--sort",
+          "path",
+          "hit"
+        ],
+        "files": {
+          "z": "hit z",
+          "sub/a": "miss\nhit sub\n"
+        },
+        "tty": true,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "sub/a:hit sub\nz:hit z\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "sub/a:hit sub\nz:hit z\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R38",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Default PTY traversal prefix without explicit dot",
+        "args": [
+          "--sort",
+          "path",
+          "hit"
+        ],
+        "files": {
+          "z": "hit z",
+          "sub/a": "miss\nhit sub\n"
+        },
+        "tty": true,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "sub/a:hit sub\nz:hit z\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "sub/a:hit sub\nz:hit z\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R39",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "CR at the end of an unterminated LF line remains content",
+        "args": [
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit\r"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "hit\r\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit\r\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R39",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "CR at the end of an unterminated LF line remains content",
+        "args": [
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit\r"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "hit\r\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "hit\r\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R40",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Inverted selection combined with only-matching output",
+        "args": [
+          "-vo",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit\nmiss\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "miss\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "miss\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R40",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Inverted selection combined with only-matching output",
+        "args": [
+          "-vo",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "hit\nmiss\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "miss\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "miss\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R41",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Only-matching output combined with after-context",
+        "args": [
+          "-on",
+          "-A",
+          "1",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "some hit\ncontext\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "1:hit\n2-context\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "1:hit\n2-context\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R41",
+        "goalId": "ripgrep-cli",
+        "entryId": "output",
+        "description": "Only-matching output combined with after-context",
+        "args": [
+          "-on",
+          "-A",
+          "1",
+          "hit",
+          "a"
+        ],
+        "files": {
+          "a": "some hit\ncontext\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "1:hit\n2-context\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "1:hit\n2-context\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R42",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Unicode script property name from default regex syntax",
+        "args": [
+          "^\\p{Greek}+$",
+          "a"
+        ],
+        "files": {
+          "a": "\u03b1\u03b2\nLatin\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "\u03b1\u03b2\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "\u03b1\u03b2\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R42",
+        "goalId": "ripgrep-cli",
+        "entryId": "core",
+        "description": "Unicode script property name from default regex syntax",
+        "args": [
+          "^\\p{Greek}+$",
+          "a"
+        ],
+        "files": {
+          "a": "\u03b1\u03b2\nLatin\n"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "\u03b1\u03b2\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "\u03b1\u03b2\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "suite": "independent",
+      "candidate": {
+        "id": "R43",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Exclusion glob ending in slash is directory-only",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!cache/",
+          "hit",
+          "."
+        ],
+        "files": {
+          "cache/a.txt": "hit",
+          "sub/cache/b.txt": "hit",
+          "keep.txt": "hit",
+          "other/cache": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./other/cache:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./other/cache:hit\n",
+          "stderr": ""
+        }
+      },
+      "pinnedOriginal": {
+        "id": "R43",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Exclusion glob ending in slash is directory-only",
+        "args": [
+          "--sort",
+          "path",
+          "-g",
+          "!cache/",
+          "hit",
+          "."
+        ],
+        "files": {
+          "cache/a.txt": "hit",
+          "sub/cache/b.txt": "hit",
+          "keep.txt": "hit",
+          "other/cache": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./other/cache:hit\n",
+          "stderr": ""
+        },
+        "revision": "v2 clarifies pinned behavior",
+        "status": "pass",
+        "details": {
+          "code": 0,
+          "stdout": "./keep.txt:hit\n./other/cache:hit\n",
+          "stderr": ""
+        }
+      }
+    }
+  ]
+}

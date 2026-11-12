@@ -1,0 +1,180 @@
+
+> @agrestic/engine@0.1.0 typecheck
+> tsc --noEmit
+
+
+> @agrestic/engine@0.1.0 test
+> node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts'
+
+▶ Agrestic's own goals
+  ✔ resolve without conflict, and agrestic.lock pins what they resolve to (2.5515ms)
+  ✔ root every goal but a policy package in a principle (0.15725ms)
+✔ Agrestic's own goals (3.085667ms)
+▶ submit
+  ✔ measures the candidate, base plus change, against every hold governing the target [submit#measures-candidate] (5.312708ms)
+  ✔ lands and records in one write: a write that fails leaves no land, no record and the claim still held [submit#one-write] (2.14325ms)
+  ✔ records a rejection with the results and blocks that stopped it [submit#rejected] (1.050375ms)
+  ✔ names a block after the goal whose bound binds [goal.unit#binding-goal] (1.053125ms)
+  ✔ treats missing evidence as unknown, which never passes [goal.unit#verdicts] (1.067292ms)
+  ✔ returns the complete prior outcome for a repeated request id, rejections included [submit#request-id] (1.663959ms)
+  ✔ measures each queued submit against the head it lands on [submit#queue] (1.08875ms)
+  ✔ carries a change onto the moved head, makes stale evidence unknown, and records a conflict [submit#carry] (1.555458ms)
+  ✔ lands work only in a goal's own workspace [goal.unit#workspace] (0.781958ms)
+  ✔ checks a change spanning goals against the union of their holds and records it on every target [submit#multi-goal] (1.66625ms)
+  ✔ re-measures from a fresh snapshot when another writer moves the head, never reusing a verdict [submit#retry-concurrent] (2.977ms)
+  ✔ writes claims, checkpoints, observations and judgments as their own calls through the same signed path [submit#side-calls] (6.2905ms)
+  ✔ checks a change against the goals in force before it, and new goals only after a reload [submit#no-self-grading] (1.065ms)
+  ✔ makes a land's expectation the next review until it is observed, and invents none [submit#expectation] (1.724458ms)
+✔ submit (30.073583ms)
+▶ goal sets
+  ✔ says what a proposed goal set would loosen, before it is in force [graph#lockfile] (0.4255ms)
+✔ goal sets (0.457875ms)
+▶ acceptance entries
+  ✔ gate only through a hold on the demonstrated measure [goal.unit#demonstrated] (2.466834ms)
+✔ acceptance entries (2.492583ms)
+▶ break-glass and repairs
+  ✔ lets a named person, never an agent, land a failing change by naming exactly the holds it bypasses [submit#break-glass] (1.375667ms)
+  ✔ accepts only repairs past expiry, checks them under every hold, and resolves the override when they pass [submit#repair-only] (1.995708ms)
+  ✔ refuses a repair that would break glass again [submit#no-second-bypass] (0.958334ms)
+  ✔ previews submit's eligibility, with expiry, freeze and claim authority, writing nothing [submit#check-preview] (2.105084ms)
+  ✔ refuses to serve a goal that is neither in force nor an override's repair, writing nothing [submit#serves-in-force] (1.154584ms)
+  ✔ lands a repair while the target and health signals are still off, since only holds gate [submit#repairs-unblocked] (1.913459ms)
+  ✔ resolves an expired override when an observe shows the bypassed holds passing [submit#repair-only] (1.36075ms)
+✔ break-glass and repairs (10.954125ms)
+▶ records
+  ✔ names prev, kind, request, goal, head, lock, actor, accountable person, engine, serves, why, inputs, results and signatures [records#shape] (0.982084ms)
+  ✔ is signed by its actor and co-signed by the engine, each against a key bound to that identity [records#signing] (1.058542ms)
+  ✔ requires an agent to act on behalf of a person the operator trusts [records#trust-ring] (0.394208ms)
+  ✔ detects missing, reordered, duplicated and altered records in a chain [records#chain-verified] (2.094709ms)
+  ✔ believes nothing it reads until the chain verifies, and makes a broken chain an error, never a view [records#verify-on-read] (1.372375ms)
+  ✔ reads and verifies only what is new once a chain is verified, and refuses a chain that no longer extends it [records#verify-on-read] (11.861209ms)
+  ✔ certifies a head whose passing record matches today's lock; a tightened bound makes it stale until an observe [records#certified] (1.119459ms)
+  ✔ calls a head failing, overridden or uncertified by what its record says [records#states] (1.6045ms)
+  ✔ answers who did what, for whom, under which lock and why, from the chains alone [records#audit] (1.328917ms)
+  ✔ carries every block a reject reported, including those no measure produced, for a replay to return [records#reject-blocks] (0.889ms)
+✔ records (22.833292ms)
+▶ stores
+  ✔ keeps the memory store to the git store's integrity and atomicity [git.truth#memory-store] (0.576209ms)
+  ✔ keeps admitted inputs by hash in the same write as the record that read them [git.truth#inputs-kept] (0.810542ms)
+✔ stores (1.431875ms)
+▶ attested inputs
+  ✔ admits artifacts from a trusted runner, not from the submitting actor or the accountable person [inputs.attested#attesters] (0.726916ms)
+  ✔ admits the accountable person's own approval [inputs.attested#attesters] (0.683375ms)
+  ✔ passes on the verified signature of a named approver, not on a name in the payload [inputs.attested#approver-policy] (1.05425ms)
+  ✔ will not take a runner's or another person's approval for the approver's, whatever it says [inputs.attested#no-substitute] (1.608458ms)
+  ✔ admits evidence only about the exact candidate it describes [inputs.attested#bound] (0.655709ms)
+  ✔ makes a measure unknown when its input is missing, mismatched or unverifiable [inputs.attested#unknown] (0.642375ms)
+  ✔ re-runs a recorded verdict from the inputs the store kept and gets the same answer [inputs.attested#replay] (0.740041ms)
+✔ attested inputs (6.202583ms)
+▶ claims
+  ✔ names the goal, scope, estimate and expected observation [claims#names] (0.57925ms)
+  ✔ gives a scope to the first claimant, and a losing claim writes nothing [claims#lock] (0.534417ms)
+  ✔ records checkpoints only from the holder of a live claim [claims#checkpoints] (1.053042ms)
+  ✔ lets the holder release a live claim and anyone an expired one, keeping its checkpoints and landing nothing [claims#release] (1.475042ms)
+  ✔ completes and releases the claim a land names [claims#completes] (0.749041ms)
+  ✔ rejects, and records, a submit under a claim held by another, expired or absent [claims#must-hold] (1.379833ms)
+  ✔ ends a claim's authority at expiry even while its ref exists [claims#expiry] (1.512459ms)
+  ✔ authorizes the claim where the land commits, so a claim replaced mid-submit is never completed [claims#serialized] (1.325791ms)
+  ✔ lets an authorized land finish across expiry, and rejects one authorized after it [claims#expiry-boundary] (1.195667ms)
+✔ claims (9.902ms)
+▶ judgments
+  ✔ records the score a runner executed the judge for, under the judge identity it names [judges#runner] (0.939667ms)
+  ✔ refuses a judgment of a head from whoever landed it, as judge runner or as operator [judges#no-self-scoring] (1.399041ms)
+  ✔ refuses self-scoring from the chain of any goal that serves the judged goal [judges#no-self-scoring] (0.755167ms)
+  ✔ records operators' own judgments beside the judge's, never editing its score [judges#operators] (1.081916ms)
+  ✔ computes agreement with the judge and among operators on the same goal and subject [judges#agreement] (1.399167ms)
+  ✔ keeps what each judgment was judged against, so editing the goal never relabels it [judges#snapshot] (0.789542ms)
+✔ judgments (6.430334ms)
+▶ signals
+  ▶ over a quarter of work
+    ✔ calls a goal stalled while its gap is open and its velocity flat [signals#stalled] (0.05975ms)
+    ✔ counts lands, rejections, blocks per hold and open overrides [signals#friction] (0.02975ms)
+    ✔ sets each claim's estimate beside the hours to its land [signals#sizing] (0.021416ms)
+    ✔ reports an overdue review and lands whose expected outcome came due unobserved [signals#follow-up] (0.020917ms)
+    ✔ flags drift: judge scores falling while every hold that serves the goal passes [signals#drift] (0.017959ms)
+    ✔ reports each judge's agreement with operators [signals#calibration] (0.019708ms)
+    ✔ rolls drift, stalls and overdue reviews up to the principle the work serves [signals#rollup] (0.019416ms)
+  ✔ over a quarter of work (5.583417ms)
+  ✔ calls falling scores no drift while a hold that serves the goal fails [signals#drift] (1.987334ms)
+  ✔ reports how many overrides are open and the age of the oldest [signals#friction] (0.691583ms)
+  ✔ marks a claim that expired unfinished [signals#sizing] (1.424416ms)
+  ✔ reports which goals below are failing or overridden, and nothing when all is well [signals#rollup] (2.016708ms)
+✔ signals (11.798667ms)
+▶ due
+  ✔ lists due timed reviews, and reviews waiting on an event apart [goal.unit#due] (0.451333ms)
+✔ due (0.473833ms)
+▶ goal
+  ✔ infers the measure kind from its fields [goal.unit#measure-kinds] (1.006916ms)
+  ✔ carries a hold, a target and a judge on one goal [goal.unit#facets] (0.258291ms)
+  ✔ summarizes a goal hold first, in capitals [goal.unit#hold-first] (0.228458ms)
+  ✔ gates only on mechanical measures [goal.unit#mechanical-gate] (0.268084ms)
+  ✔ refuses a target without a quantity [goal.unit#typed-facets] (0.4365ms)
+  ✔ gives every live goal a state and a next review [goal.unit#lifecycle] (0.174958ms)
+  ✔ refuses bounds and targets no value can meet, and an edge named twice (0.163666ms)
+  ✔ requires ids that can be git ref components [goal.unit#ref-ids] (0.116084ms)
+  ✔ types each hold against its measure [goal.unit#typed-facets] (0.12725ms)
+  ✔ refuses a judgment-sourced hold when the goal is defined, not first at resolution [goal.unit#judgment-provenance] (0.111084ms)
+  ✔ keys acceptance entries by id and refuses malformed ones [goal.unit#acceptance] (0.227958ms)
+  ✔ holds on acceptance entries no passing test demonstrates [goal.unit#demonstrated] (0.19125ms)
+  ✔ shares fields across a goal set, with each goal's own value winning [goal.unit#defaults] (0.098458ms)
+  ✔ is owned by a person, team or role, never an agent, runner or bare name [goal.unit#owner] (0.078375ms)
+  ✔ takes the harness's word for what an artifact is, and gates on it [goal.unit#harness-classifies] (0.824375ms)
+  ✔ identifies a measure by definition, version and unit [goal.unit#measure-identity] (0.061ms)
+✔ goal (5.137167ms)
+▶ reusable judges
+  ✔ defines a judge once, for any number of goals that each own their criteria [judges#definition] (4.571875ms)
+  ✔ records a score on the goal's own scale for an exact head, with its rationale [judges#evaluation] (2.0395ms)
+  ✔ keeps scores and calibration apart per goal when a judge is shared [judges#scoped] (5.940333ms)
+  ✔ reads a workspace-less goal's own judgments with the records of the workspaces it governs [series#workspace-less] (2.068042ms)
+  ✔ rejects another judge's identity, absent revisions, and nonfinite scores [judges#identity] (0.516166ms)
+  ✔ names a judge by its id and definition revision [judges#identity] (0.10125ms)
+  ✔ pairs a judge with its criteria, in types and at runtime [goal.unit#typed-facets] (0.129625ms)
+✔ reusable judges (15.951375ms)
+▶ resolve
+  ✔ follows governs edges transitively, root first [graph#resolution] (1.905708ms)
+  ✔ passes a policy package's adopted holds to every goal below it, with no handshake [graph#policy] (0.323166ms)
+  ✔ merges two bounds only when they are the same measure [graph#same-measure] (0.715625ms)
+  ✔ names the goal whose bound binds: the last to tighten it [goal.unit#binding-goal] (0.161833ms)
+  ✔ refuses a looser threshold than one inherited, unless the imposer opened it [graph#authority] (0.274875ms)
+  ✔ keeps a governing goal's choice unless it is open [graph#choice-fixed] (0.181792ms)
+  ✔ stops resolution on bounds no value satisfies, naming both goals [graph#conflicts] (0.07525ms)
+  ✔ refuses a hold that reads a judgment, even on a goal built without goal() [goal.unit#judgment-provenance] (0.075584ms)
+  ✔ keeps the lock stable and moves it when a bound moves [graph#lockfile] (0.15475ms)
+  ✔ detects a loosening as a diff of resolved rules, in resolutions and lockfiles alike [graph#lockfile] (0.260208ms)
+  ✔ carries purpose up serves edges and obligations down governs edges [graph#edges] (3.957292ms)
+  ✔ rejects cycles and edges to unknown goals, naming the goals involved [graph#acyclic] (0.184209ms)
+✔ resolve (8.932625ms)
+▶ series
+  ✔ reads landed values in time order and skips rejections [series#views] (1.045875ms)
+  ✔ reads only its own measure's results [series#measure-only] (0.312291ms)
+  ✔ never pools two revisions of one judge [series#judge-revisions] (0.412042ms)
+  ✔ smooths, signs velocity by direction, and reports gaps [series#views] (0.338917ms)
+  ✔ calls a noisy slope flat and forecasts a range or nothing [series#trends] (0.259875ms)
+  ✔ measures noise as the spread of re-measurements on one head [series#noise] (0.058ms)
+  ✔ proposes a ratchet only when the whole window clears the band, and moves nothing itself [series#ratchet] (0.604666ms)
+  ✔ reacts to nothing while the band is unknown [series#unknown-band] (0.206625ms)
+✔ series (4.050125ms)
+▶ stats
+  ✔ computes medians and a Theil–Sen fit with an interval [series#trends] (0.074ms)
+✔ stats (0.138084ms)
+▶ GitStore
+  ✔ keeps each goal's records as commits on its own ref [git.truth#record-refs] (150.377959ms)
+  ✔ accepts one append per chain from its tip, and only one winner [git.truth#one-append] (112.755542ms)
+  ✔ applies a write whole or not at all, across refs [git.truth#write] (204.370833ms)
+  ✔ keeps an admitted input by its hash, in the write of the record that read it [git.truth#inputs-kept] (73.811875ms)
+  ✔ creates a claim ref only if absent and deletes it only if unchanged [git.truth#updates] (90.29375ms)
+  ✔ gives a claim to its first claimant as a ref, and writes nothing for one that cannot win [claims#lock] (85.572458ms)
+  ✔ refuses a claim scope that is not one ref component, before writing anything [claims#ref-scopes] (35.642084ms)
+  ✔ lands a commit by moving the branch only from the expected head [git.truth#updates] (92.214209ms)
+  ✔ carries a change onto a moved head with merge-tree, or reports the conflict [git.truth#candidate] (213.628959ms)
+  ✔ runs the engine end to end over a repository [git.truth#git-store] (253.859417ms)
+  ✔ lands a change carried onto a moved head with the evidence the runner attested earlier [git.truth#candidate] (1454.67425ms)
+✔ GitStore (2808.722709ms)
+ℹ tests 126
+ℹ suites 19
+ℹ pass 126
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2899.394375

@@ -1,0 +1,756 @@
+[
+  {
+    "id": "V01",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "^(cat|dog)$",
+          "a.txt"
+        ],
+        "status": 0,
+        "stdout": "cat\ndog\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "cat\ndog\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V02",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "cat",
+          "."
+        ],
+        "status": 0,
+        "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "./a.txt:cat\n./sub/b.txt:cat!\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V03",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-iv",
+          "cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "dog\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "dog\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V04",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-w",
+          "cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "(cat)\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "(cat)\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V05",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-x",
+          "cat|dog",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "cat\ndog\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "cat\ndog\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V06",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-F",
+          "-e",
+          "a.b",
+          "-e",
+          "[x]",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "a.b\n[x]\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "a.b\n[x]\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V07",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--",
+          "-cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "-cat\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "-cat\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V08",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-nH",
+          "cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "a:1:cat\na:3:cat cat\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "a:1:cat\na:3:cat cat\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-oI",
+          "cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "cat\ncat\ncat\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "cat\ncat\ncat\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V09",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "-c",
+          "cat",
+          "."
+        ],
+        "status": 0,
+        "stdout": "./a:2\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "./a:2\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V10",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "-l",
+          "cat",
+          "."
+        ],
+        "status": 0,
+        "stdout": "./a\n./c\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "./a\n./c\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V11",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "--files-without-match",
+          "cat",
+          "."
+        ],
+        "status": 0,
+        "stdout": "./b\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "./b\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V12",
+    "goalId": "ripgrep-cli",
+    "entryId": "context",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-n",
+          "-C",
+          "1",
+          "cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "1-zero\n2:cat\n3-two\n--\n5-four\n6:cat\n7-six\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-A",
+          "1",
+          "-B",
+          "1",
+          "cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "zero\ncat\ntwo\n--\nfour\ncat\nsix\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V13",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "cat",
+          "."
+        ],
+        "status": 0,
+        "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "./ok.txt:cat\n./sub/ok.txt:cat\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V14",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "--hidden",
+          "--no-ignore",
+          "-g",
+          "*.txt",
+          "-g",
+          "!skip*",
+          "cat",
+          "."
+        ],
+        "status": 0,
+        "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "./.hidden.txt:cat\n./keep.txt:cat\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V15",
+    "goalId": "ripgrep-cli",
+    "entryId": "streams",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-nH",
+          "é",
+          "-"
+        ],
+        "status": 0,
+        "stdout": "<stdin>:1:café\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "<stdin>:1:café\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "cat"
+        ],
+        "status": 0,
+        "stdout": "cat\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "cat\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "cat"
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V16",
+    "goalId": "ripgrep-cli",
+    "entryId": "streams",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-a",
+          "cat",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "cat\u0000dog\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "cat\u0000dog\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "cat",
+          "."
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V17",
+    "goalId": "ripgrep-cli",
+    "entryId": "exits",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "cat",
+          "a"
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-q",
+          "cat",
+          "a"
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--unknown-thing"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "unknown option: --unknown-thing\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "cat",
+          "missing"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "missing: ENOENT: no such file or directory, stat 'missing'\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "V18",
+    "goalId": "ripgrep-cli",
+    "entryId": "exits",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "[",
+          "a"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "invalid regex: Invalid regular expression: /[/gu: Unterminated character class\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      }
+    ]
+  }
+]

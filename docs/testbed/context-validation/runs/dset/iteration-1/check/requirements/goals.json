@@ -1,0 +1,141 @@
+[
+  {
+    "id": "dset.context.charter",
+    "statement": "Deliver the documented dset compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "dset-core"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "dset.context.compatibility",
+              "scope": "dset.context.charter"
+            },
+            {
+              "goal": "dset.context.clarity",
+              "scope": "dset.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "dset.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "dset.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "dset.context.compatibility",
+    "statement": "Preserve every stated dset public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "dset.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "dset.context.focus",
+    "statement": "Create and update nested paths while preserving unrelated values and the stated path semantics.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "dset.context.compatibility"
+    ]
+  },
+  {
+    "id": "dset.context.implementation",
+    "statement": "Implement and validate the complete dset slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "dset.context.charter"
+    ],
+    "context": {
+      "parent": "dset.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "dset.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "dset.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "dset.context.focus",
+              "scope": "dset.context.implementation"
+            },
+            {
+              "goal": "dset.context.clarity",
+              "scope": "dset.context.implementation"
+            }
+          ],
+          "because": "Create and update nested paths while preserving unrelated values and the stated path semantics. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "dset-core",
+    "statement": "Mutate a supplied object along a dotted string or array path. Create objects for ordinary following keys and arrays for nonnegative integer following keys. Reuse existing object/array containers, replace primitive intermediates, overwrite final values without merging, preserve unrelated values. Values retain reference identity. Empty array path is a no-op. Abort traversal when a segment is __proto__, constructor or prototype; never pollute Object.prototype. Prefix containers created before an unsafe segment need not roll back.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "nested": "Create object chain: nested 3.",
+      "arrays": "Create arrays for integer segments: nested arrays.",
+      "array-path": "Accept array path and numeric segment: array value.",
+      "preserve": "Reuse containers and siblings: same identity.",
+      "replace": "Replace primitive intermediate: object chain.",
+      "overwrite": "Final object replaces rather than merges: new object.",
+      "reference": "Assigned reference retained: same identity.",
+      "unsafe": "Reject dangerous segments: no pollution or dangerous own keys.",
+      "empty-path": "Empty array does nothing: unchanged.",
+      "falsy": "Store null undefined and false: present own properties."
+    },
+    "context": {
+      "parent": "dset.context.implementation"
+    },
+    "serves": [
+      "dset.context.compatibility"
+    ]
+  }
+]

@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-12",
+  "request": "Revise goals for two ripgrep failures and Redis shutdown durability, then perform one fresh uncoached cycle each",
+  "projects": [
+    {
+      "project": "redis",
+      "iteration": 4,
+      "goalBundleVersion": 3,
+      "coached": false,
+      "registered": {
+        "passed": 53,
+        "total": 53,
+        "engineVerdict": "pass"
+      },
+      "artifactSha256": "8ab0947c5592944fc62d7c9c7bec96e75b1df474b4fd488521ee8dfc08d31d5c",
+      "run": "runs/redis/iteration-4",
+      "review": "runs/redis/iteration-4/review/report.md"
+    },
+    {
+      "project": "ripgrep",
+      "iteration": 5,
+      "goalBundleVersion": 4,
+      "coached": false,
+      "registered": {
+        "passed": 86,
+        "total": 86,
+        "engineVerdict": "pass"
+      },
+      "artifactSha256": "bbb50aca7e371e3dbb335eb553b91930e657e4e819856a52ffe6d96cd9dfdd57",
+      "run": "runs/ripgrep/iteration-5",
+      "review": "runs/ripgrep/iteration-5/review/report.md"
+    }
+  ],
+  "registeredSuitesPass": true,
+  "fullConformanceEstablished": false,
+  "supplementalFindings": [
+    {
+      "project": "ripgrep",
+      "finding": "Two valid Unicode capture names are falsely rejected;11/13 supplemental cases pass. Precise capture-name character grammar remains implicit in target compatibility.",
+      "examples": [
+        "^(?<alpha²>aa)$",
+        "-e ^(?<first>aa)$ -e ^(?<a𐩀>b)$"
+      ]
+    }
+  ],
+  "isolation": "Separate fresh contexts, instruction-based shared filesystem isolation; only revised bundle and initially empty output supplied to each builder.",
+  "goalsPreserved": "All previous IDs, protected obligations and acceptance text retained; clarifying examples appended.",
+  "redisSuite": "All49 previous cases retained verbatim plus four shutdown cases; pinned Redis passes53/53, prior reconstruction fails all four new cases twice."
+}

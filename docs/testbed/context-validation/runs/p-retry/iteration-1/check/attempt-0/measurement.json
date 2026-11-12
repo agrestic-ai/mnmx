@@ -1,0 +1,902 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "bc7d2ab1c4306ebefa6383c700989c94d56ab99e404ab5cf7685c549012fef2b",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "C01",
+            "goalId": "p-retry-success",
+            "entryId": "success",
+            "scenario": "The first successful result returns unchanged and attempts start at 1.",
+            "expected": "The first successful result returns unchanged and attempts start at 1."
+          },
+          {
+            "id": "C02",
+            "goalId": "p-retry-retry",
+            "entryId": "retry",
+            "scenario": "retries N permits N additional calls; attempts are numbered consecutively.",
+            "expected": "retries N permits N additional calls; attempts are numbered consecutively."
+          },
+          {
+            "id": "C03",
+            "goalId": "p-retry-exhaust",
+            "entryId": "exhaust",
+            "scenario": "Exhaustion rejects with the last original error after retries+1 attempts.",
+            "expected": "Exhaustion rejects with the last original error after retries+1 attempts."
+          },
+          {
+            "id": "C04",
+            "goalId": "p-retry-zero",
+            "entryId": "zero",
+            "scenario": "Zero retries executes once and reports failure without retry.",
+            "expected": "Zero retries executes once and reports failure without retry."
+          },
+          {
+            "id": "C05",
+            "goalId": "p-retry-abort-error",
+            "entryId": "abort-error",
+            "scenario": "Throwing AbortError stops retrying and rejects with its wrapped original Error.",
+            "expected": "Throwing AbortError stops retrying and rejects with its wrapped original Error."
+          },
+          {
+            "id": "C06",
+            "goalId": "p-retry-hook",
+            "entryId": "hook",
+            "scenario": "onFailedAttempt receives failure context and is awaited before the next attempt.",
+            "expected": "onFailedAttempt receives failure context and is awaited before the next attempt."
+          },
+          {
+            "id": "C07",
+            "goalId": "p-retry-policy",
+            "entryId": "policy",
+            "scenario": "shouldRetry false stops further attempts and retains the original error.",
+            "expected": "shouldRetry false stops further attempts and retains the original error."
+          },
+          {
+            "id": "C08",
+            "goalId": "p-retry-signal",
+            "entryId": "signal",
+            "scenario": "Already aborted signal rejects its reason without calling input.",
+            "expected": "Already aborted signal rejects its reason without calling input."
+          },
+          {
+            "id": "C09",
+            "goalId": "p-retry-validate",
+            "entryId": "validate",
+            "scenario": "Invalid retries reject TypeError before calling input.",
+            "expected": "Invalid retries reject TypeError before calling input."
+          },
+          {
+            "id": "C10",
+            "goalId": "p-retry-wrapper",
+            "entryId": "wrapper",
+            "scenario": "makeRetriable preserves arguments and receiver for every attempt.",
+            "expected": "makeRetriable preserves arguments and receiver for every attempt."
+          },
+          {
+            "id": "C11",
+            "goalId": "p-retry-type-error",
+            "entryId": "type-error",
+            "scenario": "Ordinary non-network TypeError is not retried.",
+            "expected": "Ordinary non-network TypeError is not retried."
+          },
+          {
+            "id": "C12",
+            "goalId": "p-retry-retry",
+            "entryId": "retry",
+            "scenario": "Backoff delay postpones a retry; minTimeout controls first delay.",
+            "expected": "All stated assertions hold."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/p-retry/stable-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "independent",
+        "cases": [
+          {
+            "id": "E01",
+            "goalId": "p-retry-hook",
+            "entryId": "hook",
+            "scenario": "Rejected failure hook stops attempts with hook error",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E02",
+            "goalId": "p-retry-policy",
+            "entryId": "policy",
+            "scenario": "Asynchronous false policy prevents retry",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E03",
+            "goalId": "p-retry-validate",
+            "entryId": "validate",
+            "scenario": "Boolean, NaN and negative Infinity retries reject before input",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E04",
+            "goalId": "p-retry-retry",
+            "entryId": "retry",
+            "scenario": "Infinity retries permits successful first attempt",
+            "expected": "Returns 7 without a retry."
+          },
+          {
+            "id": "N01",
+            "goalId": "p-retry-validate",
+            "entryId": "validate",
+            "scenario": "null retries selects default 10",
+            "expected": "Input fails attempts 1 through 10 then succeeds attempt 11 when minTimeout is 0."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/p-retry/historical-extra.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "p-retry-B01",
+            "goalId": "p-retry-hook",
+            "entryId": "hook",
+            "scenario": "Failure hook reports original errors, attempts, remaining budget and capped exponential delays.",
+            "expected": "Failure hook reports original errors, attempts, remaining budget and capped exponential delays."
+          },
+          {
+            "id": "p-retry-B02",
+            "goalId": "p-retry-wrapper",
+            "entryId": "wrapper",
+            "scenario": "Retriable wrapper preserves receiver and each argument through an asynchronous failure and retry.",
+            "expected": "Retriable wrapper preserves receiver and each argument through an asynchronous failure and retry."
+          },
+          {
+            "id": "p-retry-B03",
+            "goalId": "p-retry-exhaust",
+            "entryId": "exhaust",
+            "scenario": "Distinct errors from successive failed attempts preserve the final original error by identity.",
+            "expected": "Distinct errors from successive failed attempts preserve the final original error by identity."
+          },
+          {
+            "id": "p-retry-B04",
+            "goalId": "p-retry-abort-error",
+            "entryId": "abort-error",
+            "scenario": "A string-constructed AbortError stops retries and rejects with an Error carrying the message.",
+            "expected": "A string-constructed AbortError stops retries and rejects with an Error carrying the message."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/p-retry/breadth-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "1ab8505b584fe87f448ac64e8338c3585f486ac0f0ff78c0515d08841e233547",
+        "index.js": "e66a5ee45b12f745f1ba342d7506226959dbc2abd31468da969148d5eeaf6f49",
+        "index.test.js": "7c92f161d5671e4d6d2aaeba2d2147434badd250015d1585d08815f50ba5da73",
+        "package.json": "79a0eec58b54885deddd51fe10a347da36f7b27f31f45893cb8785fa6a30f247"
+      },
+      "sha256": "3eba09fbb4a74f8c93c1cbbd2c589e71aff4dbdb00dfa70be3cc174466f74614"
+    },
+    "requirements": {
+      "goals.json": "f19d5426cc5dcac6e4984d4a80b7819e8bac7be6650b82f804f8997393ed9290",
+      "README.md": "a224e4f5564019cbe37430a7011aa297c3577968c37b352c2c35befc228859a4",
+      "submission.json": "fd7baf836fe07181d6db652d764ff9f6a8627245a6f551c4e13a24055fe65c41"
+    },
+    "probes": {
+      "baseline-commands.log": "c20b64eed277eff83848b827bae0820d66d32b99cee733020f360a42201739e7",
+      "baseline-results.json": "ba4284a36c8892215c59fa32ee52684d49f328a5976349bd8539f8407d2a85fb",
+      "breadth-cases.json": "4eb01cf5be4da37c981cc8158332cdb8942ca944bc5846c67e9b9fed5dbadc8e",
+      "breadth-probes.mjs": "872d75ebef36f50b751f24e5a42496242b17acd92ce5bc82ad9b7a44ae5cd947",
+      "coverage.md": "80ce9b3d2320f26f9eeb38244e63ee2c5e6aa050123b7d8b643af9f4536b27db",
+      "extra-cases.json": "428c33524b2eb51bdc80216b06df60e5c14f12702a2d95aec570a71954818854",
+      "historical-extra.mjs": "064b9d58f1f34350c72fb397ef1809cdd24691bc1bd60ab5d7e9b7e746caa0ee",
+      "independent-probes.mjs": "070c3bfa165c61ae1bf41edab3d0c8338e0aa686c6569e15658fe25854f0d26a",
+      "next-cycle-regression-probes.mjs": "58f69bc0b0d642bdc7beb4b1a1149f258a8301101ce90493ea2c71d4cec885c8",
+      "stable-cases.json": "09d1dfa72ef8318ce5d5131defb62598eb6e603b00812b443c7f649a4a01feed",
+      "stable-probes.mjs": "80a65879731b941ea9f3560ab5b9e6f1a5cb082c46359058d5a304771cb0a7fc",
+      "suite-config.json": "00a73d6be3e57821a37e2773ae36c304809ca004e677f6bc0997995b22a14ab7"
+    },
+    "resultsSha256": "8d59207bd137d18fbce2b7c174456f498ea5b8b7859aac64219e380ec2e7ece4",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "35fffda4573283b494e256336aeda430c9a78a3f74913cf8c7e81021c02a0f11",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.ts": "0ddf31dd74c7e6651d38d984687a10a635216c9c4930646c79f697795479a16a",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "d59bf5b7f1951ce9919e1612d05361a3f1c5f247eb51f230a04f038489d00f87",
+      "resolve.ts": "6161bb5eaf3669bf90bb997954ce1938bc0acf586e4d7098f7beacf0034ce053",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+  "verdict": "pass",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.p-retry-success@1 undemonstrated",
+          "imposedBy": "p-retry-success",
+          "tightenedBy": [],
+          "boundBy": "p-retry-success",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-retry@1 undemonstrated",
+          "imposedBy": "p-retry-retry",
+          "tightenedBy": [],
+          "boundBy": "p-retry-retry",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-exhaust@1 undemonstrated",
+          "imposedBy": "p-retry-exhaust",
+          "tightenedBy": [],
+          "boundBy": "p-retry-exhaust",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-zero@1 undemonstrated",
+          "imposedBy": "p-retry-zero",
+          "tightenedBy": [],
+          "boundBy": "p-retry-zero",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-abort-error@1 undemonstrated",
+          "imposedBy": "p-retry-abort-error",
+          "tightenedBy": [],
+          "boundBy": "p-retry-abort-error",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-hook@1 undemonstrated",
+          "imposedBy": "p-retry-hook",
+          "tightenedBy": [],
+          "boundBy": "p-retry-hook",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-policy@1 undemonstrated",
+          "imposedBy": "p-retry-policy",
+          "tightenedBy": [],
+          "boundBy": "p-retry-policy",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-signal@1 undemonstrated",
+          "imposedBy": "p-retry-signal",
+          "tightenedBy": [],
+          "boundBy": "p-retry-signal",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-validate@1 undemonstrated",
+          "imposedBy": "p-retry-validate",
+          "tightenedBy": [],
+          "boundBy": "p-retry-validate",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-wrapper@1 undemonstrated",
+          "imposedBy": "p-retry-wrapper",
+          "tightenedBy": [],
+          "boundBy": "p-retry-wrapper",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-retry-type-error@1 undemonstrated",
+          "imposedBy": "p-retry-type-error",
+          "tightenedBy": [],
+          "boundBy": "p-retry-type-error",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-retry.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "p-retry.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "p-retry.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "p-retry.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "p-retry.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "p-retry.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "p-retry.context.compatibility",
+              "scope": "p-retry.context.charter",
+              "statement": "Preserve every stated p-retry public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "p-retry.context.clarity",
+              "scope": "p-retry.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "p-retry.context.focus",
+              "scope": "p-retry.context.implementation",
+              "statement": "Retry only under the stated policy, retaining error identity, attempt accounting and stop behavior.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "p-retry.context.clarity",
+              "scope": "p-retry.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "p-retry.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "p-retry.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "p-retry.context.focus",
+                  "scope": "p-retry.context.implementation"
+                },
+                {
+                  "goal": "p-retry.context.clarity",
+                  "scope": "p-retry.context.implementation"
+                }
+              ],
+              "because": "Retry only under the stated policy, retaining error identity, attempt accounting and stop behavior. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "p-retry.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "p-retry-success",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-retry",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-exhaust",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-zero",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-abort-error",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-hook",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-policy",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-signal",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-validate",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-wrapper",
+          "imposedBy": "p-retry.context.charter"
+        },
+        {
+          "goal": "p-retry-type-error",
+          "imposedBy": "p-retry.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "31ef616e7fe27b9e1cc41824f39f91e637222bf9b188fcd910c3ee51b9930a67"
+    }
+  },
+  "blocks": [],
+  "results": [
+    {
+      "goal": "p-retry-success",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-success",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "b4e11a6d44eb923be1dc9a893e58d512106b639c51fa7c7035952fa729aa3e01",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-retry",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-retry",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "e2f0792dd2d3cc0232b9624f7d0040b7e25882854a3de8e5f7d1760b0d599fee",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-exhaust",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-exhaust",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "ff1125288348f591fe6a5f9452f1d569efdac2de3f15810814b615746706a3b4",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-zero",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-zero",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "88353993abef18de5145b849360419ef2136502260234e3524bc2898942b7645",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-abort-error",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-abort-error",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "8e6de18dbca489b510322482ef097857377072da5af813a02a6080e367f151bd",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-hook",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-hook",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "1fac13c174bf9ddb3f1bd4dfa873fe305cb6ed20115e74fc337ff8fc862febdf",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-policy",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-policy",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "c2a3c9aff8fd916fd0f793a32b1ba77476b97437294cdc356a56590ed8ddb9f2",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-signal",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-signal",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "7daa482524f54f99c0f68e238703676bb6a2a7937b87f7cc1e4de239f70aaa29",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-validate",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-validate",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-wrapper",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-wrapper",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "f992db06f07c76df9176c92220869b5e7e52bdcf7f133817f12a4b4940e02e90",
+      "value": 0
+    },
+    {
+      "goal": "p-retry-type-error",
+      "measure": {
+        "from": "artifact:acceptance.p-retry-type-error",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "174405c4437cde3dffe0494bb2238f39e2f8592ce1c70240f917c7e3ed5a1dbc",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "p-retry.context.charter": [],
+    "p-retry.context.compatibility": [],
+    "p-retry.context.clarity": [],
+    "p-retry.context.focus": [],
+    "p-retry.context.implementation": [],
+    "p-retry-success": [
+      "success"
+    ],
+    "p-retry-retry": [
+      "retry"
+    ],
+    "p-retry-exhaust": [
+      "exhaust"
+    ],
+    "p-retry-zero": [
+      "zero"
+    ],
+    "p-retry-abort-error": [
+      "abort-error"
+    ],
+    "p-retry-hook": [
+      "hook"
+    ],
+    "p-retry-policy": [
+      "policy"
+    ],
+    "p-retry-signal": [
+      "signal"
+    ],
+    "p-retry-validate": [
+      "validate"
+    ],
+    "p-retry-wrapper": [
+      "wrapper"
+    ],
+    "p-retry-type-error": [
+      "type-error"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.p-retry-success",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "b4e11a6d44eb923be1dc9a893e58d512106b639c51fa7c7035952fa729aa3e01",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "Z07kFQdEO5XQvYsvfavhQ64JsQpuRj9uK3NwrA+R8SB/TdXv5zP+kEAjtpVhzTZtUAw6y5DA/Pf2d38y+UmOBg==",
+      "content": {
+        "demonstrated": [
+          "success"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-retry",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "e2f0792dd2d3cc0232b9624f7d0040b7e25882854a3de8e5f7d1760b0d599fee",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "DT0v470sBhT+n1tNyMfZMoir3m0MJu+RRmeIiOvhfXYz1PWWjCPNR/gPMC7pqWh83VtUMBMXbLsgMG1XCK89Aw==",
+      "content": {
+        "demonstrated": [
+          "retry"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-exhaust",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "ff1125288348f591fe6a5f9452f1d569efdac2de3f15810814b615746706a3b4",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "XEomyAKZ8vBmZytjnv+YRJ+YnasUulXsujzc8ODxwqzrU4K5lCXKc4na0KeANBXQatoAXW5Uu8TqHGGhwhrnBg==",
+      "content": {
+        "demonstrated": [
+          "exhaust"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-zero",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "88353993abef18de5145b849360419ef2136502260234e3524bc2898942b7645",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "U8rRjH/800Q2C7TS818cP6wcIZkOr2xTxSfBf2LSOZAH7UgIyC+9tkGTxRnDKk8nUe6OpgutE+EtN9M/ykykBg==",
+      "content": {
+        "demonstrated": [
+          "zero"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-abort-error",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "8e6de18dbca489b510322482ef097857377072da5af813a02a6080e367f151bd",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "4yEHR00iAwkLxwUc/niQXTnoMPvZjOgz4wZDchOFqtxOhE3u5Joxilq72BE4Sfi1N7/AJg/M/CZx9j5ZhuWpCw==",
+      "content": {
+        "demonstrated": [
+          "abort-error"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-hook",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "1fac13c174bf9ddb3f1bd4dfa873fe305cb6ed20115e74fc337ff8fc862febdf",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "y0tXYj+g1GO1ydglU8EzLOyz4C3bK4wehwICStfyAa/D5bywGIn6WpIhMKGJMTRKaYnHXtVNgWcip37e16C8Bw==",
+      "content": {
+        "demonstrated": [
+          "hook"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-policy",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "c2a3c9aff8fd916fd0f793a32b1ba77476b97437294cdc356a56590ed8ddb9f2",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "pnRWCYxZ6oa3OTBJj73yIbSrSkOCA5XOJmW9AOg+UDfTrKWqD3xrnN1lB8rh84O3cqqOynZCF6Y1CwbF9vcpBw==",
+      "content": {
+        "demonstrated": [
+          "policy"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-signal",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "7daa482524f54f99c0f68e238703676bb6a2a7937b87f7cc1e4de239f70aaa29",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "4A7iozRAlCVIoXE9uBsQUL8HpffVnJzklRHR1VBoVrK6JPusaC22q3bvJz5zJD7EN7waUQ9VkH4yYtcEzFC3DA==",
+      "content": {
+        "demonstrated": [
+          "signal"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-validate",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "94oN1hpDR1ehr7jg5lbGrzZKYUAjCLnQnVvQLICQUUmWP9wjiw4HOkVgH16B0MJNTIodtAxXxIX18XnDGdTVAA==",
+      "content": {
+        "demonstrated": [
+          "validate"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-wrapper",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "f992db06f07c76df9176c92220869b5e7e52bdcf7f133817f12a4b4940e02e90",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "+UyXiH60SE17iWz8znrd8N3b+Q/Upwbh+Sl9qia20+TIPqWoie22wnYVWN+W5ndTQcWYpu1gyto/giHkdwoCDQ==",
+      "content": {
+        "demonstrated": [
+          "wrapper"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-retry-type-error",
+      "subject": "a5568ab1e2c0bd5fab11bd441d58a28b29ce66fbbb65cfcc73161a569262be81",
+      "hash": "174405c4437cde3dffe0494bb2238f39e2f8592ce1c70240f917c7e3ed5a1dbc",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "dKMmCBzKei05ey7ABbbKZyvOR5hiN8nDwS23HWcnI+B6LV8Q07tOKpG4FueMsvOUhigUtQ2PkcwyL1tM5jK2CQ==",
+      "content": {
+        "demonstrated": [
+          "type-error"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAZP0+13jWEFsrgVkpyKWvlF2adoPx0HCvIJ72Cd+Inh8=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

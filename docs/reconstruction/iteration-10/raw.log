@@ -1,0 +1,94 @@
+HARNESS CRASH SyntaxError: Unexpected token '}'
+    at compileSourceTextModule (node:internal/modules/esm/utils:355:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:94:18)
+    at #translate (node:internal/modules/esm/loader:441:20)
+    at afterLoad (node:internal/modules/esm/loader:509:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:514:12)
+    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:567:36)
+    at afterResolve (node:internal/modules/esm/loader:614:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:620:12)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:277:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:389:17)
+HARNESS CRASH Error: Engine must be trusted
+    at new Context (file:///private/tmp/agrestic-evaluator-10-candidate/dist/context.js:16:19)
+    at new Engine (file:///private/tmp/agrestic-evaluator-10-candidate/dist/engine.js:19:24)
+    at Engine.reload (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-compat.mjs:13:10)
+    at new Engine (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-compat.mjs:9:100)
+    at setup (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-adapter.mjs:4:106)
+    at attempt (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-adapter.mjs:5:123)
+    at Object.broad (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-adapter.mjs:8:177)
+    at file:///Users/kyle/Code/agrestic/docs/reconstruction/replay-7-9/shared-suite/suite.mjs:31:88
+    at test (file:///Users/kyle/Code/agrestic/docs/reconstruction/replay-7-9/shared-suite/suite.mjs:30:66)
+    at run (file:///Users/kyle/Code/agrestic/docs/reconstruction/replay-7-9/shared-suite/suite.mjs:31:48)
+HARNESS CRASH Error: Public store CAS conflict
+    at MemoryStore.write (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-compat.mjs:6:825)
+    at Object.broad (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-adapter.mjs:16:828)
+    at async file:///Users/kyle/Code/agrestic/docs/reconstruction/replay-7-9/shared-suite/suite.mjs:31:74
+    at async test (file:///Users/kyle/Code/agrestic/docs/reconstruction/replay-7-9/shared-suite/suite.mjs:30:60)
+    at async run (file:///Users/kyle/Code/agrestic/docs/reconstruction/replay-7-9/shared-suite/suite.mjs:31:42)
+    at async file:///Users/kyle/Code/agrestic/docs/reconstruction/replay-7-9/shared-suite/run.mjs:2:133
+file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-adapter.mjs:20
+case'C10':{const {engine,store,base}=setup(['one','two'].map(id=>g(id,{workspace:'main'})));const write=store.write.bind(store);store.write=async(writes)=>{if(writes.some(w=>w.op==='append'&&w.goal==='two'))throw Error('injected storage failure');return write(writes);};try{await engine.submit({goal:['one','two'],requestId:`atomic${n++}`,base,change:{files:{a:'changed'}},actor:keys['op:owner'],why:'atomicity'});}catch{}return{headUnchanged:await store.head('main')===base,recordsUnchanged:(await store.records('one')).length===0&&(await store.records('two')).length===0,coverage:'Memory record-write failure only; Git failure and claim rollback untested'};}
+                                                                                                                                                                                                                     ^
+
+Error: injected storage failure
+    at store.write (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-adapter.mjs:20:214)
+    at Proxy.<anonymous> (file:///Users/kyle/Code/agrestic/docs/reconstruction/iteration-10/candidate-compat.mjs:10:73)
+    at Context.append (file:///private/tmp/agrestic-evaluator-10-candidate/dist/context.js:35:27)
+    at submit (file:///private/tmp/agrestic-evaluator-10-candidate/dist/submit.js:138:17)
+
+Node.js v26.13.0
+C01 pass 
+C02 pass 
+C03 pass 
+C04 pass 
+C05 pass 
+C06 pass 
+C07 pass 
+C08 pass 
+C09 pass 
+C10 pass 
+C11 pass 
+C12 untested No serialized authorization hook in original public store interface; expiry/replacement race not injected.
+C13 pass 
+C14 untested Bounded head/record movement injection remains unexecuted; suite expectations are fixed for subsequent adapters.
+C15 pass 
+C16 pass 
+C17 pass 
+C18 pass 
+C19 pass 
+C20 pass 
+C21 pass 
+C22 pass 
+C23 pass 
+R01 pass 
+R02 pass 
+R03 pass 
+R04 pass 
+C01 pass 
+C02 pass 
+C03 pass 
+C04 pass 
+C05 pass 
+C06 pass 
+C07 pass 
+C08 pass 
+C09 pass 
+C10 pass 
+C11 pass 
+C12 pass 
+C13 pass 
+C14 pass 
+C15 pass 
+C16 pass 
+C17 pass 
+C18 pass 
+C19 pass 
+C20 pass 
+C21 pass 
+C22 pass 
+C23 pass 
+R01 pass 
+R02 pass 
+R03 pass 
+R04 pass 

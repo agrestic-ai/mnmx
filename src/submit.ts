@@ -1,3 +1,4 @@
+import { resolveContext, type ResolvedGoalContext } from "./goal-context.ts";
 /**
  * The only write path. `check` previews it; `submit` does it:
  *
@@ -9,11 +10,13 @@
  * measured with the goals in force before it, so nothing can weaken its own
  * check and benefit in the same landing: the harness reloads goals afterwards.
  */
+import { historyState } from "./history.ts";
+import { dependencyReadiness, dependencyBlocks, dependencyEvidence, type DependencyReadiness } from "./dependencies.ts";
 import { hashOf, short, type Hash } from "./hash.ts";
 import { goal as defineGoal, GoalError, type Goal, type GoalId, type Review, type Verdict } from "./goal.ts";
 import { Inputs, type Attestation, type InputProblem } from "./inputs.ts";
 import { evaluateAll, explain, failing, overall, type Result } from "./measure.ts";
-import { landed as isLanded, measured, type Expectation, type Override, type Record } from "./record.ts";
+import type { Expectation, Override, Record } from "./record.ts";
 import type { Resolution } from "./resolve.ts";
 import { accountable, isPerson, type Actor, type Signer } from "./signing.ts";
 import { Contention, MergeConflict, type ClaimLock, type Write } from "./store/store.ts";
@@ -43,7 +46,9 @@ export type Submission<Change> = {
 };
 
 export type Preview = {
+  contexts?: { [goal: GoalId]: ResolvedGoalContext };
   verdict: Verdict;
+  dependencies: { [goal: GoalId]: DependencyReadiness };
   head: Hash | null;
   candidate: Hash | null;
   results: Result[];
@@ -65,14 +70,22 @@ export async function check<C>(ctx: Context<C>, s: Submission<C>): Promise<Previ
   const goals = targets(ctx, s);
   await checkServes(ctx, goals, s);
   const head = await ctx.store.head(workspaceOf(goals));
-  const m = await measure(ctx, s, goals, head);
-  const { frozen, blocks: gated } = await gates(ctx, goals, s);
+  const { frozen, blocks: gated, dependencies } = await gates(ctx, goals, s);
+  const contexts = Object.fromEntries(goals.flatMap(g => { const context = resolveContext(ctx.graph, g.id); return context ? [[g.id, context]] : []; }));
+  const contextView = Object.keys(contexts).length ? { contexts } : {};
   const locks = Object.fromEntries(goals.map((g) => [g.id, ctx.resolve(g.id).lock]));
-  if ("conflict" in m) {
-    return { verdict: "fail", head, candidate: null, results: [], blocks: [m.conflict, ...gated], rejectedInputs: [], locks, frozen };
+  // Like submit, refuse ineligible work before trying to prepare its candidate.
+  // Otherwise an unavailable base or failing preparation can hide the real block.
+  if (gated.length) {
+    accountable(s.actor.id, s.onBehalfOf, ctx.trust);
+    return { ...contextView, verdict: "fail", head, candidate: null, results: [], blocks: gated, rejectedInputs: [], locks, frozen, dependencies };
   }
-  const blocks = [...failing(m.results).map(explain), ...gated];
-  return { verdict: gated.length ? "fail" : m.verdict, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen };
+  const m = await measure(ctx, s, goals, head);
+  if ("conflict" in m) {
+    return { ...contextView, verdict: "fail", head, candidate: null, results: [], blocks: [m.conflict], rejectedInputs: [], locks, frozen, dependencies };
+  }
+  const blocks = failing(m.results).map(explain);
+  return { ...contextView, verdict: m.verdict, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen, dependencies };
 }
 
 // ----------------------------------------------------------------- submit
@@ -83,69 +96,75 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
   const ids = goals.map((g) => g.id);
 
   return queue.run([...ids, `workspace:${ws}`], async () => {
-    const prior = await priorOutcome(ctx, ids, s.requestId);
-    if (prior) return prior;
-
-    await checkServes(ctx, goals, s);
-
     for (let attempt = 0; attempt < 3; attempt++) {
-      // Each attempt is authorized afresh, inside the queue, before anything
-      // moves. The claims it authorizes are released by their token in the
-      // same write as the land, so a claim replaced since makes the write a
-      // Contention rather than completing someone else's claim.
-      const { blocks, claims } = await gates(ctx, goals, s);
-      if (blocks.length) return reject(ctx, s, goals, null, blocks);
-
-      const head = await ctx.store.head(ws);
-      const m = await measure(ctx, s, goals, head);
-      if ("conflict" in m) return reject(ctx, s, goals, null, [m.conflict]);
-
-      let override: Override | undefined;
-      let repair: Goal | undefined;
-      if (m.verdict !== "pass") {
-        if (!s.override) return reject(ctx, s, goals, m, failing(m.results).map(explain));
-        ({ override, repair } = breakGlass(ctx, s, goals, m.results));
-      }
-
-      // Land and record are one step: the head, every target's record and the
-      // claims this completes move in one store write, or nothing does.
-      const review = s.nextReview ?? (s.expect ? { at: s.expect.observableBy } : undefined);
-      const entries: Entry[] = m.perGoal.map((p) => ({
-        body: {
-          kind: override ? "override" : "land",
-          requestId: s.requestId,
-          goal: p.goal.id,
-          head: m.candidate,
-          lock: p.resolution.lock,
-          actor: s.actor.id,
-          onBehalfOf: m.onBehalfOf,
-          serves: s.serves ?? [],
-          why: s.why,
-          inputs: m.inputs.hashes(),
-          results: p.results,
-          ...(override ? { override } : {}),
-          ...(s.scope ? { scope: s.scope } : {}),
-          ...(s.expect ? { expect: s.expect } : {}),
-          ...(review ? { review } : {}),
-        },
-        actor: s.actor,
-        inputs: m.inputs.all(),
-      }));
-      const writes: Write[] = [
-        { op: "land", workspace: ws, candidate: m.candidate, expectHead: head },
-        ...claims.map((c): Write => ({ op: "release", goal: c.body.goal, scope: c.body.scope, token: c.token })),
-      ];
-
-      let records: Record[];
+      // Capture chain tips before reading any decision state. Even a no-op
+      // candidate must lose its CAS when another engine records this request.
+      const expectedHeads = new Map(await Promise.all(ids.map(async (id) => {
+        const history = await ctx.history(id);
+        return [id, history.head] as const;
+      })));
       try {
-        records = await ctx.commit(entries, writes);
+        const prior = await priorOutcome(ctx, ids, s.requestId);
+        if (prior) return prior;
+        await checkServes(ctx, goals, s);
+        // Each attempt is authorized afresh, inside the queue, before anything
+        // moves. The claims it authorizes are released by their token in the
+        // same write as the land, so a claim replaced since makes the write a
+        // Contention rather than completing someone else's claim.
+        const { blocks, claims, dependencies } = await gates(ctx, goals, s);
+        if (blocks.length) return await reject(ctx, s, goals, null, blocks, expectedHeads);
+
+        const head = await ctx.store.head(ws);
+        const m = await measure(ctx, s, goals, head);
+        if ("conflict" in m) return await reject(ctx, s, goals, null, [m.conflict], expectedHeads);
+
+        let override: Override | undefined;
+        if (m.verdict !== "pass") {
+          if (!s.override) return await reject(ctx, s, goals, m, failing(m.results).map(explain), expectedHeads);
+          const protectedFailures = unique(m.perGoal.flatMap(p =>
+            p.results.filter((r, index) => r.verdict !== "pass" && p.resolution.obligations[index]!.protectedBy?.length)));
+          if (protectedFailures.length) return await reject(ctx, s, goals, m, protectedFailures.map(r => `${r.goal}: protected context obligation cannot be overridden`), expectedHeads);
+          override = breakGlass(ctx, s, goals, m.results);
+        }
+
+        // Land and record are one step: the head, every target's record and the
+        // claims this completes move in one store write, or nothing does.
+        const review = s.nextReview ?? (s.expect ? { at: s.expect.observableBy } : undefined);
+        const entries: Entry[] = m.perGoal.map((p) => ({
+          body: {
+            ...(override ? { kind: "override" as const, override } : { kind: "land" as const }),
+            requestId: s.requestId,
+            goal: p.goal.id,
+            head: m.candidate,
+            lock: p.resolution.lock,
+            actor: s.actor.id,
+            onBehalfOf: m.onBehalfOf,
+            serves: s.serves ?? [],
+            why: s.why,
+            inputs: m.inputs.hashes(),
+            results: p.results,
+            ...dependencyEvidence(dependencies[p.goal.id]!),
+            ...(s.scope ? { scope: s.scope } : {}),
+            ...(s.expect ? { expect: s.expect } : {}),
+            ...(review ? { review } : {}),
+          },
+          actor: s.actor,
+          inputs: m.inputs.all(),
+        }));
+        const writes: Write[] = [
+          { op: "land", workspace: ws, candidate: m.candidate, expectHead: head },
+          ...claims.map((c): Write => ({ op: "release", goal: c.body.goal, scope: c.body.scope, token: c.token })),
+        ];
+
+        const records = await ctx.commit(entries, writes, expectedHeads);
+        return landedOutcome(records);
       } catch (e) {
-        if (e instanceof Contention) continue; // head or a chain moved under us: measure again against it
+        if (e instanceof Contention) {
+          if (attempt < 2) continue;
+          throw new Contention(`${ws} kept moving under submit ${s.requestId}: ${e.message}`);
+        }
         throw e;
       }
-      const outcome: Landed = { kind: override ? "override" : "land", head: m.candidate, records };
-      if (repair) outcome.repair = repair;
-      return outcome;
     }
     throw new Contention(`${ws} kept moving under submit ${s.requestId}`);
   });
@@ -198,21 +217,7 @@ export async function observe<C>(ctx: Context<C>, o: Observation): Promise<Recor
 
 /** Overrides whose holds have not since been seen passing on a landed or observed head. */
 export function openOverrides(records: Record[]): Array<{ record: Record; override: Override }> {
-  const open: Array<{ record: Record; override: Override }> = [];
-  records.forEach((r, i) => {
-    if (r.kind !== "override" || !r.override) return;
-    const override = r.override;
-    const repaired = records.slice(i + 1).some(
-      (later) =>
-        measured(later) &&
-        override.holds.every((h) => {
-          const rs = later.results.filter((x) => x.goal === h);
-          return rs.length > 0 && rs.every((x) => x.verdict === "pass");
-        }),
-    );
-    if (!repaired) open.push({ record: r, override });
-  });
-  return open;
+  return historyState(records).open;
 }
 
 export const expiredOverrides = (records: Record[], now: Date) =>
@@ -223,11 +228,13 @@ export const expiredOverrides = (records: Record[], now: Date) =>
  * past an override's expiry accepts only repairs; a repair must pass every
  * hold, so it cannot break glass again; a submit naming a claim must hold it.
  */
-async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<{ frozen: GoalId[]; blocks: string[]; claims: ClaimLock[] }> {
+async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<{ frozen: GoalId[]; blocks: string[]; claims: ClaimLock[]; dependencies: { [goal: GoalId]: DependencyReadiness } }> {
   const frozen: GoalId[] = [];
   const blocks: string[] = [];
+  const dependencies = Object.fromEntries(goals.map((g) => [g.id, dependencyReadiness(ctx.graph, g.id)]));
   for (const g of goals) {
-    const expired = expiredOverrides(await ctx.records(g.id), ctx.now());
+    blocks.push(...dependencyBlocks(g.id, dependencies[g.id]!));
+    const expired = (await ctx.history(g.id)).open.filter((o) => past(o.override.expires, ctx.now()));
     if (!expired.length) continue;
     if (!expired.some((o) => s.serves?.includes(o.override.repair))) {
       frozen.push(g.id);
@@ -238,7 +245,7 @@ async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promi
   }
   const claims = await claimAuthority(ctx, goals, s);
   blocks.push(...claims.blocks);
-  return { frozen, blocks, claims: claims.held };
+  return { frozen, blocks, claims: claims.held, dependencies };
 }
 
 /**
@@ -248,9 +255,8 @@ async function gates<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promi
 async function checkServes<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<void> {
   const unknown = (s.serves ?? []).filter((id) => !ctx.graph.has(id));
   if (!unknown.length) return;
-  const repairs = new Set<GoalId>();
-  for (const g of goals) for (const r of await ctx.records(g.id)) if (r.override) repairs.add(r.override.repair);
-  const bad = unknown.filter((id) => !repairs.has(id));
+  const histories = await Promise.all(goals.map((g) => ctx.history(g.id)));
+  const bad = unknown.filter((id) => !histories.some((history) => history.repairs.has(id)));
   if (bad.length) throw new GoalError(`submit serves ${bad.map((id) => `"${id}"`).join(", ")}, which is neither a goal in force nor the repair goal of an override on its target`);
 }
 
@@ -271,7 +277,7 @@ async function claimAuthority<C>(ctx: Context<C>, goals: Goal[], s: Submission<C
  * override names exactly the holds it bypasses, expires (72 hours by default),
  * and creates an achieve-goal with a named owner to restore compliance.
  */
-function breakGlass<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], results: Result[]): { override: Override; repair: Goal } {
+function breakGlass<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], results: Result[]): Override {
   const req = s.override!;
   if (!isPerson(s.actor.id)) throw new Error(`only a named person can break glass; ${s.actor.id} is not one`);
   const failingHolds = new Set(failing(results).map((r) => r.goal));
@@ -281,16 +287,13 @@ function breakGlass<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], results
   if (extra.length) throw new Error(`override names ${extra.join(", ")}, which is not failing`);
 
   const expires = req.expires ?? hours(72, ctx.now());
-  const repair = defineGoal({
-    id: `${goals[0]!.id}.repair.${short(hashOf(s.requestId))}`,
-    statement: `Restore compliance with ${req.holds.join(", ")} after override: ${req.reason}`,
-    owner: s.actor.id,
-    serves: [...req.holds],
-    state: "active",
-    nextReview: { at: expires },
-    repairs: s.requestId,
-  });
-  return { override: { holds: [...req.holds], reason: req.reason, expires, repair: repair.id }, repair };
+  const override = {
+    holds: [...req.holds], reason: req.reason, expires,
+    repair: `${goals[0]!.id}.repair.${short(hashOf(s.requestId))}`,
+  };
+  // Validate the derived goal before any landing or claim release is committed.
+  repairGoal(override, s.actor.id, s.requestId);
+  return override;
 }
 
 // -------------------------------------------------------------- measuring
@@ -349,7 +352,7 @@ function targets<C>(ctx: Context<C>, s: Submission<C>): Goal[] {
 const workspaceOf = (goals: Goal[]): string => goals[0]!.workspace!;
 
 /** A rejection is recorded too, on every target at once, with the inputs it read. */
-async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[]): Promise<Rejected> {
+async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[], expectedHeads: Map<GoalId, Hash | null>): Promise<Rejected> {
   const onBehalfOf = m?.onBehalfOf ?? accountable(s.actor.id, s.onBehalfOf, ctx.trust);
   const entries: Entry[] = goals.map((g) => {
     const p = m?.perGoal.find((x) => x.goal.id === g.id);
@@ -366,23 +369,50 @@ async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Me
         inputs: m?.inputs.hashes() ?? [],
         results: p?.results ?? [],
         reasons,
+        ...dependencyEvidence(dependencyReadiness(ctx.graph, g.id)),
       },
       actor: s.actor,
       inputs: m?.inputs.all() ?? [],
     };
   });
-  return { kind: "reject", records: await ctx.commit(entries), reasons };
+  return { kind: "reject", records: await ctx.commit(entries, [], expectedHeads), reasons };
 }
 
 /** A retried request returns what it already did. */
 async function priorOutcome<C>(ctx: Context<C>, ids: GoalId[], requestId: string): Promise<Outcome | null> {
   const records: Record[] = [];
   for (const id of ids) {
-    const found = (await ctx.records(id)).find((r) => r.requestId === requestId && (isLanded(r) || r.kind === "reject"));
+    const found = (await ctx.history(id)).outcomes.get(requestId);
     if (found) records.push(found);
   }
   const first = records[0];
   if (!first) return null;
+  if (records.length !== ids.length) {
+    throw new Contention(`submit ${requestId} has outcomes for only some requested targets; retry with its original target set`);
+  }
   if (first.kind === "reject") return { kind: "reject", records, reasons: [...new Set(records.flatMap((r) => r.reasons ?? failing(r.results).map(explain)))] };
-  return { kind: first.kind as "land" | "override", head: first.head!, records };
+  return landedOutcome(records);
+}
+
+/** Reconstruct the complete result from signed fields, independent of current policy. */
+function landedOutcome(records: Record[]): Landed {
+  const first = records[0]!;
+  const outcome: Landed = { kind: first.kind as "land" | "override", head: first.head!, records };
+  if (first.kind === "override") {
+    outcome.repair = repairGoal(first.override!, first.actor, first.requestId);
+  }
+  return outcome;
+}
+
+/** The same derivation validates new overrides and reconstructs persisted ones. */
+function repairGoal(override: Override, actor: Actor, requestId: string): Goal {
+  return defineGoal({
+    id: override.repair,
+    statement: `Restore compliance with ${override.holds.join(", ")} after override: ${override.reason}`,
+    owner: actor,
+    serves: [...override.holds],
+    state: "active",
+    nextReview: { at: override.expires },
+    repairs: requestId,
+  });
 }

@@ -1,0 +1,422 @@
+{
+  "target": "candidate",
+  "path": "/private/tmp/agrestic-revised-redis.UK9P3fTT",
+  "trials": [
+    {
+      "trial": 1,
+      "status": "pass",
+      "checks": [
+        {
+          "label": "All writes, deletion and SAVE were acknowledged",
+          "expected": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              ":",
+              3
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ],
+            [
+              "+",
+              "OK"
+            ]
+          ],
+          "observed": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              ":",
+              3
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ],
+            [
+              "+",
+              "OK"
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "label": "The data directory contains durable files at the SAVE reply",
+          "expected": "one or more files",
+          "observed": {
+            "state.json": "9e18d943e1bf277603e355d217fa78d77a33719c3010d1982e8443e3be82cb6c"
+          },
+          "pass": true
+        },
+        {
+          "label": "The live server accepts an overwrite and a deletion after the copy",
+          "expected": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ]
+          ],
+          "observed": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "label": "The copied directory restores all four saved types and the deletion",
+          "expected": [
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00fe0d0a"
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  ""
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "+",
+              "none"
+            ]
+          ],
+          "observed": [
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00fe0d0a"
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  ""
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "+",
+              "none"
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "label": "The source process is still alive",
+          "expected": true,
+          "observed": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "status": "pass",
+      "checks": [
+        {
+          "label": "All writes, deletion and SAVE were acknowledged",
+          "expected": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              ":",
+              3
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ],
+            [
+              "+",
+              "OK"
+            ]
+          ],
+          "observed": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              ":",
+              3
+            ],
+            [
+              ":",
+              2
+            ],
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ],
+            [
+              "+",
+              "OK"
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "label": "The data directory contains durable files at the SAVE reply",
+          "expected": "one or more files",
+          "observed": {
+            "state.json": "9e18d943e1bf277603e355d217fa78d77a33719c3010d1982e8443e3be82cb6c"
+          },
+          "pass": true
+        },
+        {
+          "label": "The live server accepts an overwrite and a deletion after the copy",
+          "expected": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ]
+          ],
+          "observed": [
+            [
+              "+",
+              "OK"
+            ],
+            [
+              ":",
+              1
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "label": "The copied directory restores all four saved types and the deletion",
+          "expected": [
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00fe0d0a"
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  ""
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "+",
+              "none"
+            ]
+          ],
+          "observed": [
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00ff0d0a"
+            ],
+            [
+              "$",
+              "00fe0d0a"
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  ""
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "*",
+              [
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ]
+              ]
+            ],
+            [
+              "+",
+              "none"
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "label": "The source process is still alive",
+          "expected": true,
+          "observed": true,
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,15 +1,15 @@
 import { goal } from "./define.ts";
 
 /**
- * Code that explains itself, so the work can be re-justified from what is
- * there. It is judged through the five narrower goals that serve it
- * (narrative, essential, focus, fidelity, cost): one judge asked about several
- * qualities at once reports only the weakest.
+ * Understandable behavior, explicit contracts and verifiable change, judged
+ * through five focused qualities: narrative, essential, focus, fidelity and
+ * cost. Each review can explain its evidence and impact independently.
  */
 export default goal({
   id: "code.story",
   statement:
-    "The code tells the design's story: read in order, its modules explain why each piece exists; each is focused and named for the design; " +
-    "nothing is extra or said twice; and its speed comes from the right structure, never at the cost of readability.",
+    "Clarity is the default: the package makes understandable, maintainable behavior rather than clever code its measure of success. " +
+    "A reader can explain what users may rely on, the contracts and states that preserve it, and how a plausible change can be reasoned about and verified. " +
+    "Straightforward solutions are preferred; complexity earns its place through a concrete requirement or evidenced benefit. Different implementations may satisfy these qualities.",
   serves: ["recoverable"],
 });

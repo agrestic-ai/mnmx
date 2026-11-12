@@ -1,0 +1,11 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/one-append-claim-preservation/before.js	2026-11-04 09:17:47
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/one-append-claim-preservation/after.js	2026-11-04 09:17:47
+@@ -83,7 +83,7 @@
+         return input && structuredClone(input);
+     }
+     write(w) {
+-        validateWrite(this, w);
++        try { validateWrite(this, w); } catch (error) { this.locks.clear(); throw error; }
+         for (const h of w.heads ?? [])
+             if (!this.states.has(h.value))
+                 throw Error('Unknown candidate state');

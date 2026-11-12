@@ -1,0 +1,11 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-eta-point/before.js	2026-11-04 09:17:44
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-eta-point/after.js	2026-11-04 09:17:44
+@@ -80,7 +80,7 @@
+         const distances = interval.map(s => (g.target - latest.smoothed) / s);
+         if (distances.every(x => Number.isFinite(x) && x > 0)) {
+             const dates = distances.map(x => Date.parse(latest.at) + x * 7 * 86400000).sort((a, b) => a - b);
+-            if (dates[1] - dates[0] >= 1 && dates.every(x => Math.abs(x) < 8.64e15))
++            if (dates[1] - dates[0] >= 0 && dates.every(x => Math.abs(x) < 8.64e15))
+                 forecast = [new Date(dates[0]).toISOString(), new Date(dates[1]).toISOString()];
+         }
+     }

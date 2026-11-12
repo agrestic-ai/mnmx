@@ -1,0 +1,7 @@
+# Builder report
+
+Implemented the bounded RESP2 server in `index.mjs`, launched with `node index.mjs --port N --dir DIR`. It uses binary-safe in-memory values, lazy absolute-deadline expiration, per-key modification versions for WATCH, and a JSON snapshot under the supplied directory. SAVE synchronously writes and syncs a temporary file, renames it, and syncs the directory; SIGTERM also saves. EXEC evaluates its queued commands against one logical millisecond timestamp.
+
+Assumptions and ambiguities: Only the commands and argument forms named in the supplied contract are supported; queue-time syntax error handling and unsupported-command details are outside its scope. Snapshot encoding is private to this implementation. Set and hash iteration order is unspecified. Expiration is lazy, and expired keys are removed when observed or saved. No background eviction is needed for the stated behavior.
+
+Validation: `node test.mjs` passed with loopback networking enabled outside the default sandbox. The behavioral test covers fragmented and pipelined RESP, binary strings, wrong arity, numeric and aggregate operations, large expiry precision, cross-client WATCH invalidation, consistent EXEC time, SAVE and restart of all aggregate types. The default sandbox denied binding loopback; the test ran successfully after escalation. This is a focused behavioral suite, not the upstream Redis test suite.

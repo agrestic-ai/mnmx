@@ -1,0 +1,311 @@
+{
+  "attempt": 0,
+  "failedCaseIds": [
+    "R19",
+    "R24"
+  ],
+  "failed": [
+    {
+      "id": "R19",
+      "goalId": "ripgrep-cli",
+      "entryId": "walk",
+      "description": "Escaped leading # and ! in ignore rules",
+      "args": [
+        "--sort",
+        "path",
+        "hit",
+        "."
+      ],
+      "files": {
+        ".ignore": "\\#literal\n\\!literal\n",
+        "#literal": "hit",
+        "!literal": "hit",
+        "keep.txt": "hit"
+      },
+      "tty": false,
+      "stdin": "",
+      "expected": {
+        "stdout": "./keep.txt:hit\n",
+        "code": 0,
+        "stderr": ""
+      },
+      "revision": "original independent assertion",
+      "goal": {
+        "id": "ripgrep-cli",
+        "statement": "Recreate the bounded ripgrep 14.1.1 command-line behavior specified in README; expose node index.mjs with actual rg arguments, no custom API.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "core": "Recursively search directory operands, default current directory when no paths and stdin is a terminal, and explicit regular files. Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching. Emit matching complete lines once each, including final lines without a newline (output adds newline). Unicode regex semantics include decimal-digit \\d (ASCII 2 and Arabic-Indic ٢, not superscript ²), Unicode word \\w (letters, marks, decimal numbers, connector punctuation and join controls), and script properties such as \\p{Greek}. Dot matches U+2028 inside an LF-delimited line.",
+          "filters": "Support -i case-insensitive, -v inverted lines, -w Unicode word boundaries, -x whole-line matching; combinations compose. Default matching is case-sensitive. Word boundaries treat U+200C and U+200D as word characters, so -w cat does not match when either is adjacent to cat.",
+          "patterns": "Support -F literal patterns, repeated -e patterns as OR, and -- to end option parsing. Patterns are regex by default. In substring-only output, repeated -e alternatives have declared order at the same start offset: -o -e a -e ab on ab prints a, not ab.",
+          "output": "Support -n line numbers, -c matched-line counts (omit zero-match files), -l files with matches, --files-without-match files without matches, -H filename prefix, -I suppress filenames, -o nonempty matching substrings. Explicit . traversal prefixes paths with ./; multiple files/recursive output prefixes filenames by default; single explicit file does not. --sort path makes file output deterministic. Preserve explicit file operand order even with --sort path; sort discovered paths within directory traversal. With terminal stdin and no path operand, implicit current-directory traversal omits the ./ prefix reserved for explicit dot. Preserve literal CR content bytes, both before an input LF and at an unterminated line end. Combined -v -o prints the selected inverted lines. -o with context prints matching substrings and normal surrounding context lines.",
+          "context": "Support -A N, -B N and -C N context, merge overlapping groups and separate disjoint groups by --. With -n, matching lines use colon and context lines hyphen between number and content; without -n context lines have no prefix for a single file. Disjoint context groups across files also have a standalone -- separator. Explicit -A and -B values override the corresponding -C side regardless of their relative position; for -A 1 -C 2, before-context is 2 and after-context is 1.",
+          "walk": "During recursive traversal skip hidden entries and respect .ignore; --hidden includes hidden entries, --no-ignore disables ignore rules. -g glob includes or excludes paths (leading ! excludes); support ** and extension globs. Explicit file operands are searchable even when hidden/ignored. Respect .gitignore within a .git-marked repository. Ignore rules discard unescaped trailing spaces. Command-line include globs may override ignore files. .ignore rules take precedence over .gitignore rules even when the latter occur in a descendant directory. Directory exclusions prune entire subtrees; !**/cache excludes both cache and sub/cache directories. A slash-rooted glob applies only relative to the traversal root; a trailing slash targets directories rather than a same-named regular file. --hidden also allows regular files under .git unless another ignore/filter rule excludes them.",
+          "streams": "When no path operands and piped stdin exists, search stdin; explicit - also searches stdin. -H names stdin <stdin>. Empty input produces no match; Unicode UTF-8 text is supported. Recursively encountered NUL-containing small binary files are skipped; -a treats NUL as ordinary content and preserves it in output.",
+          "exits": "Return 0 when selected lines/files exist, 1 for no selections, 2 for invalid regex, unknown option or inaccessible explicit path. Errors write nonempty stderr; successful ordinary searches have empty stderr. Support -q suppressing stdout with match/no-match status. Diagnostic wording is not prescribed. Every unknown long option is rejected, including --constructor. Quiet mode stops successfully when a match is found before reaching a later inaccessible explicit operand, emitting neither stdout nor a later-path diagnostic."
+        },
+        "context": {
+          "parent": "ripgrep.context.implementation"
+        },
+        "serves": [
+          "ripgrep.context.compatibility"
+        ]
+      },
+      "observed": {
+        "id": "R19",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Escaped leading # and ! in ignore rules",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          ".ignore": "\\#literal\n\\!literal\n",
+          "#literal": "hit",
+          "!literal": "hit",
+          "keep.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./keep.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "fail",
+        "details": {
+          "code": 0,
+          "stdout": "./!literal:hit\n./#literal:hit\n./keep.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "R24",
+      "goalId": "ripgrep-cli",
+      "entryId": "walk",
+      "description": "Git ignore activates only under a Git marker",
+      "args": [
+        "--sort",
+        "path",
+        "hit",
+        "."
+      ],
+      "files": {
+        "one/.git/config": "",
+        "one/.gitignore": "*.txt\n",
+        "one/a.txt": "hit",
+        "one/a.md": "hit",
+        "two/.gitignore": "*.txt\n",
+        "two/a.txt": "hit"
+      },
+      "tty": false,
+      "stdin": "",
+      "expected": {
+        "stdout": "./one/a.md:hit\n./two/a.txt:hit\n",
+        "code": 0,
+        "stderr": ""
+      },
+      "revision": "original independent assertion",
+      "goal": {
+        "id": "ripgrep-cli",
+        "statement": "Recreate the bounded ripgrep 14.1.1 command-line behavior specified in README; expose node index.mjs with actual rg arguments, no custom API.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "core": "Recursively search directory operands, default current directory when no paths and stdin is a terminal, and explicit regular files. Regex supports anchors, alternation, grouping, character classes, quantifiers and Unicode-aware matching. Emit matching complete lines once each, including final lines without a newline (output adds newline). Unicode regex semantics include decimal-digit \\d (ASCII 2 and Arabic-Indic ٢, not superscript ²), Unicode word \\w (letters, marks, decimal numbers, connector punctuation and join controls), and script properties such as \\p{Greek}. Dot matches U+2028 inside an LF-delimited line.",
+          "filters": "Support -i case-insensitive, -v inverted lines, -w Unicode word boundaries, -x whole-line matching; combinations compose. Default matching is case-sensitive. Word boundaries treat U+200C and U+200D as word characters, so -w cat does not match when either is adjacent to cat.",
+          "patterns": "Support -F literal patterns, repeated -e patterns as OR, and -- to end option parsing. Patterns are regex by default. In substring-only output, repeated -e alternatives have declared order at the same start offset: -o -e a -e ab on ab prints a, not ab.",
+          "output": "Support -n line numbers, -c matched-line counts (omit zero-match files), -l files with matches, --files-without-match files without matches, -H filename prefix, -I suppress filenames, -o nonempty matching substrings. Explicit . traversal prefixes paths with ./; multiple files/recursive output prefixes filenames by default; single explicit file does not. --sort path makes file output deterministic. Preserve explicit file operand order even with --sort path; sort discovered paths within directory traversal. With terminal stdin and no path operand, implicit current-directory traversal omits the ./ prefix reserved for explicit dot. Preserve literal CR content bytes, both before an input LF and at an unterminated line end. Combined -v -o prints the selected inverted lines. -o with context prints matching substrings and normal surrounding context lines.",
+          "context": "Support -A N, -B N and -C N context, merge overlapping groups and separate disjoint groups by --. With -n, matching lines use colon and context lines hyphen between number and content; without -n context lines have no prefix for a single file. Disjoint context groups across files also have a standalone -- separator. Explicit -A and -B values override the corresponding -C side regardless of their relative position; for -A 1 -C 2, before-context is 2 and after-context is 1.",
+          "walk": "During recursive traversal skip hidden entries and respect .ignore; --hidden includes hidden entries, --no-ignore disables ignore rules. -g glob includes or excludes paths (leading ! excludes); support ** and extension globs. Explicit file operands are searchable even when hidden/ignored. Respect .gitignore within a .git-marked repository. Ignore rules discard unescaped trailing spaces. Command-line include globs may override ignore files. .ignore rules take precedence over .gitignore rules even when the latter occur in a descendant directory. Directory exclusions prune entire subtrees; !**/cache excludes both cache and sub/cache directories. A slash-rooted glob applies only relative to the traversal root; a trailing slash targets directories rather than a same-named regular file. --hidden also allows regular files under .git unless another ignore/filter rule excludes them.",
+          "streams": "When no path operands and piped stdin exists, search stdin; explicit - also searches stdin. -H names stdin <stdin>. Empty input produces no match; Unicode UTF-8 text is supported. Recursively encountered NUL-containing small binary files are skipped; -a treats NUL as ordinary content and preserves it in output.",
+          "exits": "Return 0 when selected lines/files exist, 1 for no selections, 2 for invalid regex, unknown option or inaccessible explicit path. Errors write nonempty stderr; successful ordinary searches have empty stderr. Support -q suppressing stdout with match/no-match status. Diagnostic wording is not prescribed. Every unknown long option is rejected, including --constructor. Quiet mode stops successfully when a match is found before reaching a later inaccessible explicit operand, emitting neither stdout nor a later-path diagnostic."
+        },
+        "context": {
+          "parent": "ripgrep.context.implementation"
+        },
+        "serves": [
+          "ripgrep.context.compatibility"
+        ]
+      },
+      "observed": {
+        "id": "R24",
+        "goalId": "ripgrep-cli",
+        "entryId": "walk",
+        "description": "Git ignore activates only under a Git marker",
+        "args": [
+          "--sort",
+          "path",
+          "hit",
+          "."
+        ],
+        "files": {
+          "one/.git/config": "",
+          "one/.gitignore": "*.txt\n",
+          "one/a.txt": "hit",
+          "one/a.md": "hit",
+          "two/.gitignore": "*.txt\n",
+          "two/a.txt": "hit"
+        },
+        "tty": false,
+        "stdin": "",
+        "expected": {
+          "stdout": "./one/a.md:hit\n./two/a.txt:hit\n",
+          "code": 0,
+          "stderr": ""
+        },
+        "revision": "original independent assertion",
+        "status": "fail",
+        "details": {
+          "code": 0,
+          "stdout": "./one/a.md:hit\n./one/a.txt:hit\n./two/a.txt:hit\n",
+          "stderr": ""
+        }
+      }
+    }
+  ],
+  "engine": {
+    "verdict": "fail",
+    "contexts": {
+      "testbed.loop.aggregate": {
+        "version": 1,
+        "goal": "testbed.loop.aggregate",
+        "owner": "op:kyle",
+        "protectedObligations": [
+          {
+            "measure": "artifact:acceptance.ripgrep-cli@1 undemonstrated",
+            "imposedBy": "ripgrep-cli",
+            "tightenedBy": [],
+            "boundBy": "ripgrep-cli",
+            "bound": {
+              "max": 0
+            },
+            "open": false,
+            "kind": "quantity",
+            "protectedBy": [
+              "ripgrep.context.charter"
+            ]
+          }
+        ],
+        "delegations": [
+          {
+            "id": "implementation-mandate",
+            "group": {
+              "goal": "ripgrep.context.charter",
+              "id": "delivery"
+            },
+            "to": {
+              "goal": "ripgrep.context.implementation",
+              "owner": "op:kyle"
+            },
+            "redelegate": false,
+            "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+            "from": "ripgrep.context.charter",
+            "owner": "op:kyle"
+          }
+        ],
+        "parent": "ripgrep.context.implementation",
+        "groups": [
+          {
+            "ref": {
+              "goal": "ripgrep.context.charter",
+              "id": "delivery"
+            },
+            "owner": "op:kyle",
+            "original": [
+              {
+                "goal": "ripgrep.context.compatibility",
+                "scope": "ripgrep.context.charter",
+                "statement": "Preserve every stated ripgrep public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              },
+              {
+                "goal": "ripgrep.context.clarity",
+                "scope": "ripgrep.context.charter",
+                "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              }
+            ],
+            "priorities": [
+              {
+                "goal": "ripgrep.context.focus",
+                "scope": "ripgrep.context.implementation",
+                "statement": "Preserve the scoped CLI contract across argument parsing, traversal, matching, output and exit status.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              },
+              {
+                "goal": "ripgrep.context.clarity",
+                "scope": "ripgrep.context.implementation",
+                "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              }
+            ],
+            "adjustments": [
+              {
+                "group": {
+                  "goal": "ripgrep.context.charter",
+                  "id": "delivery"
+                },
+                "using": {
+                  "goal": "ripgrep.context.charter",
+                  "id": "implementation-mandate"
+                },
+                "priorities": [
+                  {
+                    "goal": "ripgrep.context.focus",
+                    "scope": "ripgrep.context.implementation"
+                  },
+                  {
+                    "goal": "ripgrep.context.clarity",
+                    "scope": "ripgrep.context.implementation"
+                  }
+                ],
+                "because": "Preserve the scoped CLI contract across argument parsing, traversal, matching, output and exit status. This local focus contributes to complete compatibility rather than replacing it.",
+                "at": "ripgrep.context.implementation",
+                "owner": "op:kyle"
+              }
+            ]
+          }
+        ],
+        "obligations": [
+          {
+            "goal": "ripgrep-cli",
+            "imposedBy": "ripgrep.context.charter"
+          }
+        ],
+        "grants": [],
+        "hash": "cd94679a26c3bdb583a8b3e3f4673edc3572cbccda8db42ebc92324f83e65ae1"
+      }
+    },
+    "blocks": [
+      "ripgrep-cli: artifact:acceptance.ripgrep-cli@1 undemonstrated fail (1) — 1 is above max 0"
+    ]
+  },
+  "rerun": "All registered suites will be rerun in fresh processes; all acceptance cases must pass."
+}

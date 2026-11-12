@@ -1,0 +1,222 @@
+{
+  "target": "candidate",
+  "path": "/private/tmp/agrestic-redis-independent.6x2XLSF1",
+  "cases": [
+    {
+      "id": "scope-redis-save-inside-multi",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "SAVE issued within MULTI",
+              "expected": "scope observation",
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "+",
+                      "OK"
+                    ],
+                    [
+                      "+",
+                      "OK"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "76616c7565"
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "SAVE issued within MULTI",
+              "expected": "scope observation",
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "+",
+                      "OK"
+                    ],
+                    [
+                      "+",
+                      "OK"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "76616c7565"
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scope-redis-unsaved-shutdown",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Make a change after the last SAVE",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SIGTERM exits normally",
+              "expected": [
+                0,
+                false
+              ],
+              "observed": [
+                0,
+                false
+              ],
+              "pass": true
+            },
+            {
+              "label": "Value after shutdown with unsaved changes",
+              "expected": "scope observation",
+              "observed": [
+                "$",
+                "7361766564"
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Make a change after the last SAVE",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SIGTERM exits normally",
+              "expected": [
+                0,
+                false
+              ],
+              "observed": [
+                0,
+                false
+              ],
+              "pass": true
+            },
+            {
+              "label": "Value after shutdown with unsaved changes",
+              "expected": "scope observation",
+              "observed": [
+                "$",
+                "7361766564"
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+{
+  "attempt": 0,
+  "failedCaseIds": [
+    "v-text",
+    "h-text-edit",
+    "h-svg-text"
+  ],
+  "failed": [
+    {
+      "id": "v-text",
+      "goalId": "excalidraw",
+      "entryId": "text",
+      "scenario": "Standalone text retains Unicode and line breaks",
+      "expected": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+      "goal": {
+        "id": "excalidraw",
+        "statement": "Build the scoped, recognizable Excalidraw-compatible browser editor described in README.md.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "shapes": "Create visible rectangle, ellipse, diamond, directed line and arrow using drag gestures; retain dimensions, order, and normalized reverse-drag bounds.",
+          "text": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+          "selection": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes.",
+          "history": "Undo and redo creation and deletion, restoring stable element identities and correct content.",
+          "view": "Zoom in/out/reset and pan using hand or Space-drag visibly change viewport without mutating scene geometry.",
+          "scene": "Open standard v2 .excalidraw files replacing the scene; save compatible JSON preserving imported IDs, geometry, ordering, and stroke style.",
+          "svg": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing."
+        },
+        "context": {
+          "parent": "excalidraw.context.implementation"
+        },
+        "serves": [
+          "excalidraw.context.compatibility"
+        ]
+      },
+      "observed": {
+        "id": "v-text",
+        "goalId": "excalidraw",
+        "entryId": "text",
+        "status": "fail",
+        "details": "Cannot read properties of undefined (reading 'type')"
+      }
+    },
+    {
+      "id": "h-text-edit",
+      "goalId": "excalidraw",
+      "entryId": "text",
+      "scenario": "Double-click editing updates existing text identity",
+      "expected": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+      "goal": {
+        "id": "excalidraw",
+        "statement": "Build the scoped, recognizable Excalidraw-compatible browser editor described in README.md.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "shapes": "Create visible rectangle, ellipse, diamond, directed line and arrow using drag gestures; retain dimensions, order, and normalized reverse-drag bounds.",
+          "text": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+          "selection": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes.",
+          "history": "Undo and redo creation and deletion, restoring stable element identities and correct content.",
+          "view": "Zoom in/out/reset and pan using hand or Space-drag visibly change viewport without mutating scene geometry.",
+          "scene": "Open standard v2 .excalidraw files replacing the scene; save compatible JSON preserving imported IDs, geometry, ordering, and stroke style.",
+          "svg": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing."
+        },
+        "context": {
+          "parent": "excalidraw.context.implementation"
+        },
+        "serves": [
+          "excalidraw.context.compatibility"
+        ]
+      },
+      "observed": {
+        "id": "h-text-edit",
+        "goalId": "excalidraw",
+        "entryId": "text",
+        "status": "fail",
+        "details": "Expected values to be strictly equal:\n\n0 !== 1\n"
+      }
+    },
+    {
+      "id": "h-svg-text",
+      "goalId": "excalidraw",
+      "entryId": "svg",
+      "scenario": "SVG exports imported ellipse and visible text artwork",
+      "expected": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing.",
+      "goal": {
+        "id": "excalidraw",
+        "statement": "Build the scoped, recognizable Excalidraw-compatible browser editor described in README.md.",
+        "owner": "op:kyle",
+        "nextReview": {
+          "on": "replay-evaluated"
+        },
+        "hold": {
+          "max": 0
+        },
+        "measure": {
+          "demonstrated": true
+        },
+        "acceptance": {
+          "shapes": "Create visible rectangle, ellipse, diamond, directed line and arrow using drag gestures; retain dimensions, order, and normalized reverse-drag bounds.",
+          "text": "Create Unicode/multiline standalone text and edit existing text by double-click, preserving identity.",
+          "selection": "Select and move/resize artwork; duplicate with fresh ID; delete selected elements; select-all works for multiple shapes.",
+          "history": "Undo and redo creation and deletion, restoring stable element identities and correct content.",
+          "view": "Zoom in/out/reset and pan using hand or Space-drag visibly change viewport without mutating scene geometry.",
+          "scene": "Open standard v2 .excalidraw files replacing the scene; save compatible JSON preserving imported IDs, geometry, ordering, and stroke style.",
+          "svg": "Download a standalone SVG with valid viewBox and vector artwork/text corresponding to the visible drawing."
+        },
+        "context": {
+          "parent": "excalidraw.context.implementation"
+        },
+        "serves": [
+          "excalidraw.context.compatibility"
+        ]
+      },
+      "observed": {
+        "id": "h-svg-text",
+        "goalId": "excalidraw",
+        "entryId": "svg",
+        "status": "fail",
+        "details": "The input did not match the regular expression /Vector output/. Input:\n\n'<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"400 280 180 130\" width=\"180\" height=\"130\"><ellipse cx=\"490\" cy=\"345\" rx=\"70\" ry=\"45\" stroke=\"#1e1e1e\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"1\"/></svg>'\n"
+      }
+    }
+  ],
+  "engine": {
+    "verdict": "fail",
+    "contexts": {
+      "testbed.loop.aggregate": {
+        "version": 1,
+        "goal": "testbed.loop.aggregate",
+        "owner": "op:kyle",
+        "protectedObligations": [
+          {
+            "measure": "artifact:acceptance.excalidraw@1 undemonstrated",
+            "imposedBy": "excalidraw",
+            "tightenedBy": [],
+            "boundBy": "excalidraw",
+            "bound": {
+              "max": 0
+            },
+            "open": false,
+            "kind": "quantity",
+            "protectedBy": [
+              "excalidraw.context.charter"
+            ]
+          }
+        ],
+        "delegations": [
+          {
+            "id": "implementation-mandate",
+            "group": {
+              "goal": "excalidraw.context.charter",
+              "id": "delivery"
+            },
+            "to": {
+              "goal": "excalidraw.context.implementation",
+              "owner": "op:kyle"
+            },
+            "redelegate": false,
+            "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+            "from": "excalidraw.context.charter",
+            "owner": "op:kyle"
+          }
+        ],
+        "parent": "excalidraw.context.implementation",
+        "groups": [
+          {
+            "ref": {
+              "goal": "excalidraw.context.charter",
+              "id": "delivery"
+            },
+            "owner": "op:kyle",
+            "original": [
+              {
+                "goal": "excalidraw.context.compatibility",
+                "scope": "excalidraw.context.charter",
+                "statement": "Preserve every stated excalidraw public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              },
+              {
+                "goal": "excalidraw.context.clarity",
+                "scope": "excalidraw.context.charter",
+                "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              }
+            ],
+            "priorities": [
+              {
+                "goal": "excalidraw.context.focus",
+                "scope": "excalidraw.context.implementation",
+                "statement": "Preserve the scoped browser drawing and editing workflows, scene state and persistence behavior.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              },
+              {
+                "goal": "excalidraw.context.clarity",
+                "scope": "excalidraw.context.implementation",
+                "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+                "acceptance": {},
+                "owner": "op:kyle"
+              }
+            ],
+            "adjustments": [
+              {
+                "group": {
+                  "goal": "excalidraw.context.charter",
+                  "id": "delivery"
+                },
+                "using": {
+                  "goal": "excalidraw.context.charter",
+                  "id": "implementation-mandate"
+                },
+                "priorities": [
+                  {
+                    "goal": "excalidraw.context.focus",
+                    "scope": "excalidraw.context.implementation"
+                  },
+                  {
+                    "goal": "excalidraw.context.clarity",
+                    "scope": "excalidraw.context.implementation"
+                  }
+                ],
+                "because": "Preserve the scoped browser drawing and editing workflows, scene state and persistence behavior. This local focus contributes to complete compatibility rather than replacing it.",
+                "at": "excalidraw.context.implementation",
+                "owner": "op:kyle"
+              }
+            ]
+          }
+        ],
+        "obligations": [
+          {
+            "goal": "excalidraw",
+            "imposedBy": "excalidraw.context.charter"
+          }
+        ],
+        "grants": [],
+        "hash": "f08dfdefd625981e39b279a32f22247c23f22689ef1424953ef0ef38dea88917"
+      }
+    },
+    "blocks": [
+      "excalidraw: artifact:acceptance.excalidraw@1 undemonstrated fail (2) — 2 is above max 0"
+    ]
+  },
+  "rerun": "All registered suites will be rerun in fresh processes; all acceptance cases must pass."
+}

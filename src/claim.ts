@@ -5,8 +5,10 @@
  * without the first conversation; an expired claim is released, rescoped, and
  * nothing from it lands.
  */
+import { randomUUID } from "node:crypto";
 import type { Hash } from "./hash.ts";
-import { refSafe, type GoalId } from "./goal.ts";
+import { GoalError, refSafe, type GoalId } from "./goal.ts";
+import { dependencyReadiness, dependencyBlocks, dependencyEvidence } from "./dependencies.ts";
 import type { Record } from "./record.ts";
 import { accountable, type Actor, type Signer } from "./signing.ts";
 import { Contention, type ClaimLock } from "./store/store.ts";
@@ -34,34 +36,41 @@ export type Held = { held: false; by: ClaimLock; expired: boolean };
 export async function claim(ctx: Context, req: ClaimRequest): Promise<Claimed | Held> {
   const goal = ctx.graph.get(req.goal, "claim");
   if (goal.state !== "active") throw new Error(`goal "${goal.id}" is ${goal.state}; only active goals take claims`);
+  const dependencies = dependencyReadiness(ctx.graph, goal.id);
+  if (!dependencies.satisfied) throw new GoalError(dependencyBlocks(goal.id, dependencies).join("\n"));
   refSafe("claim scope", req.scope);
   const now = ctx.now();
   const onBehalfOf = accountable(req.actor.id, req.onBehalfOf, ctx.trust);
   const expires = hours(req.ttlHours ?? 24, now);
 
-  const lock = await ctx.store.claim(goal.id, req.scope, { goal: goal.id, scope: req.scope, actor: req.actor.id, onBehalfOf, expires });
-  if (!lock) {
+  const existing = await holder(ctx, goal.id, req.scope);
+  if (existing) return { held: false, by: existing, expired: past(existing.body.expires, now) };
+  const lock = await ctx.store.prepareClaim(goal.id, req.scope, { goal: goal.id, scope: req.scope, actor: req.actor.id, onBehalfOf, expires, nonce: randomUUID() });
+
+  try {
+    const [record] = await ctx.commit([{
+      body: {
+        kind: "claim",
+        requestId: `claim:${goal.id}/${req.scope}@${lock.token}`,
+        goal: goal.id,
+        actor: req.actor.id,
+        onBehalfOf,
+        serves: [goal.id],
+        why: req.why,
+        inputs: [],
+        results: [],
+        ...dependencyEvidence(dependencies),
+        claim: { scope: req.scope, estimate: req.estimate, expects: req.expects, expires, ...(req.branch ? { branch: req.branch } : {}) },
+      },
+      actor: req.actor,
+    }], [{ op: "claim", goal: goal.id, scope: req.scope, lock }]);
+    return { held: true, lock, record: record! };
+  } catch (e) {
+    if (!(e instanceof Contention)) throw e;
     const by = await holder(ctx, goal.id, req.scope);
-    if (!by) throw new Error(`claim ${goal.id}/${req.scope} could not be created and nobody holds it`);
+    if (!by) throw e;
     return { held: false, by, expired: past(by.body.expires, now) };
   }
-
-  const record = await ctx.record({
-    body: {
-      kind: "claim",
-      requestId: `claim:${goal.id}/${req.scope}@${lock.token}`,
-      goal: goal.id,
-      actor: req.actor.id,
-      onBehalfOf,
-      serves: [goal.id],
-      why: req.why,
-      inputs: [],
-      results: [],
-      claim: { scope: req.scope, estimate: req.estimate, expects: req.expects, expires, ...(req.branch ? { branch: req.branch } : {}) },
-    },
-    actor: req.actor,
-  });
-  return { held: true, lock, record };
 }
 
 export type CheckpointRequest = {
@@ -79,7 +88,7 @@ export async function checkpoint(ctx: Context, req: CheckpointRequest): Promise<
   const auth = await authority(ctx, req.goal, req.scope, req.actor.id);
   if ("reason" in auth) throw new Error(`cannot checkpoint ${auth.reason}`);
   const lock = auth.lock;
-  return ctx.record({
+  const [record] = await ctx.commit([{
     body: {
       kind: "checkpoint",
       requestId: `checkpoint:${req.goal}/${req.scope}@${req.head}`,
@@ -94,7 +103,8 @@ export async function checkpoint(ctx: Context, req: CheckpointRequest): Promise<
       claim: { scope: req.scope, estimate: "", expects: "", expires: lock.body.expires },
     },
     actor: req.actor,
-  });
+  }], [{ op: "verify-claim", goal: req.goal, scope: req.scope, token: lock.token }]);
+  return record!;
 }
 
 export type ReleaseRequest = { goal: GoalId; scope: string; actor: Signer; onBehalfOf?: Actor; why: string };

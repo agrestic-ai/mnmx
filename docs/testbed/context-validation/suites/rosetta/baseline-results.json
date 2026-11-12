@@ -1,0 +1,154 @@
+{
+  "project": "rosetta",
+  "originalRevision": "0c6d10f2785a59c963ee8557c817b6c5b6c27fed",
+  "originalArchiveSha256": "1cf12026e8055d5770e311f4d0bc98ac891248107c0d53857cfb76cc0c392972",
+  "nodeVersion": "v26.13.0",
+  "suites": {
+    "stable": {
+      "counts": {
+        "pass": 11
+      },
+      "results": [
+        {
+          "id": "rosetta-C01",
+          "goalId": "rosetta-state",
+          "entryId": "initial-locale",
+          "status": "pass",
+          "detail": "New instance has empty locale; locale truthy argument sets it and falsey arguments query it."
+        },
+        {
+          "id": "rosetta-C02",
+          "goalId": "rosetta-translate",
+          "entryId": "basic-translation",
+          "status": "pass",
+          "detail": "Translation uses selected locale and interpolates provided template data."
+        },
+        {
+          "id": "rosetta-C03",
+          "goalId": "rosetta-translate",
+          "entryId": "locale-override",
+          "status": "pass",
+          "detail": "Explicit translation locale overrides selection for one call without changing selected locale."
+        },
+        {
+          "id": "rosetta-C04",
+          "goalId": "rosetta-translate",
+          "entryId": "nested-paths",
+          "status": "pass",
+          "detail": "Translation key supports dotted string and array path including numeric array indices."
+        },
+        {
+          "id": "rosetta-C05",
+          "goalId": "rosetta-translate",
+          "entryId": "template-paths",
+          "status": "pass",
+          "detail": "Template supports trimmed nested data paths; unresolved/null placeholders become empty strings; zero/false retain text."
+        },
+        {
+          "id": "rosetta-C06",
+          "goalId": "rosetta-translate",
+          "entryId": "callback",
+          "status": "pass",
+          "detail": "Function translation receives params by identity and its return value is returned."
+        },
+        {
+          "id": "rosetta-C07",
+          "goalId": "rosetta-translate",
+          "entryId": "missing-translation",
+          "status": "pass",
+          "detail": "Missing locale, missing key, or translation before locale selection quietly returns empty string."
+        },
+        {
+          "id": "rosetta-C08",
+          "goalId": "rosetta-state",
+          "entryId": "merge-table",
+          "status": "pass",
+          "detail": "set returns undefined, creates languages and shallowly merges or overrides top-level keys."
+        },
+        {
+          "id": "rosetta-C09",
+          "goalId": "rosetta-state",
+          "entryId": "live-table",
+          "status": "pass",
+          "detail": "table returns undefined for missing language and live dictionary reference for existing language."
+        },
+        {
+          "id": "rosetta-C10",
+          "goalId": "rosetta-state",
+          "entryId": "instance-isolation",
+          "status": "pass",
+          "detail": "Instances created without shared dictionaries maintain separate locale and translation state."
+        },
+        {
+          "id": "rosetta-C11",
+          "goalId": "rosetta-translate",
+          "entryId": "raw-values",
+          "status": "pass",
+          "detail": "Non-string non-function translation values such as 0, false, null and objects pass through unchanged."
+        }
+      ]
+    },
+    "independent": {
+      "counts": {
+        "pass": 3
+      },
+      "results": [
+        {
+          "id": "rosetta-X01",
+          "goalId": "rosetta-state",
+          "entryId": "merge-table",
+          "status": "pass",
+          "detail": "Shallow replacement removes prior nested member"
+        },
+        {
+          "id": "rosetta-X02",
+          "goalId": "rosetta-translate",
+          "entryId": "raw-values",
+          "status": "pass",
+          "detail": "Array and object values retain identity"
+        },
+        {
+          "id": "rosetta-X03",
+          "goalId": "rosetta-translate",
+          "entryId": "callback",
+          "status": "pass",
+          "detail": "Callback may return false without conversion"
+        }
+      ]
+    },
+    "breadth": {
+      "counts": {
+        "pass": 3
+      },
+      "results": [
+        {
+          "id": "rosetta-B01",
+          "goalId": "rosetta-translate",
+          "entryId": "locale-override",
+          "scenario": "A missing key in an explicitly selected locale returns empty and leaves the selected locale intact.",
+          "expected": "A missing key in an explicitly selected locale returns empty and leaves the selected locale intact.",
+          "status": "pass",
+          "detail": "A missing key in an explicitly selected locale returns empty and leaves the selected locale intact."
+        },
+        {
+          "id": "rosetta-B02",
+          "goalId": "rosetta-translate",
+          "entryId": "template-paths",
+          "scenario": "Template data traverses an array index and renders zero, false, null and absent nested values.",
+          "expected": "Template data traverses an array index and renders zero, false, null and absent nested values.",
+          "status": "pass",
+          "detail": "Template data traverses an array index and renders zero, false, null and absent nested values."
+        },
+        {
+          "id": "rosetta-B03",
+          "goalId": "rosetta-state",
+          "entryId": "live-table",
+          "scenario": "A table exposes the shallow merge and remains live when callers edit it.",
+          "expected": "A table exposes the shallow merge and remains live when callers edit it.",
+          "status": "pass",
+          "detail": "A table exposes the shallow merge and remains live when callers edit it."
+        }
+      ]
+    }
+  }
+}

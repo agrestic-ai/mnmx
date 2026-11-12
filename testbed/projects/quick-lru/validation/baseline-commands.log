@@ -1,0 +1,13 @@
+Executed from the repository root with Node v26.13.0.
+Paths below use ORIGINAL for the fresh temporary extraction and SUITE for docs/testbed/context-validation/suites-v2/quick-lru.
+Original archive sha256 05df94d54c64e52446a3b7f5a5e1865269111a31fcd7a81c3b3a8973eb7ac9f8
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/quick-lru/evaluator/original-snapshot.tar.gz
+tar -xzf docs/testbed/oss-20/projects/quick-lru/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/independent-probes.mjs" "$ORIGINAL"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+
+All probe processes exited 0 and emitted per-case assertions in baseline-results.json.

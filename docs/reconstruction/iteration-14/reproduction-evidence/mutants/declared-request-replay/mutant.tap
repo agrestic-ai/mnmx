@@ -1,0 +1,182 @@
+TAP version 13
+# Subtest: submit\#request-id replay includes the complete prior rejection
+not ok 1 - submit\#request-id replay includes the complete prior rejection
+  ---
+  duration_ms: 5.52575
+  type: 'test'
+  location: '/private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/eval14-mutant-JVSPHD/test/submit.test.js:22:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        blocks: [
+          {
+            code: 'hold',
+            goal: 'app',
+    +       reason: 'Missing, stale or untrusted input'
+    -       reason: 'Hold failed'
+          }
+        ],
+        head: '9d20f41ba3782d7b59c45b54b44b0181a540089de31efbf6a50a1e95b8dc571c',
+        records: [
+          {
+    ...
+                goal: 'app',
+    +           reason: 'Missing, stale or untrusted input'
+    -           reason: 'Hold failed'
+              }
+            ],
+            engine: 'engine:main',
+    +       engineSignature: 'V3YitSf8JsdIJe+3R8oe3l0ltKcJL1n5PGh45NOx44EgNmuCKazCfvfl0Sn3he+k/kDE8s7T3zN5qbyhtw7UCg==',
+    -       engineSignature: 'DoQSTjG5yAg6nbxHJDmaXRM9dA3w1MooC8im/nzPczad+DU6I0QGklmtWddycYth+IbIWY25mASXP3jm1J0pCA==',
+            goal: 'app',
+    +       hash: '342553a155726207ee2482cd366ba33b800723d54bc556e62a471f8f291bb00c',
+    -       hash: '201e6d988e437aec384e8191c8642b02586cda672b8432341b3a718838440549',
+            head: '9d20f41ba3782d7b59c45b54b44b0181a540089de31efbf6a50a1e95b8dc571c',
+    +       inputs: [],
+    -       inputs: [
+    -         'e6ae04d87686bffa512a920f019dde5449a41ba58e9ed78a6debfa54b7d309a1'
+    -       ],
+            kind: 'reject',
+            lock: 'a7e7d43f2315a074e4d56bbffd7e2b7a78512cf4312ef822e6d2071f87fba5d4',
+    +       previous: '201e6d988e437aec384e8191c8642b02586cda672b8432341b3a718838440549',
+    -       previous: null,
+            requestId: 'same',
+            results: [
+              {
+                from: 'artifact:quality',
+                goal: 'app',
+                identity: '["artifact:quality",1,"points"]',
+    +           reason: 'Missing, stale or untrusted input',
+    -           input: 'e6ae04d87686bffa512a920f019dde5449a41ba58e9ed78a6debfa54b7d309a1',
+                unit: 'points',
+    +           verdict: 'unknown',
+    -           value: 2,
+    -           verdict: 'fail',
+                version: 1
+              }
+            ],
+            serves: [],
+    +       signature: 'pV30/NEtaF5nDhUSqhdGGq4NDMJpwPYqunAxgVg9mVVlupRxvxbjBT3Q0kmlCG9ibJcFe1wG0pzNDSlg5o60CA==',
+    -       signature: 'KDl4PfoIvRED+ozDvtA7mHttNTII1UjREHoRGi+/mAvTeSh9cqdaYywdbSA96T9aJr/AMg4GWinWNG6+wROlBg==',
+            targets: [
+              'app'
+            ],
+            why: 'Improve quality'
+          }
+    ...
+            identity: '["artifact:quality",1,"points"]',
+    +       reason: 'Missing, stale or untrusted input',
+    -       input: 'e6ae04d87686bffa512a920f019dde5449a41ba58e9ed78a6debfa54b7d309a1',
+            unit: 'points',
+    +       verdict: 'unknown',
+    -       value: 2,
+    -       verdict: 'fail',
+            version: 1
+          }
+        ],
+        status: 'reject'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 'reject'
+    head: '9d20f41ba3782d7b59c45b54b44b0181a540089de31efbf6a50a1e95b8dc571c'
+    results:
+      0:
+        from: 'artifact:quality'
+        goal: 'app'
+        identity: '["artifact:quality",1,"points"]'
+        input: 'e6ae04d87686bffa512a920f019dde5449a41ba58e9ed78a6debfa54b7d309a1'
+        unit: 'points'
+        value: 2
+        verdict: 'fail'
+        version: 1
+    blocks:
+      0:
+        code: 'hold'
+        goal: 'app'
+        reason: 'Hold failed'
+    records:
+      0:
+        accountable: 'op:owner'
+        actor: 'agent:worker'
+        at: '2026-01-01T00:00:00.000Z'
+        blocks: <Circular>
+        engine: 'engine:main'
+        goal: 'app'
+        head: '9d20f41ba3782d7b59c45b54b44b0181a540089de31efbf6a50a1e95b8dc571c'
+        inputs:
+          0: 'e6ae04d87686bffa512a920f019dde5449a41ba58e9ed78a6debfa54b7d309a1'
+        kind: 'reject'
+        lock: 'a7e7d43f2315a074e4d56bbffd7e2b7a78512cf4312ef822e6d2071f87fba5d4'
+        previous: ~
+        requestId: 'same'
+        results: <Circular>
+        serves:
+        targets:
+          0: 'app'
+        why: 'Improve quality'
+        signature: 'KDl4PfoIvRED+ozDvtA7mHttNTII1UjREHoRGi+/mAvTeSh9cqdaYywdbSA96T9aJr/AMg4GWinWNG6+wROlBg=='
+        engineSignature: 'DoQSTjG5yAg6nbxHJDmaXRM9dA3w1MooC8im/nzPczad+DU6I0QGklmtWddycYth+IbIWY25mASXP3jm1J0pCA=='
+        hash: '201e6d988e437aec384e8191c8642b02586cda672b8432341b3a718838440549'
+    repairGoals:
+  actual:
+    status: 'reject'
+    head: '9d20f41ba3782d7b59c45b54b44b0181a540089de31efbf6a50a1e95b8dc571c'
+    results:
+      0:
+        from: 'artifact:quality'
+        goal: 'app'
+        identity: '["artifact:quality",1,"points"]'
+        reason: 'Missing, stale or untrusted input'
+        unit: 'points'
+        verdict: 'unknown'
+        version: 1
+    blocks:
+      0:
+        code: 'hold'
+        goal: 'app'
+        reason: 'Missing, stale or untrusted input'
+    records:
+      0:
+        accountable: 'op:owner'
+        actor: 'agent:worker'
+        at: '2026-01-01T00:00:00.000Z'
+        blocks: <Circular>
+        engine: 'engine:main'
+        goal: 'app'
+        head: '9d20f41ba3782d7b59c45b54b44b0181a540089de31efbf6a50a1e95b8dc571c'
+        inputs:
+        kind: 'reject'
+        lock: 'a7e7d43f2315a074e4d56bbffd7e2b7a78512cf4312ef822e6d2071f87fba5d4'
+        previous: '201e6d988e437aec384e8191c8642b02586cda672b8432341b3a718838440549'
+        requestId: 'same'
+        results: <Circular>
+        serves:
+        targets:
+          0: 'app'
+        why: 'Improve quality'
+        signature: 'pV30/NEtaF5nDhUSqhdGGq4NDMJpwPYqunAxgVg9mVVlupRxvxbjBT3Q0kmlCG9ibJcFe1wG0pzNDSlg5o60CA=='
+        engineSignature: 'V3YitSf8JsdIJe+3R8oe3l0ltKcJL1n5PGh45NOx44EgNmuCKazCfvfl0Sn3he+k/kDE8s7T3zN5qbyhtw7UCg=='
+        hash: '342553a155726207ee2482cd366ba33b800723d54bc556e62a471f8f291bb00c'
+    repairGoals:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/eval14-mutant-JVSPHD/test/submit.test.js:25:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 47.416

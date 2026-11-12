@@ -1,0 +1,466 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "00ebe896324970f82f4120f1efec819fee2136d4a387d0ef83e7a8ed79ec34f0",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "mri-C01",
+            "goalId": "mri-parse",
+            "entryId": "empty",
+            "scenario": "No arguments returns {_:[]}.",
+            "expected": "No arguments returns {_:[]}."
+          },
+          {
+            "id": "mri-C02",
+            "goalId": "mri-parse",
+            "entryId": "long-values",
+            "scenario": "Long flags accept = or a following value; numeric flag values coerce but positional numeric text remains text.",
+            "expected": "Long flags accept = or a following value; numeric flag values coerce but positional numeric text remains text."
+          },
+          {
+            "id": "mri-C03",
+            "goalId": "mri-parse",
+            "entryId": "short-groups",
+            "scenario": "In -abc followed by text, a and b are true and c gets the text.",
+            "expected": "In -abc followed by text, a and b are true and c gets the text."
+          },
+          {
+            "id": "mri-C04",
+            "goalId": "mri-parse",
+            "entryId": "negation",
+            "scenario": "--no-cache sets cache false; an unvalued flag becomes true.",
+            "expected": "--no-cache sets cache false; an unvalued flag becomes true."
+          },
+          {
+            "id": "mri-C05",
+            "goalId": "mri-parse",
+            "entryId": "repetition",
+            "scenario": "Repeated values accumulate into an ordered array.",
+            "expected": "Repeated values accumulate into an ordered array."
+          },
+          {
+            "id": "mri-C06",
+            "goalId": "mri-parse",
+            "entryId": "terminator",
+            "scenario": "-- stops option parsing and retains subsequent tokens literally in _.",
+            "expected": "-- stops option parsing and retains subsequent tokens literally in _."
+          },
+          {
+            "id": "mri-C07",
+            "goalId": "mri-options",
+            "entryId": "string-values",
+            "scenario": "String declarations preserve numeric text and produce empty string for a valueless flag.",
+            "expected": "String declarations preserve numeric text and produce empty string for a valueless flag."
+          },
+          {
+            "id": "mri-C08",
+            "goalId": "mri-options",
+            "entryId": "boolean-values",
+            "scenario": "Boolean declarations parse literal false/true and put other consumed text back into positionals.",
+            "expected": "Boolean declarations parse literal false/true and put other consumed text back into positionals."
+          },
+          {
+            "id": "mri-C09",
+            "goalId": "mri-options",
+            "entryId": "aliases",
+            "scenario": "Alias values mirror their canonical key; declared string type applies through an alias.",
+            "expected": "Alias values mirror their canonical key; declared string type applies through an alias."
+          },
+          {
+            "id": "mri-C10",
+            "goalId": "mri-options",
+            "entryId": "defaults",
+            "scenario": "Defaults fill absent flags and string/boolean defaults establish parsing types.",
+            "expected": "Defaults fill absent flags and string/boolean defaults establish parsing types."
+          },
+          {
+            "id": "mri-C11",
+            "goalId": "mri-options",
+            "entryId": "unknown-stop",
+            "scenario": "With alias and unknown configured, first unknown flag invokes callback with flag spelling, returns callback result and stops.",
+            "expected": "With alias and unknown configured, first unknown flag invokes callback with flag spelling, returns callback result and stops."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/evaluator/probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "independent",
+        "cases": [
+          {
+            "id": "mri-X01",
+            "goalId": "mri-options",
+            "entryId": "aliases",
+            "scenario": "Multiple aliases mirror repeated numeric values",
+            "expected": "Multiple aliases mirror repeated numeric values"
+          },
+          {
+            "id": "mri-X02",
+            "goalId": "mri-parse",
+            "entryId": "terminator",
+            "scenario": "Terminator at start preserves negative and flag text",
+            "expected": "Terminator at start preserves negative and flag text"
+          },
+          {
+            "id": "mri-X03",
+            "goalId": "mri-options",
+            "entryId": "defaults",
+            "scenario": "Explicit false overrides true default",
+            "expected": "Explicit false overrides true default"
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs",
+          "{candidate}/index.js"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "mri-B-long-coercion",
+            "goalId": "mri-parse",
+            "entryId": "long-values",
+            "scenario": "Numeric flag values coerce while negative positional text after the terminator remains literal.",
+            "expected": "Numeric flag values coerce while negative positional text after the terminator remains literal."
+          },
+          {
+            "id": "mri-B-declared-short-group",
+            "goalId": "mri-parse",
+            "entryId": "short-groups",
+            "scenario": "Short groups apply declared types and send their explicit value to the last flag.",
+            "expected": "Short groups apply declared types and send their explicit value to the last flag."
+          },
+          {
+            "id": "mri-B-boolean-alias-type",
+            "goalId": "mri-options",
+            "entryId": "boolean-values",
+            "scenario": "A declared boolean type also applies to its alias.",
+            "expected": "A declared boolean type also applies to its alias."
+          },
+          {
+            "id": "mri-B-unknown-negated",
+            "goalId": "mri-options",
+            "entryId": "unknown-stop",
+            "scenario": "Strict mode passes the spelling of a negated unknown flag and returns the callback result by identity.",
+            "expected": "Strict mode passes the spelling of a negated unknown flag and returns the callback result by identity."
+          }
+        ],
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/breadth-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "148ff27967389d36fb3823558811fe6062603773a33b558bf443e719b1dcdc88",
+        "index.js": "d775dc899456d15d9c742f46ad0b1c420ef6ba56a54180461e70078d40efd148",
+        "package.json": "49693a0679186ba041990856958d76500f277b6440a5ec6cf8705dd979928859",
+        "test/mri.test.js": "719d3d2b15516d9d1fd79919a9d028e2c50f911eecc63ca0d45c3e2022593402"
+      },
+      "sha256": "4a9f3129499842a691564c362605c4fb04a4496a268b32559b042ee9c8fb1a3f"
+    },
+    "requirements": {
+      "goals.json": "ff8fcf3d517926945ce3527757da4492d5176b831b70541c4efcf5f7a029e43c",
+      "README.md": "98c19f2209f0c837b8bf5c943706ed5d979b4d846dc7b5b24bf247b135ffab1f",
+      "submission.json": "cb6b0e73eee7963016bcb4f2cd48e00c8b81720a27d865dc85fc4b14cba25294"
+    },
+    "probes": {
+      "baseline-command.log": "be37ec4aa9dd7232892572cb1c883a19f8ab1fa14620263186d276702399665b",
+      "baseline-results.json": "6dd5b6d357fb023eeed0132a63535738b650eb92c8cb84bd6c664fe9e06e2f5f",
+      "breadth-cases.json": "8971b2e1b8c91a3abcc93b0e9c8c8429c317869e21a07cfcb6097d27edbddd4c",
+      "breadth-probes.mjs": "a0777b11c7a63bd74e82dafa665950bed7676272fc7fb82456e91568f6688376",
+      "coverage.md": "8894745706d3b7a84e54885001d9b6e375e61b75ff1621b52af37abec20f0c27",
+      "evaluator/acceptance-cases.json": "66841472263e8358e3256c5a9d1e96bf4149a126e1a520036ec691e5b39765bc",
+      "evaluator/original-adapter.mjs": "7384c03959b9cd3e8a51202b49a33159563d66602927a5dc3581a8e7b4e03b3e",
+      "evaluator/probes.mjs": "475895eba66cc8929c6c22d8b9cb2c276c259eb5966a5e92fb0ee8389ee1ba12",
+      "history/evaluation/extra-cases.json": "6b2e87c0116ade3e453dfa2cbb3cfa11b4892d5fec13a467ace81b0aa5a5c704",
+      "history/evaluation/independent-probes.mjs": "9c7a690bd54898d8962354a91185d6f39ab27d32947ad71dc2e2323ffc820e8c",
+      "suite-config.json": "69087f721db3cabf157ab94236bc47e7c52006823026133b279d1e4e6acb65e1"
+    },
+    "resultsSha256": "2aa027d0341083ca53cabc68ce4e01f370f4c0b782476168bae57fe220baae1e",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "35fffda4573283b494e256336aeda430c9a78a3f74913cf8c7e81021c02a0f11",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.ts": "0ddf31dd74c7e6651d38d984687a10a635216c9c4930646c79f697795479a16a",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "d59bf5b7f1951ce9919e1612d05361a3f1c5f247eb51f230a04f038489d00f87",
+      "resolve.ts": "6161bb5eaf3669bf90bb997954ce1938bc0acf586e4d7098f7beacf0034ce053",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "1e8d534ffb72e8892936d040242c647d4a2ebf2c0bc34e6d549904c344f653e9",
+  "verdict": "pass",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.mri-parse@1 undemonstrated",
+          "imposedBy": "mri-parse",
+          "tightenedBy": [],
+          "boundBy": "mri-parse",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "mri.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.mri-options@1 undemonstrated",
+          "imposedBy": "mri-options",
+          "tightenedBy": [],
+          "boundBy": "mri-options",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "mri.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "mri.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "mri.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "mri.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "mri.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "mri.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "mri.context.compatibility",
+              "scope": "mri.context.charter",
+              "statement": "Preserve every stated mri public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "mri.context.clarity",
+              "scope": "mri.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "mri.context.focus",
+              "scope": "mri.context.implementation",
+              "statement": "Parse argument tokens into the documented positional, alias and option representations.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "mri.context.clarity",
+              "scope": "mri.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "mri.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "mri.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "mri.context.focus",
+                  "scope": "mri.context.implementation"
+                },
+                {
+                  "goal": "mri.context.clarity",
+                  "scope": "mri.context.implementation"
+                }
+              ],
+              "because": "Parse argument tokens into the documented positional, alias and option representations. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "mri.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "mri-parse",
+          "imposedBy": "mri.context.charter"
+        },
+        {
+          "goal": "mri-options",
+          "imposedBy": "mri.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "9dd7504045c6e9765a143dbe399248af957ff18bc505bc1d6031f7423476b82d"
+    }
+  },
+  "blocks": [],
+  "results": [
+    {
+      "goal": "mri-parse",
+      "measure": {
+        "from": "artifact:acceptance.mri-parse",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "1cc59ebfa8823bf08ffaf3b1a2a3e56d050c115dd47a00bdc8dc18bc72d8d1c5",
+      "value": 0
+    },
+    {
+      "goal": "mri-options",
+      "measure": {
+        "from": "artifact:acceptance.mri-options",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "0bc021877f1681b96d83725ba6d64929c89809559a91dd7e4cc66b6a84e2d81c",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "mri.context.charter": [],
+    "mri.context.compatibility": [],
+    "mri.context.clarity": [],
+    "mri.context.focus": [],
+    "mri.context.implementation": [],
+    "mri-parse": [
+      "empty",
+      "long-values",
+      "short-groups",
+      "negation",
+      "repetition",
+      "terminator"
+    ],
+    "mri-options": [
+      "string-values",
+      "boolean-values",
+      "aliases",
+      "defaults",
+      "unknown-stop"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.mri-parse",
+      "subject": "1e8d534ffb72e8892936d040242c647d4a2ebf2c0bc34e6d549904c344f653e9",
+      "hash": "1cc59ebfa8823bf08ffaf3b1a2a3e56d050c115dd47a00bdc8dc18bc72d8d1c5",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "/J5nmkX6RQlMz8j0rhHjAPZLhQKzOwzPkO5l9EFCY+7LBtnC6bRziok2mADEe7PeUkdOX7oYXrBEIStEDj1lDQ==",
+      "content": {
+        "demonstrated": [
+          "empty",
+          "long-values",
+          "short-groups",
+          "negation",
+          "repetition",
+          "terminator"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.mri-options",
+      "subject": "1e8d534ffb72e8892936d040242c647d4a2ebf2c0bc34e6d549904c344f653e9",
+      "hash": "0bc021877f1681b96d83725ba6d64929c89809559a91dd7e4cc66b6a84e2d81c",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "2kbIZQW7M1/JKFPt3PWK8TLmQH6pA/WAmYiU+2Cf16Gt0ih8Ec/rkz6XCkYRYExAsmbU09qrhO0LXvVktVV2BA==",
+      "content": {
+        "demonstrated": [
+          "string-values",
+          "boolean-values",
+          "aliases",
+          "defaults",
+          "unknown-stop"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAK82T2974bGuuJMqBG+7/GoeAs9Mvw2cuU8vCsdiyhuk=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

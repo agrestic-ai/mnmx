@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createApp} from './index.mjs';
+const data = new Map([['other','untouched']]);
+const storage = {getItem:k => data.get(k) ?? null, setItem:(k,v) => data.set(k,v)};
+const a = createApp({storage});
+assert.equal(a.add('   '), null);
+const x = a.add('  α  '), y = a.add('α'); assert.notEqual(x,y);
+a.toggle(x); a.setFilter('active'); assert.deepEqual(a.snapshot().visible.map(t=>t.id),[y]);
+a.setAll(true); assert.deepEqual(a.snapshot().counts,{total:2,active:0,completed:2});
+a.beginEdit(y); a.updateDraft(' revised '); a.commitEdit(); assert.equal(a.snapshot().tasks[1].title,'revised');
+a.setFilter('completed'); a.beginEdit(x); a.updateDraft('ignored'); a.cancelEdit(); assert.equal(a.undo(),true); assert.equal(a.snapshot().tasks[1].title,'α'); assert.equal(a.snapshot().filter,'completed'); assert.equal(a.undo(),false);
+a.beginEdit(x); a.updateDraft(' '); a.commitEdit(); assert.equal(a.snapshot().tasks.length,1); assert.equal(a.undo(),true);
+const snap = a.snapshot(); snap.tasks[0].title='bad'; snap.visible[0].title='bad'; snap.counts.total=999; assert.equal(a.snapshot().tasks[0].title,'α');
+const b = createApp({storage}); assert.deepEqual(b.snapshot().tasks,a.snapshot().tasks); assert.equal(b.snapshot().canUndo,false); assert.equal(data.get('other'),'untouched');
+a.remove(x); const z=a.add('z'); assert.notEqual(z,x);
+const broken = new Map([['task-app-v1','{"tasks":[{"id":"a","title":" x ","completed":false}],"filter":"all"}']]); const s={getItem:k=>broken.get(k)??null,setItem:(k,v)=>broken.set(k,v)}; const c=createApp({storage:s}); assert.equal(c.snapshot().counts.total,0); c.add('ok'); assert.equal(createApp({storage:s}).snapshot().tasks[0].title,'ok');
+assert.equal(createApp().snapshot().counts.total,0);
+console.log('controller self-tests passed');

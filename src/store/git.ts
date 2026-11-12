@@ -56,26 +56,22 @@ export class GitStore implements Store<Hash> {
     return commit ? recordHash(await this.#readJson<Record>(commit, "record.json")) : null;
   }
 
-  /**
-   * List the chain's commits once, then read records back from the tip in
-   * growing batches until `after` appears: a read costs what is new, not the
-   * whole chain. Without `after`, one batch reads everything.
-   */
+  /** Walk bounded batches from the tip, stopping at the caller's verified record. */
   async records(goal: GoalId, after?: Hash): Promise<Record[]> {
-    const tip = await this.#tip(GitStore.recordsRef(goal));
-    if (!tip) return [];
-    const commits = (await this.#git(["rev-list", tip])).split("\n").filter(Boolean);
+    let cursor = await this.#tip(GitStore.recordsRef(goal));
     const newestFirst: Record[] = [];
-    let checked = 0;
-    for (let n = after === undefined ? commits.length : 8; ; n *= 4) {
-      const batch = commits.slice(newestFirst.length, n);
-      const out = await this.#run(["cat-file", "--batch"], batch.map((c) => `${c}:record.json\n`).join(""));
-      newestFirst.push(...parseBatch(out).map((text) => JSON.parse(text) as Record));
-      for (; after !== undefined && checked < newestFirst.length; checked++) {
-        if (recordHash(newestFirst[checked]!) === after) return newestFirst.slice(0, checked).reverse();
+    while (cursor) {
+      const rows = (await this.#git(["rev-list", "--max-count=32", "--parents", cursor])).split("\n").filter(Boolean).map((line) => line.split(" "));
+      if (rows.some((row) => row.length > 2)) throw new GitError(`record chain for ${goal} has a merge`);
+      const out = await this.#run(["cat-file", "--batch"], rows.map(([commit]) => `${commit}:record.json\n`).join(""));
+      for (const text of parseBatch(out)) {
+        const record = JSON.parse(text) as Record;
+        if (after !== undefined && recordHash(record) === after) return newestFirst.reverse();
+        newestFirst.push(record);
       }
-      if (newestFirst.length === commits.length) return newestFirst.reverse();
+      cursor = rows.at(-1)?.[1] ?? null;
     }
+    return newestFirst.reverse();
   }
 
   async input(hash: Hash): Promise<Attestation | null> {
@@ -113,13 +109,19 @@ export class GitStore implements Store<Hash> {
 
   async claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null> {
     const ref = GitStore.claimRef(goal, scope);
+    if (await this.#tip(ref)) return null;
+    const lock = await this.prepareClaim(goal, scope, body);
+    const created = await this.#git(["update-ref", ref, lock.token, ZERO]).then(() => true, () => false);
+    return created ? lock : null;
+  }
+
+  async prepareClaim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock> {
+    const ref = GitStore.claimRef(goal, scope);
     await this.#git(["check-ref-format", ref]).catch(() => {
       throw new GitError(`${ref} is not a valid ref name`);
     });
-    if (await this.#tip(ref)) return null; // held: write no commit for a claim that cannot win
-    const commit = await this.#commitJson(`agrestic claim ${goal}/${scope}`, "claim.json", body, []);
-    const created = await this.#git(["update-ref", ref, commit, ZERO]).then(() => true, () => false);
-    return created ? { body, token: commit } : null;
+    const token = await this.#commitJson(`agrestic claim ${goal}/${scope}`, "claim.json", body, []);
+    return { body, token };
   }
 
   /**
@@ -142,6 +144,12 @@ export class GitStore implements Store<Hash> {
         for (const a of w.inputs ?? []) inputs.set(a.hash, a);
       } else if (w.op === "land") {
         lines.push(`update refs/heads/${w.workspace} ${w.candidate} ${w.expectHead ?? ZERO}`);
+      } else if (w.op === "claim") {
+        const record = writes.find((entry) => entry.op === "append" && entry.goal === w.goal);
+        if (!record || record.op !== "append" || record.record.kind !== "claim") throw new Error("claim creation requires its signed claim record");
+        lines.push(`create ${GitStore.claimRef(w.goal, w.scope)} ${w.lock.token}`);
+      } else if (w.op === "verify-claim") {
+        lines.push(`verify ${GitStore.claimRef(w.goal, w.scope)} ${w.token}`);
       } else {
         lines.push(`delete ${GitStore.claimRef(w.goal, w.scope)} ${w.token}`);
       }

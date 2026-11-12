@@ -1,0 +1,207 @@
+globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+/** Git stores records as commits, claims as refs, and workspaces as untouched branches. */
+import { execFileSync } from 'node:child_process';
+import { canonical, hash } from './signing.js';
+import { refComponent } from './goal.js';
+import { verifyRecord } from './records.js';
+import { validateWrite } from './store-write.js';
+const ZERO = '0'.repeat(40);
+export class GitStore {
+    directory;
+    trust;
+    constructor(directory, trust) {
+        this.directory = directory;
+        this.trust = trust;
+    }
+    git(args, input) {
+        return execFileSync('git', ['-C', this.directory, ...args], { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], env: { ...globalThis.__auditSpread(process.env), GIT_AUTHOR_NAME: 'Agrestic', GIT_AUTHOR_EMAIL: 'engine@agrestic.invalid', GIT_COMMITTER_NAME: 'Agrestic', GIT_COMMITTER_EMAIL: 'engine@agrestic.invalid', GIT_AUTHOR_DATE: '2000-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z' } }).trim();
+    }
+    ref(ref) {
+        try {
+            return this.git(['rev-parse', '--verify', ref]);
+        }
+        catch {
+            return null;
+        }
+    }
+    recordRef(goal) {
+        refComponent(goal);
+        return `refs/records/${goal}`;
+    }
+    claimRef(goal, scope) {
+        refComponent(goal);
+        refComponent(scope);
+        return `refs/claims/${goal}/${scope}`;
+    }
+    decode(commit) {
+        return JSON.parse(this.git(['show', `${commit}:record.json`]));
+    }
+    blob(data) {
+        return this.git(['hash-object', '-w', '--stdin'], canonical(data));
+    }
+    commit(record, parent) {
+        const blob = this.blob(record), tree = this.git(['mktree'], `100644 blob ${blob}\trecord.json\n`);
+        return this.git(['commit-tree', tree, ...(parent ? ['-p', parent] : [])], `${record.hash}\n`);
+    }
+    tip(goal) {
+        const commit = this.ref(this.recordRef(goal));
+        return commit ? this.decode(commit).hash : null;
+    }
+    record(id) {
+        const commit = this.ref(`refs/record-objects/${id}`);
+        if (!commit)
+            throw Error(`Missing record ${id}`);
+        const r = this.decode(commit);
+        if (r.hash !== id)
+            throw Error('Record address mismatch');
+        return r;
+    }
+    suffix(goal, after) {
+        let commit = this.ref(this.recordRef(goal));
+        const records = [];
+        while (commit) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            const r = this.decode(commit);
+            if (r.hash === after)
+                return records.reverse();
+            records.push(r);
+            const parents = this.git(['rev-list', '--parents', '-n', '1', commit]).split(' ').slice(1);
+            if (parents.length > 1)
+                throw Error('Ledger has multiple parents');
+            const parent = parents[0] ?? null;
+            if ((parent ? this.decode(parent).hash : null) !== r.previous)
+                throw Error('Broken ledger parent');
+            commit = parent;
+        }
+        if (after)
+            throw Error('Chain no longer extends verified tip');
+        return records.reverse();
+    }
+    head(workspace) {
+        const ref = `refs/heads/${workspace}`;
+        const id = this.ref(ref);
+        if (!id)
+            throw Error(`Missing workspace ${workspace}`);
+        return id;
+    }
+    candidate(workspace, base, change) {
+        if (typeof change !== 'string')
+            throw Error('Git changes are commits');
+        const head = this.head(workspace);
+        this.git(['cat-file', '-e', `${base}^{commit}`]);
+        this.git(['cat-file', '-e', `${change}^{commit}`]);
+        if (head === base)
+            return change;
+        const tree = this.git(['merge-tree', '--write-tree', `--merge-base=${base}`, head, change]).split('\n')[0];
+        return this.git(['commit-tree', tree, '-p', head, '-p', change], `Agrestic candidate ${head} ${base} ${change}\n`);
+    }
+    claim(goal, scope) {
+        const commit = this.ref(this.claimRef(goal, scope));
+        if (!commit)
+            return null;
+        const r = this.decode(commit);
+        if (!this.trust)
+            throw Error('Store needs trust ring');
+        verifyRecord(r, this.trust);
+        if (!r.claim || r.goal !== goal || r.claim.scope !== scope)
+            throw Error('Invalid claim ref');
+        return { goal, scope, record: r.hash, actor: r.actor, expires: r.claim.expires };
+    }
+    claims(goal) {
+        refComponent(goal);
+        return this.git(['for-each-ref', '--format=%(refname)', `refs/claims/${goal}/`]).split('\n').filter(Boolean).map(ref => this.claim(goal, ref.split('/').at(-1)));
+    }
+    input(id) {
+        const ref = this.ref(`refs/inputs/${id}`);
+        return ref ? JSON.parse(this.git(['cat-file', 'blob', ref])) : undefined;
+    }
+    write(w) {
+        validateWrite(this, w);
+        const refs = new Set();
+        const reserve = (r) => {
+            if (refs.has(r))
+                throw Error('Duplicate ref update');
+            refs.add(r);
+        };
+        const appends = (w.appends ?? []).map(a => {
+            const ref = this.recordRef(a.goal);
+            reserve(ref);
+            if (a.record.goal !== a.goal || a.record.previous !== a.expected)
+                throw Error('Invalid append');
+            const old = this.ref(ref);
+            if ((old ? this.decode(old).hash : null) !== a.expected)
+                return null;
+            return { ...globalThis.__auditSpread(a), ref, old };
+        });
+        const claims = (w.claims ?? []).map(c => {
+            const ref = this.claimRef(c.goal, c.scope);
+            reserve(ref);
+            const old = this.ref(ref);
+            if ((old ? this.decode(old).hash : null) !== c.expected)
+                return null;
+            if (c.value && (c.value.goal !== c.goal || c.value.scope !== c.scope))
+                throw Error('Invalid claim');
+            return { ...globalThis.__auditSpread(c), ref, old };
+        });
+        for (const h of w.heads ?? []) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            reserve(`refs/heads/${h.workspace}`);
+            this.git(['check-ref-format', `refs/heads/${h.workspace}`]);
+            this.git(['cat-file', '-e', `${h.value}^{commit}`]);
+        }
+        for (const i of w.inputs ?? []) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            const { hash: address, ...body } = globalThis.__auditRest(i);
+            if (hash(body) !== address)
+                throw Error('Invalid input');
+        }
+        if (appends.some(a => a === null) || claims.some(c => c === null) || (w.heads ?? []).some(h => this.head(h.workspace) !== h.expected))
+            return false;
+        const lines = ['start'];
+        const objects = new Map();
+        for (const a of appends) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            if (!a)
+                continue;
+            const oid = this.commit(a.record, a.old);
+            objects.set(a.record.hash, oid);
+            lines.push(`update ${a.ref} ${oid} ${a.old ?? ZERO}`);
+            const ref = `refs/record-objects/${a.record.hash}`;
+            if (!this.ref(ref))
+                lines.push(`create ${ref} ${oid}`);
+        }
+        for (const c of claims) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            if (!c)
+                continue;
+            if (c.value) {
+                const oid = objects.get(c.value.record) ?? this.ref(`refs/record-objects/${c.value.record}`);
+                if (!oid)
+                    throw Error('Missing claim record');
+                lines.push(`update ${c.ref} ${oid} ${c.old ?? ZERO}`);
+            }
+            else if (c.old)
+                lines.push(`delete ${c.ref} ${c.old}`);
+            else
+                lines.push(`verify ${c.ref} ${ZERO}`);
+        }
+        for (const h of w.heads ?? []) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            lines.push(`update refs/heads/${h.workspace} ${h.value} ${h.expected}`);
+        }
+        for (const i of w.inputs ?? []) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            const ref = `refs/inputs/${i.hash}`;
+            if (!this.ref(ref))
+                lines.push(`create ${ref} ${this.blob(i)}`);
+        }
+        lines.push('prepare', 'commit');
+        try {
+            this.git(['update-ref', '--stdin'], lines.join('\n') + '\n');
+            return true;
+        }
+        catch {
+            return false;
+        }
+    }
+}

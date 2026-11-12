@@ -1,0 +1,11 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/reject-results/before.js	2026-11-04 09:09:58
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/reject-results/after.js	2026-11-04 09:09:58
+@@ -116,7 +116,7 @@
+     }
+     const stopping = blocks.filter(b => !(override && b.code === 'hold' && override.holds.includes(b.goal)));
+     const lands = stopping.length === 0;
+-    const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results, blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...(lands ? { expectation: s.expectation, override, claim: (() => {
++    const records = snapshots.map(({ g, tip }) => signRecord(body(c, g.id, s, lands ? (override ? 'override' : 'land') : 'reject', { previous: tip, at: authorizedAt, head: lands ? candidate : head, results: lands ? results : [], blocks: stopping, inputs: [...admitted.keys()], targets: gs.map(g => g.id), ...(lands ? { expectation: s.expectation, override, claim: (() => {
+                 const scope = s.scopes?.[g.id] ?? s.scope;
+                 const held = scope ? c.store.claim(g.id, scope) : null;
+                 return held ? c.store.record(held.record).claim : undefined;

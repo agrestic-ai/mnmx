@@ -1,3 +1,4 @@
+import { validateContext, type GoalContext } from "./goal-context.ts";
 /**
  * The fundamental unit. A principle, a constraint, an objective, a policy
  * package and a project are all goals that fill in different fields. Whether a
@@ -135,6 +136,13 @@ export const isChoice = (b: Bound): b is Choice => "choice" in b;
 
 export type Lifecycle = "active" | "waiting" | "blocked" | "finished" | "stopped";
 
+/** Completion is a dependency authority, so malformed states must fail at ingestion. */
+export function validateLifecycle(id: GoalId, state: unknown): asserts state is Lifecycle {
+  if (typeof state !== "string" || !["active", "waiting", "blocked", "finished", "stopped"].includes(state)) {
+    throw new GoalError(`goal "${id}": lifecycle state must be active, waiting, blocked, finished or stopped`);
+  }
+}
+
 /** When to look again: a time, an event, or new evidence. */
 export type Review = { at: string } | { on: string } | { evidence: string };
 
@@ -208,6 +216,9 @@ type About = {
    * a policy is the governed goal's owner's decision. Obligations flow down.
    */
   governedBy?: GoalId[];
+  /** Prerequisites that must be finished before this goal can claim or land work. */
+  dependsOn?: GoalId[];
+  context?: GoalContext;
   /** A git repo where this goal's work lands. */
   workspace?: string;
   state?: Lifecycle;
@@ -254,6 +265,9 @@ export type Goal = {
   owner: Actor;
   serves: GoalId[];
   governedBy: GoalId[];
+  /** Omitted by older callers; equivalent to no prerequisites. */
+  dependsOn?: GoalId[];
+  context?: GoalContext;
   hold?: Bound;
   target?: number;
   measure?: Measure;
@@ -279,6 +293,19 @@ export function refSafe(what: string, value: string): string {
   const bad = /[\s~^:?*[\\/\x00-\x1f\x7f]|\.\.|@\{|^[.-]|\.$|\.lock$/.test(value);
   if (!value || bad) throw new GoalError(`${what} "${value}" is not a valid git ref component`);
   return value;
+}
+
+/** Validate at definition and graph ingestion, including goals built without `goal()`. */
+export function validateDependencies(id: GoalId, value: unknown): asserts value is GoalId[] | undefined {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) throw new GoalError(`goal "${id}": dependsOn must be an array of goal ids`);
+  const seen = new Set<string>();
+  for (const dependency of value) {
+    if (typeof dependency !== "string") throw new GoalError(`goal "${id}": dependsOn must contain goal ids`);
+    refSafe(`goal "${id}" prerequisite`, dependency);
+    if (seen.has(dependency)) throw new GoalError(`goal "${id}": dependsOn names goal "${dependency}" twice`);
+    seen.add(dependency);
+  }
 }
 
 /**
@@ -319,6 +346,9 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
   if (new Set(texts).size !== texts.length) fail("an acceptance entry is listed twice");
   const serves = spec.serves ?? [];
   const governedBy = spec.governedBy ?? [];
+  validateDependencies(spec.id, spec.dependsOn);
+  validateContext(spec.id, spec.context);
+  const dependsOn = spec.dependsOn ?? [];
   if (new Set(serves).size !== serves.length) fail("serves names a goal twice");
   if (new Set(governedBy).size !== governedBy.length) fail("governedBy names a goal twice");
 
@@ -357,7 +387,8 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
     }
   } else if (spec.criteria) fail("criteria need a judge");
 
-  const state = spec.state ?? "active";
+  const state = spec.state === undefined ? "active" : spec.state;
+  validateLifecycle(spec.id, state);
   if (needsReview(state) && !spec.nextReview) fail(`a ${state} goal needs a next review`);
   if (spec.nextReview) {
     const r = spec.nextReview;
@@ -373,6 +404,7 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
     owner: spec.owner,
     serves: [...serves],
     governedBy: [...governedBy],
+    dependsOn: [...dependsOn],
     state,
   };
   if (hold !== undefined) out.hold = hold;
@@ -383,6 +415,7 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
   if (spec.workspace) out.workspace = spec.workspace;
   if (spec.nextReview) out.nextReview = spec.nextReview;
   if (spec.repairs) out.repairs = spec.repairs;
+  if (spec.context) out.context = immutablePolicy(spec.context);
   return out;
 }
 
@@ -422,4 +455,36 @@ export function describeBound(b: Bound): string {
     return parts.join(" ") + open;
   }
   return `required${open}`;
+}
+
+/**
+ * Detach policy data before retaining it. Policy values are primitives, arrays
+ * and plain data objects. Callbacks are trusted code and retained by identity:
+ * their captured state must remain stable until reload. Exotic mutable values
+ * (Map, Date, class instances), accessors and cycles are not policy data.
+ * This never freezes an object supplied by the caller.
+ */
+export function immutablePolicy<T>(value: T): T {
+  const ancestors = new Set<object>();
+  const copy = (item: unknown): unknown => {
+    if (item === null || typeof item !== "object") return item;
+    if (ancestors.has(item)) throw new GoalError("policy data cannot contain cycles");
+    const proto = Object.getPrototypeOf(item);
+    if (!Array.isArray(item) && proto !== Object.prototype && proto !== null) {
+      throw new GoalError("policy data must use plain objects and arrays");
+    }
+    if (Object.getOwnPropertySymbols(item).length) throw new GoalError("policy data cannot contain symbol keys");
+    ancestors.add(item);
+    const out: any = Array.isArray(item) ? new Array(item.length) : Object.create(proto);
+    for (const key of Object.getOwnPropertyNames(item)) {
+      if (Array.isArray(item) && key === "length") continue;
+      const descriptor = Object.getOwnPropertyDescriptor(item, key)!;
+      if (!("value" in descriptor)) throw new GoalError("policy data cannot contain accessors; use plain data properties");
+      if (!descriptor.enumerable) throw new GoalError("policy data properties must be enumerable; use plain data objects");
+      Object.defineProperty(out, key, { value: copy(descriptor.value), enumerable: true, writable: true, configurable: true });
+    }
+    ancestors.delete(item);
+    return Object.freeze(out);
+  };
+  return copy(value) as T;
 }

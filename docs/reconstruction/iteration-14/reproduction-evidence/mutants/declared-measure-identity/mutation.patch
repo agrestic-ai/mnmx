@@ -1,0 +1,11 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-measure-identity/before.js	2026-11-04 09:17:44
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-measure-identity/after.js	2026-11-04 09:17:44
+@@ -32,7 +32,7 @@
+         identity = measureIdentity({ from: selection.from ?? m.from, version: selection.version ?? m.version, unit: selection.unit ?? m.unit });
+         for (const record of records)
+             if (['land', 'override', 'observe'].includes(record.kind)) {
+-                const result = record.results.find(r => r.identity === identity && r.value !== undefined);
++                const result = record.results.find(r => r.value !== undefined);
+                 if (result?.value !== undefined)
+                     selected.push({ record, value: result.value });
+             }

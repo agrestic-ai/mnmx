@@ -1,0 +1,141 @@
+[
+  {
+    "id": "dequal.context.charter",
+    "statement": "Deliver the documented dequal compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "dequal-core"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "dequal.context.compatibility",
+              "scope": "dequal.context.charter"
+            },
+            {
+              "goal": "dequal.context.clarity",
+              "scope": "dequal.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "dequal.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "dequal.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "dequal.context.compatibility",
+    "statement": "Preserve every stated dequal public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "dequal.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "dequal.context.focus",
+    "statement": "Preserve the documented equality semantics across supported value types, identity and nested structures.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "dequal.context.compatibility"
+    ]
+  },
+  {
+    "id": "dequal.context.implementation",
+    "statement": "Implement and validate the complete dequal slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "dequal.context.charter"
+    ],
+    "context": {
+      "parent": "dequal.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "dequal.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "dequal.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "dequal.context.focus",
+              "scope": "dequal.context.implementation"
+            },
+            {
+              "goal": "dequal.context.clarity",
+              "scope": "dequal.context.implementation"
+            }
+          ],
+          "because": "Preserve the documented equality semantics across supported value types, identity and nested structures. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "dequal-core",
+    "statement": "Compare acyclic supported values recursively without mutation. Scalars use strict equality plus NaN equals NaN (0 equals -0); functions compare identity. Plain objects compare own enumerable string keys independent of insertion order, distinguishing absent and undefined keys. Arrays compare length and order. Dates compare timestamp; regexps compare source/flags. Sets and Maps compare contents without insertion-order sensitivity using deep value equality including object keys. Compare same-type ArrayBuffers, Uint8Array and full-buffer DataViews by byte content. Different supported container types are unequal.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "scalars": "Strict scalars plus NaN and signed zero: true/false.",
+      "objects": "Key order irrelevant: true.",
+      "missing": "Missing differs from undefined: false.",
+      "arrays": "Array order and length matter: false.",
+      "dates": "Timestamp equality: true/false.",
+      "regexp": "Compare source and flags: true/false.",
+      "sets": "Deep unordered set values: true/false.",
+      "maps": "Deep unordered map keys and values: true/false.",
+      "binary": "Binary content differs: true/false.",
+      "identity-types": "Function identity and type boundaries: true/false."
+    },
+    "context": {
+      "parent": "dequal.context.implementation"
+    },
+    "serves": [
+      "dequal.context.compatibility"
+    ]
+  }
+]

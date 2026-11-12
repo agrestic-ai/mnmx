@@ -1,0 +1,164 @@
+[
+  {
+    "id": "tinydate.context.charter",
+    "statement": "Deliver the documented tinydate compatibility slice with all stated contracts intact. The README scope and exclusions remain authoritative; this is not a claim of full upstream equivalence.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "context": {
+      "obligations": [
+        "tinydate-format",
+        "tinydate-custom"
+      ],
+      "groups": [
+        {
+          "id": "delivery",
+          "priorities": [
+            {
+              "goal": "tinydate.context.compatibility",
+              "scope": "tinydate.context.charter"
+            },
+            {
+              "goal": "tinydate.context.clarity",
+              "scope": "tinydate.context.charter"
+            }
+          ]
+        }
+      ],
+      "grants": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "tinydate.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "tinydate.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "tinydate.context.compatibility",
+    "statement": "Preserve every stated tinydate public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "tinydate.context.clarity",
+    "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    }
+  },
+  {
+    "id": "tinydate.context.focus",
+    "statement": "Format supported date tokens predictably while retaining literal text and the documented customization.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "tinydate.context.compatibility"
+    ]
+  },
+  {
+    "id": "tinydate.context.implementation",
+    "statement": "Implement and validate the complete tinydate slice. Use the project focus to order investigation and implementation effort; it does not narrow the required feature set.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "serves": [
+      "tinydate.context.charter"
+    ],
+    "context": {
+      "parent": "tinydate.context.charter",
+      "adjustments": [
+        {
+          "group": {
+            "goal": "tinydate.context.charter",
+            "id": "delivery"
+          },
+          "using": {
+            "goal": "tinydate.context.charter",
+            "id": "implementation-mandate"
+          },
+          "priorities": [
+            {
+              "goal": "tinydate.context.focus",
+              "scope": "tinydate.context.implementation"
+            },
+            {
+              "goal": "tinydate.context.clarity",
+              "scope": "tinydate.context.implementation"
+            }
+          ],
+          "because": "Format supported date tokens predictably while retaining literal text and the documented customization. This local focus contributes to complete compatibility rather than replacing it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "tinydate-format",
+    "statement": "Provide format behavior for tinydate. Reusable local-time date formatting, eight built-in tokens and per-formatter custom tokens.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "date-tokens": "YYYY, YY, MM and DD render local calendar values padded to token width for modern four-digit years.",
+      "time-tokens": "HH mm ss use local 24-hour values and fff uses three-digit milliseconds.",
+      "literal-text": "Literal text and unbraced token names remain unchanged, including empty templates.",
+      "repeat-tokens": "Repeated tokens all render.",
+      "reuse-renderer": "The same renderer uses each supplied Date rather than retaining the first date.",
+      "unknown-token": "A recognized braced token absent from built-ins and custom dictionary throws TypeError when rendering.",
+      "default-now": "Calling renderer without a date uses current local date/time."
+    },
+    "context": {
+      "parent": "tinydate.context.implementation"
+    },
+    "serves": [
+      "tinydate.context.compatibility"
+    ]
+  },
+  {
+    "id": "tinydate-custom",
+    "statement": "Provide custom behavior for tinydate. Reusable local-time date formatting, eight built-in tokens and per-formatter custom tokens.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "custom-token": "Custom dictionary functions receive the Date and may add tokens.",
+      "override-token": "Custom dictionary may override built-in tokens and controls its own padding.",
+      "isolated-custom": "Custom token override does not affect another formatter."
+    },
+    "context": {
+      "parent": "tinydate.context.implementation"
+    },
+    "serves": [
+      "tinydate.context.compatibility"
+    ]
+  }
+]

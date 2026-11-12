@@ -1,0 +1,3 @@
+# Excalidraw final review plan
+
+Use the iteration 2 bundle, recorded browser acceptance and independent results, and the iteration 1 review. Verify bundle and frozen artifact identity. Confirm text focus, rotated resize, flat-line resize and rotated SVG fixes. Exercise adjacent in-scope interactions by driving the public editor controls and inspecting downloaded scene JSON and SVG. Prioritize reverse-directed resize, mixed imports, scene-wide export while selected and normal editing gestures. Compare to the pinned build where an original adapter and build are available. Track reproducible mandatory failures and unresolved behavior separately.

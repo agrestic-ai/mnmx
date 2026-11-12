@@ -19,6 +19,8 @@ export type ClaimBody = {
   expires: string;
   /** Hash of the claim record, once written. */
   record?: Hash;
+  /** Unique acquisition identity, including when an actor immediately reclaims. */
+  nonce?: string;
 };
 
 export type ClaimLock = { body: ClaimBody; token: string };
@@ -28,6 +30,10 @@ export type Write =
   | { op: "append"; goal: GoalId; record: Record; inputs?: Attestation[] }
   /** Move the workspace to `candidate` iff it is still at `expectHead`. */
   | { op: "land"; workspace: string; candidate: Hash; expectHead: Hash | null }
+  /** Create a claim alongside its signed claim record, iff absent. */
+  | { op: "claim"; goal: GoalId; scope: string; lock: ClaimLock }
+  /** Require the claim to remain held without changing it. */
+  | { op: "verify-claim"; goal: GoalId; scope: string; token: string }
   /** Delete the claim ref iff it still carries `token`. */
   | { op: "release"; goal: GoalId; scope: string; token: string };
 
@@ -44,6 +50,8 @@ export interface Store<Change = unknown> {
   /** An attested input a record read, by content hash: what lets a verdict be re-run. */
   input(hash: Hash): Promise<Attestation | null>;
 
+  /** Prepare a lock token without acquiring the claim or moving any ref. */
+  prepareClaim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock>;
   /** Create the claim ref; null when someone already holds it. */
   claim(goal: GoalId, scope: string, body: ClaimBody): Promise<ClaimLock | null>;
   claimed(goal: GoalId): Promise<ClaimLock[]>;

@@ -1,0 +1,1030 @@
+{
+  "target": "candidate",
+  "path": "/private/tmp/agrestic-redis-independent.6x2XLSF1",
+  "cases": [
+    {
+      "id": "extra-redis-binary-watch",
+      "goalId": "redis",
+      "entryIds": [
+        "wire",
+        "strings",
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Distinct binary keys receive distinct values",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "6c656674"
+                    ],
+                    [
+                      "$",
+                      "7269676874"
+                    ]
+                  ]
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "6c656674"
+                    ],
+                    [
+                      "$",
+                      "7269676874"
+                    ]
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Track only the watched binary key",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Writing a distinct key succeeds",
+              "expected": [
+                "+",
+                "OK"
+              ],
+              "observed": [
+                "+",
+                "OK"
+              ],
+              "pass": true
+            },
+            {
+              "label": "Writing a distinct key does not abort EXEC",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6c656674"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6c656674"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Queue a write with an exact binary watch",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The exact watched key is removed",
+              "expected": [
+                ":",
+                1
+              ],
+              "observed": [
+                ":",
+                1
+              ],
+              "pass": true
+            },
+            {
+              "label": "Deleting the watched key aborts EXEC and preserves the other key",
+              "expected": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  "$",
+                  "75706461746564"
+                ]
+              ],
+              "observed": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  "$",
+                  "75706461746564"
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Distinct binary keys receive distinct values",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "6c656674"
+                    ],
+                    [
+                      "$",
+                      "7269676874"
+                    ]
+                  ]
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "6c656674"
+                    ],
+                    [
+                      "$",
+                      "7269676874"
+                    ]
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Track only the watched binary key",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Writing a distinct key succeeds",
+              "expected": [
+                "+",
+                "OK"
+              ],
+              "observed": [
+                "+",
+                "OK"
+              ],
+              "pass": true
+            },
+            {
+              "label": "Writing a distinct key does not abort EXEC",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6c656674"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6c656674"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Queue a write with an exact binary watch",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The exact watched key is removed",
+              "expected": [
+                ":",
+                1
+              ],
+              "observed": [
+                ":",
+                1
+              ],
+              "pass": true
+            },
+            {
+              "label": "Deleting the watched key aborts EXEC and preserves the other key",
+              "expected": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  "$",
+                  "75706461746564"
+                ]
+              ],
+              "observed": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  "$",
+                  "75706461746564"
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extra-redis-conditional-watch",
+      "goalId": "redis",
+      "entryIds": [
+        "strings",
+        "expiry",
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Install and watch a live value",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Rejected SET NX leaves the watched key untouched",
+              "expected": [
+                "$",
+                null
+              ],
+              "observed": [
+                "$",
+                null
+              ],
+              "pass": true
+            },
+            {
+              "label": "The rejected write does not abort EXEC",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6265666f7265"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6265666f7265"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The rejected write preserves the original deadline",
+              "expected": {
+                "respTag": ":",
+                "min": 5000,
+                "max": 10000
+              },
+              "observed": [
+                ":",
+                10000
+              ],
+              "pass": true
+            },
+            {
+              "label": "Watch the live value again",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Successful PERSIST removes the deadline",
+              "expected": [
+                ":",
+                1
+              ],
+              "observed": [
+                ":",
+                1
+              ],
+              "pass": true
+            },
+            {
+              "label": "The deadline change aborts EXEC",
+              "expected": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -1
+                ]
+              ],
+              "observed": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -1
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Install and watch a live value",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Rejected SET NX leaves the watched key untouched",
+              "expected": [
+                "$",
+                null
+              ],
+              "observed": [
+                "$",
+                null
+              ],
+              "pass": true
+            },
+            {
+              "label": "The rejected write does not abort EXEC",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6265666f7265"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6265666f7265"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The rejected write preserves the original deadline",
+              "expected": {
+                "respTag": ":",
+                "min": 5000,
+                "max": 10000
+              },
+              "observed": [
+                ":",
+                9999
+              ],
+              "pass": true
+            },
+            {
+              "label": "Watch the live value again",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Successful PERSIST removes the deadline",
+              "expected": [
+                ":",
+                1
+              ],
+              "observed": [
+                ":",
+                1
+              ],
+              "pass": true
+            },
+            {
+              "label": "The deadline change aborts EXEC",
+              "expected": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -1
+                ]
+              ],
+              "observed": [
+                [
+                  "*",
+                  null
+                ],
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -1
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extra-redis-save-large-deadlines",
+      "goalId": "redis",
+      "entryIds": [
+        "expiry",
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Set independent large deadlines and durably save them",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SIGTERM exits normally after SAVE",
+              "expected": [
+                0,
+                false
+              ],
+              "observed": [
+                0,
+                false
+              ],
+              "pass": true
+            },
+            {
+              "label": "Both values survive a clean restart",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "000d0a"
+                  ],
+                  [
+                    "$",
+                    "76616c7565"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "000d0a"
+                  ],
+                  [
+                    "$",
+                    "76616c7565"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SET PX has an exact deadline before restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000504
+              ],
+              "pass": true
+            },
+            {
+              "label": "SET PX remains a positive exact integer after restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000504
+              },
+              "observed": [
+                ":",
+                8000000000000000463
+              ],
+              "pass": true
+            },
+            {
+              "label": "PEXPIRE has an exact deadline before restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000503
+              ],
+              "pass": true
+            },
+            {
+              "label": "PEXPIRE remains a positive exact integer after restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000503
+              },
+              "observed": [
+                ":",
+                8000000000000000463
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Set independent large deadlines and durably save them",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SIGTERM exits normally after SAVE",
+              "expected": [
+                0,
+                false
+              ],
+              "observed": [
+                0,
+                false
+              ],
+              "pass": true
+            },
+            {
+              "label": "Both values survive a clean restart",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "000d0a"
+                  ],
+                  [
+                    "$",
+                    "76616c7565"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "000d0a"
+                  ],
+                  [
+                    "$",
+                    "76616c7565"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "SET PX has an exact deadline before restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000504
+              ],
+              "pass": true
+            },
+            {
+              "label": "SET PX remains a positive exact integer after restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000504
+              },
+              "observed": [
+                ":",
+                8000000000000000459
+              ],
+              "pass": true
+            },
+            {
+              "label": "PEXPIRE has an exact deadline before restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000504
+              ],
+              "pass": true
+            },
+            {
+              "label": "PEXPIRE remains a positive exact integer after restart",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999990513,
+                "max": 8000000000000000504
+              },
+              "observed": [
+                ":",
+                8000000000000000460
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

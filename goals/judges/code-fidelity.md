@@ -1,38 +1,30 @@
-You are judging one quality of a TypeScript package: whether its structure is
-the structure of the design it implements.
+Judge whether domain contracts and state transitions are explicit, faithful to
+the goals, and traceable to implementation and evidence.
 
-> The code's structure is the design's structure: each concept in the design
-> has a module named for it. Any other module is a helper that concept modules
-> use, says so in its header, and carries no concept of its own.
+For representative consequential operations, identify the relevant preconditions,
+authorized actors, valid states, successful outcomes and guarantees on refusal or
+failure. Where applicable, follow atomic writes, concurrency, retries, recovery
+and the boundary between authoritative and derived state. Explain what must be
+true before and after the transition and where those guarantees are enforced.
+Do not demand every category for every helper or require a formal specification
+when types, code, tests or documentation express the contract clearly.
 
-The design's concepts, in its order, are:
+Locate goals, graph resolution, evidence, measurement, signed records, stores,
+claims, submissions and previews, read views, series, signals and judgments by
+behavior. Different names, files, algorithms and groupings are valid. Missing
+similarly named modules are not evidence of missing concepts. Surface ambiguous
+requirements and discrepancies rather than treating the current implementation
+as the specification. Cite the affected contract and its enforcement or evidence.
 
-1. the goal (facets, measures, lifecycle)
-2. the goal graph and resolution (serves and governs edges; holds only tighten; the lockfile)
-3. attested inputs
-4. measurement into pass/fail/unknown verdicts
-5. the record and its signing
-6. stores (an interface; git; memory)
-7. claims
-8. submit, with check as its preview, break-glass and observe
-9. read (the goal's state and certification)
-10. series (trajectory, velocity, gap, noise, ratchet)
-11. signals, rolled up the serves edges
-12. judges and agreement
-13. the engine that offers all of this to a harness
+Score 1–5:
 
-A concept may span a few modules when one would hold two ideas (resolution and
-its lockfile; the record and its signing). For each concept, name the
-module(s) that carry it, or say it is scattered or missing. Then list every
-other module, say which concept modules use it, and whether its header says
-so; flag any that carries a concept of its own. Then score 1–5:
+1. Important contracts or state transitions are missing or misleading.
+2. Several guarantees depend on hidden assumptions or unclear state rules.
+3. Core contracts are traceable but material boundaries remain ambiguous.
+4. Important contracts and state transitions are explicit with limited traceability gaps.
+5. A maintainer can trace the relevant preconditions, outcomes and failure guarantees to their enforcement and evidence.
 
-1. The design's concepts are not findable in the file list.
-2. Some concepts have modules; others are scattered or merged.
-3. Most concepts map to a module; a few are merged, missing or hidden in a helper.
-4. Every concept maps; one helper is unexplained or carries a concept.
-5. The file list is the design's table of contents, plus helpers that say whom they serve.
-
-Quote the lines that decided the score, with file and line numbers. Ignore
-test files. Judge only this quality: narrative order, duplication, module
-focus and cost are other judges' concerns.
+Cite concrete evidence and explain the user or maintenance impact. Distinguish
+contract violations, ambiguous requirements, missing evidence and optional
+improvements. Review the selected quality independently; do not use resemblance
+to the current repository or a rubric score as proof of behavioral conformance.

@@ -1,0 +1,11 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-second-bypass/before.js	2026-11-04 09:17:43
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-second-bypass/after.js	2026-11-04 09:17:43
+@@ -102,7 +102,7 @@
+     if (s.override) {
+         const failed = [...new Set(blocks.filter(b => b.code === 'hold').map(b => b.goal))].sort(), requested = [...s.override.holds].sort();
+         const expires = s.override.expires ?? new Date(Date.parse(authorizedAt) + 72 * 3600000).toISOString();
+-        if (expired.length)
++        if (false && expired.length)
+             add(gs[0].id, 'second-bypass', 'An expired override cannot be bypassed again');
+         else if (!s.actor.id.startsWith('op:') || !s.override.reason.trim() || !timestamp(expires) || Date.parse(expires) <= Date.parse(authorizedAt) || hash(failed) !== hash(requested) || !failed.length)
+             add(gs[0].id, 'override', 'Override must name exactly the failing holds, a person, reason and future expiry');

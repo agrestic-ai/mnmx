@@ -1,0 +1,74 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/memory-store.js.before	2026-11-04 09:26:12
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/instrumentation-v2/memory-store.js.after	2026-11-04 09:26:12
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ /** The memory store models files and patches with the same atomic write contract as Git. */
+ import { hash } from './signing.js';
+ import { refComponent } from './goal.js';
+@@ -12,8 +13,10 @@
+     inputs = new Map();
+     constructor(workspaces = {}, trust) {
+         this.trust = trust;
+-        for (const [workspace, files] of Object.entries(workspaces))
++        for (const [workspace, files] of Object.entries(workspaces)) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             this.seed(workspace, files);
++        }
+     }
+     seed(workspace, files) {
+         const id = hash(files);
+@@ -40,6 +43,7 @@
+         const result = [];
+         let tip = this.tip(goal);
+         while (tip !== after) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             if (!tip)
+                 throw Error('Chain no longer extends verified tip');
+             const r = this.record(tip);
+@@ -59,6 +63,7 @@
+             throw Error('Memory changes are patches');
+         const old = this.files(base), current = this.files(this.head(workspace));
+         for (const [path, value] of Object.entries(change)) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             if (old[path] !== current[path] && current[path] !== value && !(value === null && current[path] === undefined))
+                 throw Error(`Merge conflict: ${path}`);
+             if (value === null)
+@@ -84,16 +89,20 @@
+     }
+     write(w) {
+         validateWrite(this, w);
+-        for (const h of w.heads ?? [])
++        for (const h of w.heads ?? []) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             if (!this.states.has(h.value))
+                 throw Error('Unknown candidate state');
++        }
+         if ((w.appends ?? []).some(a => this.tip(a.goal) !== a.expected) || (w.claims ?? []).some(c => (this.claim(c.goal, c.scope)?.record ?? null) !== c.expected) || (w.heads ?? []).some(h => this.head(h.workspace) !== h.expected))
+             return false;
+         for (const a of w.appends ?? []) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             this.records.set(a.record.hash, structuredClone(a.record));
+             this.tips.set(a.goal, a.record.hash);
+         }
+         for (const c of w.claims ?? []) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             const map = this.locks.get(c.goal) ?? new Map();
+             if (c.value)
+                 map.set(c.scope, structuredClone(c.value));
+@@ -101,10 +110,14 @@
+                 map.delete(c.scope);
+             this.locks.set(c.goal, map);
+         }
+-        for (const h of w.heads ?? [])
++        for (const h of w.heads ?? []) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             this.heads.set(h.workspace, h.value);
+-        for (const i of w.inputs ?? [])
++        }
++        for (const i of w.inputs ?? []) {
++            (globalThis.__audit?.bump)("loopIterations", 1);
+             this.inputs.set(i.hash, structuredClone(i));
++        }
+         return true;
+     }
+ }

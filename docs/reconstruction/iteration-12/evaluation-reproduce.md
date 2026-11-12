@@ -1,0 +1,11 @@
+# Evaluation reproduction — iteration 12
+
+Run `sh docs/reconstruction/iteration-12/reproduce.sh` from the repository. It extracts both archives freshly, installs development tools, runs the trusted original measurement harness against the candidate, then the unchanged shared 27-case and 14-case runners through the recorded adapters. Generic runtime is Node26.13; npm cache is available locally. Results go to a new temporary directory printed by the script.
+
+Candidate adapter uses exported dist/index.js, original uses exported src/index.ts with native Node type stripping. Candidate race adapter is separate because its public Store methods are synchronous; replacing these with async wrappers would falsely report a successful write. Candidate public API translations include accountable, clock, appends, id, hold and proposal. No source tests or fixtures are imported. All source edits are prohibited; build products/dependencies in fresh extractions only.
+
+The evaluator separately ran each suite twice. Files probe-results.json/probe-reproduction.json and extra-probe-results.json/extra-reproduction.json contain matching candidate statuses (all41 pass); corresponding original files match (X10/X11 fail,39 pass). Raw logs are probes.log/probes-reproduction.log, extras.log/extras-reproduction.log and original counterparts. The orchestrator's additional fresh archive run is reproduction.log and reproduction-summary.json; no source changes were reported.
+
+X20 PATH tracing wrapper delegates all Git commands unchanged to /usr/bin/git and captures real transaction stderr while refs/records/main.lock exists. Output JSON contains commands, stderr, before/after refs and attempted-input lookup. This is actual Git rollback, not an injected fake exception. X22 own observe contains results=[] identically across implementations. Default X21 behavior is recorded separately from fixed explicit identity assertions.
+
+Early API-adapter development encountered a Rule.bound/Rule.hold translation mismatch and was corrected before the final complete runs; no frozen assertion or candidate implementation was changed. evaluation-integrity.json verifies the final archive, goals, source manifest and frozen semantic suite. Reproduction intentionally tests these 41 cases; later cycle13 additions do not apply here.

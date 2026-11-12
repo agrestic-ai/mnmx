@@ -1,23 +1,38 @@
-You are judging one quality of a TypeScript package: whether its speed comes
-from its structure.
+Judge whether routine operations remain efficient as history grows while preserving
+correctness and maintainability. Assess total operation work, including retrieval,
+verification, traversal, copying, serialization and derived-state maintenance.
 
-> Speed comes from the right structure: the work an operation does grows with
-> what changed, not with history, and no cache, index or fast path exists that
-> a better structure would make unnecessary or that makes the code harder to
-> read.
+For warmed current-state operations with unchanged definitions, look for repeated
+processing of the verified prefix merely to recover current state. Account for
+new records, relevant live state, affected goals and required output. Initial
+verification or rebuilding may examine the complete chain; explicitly requested
+history output and historical analytics necessarily depend on their relevant
+inputs and outputs. Those costs do not excuse hidden scans in routine operations.
 
-For each public operation, say what its cost grows with (records on a chain,
-goals in the graph, files in a change) and whether that is what changed or
-the whole history. List every cache, memo, index or shortcut, and for each say
-whether the structure needs it or whether a different structure would remove
-it, and whether it makes the surrounding code harder to read. Then score 1–5:
+Use evidence appropriate to the claim and risk: representative benchmarks, profiles,
+operation counts, source analysis or a combination. State what was executed and what
+was inferred. No fixed history sizes, exact counter equality or particular measuring
+technique is required. Explain material scaling concerns rather than penalizing
+unavoidable output costs or harmless constant factors.
 
-1. Common operations rescan history, or speed is bought with unreadable code.
-2. Several operations grow with history; some caches patch over structure.
-3. One hot path grows with history, or one cache hides a structural problem.
-4. Costs follow the structure; one shortcut is harder to read than it need be.
-5. Every operation's cost follows from the structure, and nothing is clever.
+Caches, indexes and alternative algorithms are legitimate choices. Evaluate whether
+invalidation, external updates, reloads and rebuilding from signed Git truth preserve
+correctness and remain understandable. Do not prefer a design merely because it has
+fewer indexes or resembles the existing implementation.
 
-Quote the lines that decided the score, with file and line numbers. Ignore
-test files. Judge only this quality: narrative order, duplication, module
-focus and fidelity to the design are other judges' concerns.
+An optimization earns its complexity through a concrete requirement or evidenced
+benefit. Explain the state it adds, the invariants it must preserve and how those
+invariants can be checked after change. Prefer the clearer alternative when it
+meets the same requirements; do not excuse a material scaling defect in the name
+of simplicity or reward a clever technique without a demonstrated purpose.
+
+Score 1–5:
+
+1. Routine work repeatedly processes history without need.
+2. Several important operations have avoidable history-dependent costs.
+3. Most operations scale appropriately but a material cost or invalidation concern remains.
+4. Important operations scale appropriately and derived-state rules are clear, with limited concerns.
+5. Evidence supports appropriate scaling and reliable derived state with no identified material concerns.
+
+Cite the code and evidence that determine the score; disclose unmeasured claims and
+concrete impact. Other maintainability qualities are reviewed separately.

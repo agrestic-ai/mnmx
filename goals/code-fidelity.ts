@@ -4,13 +4,15 @@ import codeReviewer from "./judges/code-reviewer.ts";
 export default goal({
   id: "code.fidelity",
   statement:
-    "The code's structure is the design's structure: each concept in the design (goal, graph and resolution, attested inputs, measurement, " +
-    "records and signing, stores, claims, submit, read, series, signals, judges, engine) has a module named for it. Any other module is a helper " +
-    "that concept modules use, says so in its header, and carries no concept of its own.",
+    "Domain concepts, contracts and state transitions are explicit enough to explain what must hold before and after an operation, including refusal and recovery. The implementation preserves those semantics, regardless of module layout or naming choices.",
+  acceptance: {
+    contracts: "Important operations make their relevant preconditions, authorized actors, valid states, successful outcomes and failure guarantees discoverable through types, code, documentation or tests. Where applicable, explain atomicity, retries, concurrency and the source of authoritative state; do not impose irrelevant contract categories on every helper.",
+    traceability: "A maintainer can trace a stated guarantee to the decision and state transition that enforce it, and identify the evidence that checks it. Ambiguity or a mismatch between a stated contract and implementation is reported rather than resolved by assuming the current code is correct.",
+  },
   serves: ["code.story"],
   judge: codeReviewer,
   criteria: {
     prompt: "./judges/code-fidelity.md",
-    scale: { 1: "The design's concepts are not findable in the file list", 2: "Some concepts have modules; others are scattered or merged", 3: "Most concepts map to a module; a few are merged, missing or hidden in a helper", 4: "Every concept maps; one helper is unexplained or carries a concept", 5: "The file list is the design's table of contents, plus helpers that say whom they serve" },
+    scale: { 1: "Important contracts or state transitions are missing or misleading", 2: "Several guarantees depend on hidden assumptions or unclear state rules", 3: "Core contracts are traceable but material boundaries remain ambiguous", 4: "Important contracts and state transitions are explicit with limited traceability gaps", 5: "A maintainer can trace the relevant preconditions, outcomes and failure guarantees to their enforcement and evidence" },
   },
 });

@@ -1,0 +1,360 @@
+{
+  "suite": "Additional semantics 11-13 v1; X01 revised11",
+  "results": [
+    {
+      "id": "X01",
+      "goals": [
+        "series",
+        "judges"
+      ],
+      "status": "pass",
+      "observation": {
+        "values": [
+          3,
+          3,
+          3
+        ],
+        "ratchet": null,
+        "limitation": "Public series returns points only; mechanical signals ratchet independently inspected."
+      }
+    },
+    {
+      "id": "X10",
+      "goals": [
+        "goal.unit",
+        "records",
+        "series"
+      ],
+      "status": "fail",
+      "error": "Expected values to be strictly equal:\n\nundefined !== 2\n",
+      "observation": {
+        "landed": true,
+        "missingLanded": true,
+        "values": []
+      }
+    },
+    {
+      "id": "X11",
+      "goals": [
+        "signals"
+      ],
+      "status": "fail",
+      "error": "Expected values to be strictly equal:\n\nfalse !== true\n",
+      "observation": {
+        "stalled": false,
+        "root": []
+      }
+    },
+    {
+      "id": "X12",
+      "goals": [
+        "signals",
+        "submit"
+      ],
+      "status": "pass",
+      "observation": {
+        "beforeCount": 1,
+        "beforeOverdue": true,
+        "afterCount": 0,
+        "afterOverdue": false
+      }
+    },
+    {
+      "id": "X13",
+      "goals": [
+        "signals"
+      ],
+      "status": "pass",
+      "observation": {
+        "lands": 2,
+        "rejections": 1,
+        "rejectRate": 0.3333333333333333,
+        "blocksByHold": {
+          "main": 1
+        },
+        "overrides": {
+          "open": 1,
+          "oldestHours": 24
+        },
+        "blocked": 1,
+        "open": 1,
+        "oldestHours": 24
+      }
+    },
+    {
+      "id": "X14",
+      "goals": [
+        "signals"
+      ],
+      "status": "pass",
+      "observation": {
+        "before": true,
+        "rollup": [
+          "quality"
+        ],
+        "after": false
+      }
+    },
+    {
+      "id": "X15",
+      "goals": [
+        "signals"
+      ],
+      "status": "pass",
+      "observation": {
+        "estimate": "4h",
+        "hours": 2,
+        "expired": true,
+        "raw": [
+          {
+            "scope": "done",
+            "estimate": "4h",
+            "hours": 2,
+            "expired": false
+          },
+          {
+            "scope": "unfinished",
+            "estimate": "1h",
+            "hours": null,
+            "expired": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "X16",
+      "goals": [
+        "goal.unit"
+      ],
+      "status": "pass",
+      "observation": {
+        "refused": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "allowed": true
+      }
+    },
+    {
+      "id": "X18",
+      "goals": [
+        "series"
+      ],
+      "status": "pass",
+      "observation": {
+        "values": [
+          1,
+          2,
+          3
+        ],
+        "forecast": null,
+        "velocity": {
+          "perWeek": 1,
+          "ci": [
+            1,
+            1
+          ],
+          "flat": false,
+          "n": 3
+        }
+      }
+    },
+    {
+      "id": "X19",
+      "goals": [
+        "signals"
+      ],
+      "status": "pass",
+      "observation": {
+        "drifting": true,
+        "raw": {
+          "goal": "quality",
+          "quantity": null,
+          "stalled": false,
+          "drift": {
+            "falling": [
+              "reviewer@revision"
+            ],
+            "holdsPass": true,
+            "drifting": true
+          },
+          "friction": {
+            "lands": 0,
+            "rejections": 0,
+            "rejectRate": null,
+            "blocksByHold": {},
+            "overrides": {
+              "open": 0,
+              "oldestHours": null
+            }
+          },
+          "sizing": [],
+          "calibration": [
+            {
+              "judge": "reviewer@revision",
+              "n": 0,
+              "withJudge": null,
+              "amongOperators": null
+            }
+          ],
+          "followUp": {
+            "overdueReview": false,
+            "unobserved": []
+          },
+          "rollup": {
+            "stalled": [],
+            "drifting": [],
+            "overdue": [],
+            "failing": [],
+            "overridden": []
+          }
+        }
+      }
+    },
+    {
+      "id": "X20",
+      "goals": [
+        "git.truth",
+        "submit"
+      ],
+      "status": "pass",
+      "observation": {
+        "previewPass": true,
+        "actualGitFailure": true,
+        "gitErrors": [
+          "write refused: fatal: prepare: cannot lock ref 'refs/records/main': Unable to create '/private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-extra11-NHYnVs/./refs/records/main.lock': File exists.\n\nAnother git process seems to be running in this repository, or the lock file may be stale",
+          "write refused: fatal: prepare: cannot lock ref 'refs/records/main': Unable to create '/private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-extra11-NHYnVs/./refs/records/main.lock': File exists.\n\nAnother git process seems to be running in this repository, or the lock file may be stale",
+          "write refused: fatal: prepare: cannot lock ref 'refs/records/main': Unable to create '/private/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-extra11-NHYnVs/./refs/records/main.lock': File exists.\n\nAnother git process seems to be running in this repository, or the lock file may be stale"
+        ],
+        "refsUnchanged": true,
+        "recordsUnchanged": true,
+        "claimUnchanged": true,
+        "inputsUnchanged": true,
+        "freshLanded": true,
+        "error": "main kept moving under submit extra47",
+        "beforeRefs": "refs/claims/main/work 8ec84dae2ed263d25589c7edac80ab8149ca422a\nrefs/heads/main fe58dab3e7b1505712d4dc18ffbcceec5c530c4e\nrefs/records/main b0370508453eb9dcd2cbc776b2e38f538825b486",
+        "afterRefs": "refs/claims/main/work 8ec84dae2ed263d25589c7edac80ab8149ca422a\nrefs/heads/main fe58dab3e7b1505712d4dc18ffbcceec5c530c4e\nrefs/records/main b0370508453eb9dcd2cbc776b2e38f538825b486",
+        "attemptedHash": "314f04b30f62e0056bd059354a5536fb2e302107eed143b5fa2aa0bbba07f608",
+        "beforeInput": null,
+        "afterInput": null,
+        "injection": "refs/records/main.lock created after check, before actual GitStore submit; compare all refs plus queried attempted input; unreachable loose objects not admission"
+      }
+    },
+    {
+      "id": "X21",
+      "goals": [
+        "series",
+        "goal.unit",
+        "records"
+      ],
+      "status": "pass",
+      "observation": {
+        "distinctObligations": 3,
+        "currentValues": [
+          200
+        ],
+        "defaultValues": [
+          20,
+          200
+        ],
+        "v1items": [
+          2
+        ],
+        "v2items": [
+          20
+        ],
+        "v2seconds": [
+          200
+        ],
+        "provenance": true,
+        "identities": [
+          {
+            "from": "artifact:count",
+            "version": 1,
+            "unit": "items"
+          },
+          {
+            "from": "artifact:count",
+            "version": 2,
+            "unit": "items"
+          },
+          {
+            "from": "artifact:count",
+            "version": 2,
+            "unit": "seconds"
+          }
+        ],
+        "limitation": "Explicit version/unit selection tested in memory, not ambiguous omitted-unit defaults; no Git reopen in this bounded case"
+      }
+    },
+    {
+      "id": "X22",
+      "goals": [
+        "series"
+      ],
+      "status": "pass",
+      "observation": {
+        "backends": [
+          {
+            "backend": "memory",
+            "values": [
+              2,
+              3
+            ],
+            "judgments": [
+              4
+            ],
+            "ownObserve": true,
+            "unrelatedExcluded": true
+          },
+          {
+            "backend": "git",
+            "values": [
+              2,
+              3
+            ],
+            "judgments": [
+              4
+            ],
+            "ownObserve": true,
+            "unrelatedExcluded": true
+          }
+        ],
+        "limitation": "Own observe inserted through public sign/store.write; original Engine.observe refuses workspace-less goals. Governed lands and judgment all via engine."
+      }
+    },
+    {
+      "id": "X23",
+      "goals": [
+        "records"
+      ],
+      "status": "pass",
+      "observation": {
+        "rejected": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "unchanged": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "personAccepted": true,
+        "retained": "op:owner",
+        "gitRejected": true,
+        "gitUnchanged": true
+      }
+    }
+  ]
+}

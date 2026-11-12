@@ -2,7 +2,7 @@
 
 Nov 1, 2026 · @H
 
-This document is the engine design behind the ideas in the [README](../README.md): goal loops, constraint-driven problem solving, compliance certificates, atomic work, collaborative farming and data-driven measurement over time, reduced to one noun, two edges, one verb, one record and one law.
+This document is the engine design behind the ideas in the [README](../README.md): goal loops, constraint-driven problem solving, compliance certificates, atomic work, collaborative farming and data-driven measurement over time, reduced to one noun, four relationships, one verb, one record and one law.
 
 ## The whole idea
 
@@ -15,7 +15,8 @@ The fundamental unit is the goal. Principles, constraints, objectives, policy pa
 | Noun | **Goal** | A statement of what should be true, with an owner and optional measure, bound and target. |
 | Edge | **serves** | Why a goal exists: the goal it is in service of. Feedback flows up. |
 | Edge | **governs** | What a goal applies to: the goals whose work it constrains. Obligations flow down. |
-| Verb | **submit** | Land a change atomically if every hold that governs it passes. The only write; `check` previews it. |
+| Edge | **dependsOn** | What must finish first: the explicit prerequisites for claiming and landing work. |
+| Verb | **submit** | Land a change atomically if its prerequisites are finished and its governing holds pass, subject to explicit hold overrides. The only write; `check` previews it. |
 | Noun | **Record** | A signed, append-only entry: who, what, why, and every result. |
 | Law | **Holds only tighten** | A governed goal may tighten an inherited bound, never loosen it. Only the goal that imposed a bound can loosen it. |
 
@@ -59,7 +60,7 @@ export default goal({
 });
 ```
 
-The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown. A test names one entry: a title that names several, or an entry that does not exist, demonstrates nothing, so each test's claim can be checked against one condition. Counting names is only worth what the tests are, so whether each test would fail with its entry broken is itself a judged goal, and a falling score while the count holds shows up as drift. With that, and a goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
+The **statement** says what should be true in a sentence or two. **Acceptance** entries say what it means in particular, one condition each under a stable id, so a reviewer, a judge or an agent rebuilding the work can check them one at a time. On their own they guide. A goal that wants them kept true holds on the `demonstrated` measure: tests name the entries they demonstrate as `goal#entry` (`coverage#generated`), a trusted runner attests which ones passing tests name, and the measure counts the rest, so `hold: { max: 0 }` says every entry is shown. Tests may reference multiple entries, and several tests may collectively cover one entry. Unknown entry references are faults. Counting references provides traceability, not proof of coverage: whether the suite meaningfully exercises the requirements is a separate judged quality. Each test need not demonstrate every clause, and mutation testing is an optional technique rather than a universal gate. A goal adopting the convention can start at `hold: { max: 3 }, target: 0` and ratchet down. The facets are typed against each other: a hold must suit its measure (a threshold for a quantity, a choice of the type the check reads, `true` for an approval), a target needs a quantity, and a judge comes with its criteria, so a goal file that mixes them does not typecheck, and `goal` refuses it at runtime too. Goals that share an owner or a review date take them from `goal.with({ owner, nextReview })`, and a goal's own value wins.
 
 A goal can own a **workspace**: a git repo where work lands; every workspace, code or not, is git. Every live goal has one accountable **owner** (a person, `op:`, or a team or role, `team:` or `role:`, that decides by a process of its own; an agent or a runner cannot own a goal) and a **lifecycle state**, separate from how well it is doing:
 
@@ -117,11 +118,11 @@ Judge definitions and goal criteria are versioned in git. The harness loads the 
 
 ## The goal graph
 
-Goals form a graph with two kinds of edge. Keeping them separate is what lets one node type carry both purpose and policy.
+Goals form a graph with four kinds of edge. Keeping them separate lets one node type carry purpose, policy, ordering and organizational context. Each relationship is acyclic on its own; unknown references, self-links and longer cycles are refused. A cycle names its involved goals. Oppositely directed edges of different kinds are allowed.
 
 ```mermaid
 flowchart BT
-  subgraph legend[one node type, two edge types]
+  subgraph legend[purpose and policy examples]
     direction BT
     trust["tests.trustworthy<br/><i>aspire</i>"]
     coverage["coverage<br/><b>hold</b> min 85 · target 95"]
@@ -140,8 +141,41 @@ Solid edges are `serves` (feedback flows up); dotted edges are `governs` (obliga
 
 - **serves** answers *why*. It points up to the goal this one exists for. A hold-goal serves an aspire-goal; a project serves an objective. Feedback and rollups travel along it.
 - **governs** answers *where*. It points down to the goals whose work this one constrains. Inheritance travels along it.
+- **dependsOn** answers *what must finish first*. It points from a goal to its direct prerequisites. It carries neither obligations nor feedback.
 
 Goals are distributed as packages whose source is a git repo, so semver, lockfiles and update bots work unchanged. A goal pulls in a base code style by depending on its package.
+
+### Prerequisites
+
+Plumbing can declare `dependsOn: ["frame"]`, while both goals declare
+`serves: ["house"]`. Every explicit prerequisite must have loaded state
+`finished`; `stopped` is not completion. The engine refuses new claims and
+records a rejection for submissions whose prerequisites are unfinished.
+Break-glass applies only to holds and cannot bypass a prerequisite. Naming
+framing and plumbing in one submission does not finish framing.
+
+Readiness is separate from lifecycle: an active goal can have unsatisfied
+prerequisites, and a waiting goal is not automatically promoted when they
+finish. `read` reports the goal's `dependencies` as `satisfied` and a list of
+prerequisite goals and states, ordered by goal id. `check` reports the same
+information per target and names unfinished prerequisites in its blocks.
+
+The loaded definitions are the completion authority. An owner declares the
+bounded aim finished in the goal files; the harness reloads them. Later calls
+use the new states; operations already running or queued retain the snapshot
+captured when called, including through retries. Reopening framing blocks new
+plumbing claims and submissions, while existing claims can still checkpoint
+or release. Completion is checked only on explicit prerequisites: if framing
+still says finished, reopening its foundation prerequisite does not implicitly
+invalidate framing. Reopen framing too when its work is no longer valid.
+
+Readiness needs no history scan. It does not change measurement obligations,
+certification locks, or the hold-only `loosenings` diff. Successful claims and
+submission outcomes record the evaluated prerequisite states in optional
+signed `dependencies` metadata, preserving the decision after later reloads.
+Historical records without the field remain valid. The engine provides no
+automatic scheduling or completion API; the
+[harness workflow](harness.md#dependencies) shows the explicit steps.
 
 ### Resolution
 
@@ -310,3 +344,19 @@ Start by observing, not owning: the first version runs inside existing CI and wr
 - **Ranking and latent-space goals:** they need phase 4–5 data to be more than guesswork.
 - **Single-date ETA forecasts**, and **automatic tightening**: bounds move only through accepted submits.
 - **Forcing every hold to serve an aspire-goal:** it invites filler goals, so a harness may warn instead.
+
+## Organizational context
+
+A fourth relationship, `context.parent`, carries scoped priorities, explicit
+delegation and protected obligations. A goal has one context parent and may
+still serve many purposes. See the [harness contract](harness.md#inherited-organizational-context)
+and [company/research example](../examples/inherited-context.ts). Priorities guide
+work; protected mechanical obligations gate it. Context resolution does not infer
+financial aggregation or grant permission to rewrite trusted definitions.
+
+Policy-change review compares complete resolved obligations. Removing either
+endpoint of a numeric range is a loosening, even if the remaining endpoint is
+tightened. Opening numeric delegation also counts as a loosening. This differs
+from a child's partial bound declaration, where omitted endpoints continue to
+inherit their parent's restrictions. Protected obligations remain closed to
+delegation and break-glass overrides.

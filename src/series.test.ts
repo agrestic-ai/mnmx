@@ -11,10 +11,9 @@ const KEY = { from: COVERAGE.from, version: 2, unit: "%" };
 const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString();
 
 /** A landed record with one coverage value; the bits series reads. */
-function land(n: number, value: number, kind: Record["kind"] = "land", head = `h${n}`): Record {
-  return {
+function land(n: number, value: number, kind: "land" | "reject" | "override" | "observe" = "land", head = `h${n}`): Record {
+  const base: Omit<Extract<Record, { kind: "land" | "observe" }>, "kind"> = {
     prev: null,
-    kind,
     requestId: `r${n}-${kind}`,
     goal: "checkout",
     head,
@@ -30,6 +29,9 @@ function land(n: number, value: number, kind: Record["kind"] = "land", head = `h
     signature: "",
     cosign: "",
   };
+  return kind === "override"
+    ? { ...base, kind, override: { holds: ["coverage"], reason: "fixture", expires: day(n + 3), repair: "repair" } }
+    : { ...base, kind };
 }
 
 /** A judgment record: a score by `judge` (an identity with its revision, or an operator) of one subject. */
@@ -57,6 +59,20 @@ describe("series", () => {
     assert.deepEqual(series(records, COVERAGE.from, { version: 2, unit: "lines" }).map((p) => p.value), [999, 999], "one input under two units is two measures");
     assert.deepEqual(series(records, COVERAGE.from, { unit: "%" }).map((p) => p.value), [86, 88], "the latest version, without the older one");
     assert.equal(noiseBand([...records, { ...withOthers(3, 87), kind: "observe", head: "h0" }], COVERAGE.from, undefined, { unit: "%" }), 1);
+  });
+
+  it("refuses ambiguous units in trajectories and noise instead of pooling them [series#measure-only]", () => {
+    const percent = land(0, 86);
+    const lines = land(1, 900, "observe", "h0");
+    lines.results[0]!.measure = { ...KEY, unit: "lines" };
+    for (const options of [{}, { version: 2 }]) {
+      assert.throws(() => series([percent, lines], COVERAGE.from, options), /ambiguous unit/);
+      assert.throws(() => noiseBand([percent, lines], COVERAGE.from, undefined, options), /ambiguous unit/);
+    }
+    assert.equal(noiseBand([percent, lines], COVERAGE.from, undefined, { unit: "%" }), null);
+    const unitless = land(2, 7);
+    unitless.results[0]!.measure = { from: COVERAGE.from, version: 2 };
+    assert.deepEqual(series([percent, unitless], COVERAGE.from, { unit: "" }).map((p) => p.value), [7]);
   });
 
   it("never pools two revisions of one judge [series#judge-revisions]", () => {
@@ -101,6 +117,15 @@ describe("series", () => {
 
     const exact = trajectory(series([0, 1, 2, 3, 4, 5, 6, 7].map((w) => land(w * 7, 80 + w)), COVERAGE.from), 1);
     assert.equal(forecast(gap(exact, 95, "up"), velocity(exact, "up"), new Date(day(49))), null, "an interval with no width gives no forecast rather than a date");
+  });
+
+  it("omits forecasts at the target and ranges that collapse to one timestamp [series#trends]", () => {
+    const v = { perWeek: 1.5, ci: [1, 2] as [number, number], flat: false, n: 8 };
+    assert.equal(forecast(0, v, new Date(day(0))), null);
+    assert.equal(forecast(1e-15, v, new Date(day(0))), null);
+    assert.equal(forecast(Number.MAX_VALUE, v, new Date(day(0))), null);
+    const range = forecast(5, v, new Date(day(0)))!;
+    assert.ok(range.from < range.to);
   });
 
   it("measures noise as the spread of re-measurements on one head [series#noise]", () => {

@@ -1,0 +1,22 @@
+--- redis-7.2.6/tests/support/server.tcl
++++ adapted/tests/support/server.tcl
+@@ -363,8 +363,7 @@
+         }
+     }
+ 
+-    r flushall
+-    r function flush
++    # Evaluator supplies a fresh isolated server; skip out-of-scope global reset.
+ 
+     # store overrides
+     set saved_config {}
+--- redis-7.2.6/tests/test_helper.tcl
++++ adapted/tests/test_helper.tcl
+@@ -293,6 +293,7 @@
+ 
+ # Provide easy access to INFO properties. Same semantic as "proc r".
+ proc s {args} {
++    if {$::external && $args eq {mem_allocator}} { return {} }
+     set level 0
+     if {[string is integer [lindex $args 0]]} {
+         set level [lindex $args 0]

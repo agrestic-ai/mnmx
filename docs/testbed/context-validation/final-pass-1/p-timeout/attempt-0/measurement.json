@@ -1,0 +1,913 @@
+{
+  "evidenceIdentity": {
+    "configSha256": "35024cc4e5ad1094d97f83b25c9073cf19bb38a63553e0b6b3dee3aadf7c7d2c",
+    "suiteCommands": [
+      {
+        "id": "stable",
+        "cases": [
+          {
+            "id": "C01",
+            "goalId": "p-timeout-resolve",
+            "entryId": "resolve",
+            "scenario": "Input fulfillment before timeout returns its value.",
+            "expected": "Input fulfillment before timeout returns its value."
+          },
+          {
+            "id": "C02",
+            "goalId": "p-timeout-reject",
+            "entryId": "reject",
+            "scenario": "Input rejection before timeout retains the original error.",
+            "expected": "Input rejection before timeout retains the original error."
+          },
+          {
+            "id": "C03",
+            "goalId": "p-timeout-timeout",
+            "entryId": "timeout",
+            "scenario": "An unsettled promise rejects TimeoutError after the deadline.",
+            "expected": "An unsettled promise rejects TimeoutError after the deadline."
+          },
+          {
+            "id": "C04",
+            "goalId": "p-timeout-message",
+            "entryId": "message",
+            "scenario": "String messages customize TimeoutError; Error messages reject with that same Error.",
+            "expected": "String messages customize TimeoutError; Error messages reject with that same Error."
+          },
+          {
+            "id": "C05",
+            "goalId": "p-timeout-silent",
+            "entryId": "silent",
+            "scenario": "message false resolves undefined on timeout.",
+            "expected": "message false resolves undefined on timeout."
+          },
+          {
+            "id": "C06",
+            "goalId": "p-timeout-fallback",
+            "entryId": "fallback",
+            "scenario": "A timeout adopts fallback return value or rejection.",
+            "expected": "A timeout adopts fallback return value or rejection."
+          },
+          {
+            "id": "C07",
+            "goalId": "p-timeout-validate",
+            "entryId": "validate",
+            "scenario": "Zero, negative, NaN or string milliseconds reject TypeError.",
+            "expected": "Zero, negative, NaN or string milliseconds reject TypeError."
+          },
+          {
+            "id": "C08",
+            "goalId": "p-timeout-clear",
+            "entryId": "clear",
+            "scenario": "clear disables the timeout while allowing later input settlement.",
+            "expected": "clear disables the timeout while allowing later input settlement."
+          },
+          {
+            "id": "C09",
+            "goalId": "p-timeout-abort",
+            "entryId": "abort",
+            "scenario": "Aborting rejects with signal reason; already aborted signals take precedence.",
+            "expected": "Aborting rejects with signal reason; already aborted signals take precedence."
+          },
+          {
+            "id": "C10",
+            "goalId": "p-timeout-cancel",
+            "entryId": "cancel",
+            "scenario": "Timing out calls an input cancel method.",
+            "expected": "Timing out calls an input cancel method."
+          },
+          {
+            "id": "C11",
+            "goalId": "p-timeout-infinity",
+            "entryId": "infinity",
+            "scenario": "Infinity disables the timer and adopts the input.",
+            "expected": "Infinity disables the timer and adopts the input."
+          },
+          {
+            "id": "C12",
+            "goalId": "p-timeout-clear",
+            "entryId": "clear",
+            "scenario": "Custom timer adapters are cleared after input fulfillment.",
+            "expected": "All stated assertions hold."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-timeout/stable-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "independent",
+        "cases": [
+          {
+            "id": "E01",
+            "goalId": "p-timeout-fallback",
+            "entryId": "fallback",
+            "scenario": "Asynchronous fallback rejection retains identity",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E02",
+            "goalId": "p-timeout-clear",
+            "entryId": "clear",
+            "scenario": "Repeated clear permits late rejection",
+            "expected": "All observable assertions pass under the stated requirement."
+          },
+          {
+            "id": "E03",
+            "goalId": "p-timeout-infinity",
+            "entryId": "infinity",
+            "scenario": "Infinity adopts input rejection",
+            "expected": "All observable assertions pass under the stated requirement."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-timeout/independent-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "breadth",
+        "cases": [
+          {
+            "id": "p-timeout-B01",
+            "goalId": "p-timeout-timeout",
+            "entryId": "timeout",
+            "scenario": "Custom setTimeout receives the positive fractional deadline and its callback selects TimeoutError.",
+            "expected": "Custom setTimeout receives the positive fractional deadline and its callback selects TimeoutError."
+          },
+          {
+            "id": "p-timeout-B02",
+            "goalId": "p-timeout-infinity",
+            "entryId": "infinity",
+            "scenario": "Infinity adopts late input without scheduling or clearing any custom timer.",
+            "expected": "Infinity adopts late input without scheduling or clearing any custom timer."
+          },
+          {
+            "id": "p-timeout-B03",
+            "goalId": "p-timeout-abort",
+            "entryId": "abort",
+            "scenario": "Abort preserves an explicit null reason and clears the scheduled timer before settlement is observed.",
+            "expected": "Abort preserves an explicit null reason and clears the scheduled timer before settlement is observed."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-timeout/breadth-probes.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "supplemental",
+        "cases": [
+          {
+            "id": "p-timeout-R01",
+            "goalId": "p-timeout-cancel",
+            "entryId": "cancel",
+            "scenario": "A custom timer expires, adopts asynchronous fallback by identity and cancels the input once.",
+            "expected": "A custom timer expires, adopts asynchronous fallback by identity and cancels the input once."
+          },
+          {
+            "id": "p-timeout-R02",
+            "goalId": "p-timeout-abort",
+            "entryId": "abort",
+            "scenario": "Already-aborted signal wins over an already-rejected native input without emitting an unhandled rejection.",
+            "expected": "Already-aborted signal wins over an already-rejected native input without emitting an unhandled rejection."
+          },
+          {
+            "id": "p-timeout-R03",
+            "goalId": "p-timeout-infinity",
+            "entryId": "infinity",
+            "scenario": "Infinity schedules no timer but preserves the abort reason if the pending input later loses to abort.",
+            "expected": "Infinity schedules no timer but preserves the abort reason if the pending input later loses to abort."
+          }
+        ],
+        "command": [
+          "node",
+          "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-timeout/supplemental-probes.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "artifact": {
+      "files": {
+        "BUILDER-REPORT.md": "9db6d2a26e999a1327a7a691f371619d33b9baecbc11f22a9b62b4c760a61cd0",
+        "index.js": "8621a5adda6ff71c3ca49e8a91977e2300a01973c51e4f6a9c9b0e989193f74d",
+        "package.json": "04872fe621e87525e1dc56baa40d83a956dfcd9ce5a19ce54c639f391a489e2b",
+        "test/index.test.js": "96bc60ee01f857ac3e3fe73101a3b627a67ec53dfeb5ab37b02930e56ed52d15"
+      },
+      "sha256": "69a25b08979083f21c031800b05386ee93c635449fb18220604329fb0090a11a"
+    },
+    "requirements": {
+      "goals.json": "711439c792a41d1afe965b8ee6c893e5855bd86fa2d0bd8cc60f224beea95c8e",
+      "README.md": "91a918a2766311e2eda623a4d89e41042ca05b922247a0f0a30cfc4aa1cc6ed0",
+      "submission.json": "a0a403ebb6634cdb949c23e62386a02a11c198f4c32831828eb999f8aecccbf9"
+    },
+    "probes": {
+      "baseline-commands.log": "fc0756028c055661b3d69b8497ec130c28f6b08c8475f2c96e0f85ff961be843",
+      "baseline-results.json": "fabd55e2d994baf5fd30f75c7c28562dcb2b805f027b9101380be6fe91101e4a",
+      "breadth-cases.json": "b1fdcd5ccd254be6d290b97aaa686a0fc8ce9d50a9947a9c0e4415178aba171e",
+      "breadth-probes.mjs": "a8c8b52fdf91c82ec769bb18ea8b44aad87f2be6d2825112838edd3ccff2944b",
+      "coverage.md": "48ea316ed80944bb8aaba36a561d5b7df99487e0dda33d52778b1cbf9946d0c0",
+      "extra-cases.json": "9ae85db4f7023479f040d3c04d12ba8ee18612c5e2431972cdfe96e23832bcb4",
+      "independent-probes.mjs": "8d92b3b739b6989df57c8dc69b4cca24528ef0d428ffc685a26de82a95383e9c",
+      "stable-cases.json": "03ec1b6ad15234090d2e01e2dc7d43fd1ecb07d33f7f68552f453e0ad2b1e38a",
+      "stable-probes.mjs": "63730842ebdd7956aa3b4c1b9614331f7e6c0a8076d6673cf5ab983563aae1d5",
+      "suite-config.json": "b233aaa0bef40a905911c0cbc8daf67ba9f682a4d5e98f89ad925c6e037c0dd9",
+      "supplemental-cases.json": "e0693cfedb67fb3f2df0137c7648d1b8477149a52b5c7a0501a39330a52a6b86",
+      "supplemental-probes.mjs": "47c1a656e9c014ae1655ec13fd1126237b2da1bbd4610cfb4f5dbf0e771e70da"
+    },
+    "resultsSha256": "d27714db876d65f120cc2536b9ee21db77d09f76ef5ee4d904ab56c4dcd4eadd",
+    "engine": {
+      "alignment.test.ts": "be0d1a72a661b347bb5b4da762245a20ad58d3e1ebfa917ff0cfaf11c9c7d297",
+      "claim.ts": "09329872087dc401410edba69b3a3bfdb5f2f44a22b48b0232d0ff0ec1101738",
+      "context.ts": "09efd6e4506e8c85961f643a0d0277460ee2a6656d456275c11abba43a5e21b3",
+      "dependencies-git.test.ts": "aa5a84235aa0ff5e218c86c1a5f1dacf65dbed8829d1e205e26447e41ae08090",
+      "dependencies.test.ts": "f6ce0d363db38c7eec270b2b639d1bd7b4d81cbb941d774e4155c46c674617da",
+      "dependencies.ts": "23bfe602eb01bd839ec9e98730acd46d5e075e339cd0670134497686fe5c3499",
+      "engine.test.ts": "0098d60b2f4a775e39c3e4df1b0df67dedc60b436845303777c6739455ae2b5d",
+      "engine.ts": "157ea515af5537314d4b19d8b91e39a8c1583526b566026ca30e109b69c62781",
+      "goal-context.test.ts": "7080ea7c0ee28e034c8a4108e9a0b8d1598598d2ef23cd6034c2a953f126792d",
+      "goal-context.ts": "312826a7b64f695bc2d7efe4382fb310e1d2308c9231b8901761c9f85dfeaae1",
+      "goal.test.ts": "6018db00b8c84188214017a29b8197a8392c2b274c9a8670532d8eba81cd7f28",
+      "goal.ts": "c607d2e20d9ac2c41ca8d27a8caf3df6f133b7a583a9e194ec09f8ee7b47baef",
+      "graph.ts": "52b3738a035086fa532d153d04b728f29161b18ad04be3c7d07a01cf5bcb7c63",
+      "hash.test.ts": "2172a8bfc26f6de86bc4b6fec69b6ace1319224d5005d6592143cf2a55bbba69",
+      "hash.ts": "015e30a2947c218e278a382e0b46543bc219cff7b80578a9dc1dc679dcb521b8",
+      "history.test.ts": "32295b1111014a75a05107785fb69001ea56d0134940a75d35ebedf69eb34007",
+      "history.ts": "8f49fe74c30b21db411b2fd12a4fbc89d1fd4d34ca5411402fd56b2c6986f736",
+      "index.ts": "4460a20aea5d3de8834abf14778a8c1cd37285f67569c410a777abaccea9ed8d",
+      "inputs.ts": "fe713ec393018193272a949de5fea03b792e89cf5c18e0269616a99f9c841260",
+      "judge.test.ts": "86b5c3a8b57491a81238c6e7afcc101b45dfe1016084f7269f3504595bdc9e2d",
+      "judge.ts": "d3005d7e15a95f24f344e77d3a1d67b684d6e54582851cc84b84e32ed211ffe6",
+      "lock.ts": "7e64c287ad6dd3638c8eb2c4e18bd6615af8ee6a4a4a01a98050fd48272dfc4b",
+      "measure.ts": "b4f7517dd65806c2b996ca6ef8c7a539af6f03a98274864ee11ac516fa4591ff",
+      "override-replay.test.ts": "6c2a4ae404fcbb1a5e8721e35e7d20bed898d10cc0825ac47e8c9d86f3bb047c",
+      "policy-boundary.test.ts": "1991fa9fb2ea1a29ded79cefbde4bc6032d62603179d593e046dc3a577b93669",
+      "policy-snapshot.test.ts": "ee8fabb92b71d31ed7c21820519e3150adb2cf908ec24dbd86b75941e8a083f7",
+      "queue.ts": "d4787c2304168763cdb0d166b4c78a995a98b69eb59815c2242e0bcff587eda1",
+      "read.ts": "f4afd126540b6f60be1f9d968c07e85c8accb7e1662d62a25dfd2513fba74dac",
+      "record-boundary.test.ts": "e1dcf7b2b729d0de8fa85cbd89c706c050808bcc3674a0bdbd6276939a3b73e8",
+      "record.test.ts": "db696780d3004f5d90fa6b7102e85f83250fb929481d78c14e3e1cca0da17f98",
+      "record.ts": "e93fce2073fa3c9e9c7283300dc7f125d5fa2f117186b1155832cd2ae5894b51",
+      "resolve.test.ts": "6f23771f7f591308cfb07e2d942691a5e2ac3a5921247c593eca515af89b8c33",
+      "resolve.ts": "4f076e2d4da8d00b088995c11b3c4a65a40e979a8c0aa7607852117d48323736",
+      "series.test.ts": "d26d5af5cc06e977ac8d09faa314574101e300d9f8eaa267cdf64aaaa22e87c7",
+      "series.ts": "0f808ce46efcd978b3e6c26c3688518ea91a0857da22803e6a48db3eace0f8e1",
+      "signals.ts": "9fa51af71d4630d42aefae3f0173a67e3cd4fb72c998ff966844c3ccf0231353",
+      "signing.ts": "372b1bc1b6777eae55899b366ad2b4d4afdfa500305fe911171280dc6ebd525a",
+      "stats.ts": "4e3ac3553284b47e0bd439427300ebf567b9faac922800696224b360d3155c68",
+      "store/git.test.ts": "de16f058ffae917e9ac645cbf1fda652cc15726e80b943427b12f6d266264898",
+      "store/git.ts": "9db6b7fa93a94a2f007e94e148120d1d7c4dd936505668038638ef969687a881",
+      "store/memory.ts": "12a7fca172dfa6255996f816cf72f12d7a1f46a11ce56b81b5bd057b16cb681a",
+      "store/store.ts": "d801b58e13b6b27e13a88466fab101281e8201096be3fe30f52e1da5ada54618",
+      "submit.ts": "50c710ba5bb611fb81b65c248f5c6d6d9536c50f42a1ee94e4ce3002de959712",
+      "testing/fixture.ts": "3c10c2a5468e9c3712dcc2d391124ce35cec4f327110d6c1186f99242fa9382b",
+      "transactions.test.ts": "67d5db27aab898d8cc7c1cc7ac391906f34832ed4f0d3e5273b2a254b29c4ba8"
+    },
+    "harnessSha256": "9fbfbf7c20c214de787d6ae14abd52f3578e4c25a0af25a21830311406ff3092",
+    "replaySha256": "acd84dc192ccf1406eda980ac5c58c62c537f68ac2894db140a995de8876563d"
+  },
+  "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+  "verdict": "pass",
+  "contexts": {
+    "testbed.loop.aggregate": {
+      "version": 1,
+      "goal": "testbed.loop.aggregate",
+      "owner": "op:kyle",
+      "protectedObligations": [
+        {
+          "measure": "artifact:acceptance.p-timeout-resolve@1 undemonstrated",
+          "imposedBy": "p-timeout-resolve",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-resolve",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-reject@1 undemonstrated",
+          "imposedBy": "p-timeout-reject",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-reject",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-timeout@1 undemonstrated",
+          "imposedBy": "p-timeout-timeout",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-timeout",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-message@1 undemonstrated",
+          "imposedBy": "p-timeout-message",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-message",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-silent@1 undemonstrated",
+          "imposedBy": "p-timeout-silent",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-silent",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-fallback@1 undemonstrated",
+          "imposedBy": "p-timeout-fallback",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-fallback",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-validate@1 undemonstrated",
+          "imposedBy": "p-timeout-validate",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-validate",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-clear@1 undemonstrated",
+          "imposedBy": "p-timeout-clear",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-clear",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-abort@1 undemonstrated",
+          "imposedBy": "p-timeout-abort",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-abort",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-cancel@1 undemonstrated",
+          "imposedBy": "p-timeout-cancel",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-cancel",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        },
+        {
+          "measure": "artifact:acceptance.p-timeout-infinity@1 undemonstrated",
+          "imposedBy": "p-timeout-infinity",
+          "tightenedBy": [],
+          "boundBy": "p-timeout-infinity",
+          "bound": {
+            "max": 0
+          },
+          "open": false,
+          "kind": "quantity",
+          "protectedBy": [
+            "p-timeout.context.charter"
+          ]
+        }
+      ],
+      "delegations": [
+        {
+          "id": "implementation-mandate",
+          "group": {
+            "goal": "p-timeout.context.charter",
+            "id": "delivery"
+          },
+          "to": {
+            "goal": "p-timeout.context.implementation",
+            "owner": "op:kyle"
+          },
+          "redelegate": false,
+          "because": "Allow project-specific implementation focus while retaining every compatibility obligation.",
+          "from": "p-timeout.context.charter",
+          "owner": "op:kyle"
+        }
+      ],
+      "parent": "p-timeout.context.implementation",
+      "groups": [
+        {
+          "ref": {
+            "goal": "p-timeout.context.charter",
+            "id": "delivery"
+          },
+          "owner": "op:kyle",
+          "original": [
+            {
+              "goal": "p-timeout.context.compatibility",
+              "scope": "p-timeout.context.charter",
+              "statement": "Preserve every stated p-timeout public behavior, failure semantic and scope boundary. Completion requires all registered acceptance entries, not just the current implementation focus.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "p-timeout.context.clarity",
+              "scope": "p-timeout.context.charter",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "priorities": [
+            {
+              "goal": "p-timeout.context.focus",
+              "scope": "p-timeout.context.implementation",
+              "statement": "Make settlement, timeout and cancellation cleanup follow the documented promise contract.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            },
+            {
+              "goal": "p-timeout.context.clarity",
+              "scope": "p-timeout.context.implementation",
+              "statement": "Prefer a coherent implementation whose behavior and meaningful tests are understandable. This is qualitative guidance within the required compatibility scope, not an extra mechanical acceptance claim.",
+              "acceptance": {},
+              "owner": "op:kyle"
+            }
+          ],
+          "adjustments": [
+            {
+              "group": {
+                "goal": "p-timeout.context.charter",
+                "id": "delivery"
+              },
+              "using": {
+                "goal": "p-timeout.context.charter",
+                "id": "implementation-mandate"
+              },
+              "priorities": [
+                {
+                  "goal": "p-timeout.context.focus",
+                  "scope": "p-timeout.context.implementation"
+                },
+                {
+                  "goal": "p-timeout.context.clarity",
+                  "scope": "p-timeout.context.implementation"
+                }
+              ],
+              "because": "Make settlement, timeout and cancellation cleanup follow the documented promise contract. This local focus contributes to complete compatibility rather than replacing it.",
+              "at": "p-timeout.context.implementation",
+              "owner": "op:kyle"
+            }
+          ]
+        }
+      ],
+      "obligations": [
+        {
+          "goal": "p-timeout-resolve",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-reject",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-timeout",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-message",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-silent",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-fallback",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-validate",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-clear",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-abort",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-cancel",
+          "imposedBy": "p-timeout.context.charter"
+        },
+        {
+          "goal": "p-timeout-infinity",
+          "imposedBy": "p-timeout.context.charter"
+        }
+      ],
+      "grants": [],
+      "hash": "e2cdb44165ed338bbc4c2543735d5b6cc5278c9aab7d16287e842cf840d0eb24"
+    }
+  },
+  "blocks": [],
+  "results": [
+    {
+      "goal": "p-timeout-resolve",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-resolve",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "597e487911ce32f5f6d9fc37b52a822bc5201e446a4714691ade7cc30faf1e59",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-reject",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-reject",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "b98a7b6018d424884e430c70e3de1265e336f33162190758a6800e962af8ff08",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-timeout",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-timeout",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "1d22bdcebf774c528052fe52f9042236eded9e1ea859edae96070de33de584d7",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-message",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-message",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "b6b13362dc98f96f71b68b9f4a17f42cccab7cd1474b8eee2e05fc4186de3c25",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-silent",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-silent",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "2fc5d4a11e467ab63d08c446e3cf6fcb12325084a7b746c1bfaefe4040876c60",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-fallback",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-fallback",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "6938e782c2040d6df16b051eac6b26178c64c2501fd41d015551661b84cc9501",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-validate",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-validate",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-clear",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-clear",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "c5b08ccc3ac010621acfd7397e7f1cf63089380539cbbd16d4371dcda8b8ae75",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-abort",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-abort",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "53cf7bcfd85e111a15fda4a3eb8922aabb055a1862b7ef4c6b4383d8fdffb8ca",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-cancel",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-cancel",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "1846488dceb1da8ddb4fb9a46fe775c73f3f00032a0a6dfe2e52004f925748e9",
+      "value": 0
+    },
+    {
+      "goal": "p-timeout-infinity",
+      "measure": {
+        "from": "artifact:acceptance.p-timeout-infinity",
+        "version": 1,
+        "unit": "undemonstrated"
+      },
+      "verdict": "pass",
+      "bound": {
+        "max": 0,
+        "open": false
+      },
+      "input": "261b1041f71331f36ee6ab48a86d786e16d381033a7b47536e13a4d1e27a83d6",
+      "value": 0
+    }
+  ],
+  "demonstrated": {
+    "p-timeout.context.charter": [],
+    "p-timeout.context.compatibility": [],
+    "p-timeout.context.clarity": [],
+    "p-timeout.context.focus": [],
+    "p-timeout.context.implementation": [],
+    "p-timeout-resolve": [
+      "resolve"
+    ],
+    "p-timeout-reject": [
+      "reject"
+    ],
+    "p-timeout-timeout": [
+      "timeout"
+    ],
+    "p-timeout-message": [
+      "message"
+    ],
+    "p-timeout-silent": [
+      "silent"
+    ],
+    "p-timeout-fallback": [
+      "fallback"
+    ],
+    "p-timeout-validate": [
+      "validate"
+    ],
+    "p-timeout-clear": [
+      "clear"
+    ],
+    "p-timeout-abort": [
+      "abort"
+    ],
+    "p-timeout-cancel": [
+      "cancel"
+    ],
+    "p-timeout-infinity": [
+      "infinity"
+    ]
+  },
+  "attestations": [
+    {
+      "name": "artifact:acceptance.p-timeout-resolve",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "597e487911ce32f5f6d9fc37b52a822bc5201e446a4714691ade7cc30faf1e59",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "7Y+VW71YtK9O25h2+NV+u90qNzGXR8SMqawFlFIaTLvar+Ju3DaM7LK+B45XEdbR+WWYo909lOg4a4Tieo4ZAg==",
+      "content": {
+        "demonstrated": [
+          "resolve"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-reject",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "b98a7b6018d424884e430c70e3de1265e336f33162190758a6800e962af8ff08",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "OgWJEmjj3Y7Go9iGxLbo8CrSRVxvrGM+UDBq0+m87Crmegy9AZAfB9y1YP11q0TTejAMiY5mhU0+TQg79wr/Bw==",
+      "content": {
+        "demonstrated": [
+          "reject"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-timeout",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "1d22bdcebf774c528052fe52f9042236eded9e1ea859edae96070de33de584d7",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "yIMfWZiUdQn+G8VSsUxQVV9P0Aazogk74U6F9lXV0GJJ9kUg7n2IRwGPzTPMhab13FU1SAvIgdg+LY7It1WEDg==",
+      "content": {
+        "demonstrated": [
+          "timeout"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-message",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "b6b13362dc98f96f71b68b9f4a17f42cccab7cd1474b8eee2e05fc4186de3c25",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "6GwLyoOMXGu2pAn981vTUGv6tGOryaXu8Bsl9TZoCEqys/xXmOYcrhHm6h8kzmlkWnfeXURWaU/AMfhWrIYQBA==",
+      "content": {
+        "demonstrated": [
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-silent",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "2fc5d4a11e467ab63d08c446e3cf6fcb12325084a7b746c1bfaefe4040876c60",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "0x5bJAJd+HOq9xloR5ECPtTXxgbI/LBYUfKeffbnZI2zrBNqyOeCae35AG6p/1dOMrzVPFpa4uoXXfHzZZ7JDA==",
+      "content": {
+        "demonstrated": [
+          "silent"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-fallback",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "6938e782c2040d6df16b051eac6b26178c64c2501fd41d015551661b84cc9501",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "O4fb10rgulK2mE23AZa97Wq+eJaNG5QXsNEHY64xPV2EMrWeJy2HzBkHwuuTNqu0HJQwvjSAHHYXYVyfk1avAw==",
+      "content": {
+        "demonstrated": [
+          "fallback"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-validate",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "fab4ad0d45bccb255bdd5717a2f3cb09f1ff464a49bc6707a446396a178fdc3e",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "g3mSka33bc7+3zBgMG11CtHuSTOmVkV+4930ZOuXzM9K0vYypqsy/FiJndwznErVelZyrt1XmJfZKMrKe4LeBA==",
+      "content": {
+        "demonstrated": [
+          "validate"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-clear",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "c5b08ccc3ac010621acfd7397e7f1cf63089380539cbbd16d4371dcda8b8ae75",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "vuVEX1e5lOAvchhjDk5qkwxjsijMVdXAuPbyaFePEX2AiGsy25TDK4a2p6dQun+M001iw/aFly18YI1kvLDfCQ==",
+      "content": {
+        "demonstrated": [
+          "clear"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-abort",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "53cf7bcfd85e111a15fda4a3eb8922aabb055a1862b7ef4c6b4383d8fdffb8ca",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "0lbhLbKIV1M5P3SJfBxPPkuZ795vQne4QYWcXp9zcI28qDJ3rbIuB50Db/VD+9wUAloN1aRVwiuUqb6LJXqUBg==",
+      "content": {
+        "demonstrated": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-cancel",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "1846488dceb1da8ddb4fb9a46fe775c73f3f00032a0a6dfe2e52004f925748e9",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "oS23kxuI75H2X1GUp40Zsn+3AU1Ai6ZVeqnO62Ng2We8KnLP3MTbMEHj490Yl9MgcSCtevAuNJu+BHKle5GABg==",
+      "content": {
+        "demonstrated": [
+          "cancel"
+        ]
+      }
+    },
+    {
+      "name": "artifact:acceptance.p-timeout-infinity",
+      "subject": "bc601e79f92d9cc30dde34915244380e7b417ae5c322ba648b652d81c1f5de1e",
+      "hash": "261b1041f71331f36ee6ab48a86d786e16d381033a7b47536e13a4d1e27a83d6",
+      "attestedBy": "runner:testbed-loop-independent",
+      "signature": "XHZdFgz09Z5pc317AqEVz88mqk+RcyzWUhvdMgzGkivSLNUC/PTWrHQCOcDBLklHDjJj95uI1i16vrpWzLo4Bw==",
+      "content": {
+        "demonstrated": [
+          "infinity"
+        ]
+      }
+    }
+  ],
+  "runnerPublicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA1anM84irVrYB0zkKCLjQVQyZw6iY4hyMj8gZH49KdDY=\n-----END PUBLIC KEY-----\n",
+  "node": "v26.13.0"
+}

@@ -5,7 +5,7 @@ import {resolve,join,relative,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync,spawn} from 'node:child_process';
 import {Engine,MemoryStore,KeyRing,ed25519Signer,goal,attest,acceptanceInput} from '../../src/index.ts';
-import {demonstratedEntries} from './replay.mjs';
+import {demonstratedEntries,readGoalBundle,bundleAggregate} from './replay.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const save=(p,x)=>writeFileSync(p,JSON.stringify(x,null,2)+'\n');
@@ -49,8 +49,8 @@ export async function runLoop(config){
   if(c.builder.command&&!c.builder.command.some(x=>x.includes('{request}')))throw Error('Builder command requires {request}');
   if(c.builder.handoff&&(!Number.isInteger(c.builder.timeoutMs)||c.builder.timeoutMs<1))throw Error('Handoff requires bounded timeoutMs');
   for(const p of [c.source,c.bundle,c.suiteRoot])if(pathsOverlap(c.output,p))throw Error('Output must be separate from inputs');
-  const specs=read(join(c.bundle,'goals.json'));if(!Array.isArray(specs)||!specs.length)throw Error('Goals cannot be empty');
-  const goals=specs.map(s=>goal(s));
+  const bundle=readGoalBundle(c.bundle);
+  const {specs,goals,acceptanceGoals}=bundle;
   const suiteIds=new Set();
   const suites=c.suites.map(s=>{
     if(!s.id||!/^[a-zA-Z0-9_-]+$/.test(s.id)||suiteIds.has(s.id))throw Error('Suite IDs must be unique safe filenames');suiteIds.add(s.id);
@@ -59,7 +59,7 @@ export async function runLoop(config){
     return {...s,cases};
   });
   const cases=suites.flatMap(s=>s.cases);demonstratedEntries(goals,cases,[]);
-  if(goals.some(g=>!Object.keys(g.acceptance).length||Object.keys(g.acceptance).some(e=>!cases.some(x=>x.goalId===g.id&&x.entryId===e))))throw Error('Every goal requires acceptance entries and complete registered coverage');
+  if(acceptanceGoals.some(g=>Object.keys(g.acceptance).some(e=>!cases.some(x=>x.goalId===g.id&&x.entryId===e))))throw Error('Every goal requires acceptance entries and complete registered coverage');
   const pinned={configSha256:hash(JSON.stringify(c)),source:manifest(c.source),requirements:manifest(c.bundle),probes:manifest(c.suiteRoot),engine:manifest(fileURLToPath(new URL('../../src/',import.meta.url))),harness:hash(readFileSync(fileURLToPath(import.meta.url))),replay:hash(readFileSync(fileURLToPath(new URL('./replay.mjs',import.meta.url))))};
   const verifyInputs=()=>{verify(c.source,pinned.source);verify(c.bundle,pinned.requirements);verify(c.suiteRoot,pinned.probes);verify(fileURLToPath(new URL('../../src/',import.meta.url)),pinned.engine);if(hash(readFileSync(fileURLToPath(import.meta.url)))!==pinned.harness||hash(readFileSync(fileURLToPath(new URL('./replay.mjs',import.meta.url))))!==pinned.replay)throw Error('Harness changed');};
   mkdirSync(c.output,{recursive:true});save(join(c.output,'config.json'),c);save(join(c.output,'pinned-inputs.json'),pinned);
@@ -92,19 +92,19 @@ export async function runLoop(config){
       const runner=ed25519Signer('runner:testbed-loop-independent'),actor=ed25519Signer('agent:feedback-builder'),engineKey=ed25519Signer('engine:testbed-loop'),owner=ed25519Signer('op:kyle');
       const trust=new KeyRing();for(const key of [runner,actor,engineKey,owner])trust.add(key.signer.id,key.publicKey);
       const rootId='testbed.loop.aggregate';if(goals.some(g=>g.id===rootId))throw Error('Reserved aggregate goal ID');
-      const aggregate=goal({id:rootId,statement:'All scoped acceptance entries are independently demonstrated.',owner:'op:kyle',workspace:'main',governedBy:goals.map(g=>g.id),nextReview:{on:'loop-evaluated'}});
+      const aggregate=bundleAggregate(bundle,rootId,'loop-evaluated');
       const evidenceIdentity={configSha256:pinned.configSha256,suiteCommands:suites.map(s=>({id:s.id,cases:s.cases,command:s.command})),artifact:identity,requirements:pinned.requirements,probes:pinned.probes,resultsSha256:hash(readFileSync(join(dir,'results.json'))),engine:pinned.engine,harnessSha256:pinned.harness,replaySha256:pinned.replay};
       const store=new MemoryStore(),base=store.seed('main',{'evidence.json':JSON.stringify(evidenceIdentity)}),subject=await store.candidate('main',base,base,{files:{}});
-      const inputs=goals.map(g=>attest(runner.signer,{name:acceptanceInput(g.id),subject,content:{demonstrated:demonstrated[g.id]}}));
+      const inputs=acceptanceGoals.map(g=>attest(runner.signer,{name:acceptanceInput(g.id),subject,content:{demonstrated:demonstrated[g.id]}}));
       const engine=new Engine({goals:[...goals,aggregate],store,signer:engineKey.signer,trust});
       const check=await engine.check({requestId:`loop:${n}:${subject}`,goal:rootId,base,change:{files:{}},actor:actor.signer,onBehalfOf:'op:kyle',why:'Independent probes on immutable feedback-assisted candidate',inputs});
       frozen();
-      const measurement={evidenceIdentity,subject,verdict:check.verdict,blocks:check.blocks,results:check.results,demonstrated,attestations:inputs,runnerPublicKey:runner.publicKey,node:process.version};save(join(dir,'measurement.json'),measurement);
+      const measurement={evidenceIdentity,subject,verdict:check.verdict,...(check.contexts?{contexts:check.contexts}:{}),blocks:check.blocks,results:check.results,demonstrated,attestations:inputs,runnerPublicKey:runner.publicKey,node:process.version};save(join(dir,'measurement.json'),measurement);
       const passed=check.verdict==='pass'&&results.every(r=>r.status==='pass');
       summary.attempts.push({attempt:n,verdict:check.verdict,passed,directory:dir});save(join(c.output,'driver.json'),summary);
       if(passed){sealedAttempts.set(dir,manifest(dir));summary.status='pass';break;}
       const failed=cases.filter(x=>results.find(r=>r.id===x.id)?.status!=='pass').map(x=>({...x,goal:specs.find(g=>g.id===x.goalId),observed:results.find(r=>r.id===x.id)}));
-      const feedback={attempt:n,failedCaseIds:failed.map(x=>x.id),failed,engine:{verdict:check.verdict,blocks:check.blocks},rerun:'All registered suites will be rerun in fresh processes; all acceptance cases must pass.'};save(join(dir,'feedback.json'),feedback);
+      const feedback={attempt:n,failedCaseIds:failed.map(x=>x.id),failed,engine:{verdict:check.verdict,...(check.contexts?{contexts:check.contexts}:{}),blocks:check.blocks},rerun:'All registered suites will be rerun in fresh processes; all acceptance cases must pass.'};save(join(dir,'feedback.json'),feedback);
       sealedAttempts.set(dir,manifest(dir));
       if(n===c.maxRepairs){summary.status='exhausted';break;}
       workspace=join(c.output,'work',`repair-${n+1}`);cpSync(candidate,workspace,{recursive:true});

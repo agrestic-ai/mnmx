@@ -7,7 +7,7 @@ export default goal({
   measure: demonstrated,
   acceptance: {
     stalled: "Stalled: a goal's gap to its target is still open while its velocity is flat or negative.",
-    drift: "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe.",
+    drift: "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe. A serving goal with no hold imposes no passing-record prerequisite: adding a statement-only serving goal, even one with no records, does not suppress otherwise valid drift.",
     friction: "Friction: lands and rejections, the rejection rate, how often each hold blocked work, and open overrides with the age of the oldest.",
     sizing: "Sizing: each claim's estimate beside the hours to its land, and whether it expired unfinished.",
     calibration: "Calibration: each judge's agreement with operators, and operators' agreement with each other, on the goal's records.",

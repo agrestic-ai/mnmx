@@ -1,0 +1,68 @@
+globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+import { resolve } from './graph.js';
+import { Reader, readGoal, relevantHistory } from './read.js';
+import { submit } from './submit.js';
+import { claim, checkpoint } from './claims.js';
+import { observe } from './observe.js';
+import { judgment } from './judges.js';
+import { series } from './series.js';
+import { signals, rollup } from './signals.js';
+import { Queue } from './queue.js';
+export class Engine {
+    context;
+    queue = new Queue();
+    constructor(options) {
+        if (!options.signer.id.startsWith('engine:') || !options.trust.has(options.signer.id))
+            throw Error('Trusted engine signer required');
+        options.store.trust = options.trust;
+        this.context = { resolution: resolve(options.goals), store: options.store, trust: options.trust, signer: options.signer, reader: new Reader(options.store, options.trust), now: options.now ?? (() => new Date().toISOString()), retries: options.retries ?? 3 };
+    }
+    read(id) {
+        return readGoal(this.context.resolution, this.context.reader, id, this.context.now());
+    }
+    check(request) {
+        return submit(this.context, request, true);
+    }
+    submit(request) {
+        return this.queue.run(request.goals ?? [request.goal], () => submit(this.context, request));
+    }
+    claim(request) {
+        return this.queue.run([request.goal], async () => claim(this.context, request));
+    }
+    checkpoint(request) {
+        return this.queue.run([request.goal], async () => checkpoint(this.context, request));
+    }
+    release(request) {
+        return this.queue.run([request.goal], async () => checkpoint(this.context, request, true));
+    }
+    observe(request) {
+        return this.queue.run([request.goal], async () => observe(this.context, request));
+    }
+    judgment(request) {
+        return this.queue.run([request.goal], async () => judgment(this.context, request));
+    }
+    history(id) {
+        return this.context.reader.history(id);
+    }
+    series(id, selection = {}) {
+        const g = this.context.resolution.goals.get(id);
+        if (!g)
+            throw Error('Unknown goal');
+        return series(relevantHistory(this.context.resolution, this.context.reader, id), g, selection);
+    }
+    signals(id, tolerance = 0) {
+        return structuredClone({ ...globalThis.__auditSpread(signals(this.context, id, tolerance)), serving: rollup(this.context, id) });
+    }
+    reviews() {
+        return [...this.context.resolution.goals.keys()].map(id => this.read(id)).reduce((out, v) => {
+            const kind = v.review;
+            if (kind === 'due' || kind === 'overdue')
+                out.due.push(v.goal.id);
+            else if (kind === 'event')
+                out.events.push(v.goal.id);
+            else if (kind === 'evidence')
+                out.evidence.push(v.goal.id);
+            return out;
+        }, { due: [], events: [], evidence: [] });
+    }
+}

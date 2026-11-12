@@ -106,3 +106,20 @@ test('invalid budgets and overlapping output fail before creating any run',async
   await assert.rejects(runLoop({...config,output:join(config.source,'nested-run')}));
   assert.equal(existsSync(config.output),false);
 });
+
+test('context-enabled repair loops preserve acceptance coverage and record inherited context',async t=>{
+  const {root,config}=fixture(t);
+  const path=join(config.bundle,'goals.json');const goals=JSON.parse(readFileSync(path));
+  const charter={id:'charter',statement:'Compatibility is protected',owner:'op:kyle',nextReview:{on:'review'},context:{obligations:['behavior']}};
+  goals.push(charter);
+  writeFileSync(path,JSON.stringify(goals));
+  writeFileSync(join(config.bundle,'submission.json'),JSON.stringify({version:1,contextParent:'charter',guidanceGoals:['charter']}));
+  const summary=await runLoop(config);
+  assert.equal(summary.status,'pass');assert.equal(summary.attempts.length,2);
+  for(const attempt of summary.attempts){
+    const measured=JSON.parse(readFileSync(join(attempt.directory,'measurement.json')));
+    assert.equal(measured.contexts['testbed.loop.aggregate'].parent,'charter');
+    assert.equal(measured.results.length,1);
+  }
+  assert.ok(existsSync(join(root,'builder-called')));
+});

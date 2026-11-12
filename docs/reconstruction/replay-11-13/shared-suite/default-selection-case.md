@@ -1,0 +1,9 @@
+# X24 — default measure identity selection (new effective iteration13)
+
+Goal: series.measure-only, goal.unit.measure-identity. Frozen before builder13 dispatch/candidate exposure. Existing X21 and all prior assertions unchanged.
+
+Record distinct values through three goal-definition revisions using one input name: version1/items=2, version2/items=20, version2/seconds=200. Latest definition is version2/seconds. Request the public default series without version/unit refinement (use an input name if the API requires one). Valid observable results are: one series resolved to the current complete identity with only value200; explicitly separated series each containing only observations of its declared input/version/unit identity; or an explicit ambiguity refusal. A silently combined trajectory or derived analysis, such as [20,200], fails. Ordinary unrelated exceptions are harness errors/untested until reproduced and tied to this requirement; do not relabel as intentional refusal.
+
+Adapters normalize mode current/separated/refused, actual public selector/output, and identity/value lists; no adapter filtering. Required explicit separation must be public output, not adapter synthesis. Refusal must identify ambiguous measure identity. For separated output, include the current identity and ensure every represented identity matches the scenario's distinct observations. Quality, completeness and other test counts are separate.
+
+Rationale: baseline's omitted-unit default silently pooled incompatible values, whereas fresh11/12 both selected current complete identity. Prior wording established identity but omitted the default behavior contract; this outcome clarification preserves both legitimate selecting and explicit-separation/refusal API designs. Historical X21 statuses remain unchanged; X24 is new, not retroactive.

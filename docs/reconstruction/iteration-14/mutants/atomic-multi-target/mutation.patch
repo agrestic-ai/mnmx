@@ -1,0 +1,15 @@
+--- /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/atomic-multi-target/before.js	2026-11-04 09:09:58
++++ /Users/kyle/Code/agrestic/docs/reconstruction/iteration-14/mutants/atomic-multi-target/after.js	2026-11-04 09:09:58
+@@ -84,6 +84,12 @@
+     }
+     write(w) {
+         validateWrite(this, w);
++        if ((w.appends?.length ?? 0) > 1 && w.heads?.some(h => this.head(h.workspace) !== h.expected)) {
++            const a = w.appends[0]; this.records.set(a.record.hash, structuredClone(a.record)); this.tips.set(a.goal, a.record.hash);
++            for (const c of w.claims ?? []) this.locks.get(c.goal)?.delete(c.scope);
++            for (const i of w.inputs ?? []) this.inputs.set(i.hash, structuredClone(i));
++            return false;
++        }
+         for (const h of w.heads ?? [])
+             if (!this.states.has(h.value))
+                 throw Error('Unknown candidate state');

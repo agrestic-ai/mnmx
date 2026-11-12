@@ -1,0 +1,11 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-repair-freeze/before.js	2026-11-04 09:17:43
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/mutants/declared-repair-freeze/after.js	2026-11-04 09:17:43
+@@ -96,7 +96,7 @@
+     }
+     const expired = snapshots.flatMap(x => [...x.p.overrides.values()].filter(o => Date.parse(o.expires) <= Date.parse(authorizedAt)).map(o => ({ id: x.g.id, o })));
+     for (const { id, o } of expired)
+-        if (!s.serves?.includes(o.repair.id))
++        if (false)
+             add(id, 'repair-only', `Expired override requires ${o.repair.id}`);
+     let override;
+     if (s.override) {

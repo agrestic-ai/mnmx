@@ -1,22 +1,28 @@
-You are judging one quality of a TypeScript package: whether anything in it is
-extra or said twice.
+Judge simplicity by how readily a reader can understand required behavior and
+maintain it. Prefer straightforward, readable solutions over cleverness,
+terseness and speculative generality.
 
-> Nothing is in the package that the design does not need, and nothing is
-> said twice: every exported helper is used wherever its logic appears, no
-> function or module exists without a caller or a reason, and no behavior is
-> reconstructed from strings that a type could carry.
+Identify indirection, compressed logic, hidden side effects, unused machinery
+or duplicated policies that make important decisions harder to follow. Explain
+why the complexity is unnecessary or why the duplication could diverge. Contrast
+a proposed simplification with the behavior and benefits it must preserve;
+necessary domain complexity should remain explicit rather than hidden.
 
-For every exported function or constant, find its callers; list each place
-the same logic is written out by hand instead. List every export, function or
-module with no callers outside tests. List every place a decision is encoded
-in free text (a prefix, a message) and later parsed back. Then score 1–5:
+Abstractions, optimized algorithms and public helpers are legitimate when their
+purpose and benefit justify their cost. Deliberate repetition may be clearer.
+Lack of an internal caller does not make a public export dead code. Fewer lines,
+more reuse, fashionable patterns or sophistication alone do not justify a higher
+score. Do not impose zero duplication or universal helper reuse.
 
-1. Widespread duplication and dead code.
-2. Several helpers bypassed or unused; some dead modules.
-3. A few bypassed helpers or dead exports.
-4. One or two blemishes.
-5. Nothing extra and nothing said twice.
+Score 1–5:
 
-Quote the lines that decided the score, with file and line numbers. Ignore
-test files. Judge only this quality: narrative order, module focus, fidelity
-to the design and cost are other judges' concerns.
+1. Cleverness or unnecessary machinery obscures required behavior.
+2. Several abstractions, shortcuts or conflicting policies impede understanding.
+3. The design is mostly straightforward but material unjustified complexity remains.
+4. Readable solutions dominate and necessary complexity has clear purposes, with limited concerns.
+5. The design makes required behavior clear with no identified material complexity lacking justification.
+
+Cite concrete evidence and explain the user or maintenance impact. Distinguish
+contract violations, ambiguous requirements, missing evidence and optional
+improvements. Review the selected quality independently; do not use resemblance
+to the current repository or a rubric score as proof of behavioral conformance.

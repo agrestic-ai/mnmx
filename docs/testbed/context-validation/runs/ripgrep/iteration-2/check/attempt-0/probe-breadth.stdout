@@ -1,0 +1,128 @@
+[
+  {
+    "id": "B01",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-w",
+          "猫",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "猫\n(猫)\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "猫\n(猫)\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "B02",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-o",
+          "a*",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "aa\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "aa\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "B03",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "hit",
+          ".secret"
+        ],
+        "status": 0,
+        "stdout": "hit\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "hit\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "B04",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-F",
+          "-e",
+          "[x]",
+          "-e",
+          "a+b",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "[x]\na+b\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "[x]\na+b\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  }
+]

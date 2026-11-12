@@ -38,7 +38,7 @@ after(() => rm(dir, { recursive: true, force: true }));
 describe("GitStore", () => {
   /** One set of keys for every engine over this repository: its chains are verified against them. */
   const people = actors();
-  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
+  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", head: "h", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
 
   it("keeps each goal's records as commits on its own ref [git.truth#record-refs]", async () => {
     const store = new GitStore(dir);
@@ -53,6 +53,23 @@ describe("GitStore", () => {
     assert.equal(git("rev-list", "--count", "refs/records/r"), "2");
     assert.equal(git("cat-file", "-t", "refs/records/r"), "commit");
     assert.equal(await store.recordHead("other"), null, "another goal's chain is untouched");
+  });
+
+  it("reads across bounded batches and returns only a requested suffix [records#verify-on-read]", async () => {
+    const store = new GitStore(dir);
+    const records = [];
+    let prev: string | null = null;
+    for (let i = 0; i < 67; i++) {
+      const record = sign(body(prev, `batch-${i}`, "batched"), people.ana, people.engine);
+      await store.write([{ op: "append", goal: "batched", record }]);
+      records.push(record);
+      prev = recordHash(record);
+    }
+    assert.deepEqual(await store.records("batched"), records);
+    for (const offset of [0, 31, 32, 64, 66]) {
+      assert.deepEqual(await store.records("batched", recordHash(records[offset]!)), records.slice(offset + 1));
+    }
+    assert.deepEqual(await store.records("batched", "missing"), records, "a missing prefix is returned for the engine to refuse");
   });
 
   it("accepts one append per chain from its tip, and only one winner [git.truth#one-append]", async () => {
@@ -219,5 +236,35 @@ describe("GitStore", () => {
     const out = (await engine.submit({ requestId: "moved-1", goal: "checkout", base, change, actor: who.ana, why: "late", inputs: evidence(who.runner, candidate, 90) })) as Landed;
     assert.equal(out.kind, "land");
     assert.equal(await store.head("main"), candidate);
+  });
+});
+
+describe("GitStore claim transactions", () => {
+  it("records one no-op submit across independent engines [submit#request-id]", async () => {
+    const who = actors();
+    const store = new GitStore(dir);
+    const goals = chain().map((goal) => goal.id === "checkout" ? { ...goal, id: "atomic-submit", governedBy: [], workspace: "main" } : goal);
+    const options = { goals, store, signer: who.engine, trust: who.keys };
+    const base = (await store.head("main"))!;
+    const request = { requestId: "same-no-op", goal: "atomic-submit", base, change: base, actor: who.ana, why: "No-op" };
+    const first = new Engine(options);
+    const outcomes = await Promise.all([first.submit(request), new Engine(options).submit(request)]);
+    assert.deepEqual(outcomes[0], outcomes[1]);
+    assert.equal((await first.records("atomic-submit")).length, 1);
+    assert.equal(await store.head("main"), base);
+  });
+
+  it("creates one signed record and one claim atomically across engine instances [claims#lock]", async () => {
+    const who = actors();
+    const store = new GitStore(dir);
+    const options = { goals: chain().map((goal) => goal.id === "checkout" ? { ...goal, id: "atomic-work" } : goal), store, signer: who.engine, trust: who.keys };
+    const request = { goal: "atomic-work", scope: "atomic", actor: who.ana, estimate: "1", expects: "progress", why: "claim" };
+    const outcomes = await Promise.all([new Engine(options).claim(request), new Engine(options).claim(request)]);
+    assert.equal(outcomes.filter((outcome) => outcome.held).length, 1);
+    const records = await new Engine(options).records("atomic-work");
+    assert.equal(records.filter((record) => record.kind === "claim" && record.claim.scope === "atomic").length, 1);
+    const locks = await store.claimed("atomic-work");
+    assert.equal(locks.filter((lock) => lock.body.scope === "atomic").length, 1);
+    assert.ok(locks.find((lock) => lock.body.scope === "atomic")!.body.nonce);
   });
 });

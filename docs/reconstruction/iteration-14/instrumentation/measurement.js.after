@@ -1,0 +1,38 @@
+globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x;
+import { measureIdentity } from './graph.js';
+import { admit } from './inputs.js';
+export function measure(rule, evidence, subject, actor, accountable, trust) {
+    const m = rule.measure;
+    const result = { goal: rule.goal, identity: measureIdentity(m), from: m.from, version: m.version, unit: m.unit, verdict: 'unknown' };
+    const input = evidence.map(x => admit(x, m, subject, actor, accountable, trust)).find(Boolean);
+    if (!input)
+        return { result: { ...globalThis.__auditSpread(result), reason: 'Missing, stale or untrusted input' } };
+    try {
+        result.input = input.hash;
+        if ('value' in m) {
+            const value = m.value(input.payload);
+            if (!Number.isFinite(value))
+                throw Error('Quantity is not finite');
+            result.value = value;
+            const bound = rule.hold;
+            result.verdict = value >= (bound.min ?? -Infinity) && value <= (bound.max ?? Infinity) ? 'pass' : 'fail';
+        }
+        else if ('check' in m) {
+            const checked = m.check(input.payload, rule.hold.choice);
+            result.verdict = (typeof checked === 'boolean' ? checked : checked.pass) ? 'pass' : 'fail';
+            if (typeof checked !== 'boolean')
+                result.reason = checked.reason;
+        }
+        else {
+            result.verdict = input.payload === true || (typeof input.payload === 'object' && input.payload !== null && input.payload.approved === true) ? 'pass' : 'fail';
+        }
+    }
+    catch (error) {
+        result.verdict = 'unknown';
+        result.reason = String(error);
+    }
+    return { result, input };
+}
+export function trackingBound(m) {
+    return 'value' in m ? {} : 'check' in m ? { choice: undefined } : { required: true };
+}

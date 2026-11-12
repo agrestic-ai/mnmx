@@ -25,16 +25,22 @@ type Selector = { version?: number; unit?: string };
 const matches = (m: MeasureId, from: string, s: Selector): boolean =>
   m.from === from && (s.version === undefined || m.version === s.version) && (s.unit === undefined || (m.unit ?? "") === s.unit);
 
-/** The selector with its version settled: the one asked for, or the latest recorded. */
+/** Resolve the latest version, then require an unambiguous unit. */
 function settle(records: Record[], from: string, s: Selector): Selector {
-  if (s.version !== undefined) return s;
-  let latest: number | undefined;
-  for (const r of records) {
-    for (const x of r.results) {
-      if (matches(x.measure, from, s) && (latest === undefined || x.measure.version > latest)) latest = x.measure.version;
+  let version = s.version;
+  if (version === undefined) {
+    for (const r of records) for (const x of r.results) {
+      if (matches(x.measure, from, s) && (version === undefined || x.measure.version > version)) version = x.measure.version;
     }
   }
-  return latest === undefined ? s : { ...s, version: latest };
+  const selected = { ...s, ...(version === undefined ? {} : { version }) };
+  if (s.unit !== undefined) return selected;
+  const units = new Set<string>();
+  for (const r of records) for (const x of r.results) {
+    if (matches(x.measure, from, selected)) units.add(x.measure.unit ?? "");
+  }
+  if (units.size > 1) throw new Error(`ambiguous unit for ${from} version ${version}; select a unit`);
+  return { ...selected, unit: units.values().next().value ?? "" };
 }
 
 /**
@@ -109,12 +115,13 @@ export function gap(smoothed: Point[], target: number, direction: Direction): nu
 
 /** A range of dates, or nothing: a single-date ETA is never shown. */
 export function forecast(remaining: number | null, v: Velocity | null, from: Date): { from: Date; to: Date } | null {
-  if (remaining === null || !v || v.flat || v.ci[0] <= 0) return null;
-  if (remaining === 0) return { from, to: from };
+  if (remaining === null || remaining <= 0 || !v || v.flat || v.ci[0] <= 0) return null;
   // An interval with no width would make the range one date: an ETA, which is never shown.
   if (v.ci[0] === v.ci[1]) return null;
   const week = 7 * 86_400_000;
-  return { from: new Date(from.getTime() + (remaining / v.ci[1]) * week), to: new Date(from.getTime() + (remaining / v.ci[0]) * week) };
+  const start = new Date(from.getTime() + (remaining / v.ci[1]) * week);
+  const end = new Date(from.getTime() + (remaining / v.ci[0]) * week);
+  return start < end ? { from: start, to: end } : null;
 }
 
 // ------------------------------------------------------------------ noise

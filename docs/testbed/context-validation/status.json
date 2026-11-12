@@ -1,0 +1,1154 @@
+{
+  "generated": "2026-11-12T14:38:22.267Z",
+  "freshReplay": {
+    "date": "2026-11-12",
+    "request": "Fresh agents using unchanged updated goals only, no coaching; one cycle each",
+    "isolation": "Instruction-only on shared filesystem",
+    "builders": "Separate fresh gpt-6.1-sol/high agents",
+    "evaluation": "Separate fresh gpt-6.1-sol/high evaluator plus pinned expanded v3 suites",
+    "projects": [
+      {
+        "project": "redis",
+        "iteration": 3,
+        "goalBundleVersion": 2,
+        "coached": false,
+        "total": 49,
+        "pass": 49,
+        "failures": [],
+        "engineVerdict": "pass",
+        "artifactSha256": "fe8daff9210746281b8904a1b489113edfe84bf208e45e634f85041e5abb98d8",
+        "run": "runs/redis/iteration-3",
+        "review": "runs/redis/iteration-3/review/report.md"
+      },
+      {
+        "project": "ripgrep",
+        "iteration": 4,
+        "goalBundleVersion": 3,
+        "coached": false,
+        "total": 86,
+        "pass": 84,
+        "failures": [
+          "final-rg-nested-quantifiers",
+          "final-rg-duplicate-capture-name"
+        ],
+        "engineVerdict": "fail",
+        "artifactSha256": "79f785672a58565734f876076b6d96491ac975cb889846bc4ff5c3b4de33280c",
+        "run": "runs/ripgrep/iteration-4",
+        "review": "runs/ripgrep/iteration-4/review/report.md"
+      }
+    ],
+    "allExpandedSuitesPass": false,
+    "redisDurability": "Registered SAVE/restart behavior passes; persistence of writes after last SAVE on orderly shutdown remains unresolved.",
+    "previousCohort": "The prior 567-case pass used explicitly coached Redis and ripgrep repairs; it is not evidence these fresh builds pass."
+  },
+  "revisedReplay": {
+    "date": "2026-11-12",
+    "request": "Revise goals for two ripgrep failures and Redis shutdown durability, then perform one fresh uncoached cycle each",
+    "projects": [
+      {
+        "project": "redis",
+        "iteration": 4,
+        "goalBundleVersion": 3,
+        "coached": false,
+        "registered": {
+          "passed": 53,
+          "total": 53,
+          "engineVerdict": "pass"
+        },
+        "artifactSha256": "8ab0947c5592944fc62d7c9c7bec96e75b1df474b4fd488521ee8dfc08d31d5c",
+        "run": "runs/redis/iteration-4",
+        "review": "runs/redis/iteration-4/review/report.md"
+      },
+      {
+        "project": "ripgrep",
+        "iteration": 5,
+        "goalBundleVersion": 4,
+        "coached": false,
+        "registered": {
+          "passed": 86,
+          "total": 86,
+          "engineVerdict": "pass"
+        },
+        "artifactSha256": "bbb50aca7e371e3dbb335eb553b91930e657e4e819856a52ffe6d96cd9dfdd57",
+        "run": "runs/ripgrep/iteration-5",
+        "review": "runs/ripgrep/iteration-5/review/report.md"
+      }
+    ],
+    "registeredSuitesPass": true,
+    "fullConformanceEstablished": false,
+    "supplementalFindings": [
+      {
+        "project": "ripgrep",
+        "finding": "Two valid Unicode capture names are falsely rejected;11/13 supplemental cases pass. Precise capture-name character grammar remains implicit in target compatibility.",
+        "examples": [
+          "^(?<alpha²>aa)$",
+          "-e ^(?<first>aa)$ -e ^(?<a𐩀>b)$"
+        ]
+      }
+    ],
+    "isolation": "Separate fresh contexts, instruction-based shared filesystem isolation; only revised bundle and initially empty output supplied to each builder.",
+    "goalsPreserved": "All previous IDs, protected obligations and acceptance text retained; clarifying examples appended.",
+    "redisSuite": "All49 previous cases retained verbatim plus four shutdown cases; pinned Redis passes53/53, prior reconstruction fails all four new cases twice."
+  },
+  "scope": "23 previously defined open-source compatibility projects; retained contract limits are explicit in coverage maps",
+  "projects": [
+    {
+      "project": "clsx",
+      "entries": 10,
+      "cases": 18,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/clsx/coverage.md",
+      "baseline": {
+        "total": 18,
+        "pass": 17,
+        "nonpassing": [
+          {
+            "id": "clsx-R-empty-key",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/clsx/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/clsx/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/clsx",
+        "status": "pass",
+        "results": {
+          "total": 18,
+          "pass": 18,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "dequal",
+      "entries": 10,
+      "cases": 21,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/dequal/coverage.md",
+      "baseline": {
+        "total": 21,
+        "pass": 19,
+        "nonpassing": [
+          {
+            "id": "dequal-B-map-missing-undefined",
+            "status": "fail"
+          },
+          {
+            "id": "dequal-B-plain-constructor-key",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dequal/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 18,
+            "pass": 18,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dequal/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/dequal",
+        "status": "pass",
+        "results": {
+          "total": 21,
+          "pass": 21,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "dlv",
+      "entries": 10,
+      "cases": 20,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/dlv/coverage.md",
+      "baseline": {
+        "total": 20,
+        "pass": 17,
+        "nonpassing": [
+          {
+            "id": "dlv-B-empty-string-property",
+            "status": "fail"
+          },
+          {
+            "id": "dlv-R-undefined-root-empty-path",
+            "status": "fail"
+          },
+          {
+            "id": "dlv-R-primitive-intermediates",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dlv/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dlv/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dlv/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 20,
+            "pass": 20,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/dlv",
+        "status": "pass",
+        "results": {
+          "total": 20,
+          "pass": 20,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "dset",
+      "entries": 10,
+      "cases": 19,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/dset/coverage.md",
+      "baseline": {
+        "total": 19,
+        "pass": 18,
+        "nonpassing": [
+          {
+            "id": "dset-B-replace-null",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dset/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dset/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/dset/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 19,
+            "pass": 19,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/dset",
+        "status": "pass",
+        "results": {
+          "total": 19,
+          "pass": 19,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "flattie",
+      "entries": 10,
+      "cases": 21,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/flattie/coverage.md",
+      "baseline": {
+        "total": 21,
+        "pass": 19,
+        "nonpassing": [
+          {
+            "id": "flattie-R-literal-own-proto-leaf",
+            "status": "fail"
+          },
+          {
+            "id": "flattie-R-literal-own-proto-nullish",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/flattie/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 17,
+            "pass": 17,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/flattie/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/flattie/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 21,
+            "pass": 21,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-2/flattie",
+        "status": "pass",
+        "results": {
+          "total": 21,
+          "pass": 21,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "klona",
+      "entries": 10,
+      "cases": 20,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/klona/coverage.md",
+      "baseline": {
+        "total": 20,
+        "pass": 18,
+        "nonpassing": [
+          {
+            "id": "klona-R-safe-proto-in-array",
+            "status": "fail"
+          },
+          {
+            "id": "klona-R-object-valued-regexp-lastindex",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/klona/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 17,
+            "pass": 17,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/klona/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/klona/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 20,
+            "pass": 20,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/klona",
+        "status": "pass",
+        "results": {
+          "total": 20,
+          "pass": 20,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "mitt",
+      "entries": 10,
+      "cases": 19,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mitt/coverage.md",
+      "baseline": {
+        "total": 19,
+        "pass": 19,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mitt/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mitt/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/mitt",
+        "status": "pass",
+        "results": {
+          "total": 19,
+          "pass": 19,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "mri",
+      "entries": 11,
+      "cases": 23,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/coverage.md",
+      "baseline": {
+        "total": 23,
+        "pass": 20,
+        "nonpassing": [
+          {
+            "id": "mri-X01",
+            "status": "fail"
+          },
+          {
+            "id": "mri-R-repeated-negation",
+            "status": "fail"
+          },
+          {
+            "id": "mri-R-boolean-pushback-preserves-numeric-text",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 18,
+            "pass": 18,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/mri",
+        "status": "pass",
+        "results": {
+          "total": 23,
+          "pass": 23,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "obj-str",
+      "entries": 9,
+      "cases": 18,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/obj-str/coverage.md",
+      "baseline": {
+        "total": 18,
+        "pass": 17,
+        "nonpassing": [
+          {
+            "id": "obj-str-R-literal-empty-key",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/obj-str/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 15,
+            "pass": 15,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/obj-str/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/obj-str",
+        "status": "pass",
+        "results": {
+          "total": 18,
+          "pass": 18,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "p-limit",
+      "entries": 9,
+      "cases": 19,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-limit/coverage.md",
+      "baseline": {
+        "total": 19,
+        "pass": 19,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-limit/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-limit/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/p-limit",
+        "status": "pass",
+        "results": {
+          "total": 19,
+          "pass": 19,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "p-map",
+      "entries": 10,
+      "cases": 21,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-map/coverage.md",
+      "baseline": {
+        "total": 21,
+        "pass": 21,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-map/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 17,
+            "pass": 17,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-map/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/p-map",
+        "status": "pass",
+        "results": {
+          "total": 21,
+          "pass": 21,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "p-retry",
+      "entries": 11,
+      "cases": 24,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-retry/coverage.md",
+      "baseline": {
+        "total": 24,
+        "pass": 24,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-retry/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 21,
+            "pass": 21,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-retry/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-retry/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 24,
+            "pass": 23,
+            "nonpassing": [
+              {
+                "id": "p-retry-R02",
+                "status": "fail"
+              }
+            ]
+          },
+          "reviewReport": null
+        },
+        {
+          "iteration": "iteration-3",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-retry/iteration-3",
+          "artifactFrozen": true,
+          "registered": null,
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/p-retry",
+        "status": "pass",
+        "results": {
+          "total": 24,
+          "pass": 24,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "p-timeout",
+      "entries": 11,
+      "cases": 21,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/p-timeout/coverage.md",
+      "baseline": {
+        "total": 21,
+        "pass": 21,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-timeout/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 18,
+            "pass": 18,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-timeout/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/p-timeout/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 21,
+            "pass": 21,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/p-timeout",
+        "status": "pass",
+        "results": {
+          "total": 21,
+          "pass": 21,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "qss",
+      "entries": 10,
+      "cases": 20,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/qss/coverage.md",
+      "baseline": {
+        "total": 20,
+        "pass": 20,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/qss/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/qss/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/qss",
+        "status": "pass",
+        "results": {
+          "total": 20,
+          "pass": 20,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "quick-lru",
+      "entries": 10,
+      "cases": 20,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/quick-lru/coverage.md",
+      "baseline": {
+        "total": 20,
+        "pass": 20,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/quick-lru/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 17,
+            "pass": 17,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/quick-lru/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/quick-lru",
+        "status": "pass",
+        "results": {
+          "total": 20,
+          "pass": 20,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "regexparam",
+      "entries": 11,
+      "cases": 21,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/regexparam/coverage.md",
+      "baseline": {
+        "total": 21,
+        "pass": 21,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/regexparam/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 17,
+            "pass": 17,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/regexparam/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/regexparam",
+        "status": "pass",
+        "results": {
+          "total": 21,
+          "pass": 21,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "rosetta",
+      "entries": 11,
+      "cases": 20,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/rosetta/coverage.md",
+      "baseline": {
+        "total": 20,
+        "pass": 20,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/rosetta/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 17,
+            "pass": 17,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/rosetta/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/rosetta",
+        "status": "pass",
+        "results": {
+          "total": 20,
+          "pass": 20,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "templite",
+      "entries": 10,
+      "cases": 19,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/templite/coverage.md",
+      "baseline": {
+        "total": 19,
+        "pass": 19,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/templite/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/templite/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/templite",
+        "status": "pass",
+        "results": {
+          "total": 19,
+          "pass": 19,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "tinydate",
+      "entries": 10,
+      "cases": 21,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/tinydate/coverage.md",
+      "baseline": {
+        "total": 21,
+        "pass": 18,
+        "nonpassing": [
+          {
+            "id": "tinydate-R02",
+            "status": "fail"
+          },
+          {
+            "id": "tinydate-R05",
+            "status": "fail"
+          },
+          {
+            "id": "tinydate-R06",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/tinydate/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/tinydate/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/tinydate/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 20,
+            "pass": 20,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-2/tinydate",
+        "status": "pass",
+        "results": {
+          "total": 21,
+          "pass": 21,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "yocto-queue",
+      "entries": 9,
+      "cases": 19,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/yocto-queue/coverage.md",
+      "baseline": {
+        "total": 19,
+        "pass": 19,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/yocto-queue/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 16,
+            "pass": 16,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/yocto-queue/iteration-1/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/yocto-queue",
+        "status": "pass",
+        "results": {
+          "total": 19,
+          "pass": 19,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "excalidraw",
+      "entries": 7,
+      "cases": 28,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/excalidraw/coverage.md",
+      "baseline": {
+        "total": 28,
+        "pass": 28,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/excalidraw/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 24,
+            "pass": 21,
+            "nonpassing": [
+              {
+                "id": "v-text",
+                "status": "fail"
+              },
+              {
+                "id": "h-text-edit",
+                "status": "fail"
+              },
+              {
+                "id": "h-svg-text",
+                "status": "fail"
+              }
+            ]
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/excalidraw/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/excalidraw/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 28,
+            "pass": 28,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/final-pass-1/excalidraw",
+        "status": "pass",
+        "results": {
+          "total": 28,
+          "pass": 28,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "redis",
+      "entries": 8,
+      "cases": 49,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/redis/coverage.md",
+      "baseline": {
+        "total": 49,
+        "pass": 49,
+        "nonpassing": []
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 37,
+            "pass": 37,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 48,
+            "pass": 48,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        },
+        {
+          "iteration": "iteration-3",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/iteration-3",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 49,
+            "pass": 49,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/iteration-3/review/report.md"
+        },
+        {
+          "iteration": "iteration-4",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/iteration-4",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 53,
+            "pass": 53,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/iteration-4/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/redis/coached-repair-1/check",
+        "status": "pass",
+        "results": {
+          "total": 49,
+          "pass": 49,
+          "nonpassing": []
+        }
+      }
+    },
+    {
+      "project": "ripgrep",
+      "entries": 8,
+      "cases": 86,
+      "coverage": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v3/ripgrep/coverage.md",
+      "baseline": {
+        "total": 86,
+        "pass": 85,
+        "nonpassing": [
+          {
+            "id": "B02",
+            "status": "fail"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "iteration": "iteration-1",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-1",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 40,
+            "pass": 39,
+            "nonpassing": [
+              {
+                "id": "H10",
+                "status": "fail"
+              }
+            ]
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-1/review/report.md"
+        },
+        {
+          "iteration": "iteration-2",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-2",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 83,
+            "pass": 81,
+            "nonpassing": [
+              {
+                "id": "R19",
+                "status": "fail"
+              },
+              {
+                "id": "R24",
+                "status": "fail"
+              }
+            ]
+          },
+          "reviewReport": null
+        },
+        {
+          "iteration": "iteration-3",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-3",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 83,
+            "pass": 83,
+            "nonpassing": []
+          },
+          "reviewReport": null
+        },
+        {
+          "iteration": "iteration-4",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-4",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 86,
+            "pass": 84,
+            "nonpassing": [
+              {
+                "id": "final-rg-nested-quantifiers",
+                "status": "fail"
+              },
+              {
+                "id": "final-rg-duplicate-capture-name",
+                "status": "fail"
+              }
+            ]
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-4/review/report.md"
+        },
+        {
+          "iteration": "iteration-5",
+          "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-5",
+          "artifactFrozen": true,
+          "registered": {
+            "total": 86,
+            "pass": 86,
+            "nonpassing": []
+          },
+          "reviewReport": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/iteration-5/review/report.md"
+        }
+      ],
+      "finalPass": {
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/ripgrep/coached-repair-1/check",
+        "status": "pass",
+        "results": {
+          "total": 86,
+          "pass": 86,
+          "nonpassing": []
+        }
+      }
+    }
+  ]
+}

@@ -1,14 +1,16 @@
+import { resolveContext } from "./goal-context.ts";
 /**
  * The engine is headless. It keeps goals, evidence and history, and decides what
  * may land. It does not run agents or choose what to work on: harnesses do,
  * through `read`, `check` and `submit`. Everything else here is what those
  * three need, or what the records make possible afterwards.
  */
+import { History } from "./history.ts";
 import { short, type Hash } from "./hash.ts";
 import type { Goal, GoalId } from "./goal.ts";
 import { GoalGraph } from "./graph.ts";
 import { lockfile, type Lockfile } from "./lock.ts";
-import { recordHash, sign, verify, verifyChain, type Record, type Unsigned } from "./record.ts";
+import { immutableRecord, recordHash, sign, verify, verifyChain, type Record, type Unsigned } from "./record.ts";
 import { loosenings, resolve, type Resolution } from "./resolve.ts";
 import type { Signer, Trust } from "./signing.ts";
 import { Contention, type Store, type Write } from "./store/store.ts";
@@ -45,8 +47,9 @@ export class ChainError extends Error {
 }
 
 export class Engine<Change = unknown> {
-  readonly #resolved = new Map<GoalId, Resolution>();
-  readonly #chains = new Map<GoalId, { head: Hash | null; records: Record[] }>();
+  #resolved = new Map<GoalId, Resolution>();
+  readonly #chains = new Map<GoalId, History>();
+  readonly #reads = new Queue();
   readonly #queue = new Queue();
   readonly #ctx: Context<Change>;
 
@@ -59,9 +62,10 @@ export class Engine<Change = unknown> {
       now: options.now ?? (() => new Date()),
       resolve: (id) => this.resolve(id),
       records: (id) => this.records(id),
+      history: (id) => this.#history(id),
       recordsFor: (id) => this.recordsFor(id),
       record: (entry) => this.#record(entry),
-      commit: (entries, writes) => this.#commit(entries, writes ?? []),
+      commit: (entries, writes, expectedHeads) => this.#commit(entries, writes ?? [], expectedHeads),
     };
   }
 
@@ -78,7 +82,7 @@ export class Engine<Change = unknown> {
    */
   reload(goals: Iterable<Goal>): void {
     this.#ctx.graph = new GoalGraph(goals);
-    this.#resolved.clear();
+    this.#resolved = new Map();
   }
 
   resolve(goal: GoalId): Resolution {
@@ -88,6 +92,18 @@ export class Engine<Change = unknown> {
       this.#resolved.set(goal, r);
     }
     return r;
+  }
+
+  context(id: GoalId) { return resolveContext(this.#ctx.graph, id); }
+
+  contextChanges(goals: Iterable<Goal>) {
+    const next = new GoalGraph(goals);
+    const ids = [...new Set([...this.graph.all(), ...next.all()].map(g => g.id))].sort();
+    return ids.flatMap(goal => {
+      const before = this.graph.has(goal) ? resolveContext(this.graph, goal) : undefined;
+      const after = next.has(goal) ? resolveContext(next, goal) : undefined;
+      return before?.hash === after?.hash ? [] : [{ goal, before, after }];
+    });
   }
 
   lockfile(ids?: GoalId[]): Lockfile {
@@ -106,42 +122,70 @@ export class Engine<Change = unknown> {
 
   // ---- the three calls
 
+  /** An operation keeps the policy it started with, even if the harness reloads while it awaits I/O. */
+  #snapshot(): Context<Change> {
+    const graph = this.#ctx.graph;
+    const resolved = this.#resolved;
+    const resolveGoal = (id: GoalId): Resolution => {
+      let resolution = resolved.get(id);
+      if (!resolution) {
+        resolution = resolve(graph, id);
+        resolved.set(id, resolution);
+      }
+      return resolution;
+    };
+    const commit = (entries: Entry[], writes: Write[] = [], expectedHeads?: Map<GoalId, Hash | null>) =>
+      this.#commit(entries, writes, expectedHeads, resolveGoal, graph);
+    return {
+      ...this.#ctx,
+      graph,
+      resolve: resolveGoal,
+      recordsFor: async (id) => {
+        const ids = [id, ...graph.governed(id).map((g) => g.id)];
+        const chains = await Promise.all(ids.map((goal) => this.records(goal)));
+        return chains.flat().sort((a, b) => a.at.localeCompare(b.at));
+      },
+      record: async (entry) => (await commit([entry]))[0]!,
+      commit,
+    };
+  }
+
   read(goal: GoalId): Promise<View> {
-    return read(this.#ctx, goal);
+    return read(this.#snapshot(), goal);
   }
 
   check(submission: Submission<Change>): Promise<Preview> {
-    return check(this.#ctx, submission);
+    return check(this.#snapshot(), submission);
   }
 
   submit(submission: Submission<Change>): Promise<Outcome> {
-    return submit(this.#ctx, this.#queue, submission);
+    return submit(this.#snapshot(), this.#queue, submission);
   }
 
   // ---- around them
 
   due(): Promise<Due> {
-    return due(this.#ctx);
+    return due(this.#snapshot());
   }
 
   claim(request: ClaimRequest): Promise<Claimed | Held> {
-    return claim(this.#ctx, request);
+    return claim(this.#snapshot(), request);
   }
 
   checkpoint(request: CheckpointRequest): Promise<Record> {
-    return checkpoint(this.#ctx, request);
+    return checkpoint(this.#snapshot(), request);
   }
 
   release(request: ReleaseRequest): Promise<boolean> {
-    return release(this.#ctx, request);
+    return release(this.#snapshot(), request);
   }
 
   observe(observation: Observation): Promise<Record> {
-    return observe(this.#ctx, observation);
+    return observe(this.#snapshot(), observation);
   }
 
   judge(request: JudgmentRequest): Promise<Record> {
-    return judge(this.#ctx, request);
+    return judge(this.#snapshot(), request);
   }
 
   // ---- what the records make possible
@@ -153,20 +197,35 @@ export class Engine<Change = unknown> {
    * moves only the new records are read and verified, as an extension of it.
    */
   async records(goal: GoalId): Promise<Record[]> {
-    const { store, trust } = this.#ctx;
-    const head = await store.recordHead(goal);
-    const known = this.#chains.get(goal) ?? { head: null, records: [] };
-    if (known.head === head) return known.records;
-    const fresh = known.head === null ? await store.records(goal) : await store.records(goal, known.head);
-    if (!fresh.length) {
-      if (known.head !== null) throw new ChainError(goal, known.records.length, `the verified tip ${short(known.head)} is gone`);
-      return known.records;
-    }
-    const result = verifyChain(fresh, trust.verify, known.head);
-    if (!result.ok) throw new ChainError(goal, known.records.length + result.at, result.reason);
-    const records = [...known.records, ...fresh];
-    this.#chains.set(goal, { head: recordHash(fresh.at(-1)!), records });
-    return records;
+    return [...(await this.#history(goal)).records];
+  }
+
+  async #history(goal: GoalId): Promise<History> {
+    return this.#reads.run([goal], async () => {
+      const { store, trust } = this.#ctx;
+      const head = await store.recordHead(goal);
+      const known = this.#chains.get(goal) ?? new History();
+      if (known.head === head) return known;
+      const stored = known.head === null ? await store.records(goal) : await store.records(goal, known.head);
+      const fresh = stored.map((record, i) => {
+        try {
+          const copy = immutableRecord(record);
+          if (copy.goal !== goal) throw new Error(`record belongs to ${copy.goal}`);
+          return copy;
+        } catch (error) {
+          throw new ChainError(goal, known.records.length + i, (error as Error).message);
+        }
+      });
+      if (!fresh.length) {
+        throw new ChainError(goal, known.records.length, `the verified tip ${known.head ? short(known.head) : "(empty)"} is gone or the chain is missing`);
+      }
+      const result = verifyChain(fresh, trust.verify, known.head);
+      if (!result.ok) throw new ChainError(goal, known.records.length + result.at, result.reason);
+      for (const record of fresh) known.append(record);
+      known.head = recordHash(fresh.at(-1)!);
+      this.#chains.set(goal, known);
+      return known;
+    });
   }
 
   /** A goal's chain plus those of every workspace it governs, in time order. */
@@ -177,11 +236,15 @@ export class Engine<Change = unknown> {
   }
 
   async series(goal: GoalId, measure: string, options?: SeriesOptions): Promise<Point[]> {
-    return series(await this.recordsFor(goal), measure, options);
+    const current = this.#ctx.graph.get(goal, "series").measure;
+    const select = options?.judge === undefined && current?.kind === "quantity" && current.from === measure
+      ? { version: current.version, unit: current.unit, ...options }
+      : options;
+    return series(await this.recordsFor(goal), measure, select);
   }
 
   signals(goal: GoalId): Promise<Signals> {
-    return signals(this.#ctx, goal);
+    return signals(this.#snapshot(), goal);
   }
 
   // ---- the one way to write
@@ -194,18 +257,20 @@ export class Engine<Change = unknown> {
    * Sign and co-sign every record against the chain tips of this moment, then
    * hand the store one write holding them and every other update. The store
    * applies all or none. If only chains could have moved, try again from the
-   * new tips; if a workspace head is among the writes, the caller must
-   * re-measure against it, so the Contention is theirs.
+   * new tips. With explicit decision-time chain tips or a workspace land,
+   * the caller must retry its whole decision, so the Contention is theirs.
    */
-  async #commit(entries: Entry[], writes: Write[]): Promise<Record[]> {
+  async #commit(entries: Entry[], writes: Write[], expectedHeads?: Map<GoalId, Hash | null>, resolveGoal = (id: GoalId) => this.resolve(id), graph = this.#ctx.graph): Promise<Record[]> {
     const { store, signer, trust, now } = this.#ctx;
-    const attempts = writes.some((w) => w.op === "land") ? 1 : 3;
+    const attempts = expectedHeads || writes.some((w) => w.op === "land") ? 1 : 3;
     for (let attempt = 0; attempt < attempts; attempt++) {
       const records: Record[] = [];
       const appends: Write[] = [];
       for (const { body, actor, inputs } of entries) {
-        const prev = await store.recordHead(body.goal);
-        const unsigned: Unsigned = { ...body, prev, at: now().toISOString(), engine: signer.id, lock: body.lock ?? this.resolve(body.goal).lock };
+        if (expectedHeads && !expectedHeads.has(body.goal)) throw new Error(`missing expected chain head for ${body.goal}`);
+        const prev = expectedHeads ? expectedHeads.get(body.goal)! : await store.recordHead(body.goal);
+        const context = resolveContext(graph, body.goal);
+        const unsigned: Unsigned = { ...body, ...(context ? { context } : {}), prev, at: now().toISOString(), engine: signer.id, lock: body.lock ?? resolveGoal(body.goal).lock };
         const record = sign(unsigned, actor, signer);
         if (!verify(record, trust.verify)) throw new Error(`no trusted key for ${actor.id} or ${signer.id}`);
         records.push(record);

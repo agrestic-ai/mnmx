@@ -120,6 +120,13 @@ describe("resolve", () => {
     assert.deepEqual(loosenings(locked.goals["checkout"]!, relocked.goals["checkout"]!), diff.map((d) => ({ ...d })));
   });
 
+  it("reports newly delegated threshold authority as a loosening [graph#lockfile]", () => {
+    const before = resolve(new GoalGraph(chain()), "checkout");
+    const after = { ...before, obligations: before.obligations.map(o => ({ ...o, bound: { ...o.bound, open: true } })) };
+    assert.ok(loosenings(before, after).some(o => 'min' in o.from));
+    assert.deepEqual(loosenings(after, before), []);
+  });
+
   it("carries purpose up serves edges and obligations down governs edges [graph#edges]", () => {
     const policy = goal({ id: "policy", statement: "Changed code is covered.", owner: "team:platform", hold: { min: 80 }, measure: COVERAGE, ...review });
     const purpose = goal({ id: "purpose", statement: "Changes are safe to ship.", owner: "team:platform", ...review });

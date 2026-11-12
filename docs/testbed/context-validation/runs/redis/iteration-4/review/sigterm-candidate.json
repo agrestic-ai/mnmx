@@ -1,0 +1,1190 @@
+{
+  "target": "candidate",
+  "path": "/private/tmp/agrestic-revised-redis.UK9P3fTT",
+  "cases": [
+    {
+      "id": "redis-sigterm-without-save",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Both connections receive successful write acknowledgments",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "Acknowledged state survives without an explicit SAVE",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "32"
+                  ],
+                  [
+                    "$",
+                    "6f74686572"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "32"
+                  ],
+                  [
+                    "$",
+                    "6f74686572"
+                  ]
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Both connections receive successful write acknowledgments",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "Acknowledged state survives without an explicit SAVE",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "32"
+                  ],
+                  [
+                    "$",
+                    "6f74686572"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "32"
+                  ],
+                  [
+                    "$",
+                    "6f74686572"
+                  ]
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "redis-sigterm-after-save",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable",
+        "keys"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "The initial SAVE acknowledges the old snapshot",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The later update, deletions and insertion are acknowledged",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "Restart keeps updates and inserts after the last SAVE",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6166746572"
+                  ],
+                  [
+                    "$",
+                    "6166746572"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6166746572"
+                  ],
+                  [
+                    "$",
+                    "6166746572"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Restart does not resurrect deleted keys",
+              "expected": [
+                [
+                  "+",
+                  "none"
+                ],
+                [
+                  "+",
+                  "none"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "none"
+                ],
+                [
+                  "+",
+                  "none"
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "The initial SAVE acknowledges the old snapshot",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The later update, deletions and insertion are acknowledged",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "Restart keeps updates and inserts after the last SAVE",
+              "expected": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6166746572"
+                  ],
+                  [
+                    "$",
+                    "6166746572"
+                  ]
+                ]
+              ],
+              "observed": [
+                "*",
+                [
+                  [
+                    "$",
+                    "6166746572"
+                  ],
+                  [
+                    "$",
+                    "6166746572"
+                  ]
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Restart does not resurrect deleted keys",
+              "expected": [
+                [
+                  "+",
+                  "none"
+                ],
+                [
+                  "+",
+                  "none"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "none"
+                ],
+                [
+                  "+",
+                  "none"
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "redis-sigterm-binary-types",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable",
+        "strings",
+        "hashes",
+        "lists",
+        "sets"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Binary keys, strings, hash fields, list values and set members are acknowledged",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  ":",
+                  4
+                ],
+                [
+                  ":",
+                  3
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  ":",
+                  4
+                ],
+                [
+                  ":",
+                  3
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "All scoped types retain their distinct byte sequences across SIGTERM",
+              "expected": [
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ],
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ]
+                  ]
+                ]
+              ],
+              "observed": [
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ],
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ]
+                  ]
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Binary keys, strings, hash fields, list values and set members are acknowledged",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  ":",
+                  4
+                ],
+                [
+                  ":",
+                  3
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  2
+                ],
+                [
+                  ":",
+                  4
+                ],
+                [
+                  ":",
+                  3
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "All scoped types retain their distinct byte sequences across SIGTERM",
+              "expected": [
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ],
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ]
+                  ]
+                ]
+              ],
+              "observed": [
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "00ff0d0a"
+                ],
+                [
+                  "$",
+                  "00fe0d0a"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ]
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "$",
+                      ""
+                    ],
+                    [
+                      "$",
+                      "00fe0d0a"
+                    ],
+                    [
+                      "$",
+                      "00ff0d0a"
+                    ]
+                  ]
+                ]
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "redis-sigterm-absolute-expiry",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable",
+        "expiry"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "The earlier snapshot has both keys without deadlines",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The server acknowledges post-SAVE expiry changes",
+              "expected": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  ":",
+                  1
+                ]
+              ],
+              "observed": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  ":",
+                  1
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The short-lived key is still live before SIGTERM",
+              "expected": {
+                "respTag": ":",
+                "min": 1,
+                "max": 1600
+              },
+              "observed": [
+                ":",
+                1600
+              ],
+              "pass": true
+            },
+            {
+              "label": "The long-lived aggregate has its expiry before SIGTERM",
+              "expected": {
+                "respTag": ":",
+                "min": 1,
+                "max": 12000
+              },
+              "observed": [
+                ":",
+                12000
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "The process remains stopped longer than the short key's lifetime",
+              "expected": ">=1600 ms",
+              "observed": 1705,
+              "pass": true
+            },
+            {
+              "label": "Downtime counts toward expiry without dropping a live aggregate",
+              "expected": [
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -2
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "observed": [
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -2
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The long-lived deadline continues advancing during downtime",
+              "expected": {
+                "respTag": ":",
+                "min": 10116,
+                "max": 10368
+              },
+              "observed": [
+                ":",
+                10241
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "The earlier snapshot has both keys without deadlines",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "+",
+                  "OK"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The server acknowledges post-SAVE expiry changes",
+              "expected": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  ":",
+                  1
+                ]
+              ],
+              "observed": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  ":",
+                  1
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The short-lived key is still live before SIGTERM",
+              "expected": {
+                "respTag": ":",
+                "min": 1,
+                "max": 1600
+              },
+              "observed": [
+                ":",
+                1599
+              ],
+              "pass": true
+            },
+            {
+              "label": "The long-lived aggregate has its expiry before SIGTERM",
+              "expected": {
+                "respTag": ":",
+                "min": 1,
+                "max": 12000
+              },
+              "observed": [
+                ":",
+                12000
+              ],
+              "pass": true
+            },
+            {
+              "label": "The process was running before SIGTERM and stopped without a forced kill",
+              "expected": {
+                "wasRunning": true,
+                "timedOut": false
+              },
+              "observed": {
+                "wasRunning": true,
+                "returnCode": 0,
+                "timedOut": false,
+                "logTail": ""
+              },
+              "pass": true
+            },
+            {
+              "label": "The process remains stopped longer than the short key's lifetime",
+              "expected": ">=1600 ms",
+              "observed": 1705,
+              "pass": true
+            },
+            {
+              "label": "Downtime counts toward expiry without dropping a live aggregate",
+              "expected": [
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -2
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "observed": [
+                [
+                  "$",
+                  null
+                ],
+                [
+                  ":",
+                  -2
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The long-lived deadline continues advancing during downtime",
+              "expected": {
+                "respTag": ":",
+                "min": 10113,
+                "max": 10366
+              },
+              "observed": [
+                ":",
+                10239
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

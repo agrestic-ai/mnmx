@@ -1,0 +1,16 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/measurement.js.before	2026-11-04 09:31:08
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation-v2/measurement.js.after	2026-11-04 09:31:08
+@@ -1,3 +1,4 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+ import { measureIdentity } from './graph.js';
+ import { admit } from './inputs.js';
+ export function measure(rule, evidence, subject, actor, accountable, trust) {
+@@ -5,7 +6,7 @@
+     const result = { goal: rule.goal, identity: measureIdentity(m), from: m.from, version: m.version, unit: m.unit, verdict: 'unknown' };
+     const input = evidence.map(x => admit(x, m, subject, actor, accountable, trust)).find(Boolean);
+     if (!input)
+-        return { result: { ...result, reason: 'Missing, stale or untrusted input' } };
++        return { result: { ...globalThis.__auditSpread(result), reason: 'Missing, stale or untrusted input' } };
+     try {
+         result.input = input.hash;
+         if ('value' in m) {

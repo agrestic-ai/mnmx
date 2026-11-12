@@ -723,7 +723,7 @@ describe("records", () => {
 });
 
 describe("stores", () => {
-  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
+  const body = (prev: string | null, requestId: string, goal = "g"): Unsigned => ({ prev, kind: "observe", head: "head", requestId, goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
 
   it("keeps the memory store to the git store's integrity and atomicity [git.truth#memory-store]", async () => {
     const store = new MemoryStore();

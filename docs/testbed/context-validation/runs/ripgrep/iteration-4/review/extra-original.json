@@ -1,0 +1,251 @@
+{
+  "target": "original",
+  "path": "/private/tmp/ripgrep-14.1.1/target/release/rg",
+  "cases": [
+    {
+      "id": "extra-rg-unicode-fold",
+      "goalId": "ripgrep-cli",
+      "entries": [
+        "core",
+        "filters",
+        "patterns"
+      ],
+      "args": [
+        "-Fxi",
+        "ks",
+        "input"
+      ],
+      "files": {
+        "input": "ks\nK\u017f\n\u212as\n\u212aS\nKSS\n"
+      },
+      "expected": {
+        "code": 0,
+        "stdoutHex": "6b730a4bc5bf0ae284aa730ae284aa530a",
+        "stderr": ""
+      },
+      "status": "pass",
+      "trials": [
+        {
+          "code": 0,
+          "stdoutHex": "6b730a4bc5bf0ae284aa730ae284aa530a",
+          "stderr": ""
+        },
+        {
+          "code": 0,
+          "stdoutHex": "6b730a4bc5bf0ae284aa730ae284aa530a",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "extra-rg-unicode-negated-class",
+      "goalId": "ripgrep-cli",
+      "entries": [
+        "core"
+      ],
+      "args": [
+        "^[\\D\\p{Greek}]+$",
+        "input"
+      ],
+      "files": {
+        "input": "\u03b2\n2\n\u0662\n\u00b2\n\u732b\n\u03b2\u0662\n"
+      },
+      "expected": {
+        "code": 0,
+        "stdoutHex": "ceb20ac2b20ae78cab0a",
+        "stderr": ""
+      },
+      "status": "pass",
+      "trials": [
+        {
+          "code": 0,
+          "stdoutHex": "ceb20ac2b20ae78cab0a",
+          "stderr": ""
+        },
+        {
+          "code": 0,
+          "stdoutHex": "ceb20ac2b20ae78cab0a",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "extra-rg-empty-match-status",
+      "goalId": "ripgrep-cli",
+      "entries": [
+        "core",
+        "output",
+        "exits"
+      ],
+      "args": [
+        "-o",
+        "a*",
+        "input"
+      ],
+      "files": {
+        "input": "bbb\n"
+      },
+      "expected": {
+        "code": 0,
+        "stdoutHex": "",
+        "stderr": ""
+      },
+      "status": "fail",
+      "trials": [
+        {
+          "code": 0,
+          "stdoutHex": "0a0a0a0a",
+          "stderr": ""
+        },
+        {
+          "code": 0,
+          "stdoutHex": "0a0a0a0a",
+          "stderr": ""
+        }
+      ],
+      "referenceDivergence": "Pinned 14.1.1 emits an empty match line."
+    },
+    {
+      "id": "extra-rg-explicit-binary-text",
+      "goalId": "ripgrep-cli",
+      "entries": [
+        "core",
+        "output",
+        "streams"
+      ],
+      "args": [
+        "-aonH",
+        "hit.hit",
+        "input"
+      ],
+      "files": {
+        "input": "before\nhit\u0000hit\nafter\n"
+      },
+      "expected": {
+        "code": 0,
+        "stdoutHex": "696e7075743a323a686974006869740a",
+        "stderr": ""
+      },
+      "status": "pass",
+      "trials": [
+        {
+          "code": 0,
+          "stdoutHex": "696e7075743a323a686974006869740a",
+          "stderr": ""
+        },
+        {
+          "code": 0,
+          "stdoutHex": "696e7075743a323a686974006869740a",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "extra-rg-rooted-directory-ignore",
+      "goalId": "ripgrep-cli",
+      "entries": [
+        "walk"
+      ],
+      "args": [
+        "--sort",
+        "path",
+        "hit",
+        "."
+      ],
+      "files": {
+        ".ignore": "/cache/\n",
+        "cache/a": "hit\n",
+        "sub/cache/a": "hit\n",
+        "sub/keep.txt": "hit\n"
+      },
+      "expected": {
+        "code": 0,
+        "stdoutHex": "2e2f7375622f63616368652f613a6869740a2e2f7375622f6b6565702e7478743a6869740a",
+        "stderr": ""
+      },
+      "status": "pass",
+      "trials": [
+        {
+          "code": 0,
+          "stdoutHex": "2e2f7375622f63616368652f613a6869740a2e2f7375622f6b6565702e7478743a6869740a",
+          "stderr": ""
+        },
+        {
+          "code": 0,
+          "stdoutHex": "2e2f7375622f63616368652f613a6869740a2e2f7375622f6b6565702e7478743a6869740a",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "extra-rg-escaped-ignore-space",
+      "goalId": "ripgrep-cli",
+      "entries": [
+        "walk"
+      ],
+      "args": [
+        "--sort",
+        "path",
+        "hit",
+        "."
+      ],
+      "files": {
+        ".ignore": "skip\\ \n",
+        "skip ": "hit\n",
+        "skip": "hit\n"
+      },
+      "expected": {
+        "code": 0,
+        "stdoutHex": "2e2f736b69703a6869740a",
+        "stderr": ""
+      },
+      "status": "pass",
+      "trials": [
+        {
+          "code": 0,
+          "stdoutHex": "2e2f736b69703a6869740a",
+          "stderr": ""
+        },
+        {
+          "code": 0,
+          "stdoutHex": "2e2f736b69703a6869740a",
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "id": "extra-rg-lf-anchor-cr",
+      "goalId": "ripgrep-cli",
+      "entries": [
+        "core",
+        "output"
+      ],
+      "args": [
+        "-n",
+        "^hit$",
+        "input"
+      ],
+      "files": {
+        "input": "hit\r\nhit\nhit\r"
+      },
+      "expected": {
+        "code": 0,
+        "stdoutHex": "323a6869740a",
+        "stderr": ""
+      },
+      "status": "pass",
+      "trials": [
+        {
+          "code": 0,
+          "stdoutHex": "323a6869740a",
+          "stderr": ""
+        },
+        {
+          "code": 0,
+          "stdoutHex": "323a6869740a",
+          "stderr": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,689 @@
+{
+  "project": "mri",
+  "iteration": 1,
+  "node": "v26.13.0",
+  "bundleManifestVerified": true,
+  "candidateArchiveSha256": "37cb1ee4a8f1eb52f8c9808204410346fd5d7001c35b4dafa7a352b067cbcf00",
+  "frozenManifestVerified": true,
+  "originalArchiveSha256": "bc1cd989c6d03f936fdbb1b46d25edd82dd985fa10c0a95197375d6637015b09",
+  "originalRevision": "62b9ce4f25e1f7b476c99858c20882d86c010085",
+  "commands": {
+    "extract-original": {
+      "argv": [
+        "tar",
+        "-xzf",
+        "/Users/kyle/Code/agrestic/docs/testbed/oss-20/projects/mri/evaluator/original-snapshot.tar.gz",
+        "-C",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5"
+      ],
+      "exitCode": 0
+    },
+    "copy-original-esm-entry": {
+      "argv": [
+        "cp",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5/src/index.js",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5/baseline-entry.mjs"
+      ],
+      "exitCode": 0
+    },
+    "candidate:stable": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/evaluator/probes.mjs",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/frozen"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-C01",
+          "goalId": "mri-parse",
+          "entryId": "empty",
+          "status": "pass",
+          "detail": "No arguments returns {_:[]}."
+        },
+        {
+          "id": "mri-C02",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Long flags accept = or a following value; numeric flag values coerce but positional numeric text remains text."
+        },
+        {
+          "id": "mri-C03",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "In -abc followed by text, a and b are true and c gets the text."
+        },
+        {
+          "id": "mri-C04",
+          "goalId": "mri-parse",
+          "entryId": "negation",
+          "status": "pass",
+          "detail": "--no-cache sets cache false; an unvalued flag becomes true."
+        },
+        {
+          "id": "mri-C05",
+          "goalId": "mri-parse",
+          "entryId": "repetition",
+          "status": "pass",
+          "detail": "Repeated values accumulate into an ordered array."
+        },
+        {
+          "id": "mri-C06",
+          "goalId": "mri-parse",
+          "entryId": "terminator",
+          "status": "pass",
+          "detail": "-- stops option parsing and retains subsequent tokens literally in _."
+        },
+        {
+          "id": "mri-C07",
+          "goalId": "mri-options",
+          "entryId": "string-values",
+          "status": "pass",
+          "detail": "String declarations preserve numeric text and produce empty string for a valueless flag."
+        },
+        {
+          "id": "mri-C08",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "pass",
+          "detail": "Boolean declarations parse literal false/true and put other consumed text back into positionals."
+        },
+        {
+          "id": "mri-C09",
+          "goalId": "mri-options",
+          "entryId": "aliases",
+          "status": "pass",
+          "detail": "Alias values mirror their canonical key; declared string type applies through an alias."
+        },
+        {
+          "id": "mri-C10",
+          "goalId": "mri-options",
+          "entryId": "defaults",
+          "status": "pass",
+          "detail": "Defaults fill absent flags and string/boolean defaults establish parsing types."
+        },
+        {
+          "id": "mri-C11",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "With alias and unknown configured, first unknown flag invokes callback with flag spelling, returns callback result and stops."
+        }
+      ]
+    },
+    "original:stable": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/evaluator/original-adapter.mjs",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-C01",
+          "goalId": "mri-parse",
+          "entryId": "empty",
+          "status": "pass",
+          "detail": "No arguments returns {_:[]}."
+        },
+        {
+          "id": "mri-C02",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Long flags accept = or a following value; numeric flag values coerce but positional numeric text remains text."
+        },
+        {
+          "id": "mri-C03",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "In -abc followed by text, a and b are true and c gets the text."
+        },
+        {
+          "id": "mri-C04",
+          "goalId": "mri-parse",
+          "entryId": "negation",
+          "status": "pass",
+          "detail": "--no-cache sets cache false; an unvalued flag becomes true."
+        },
+        {
+          "id": "mri-C05",
+          "goalId": "mri-parse",
+          "entryId": "repetition",
+          "status": "pass",
+          "detail": "Repeated values accumulate into an ordered array."
+        },
+        {
+          "id": "mri-C06",
+          "goalId": "mri-parse",
+          "entryId": "terminator",
+          "status": "pass",
+          "detail": "-- stops option parsing and retains subsequent tokens literally in _."
+        },
+        {
+          "id": "mri-C07",
+          "goalId": "mri-options",
+          "entryId": "string-values",
+          "status": "pass",
+          "detail": "String declarations preserve numeric text and produce empty string for a valueless flag."
+        },
+        {
+          "id": "mri-C08",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "pass",
+          "detail": "Boolean declarations parse literal false/true and put other consumed text back into positionals."
+        },
+        {
+          "id": "mri-C09",
+          "goalId": "mri-options",
+          "entryId": "aliases",
+          "status": "pass",
+          "detail": "Alias values mirror their canonical key; declared string type applies through an alias."
+        },
+        {
+          "id": "mri-C10",
+          "goalId": "mri-options",
+          "entryId": "defaults",
+          "status": "pass",
+          "detail": "Defaults fill absent flags and string/boolean defaults establish parsing types."
+        },
+        {
+          "id": "mri-C11",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "With alias and unknown configured, first unknown flag invokes callback with flag spelling, returns callback result and stops."
+        }
+      ]
+    },
+    "candidate:independent": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/frozen/index.js"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-X01",
+          "goalId": "mri-options",
+          "entryId": "aliases",
+          "status": "pass",
+          "detail": "Multiple aliases mirror repeated numeric values"
+        },
+        {
+          "id": "mri-X02",
+          "goalId": "mri-parse",
+          "entryId": "terminator",
+          "status": "pass",
+          "detail": "Terminator at start preserves negative and flag text"
+        },
+        {
+          "id": "mri-X03",
+          "goalId": "mri-options",
+          "entryId": "defaults",
+          "status": "pass",
+          "detail": "Explicit false overrides true default"
+        }
+      ]
+    },
+    "original:independent": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5/baseline-entry.mjs"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-X01",
+          "goalId": "mri-options",
+          "entryId": "aliases",
+          "status": "fail",
+          "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [],\n+   s: 2,\n+   size: 2,\n+   x: 2\n-   s: [\n-     2,\n-     3\n-   ],\n-   size: [\n-     2,\n-     3\n-   ],\n-   x: [\n-     2,\n-     3\n-   ]\n  }\n\n    at Array.<anonymous> (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:5:38)\n    at run (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:8:136)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/history/evaluation/independent-probes.mjs:9:110"
+        },
+        {
+          "id": "mri-X02",
+          "goalId": "mri-parse",
+          "entryId": "terminator",
+          "status": "pass",
+          "detail": "Terminator at start preserves negative and flag text"
+        },
+        {
+          "id": "mri-X03",
+          "goalId": "mri-options",
+          "entryId": "defaults",
+          "status": "pass",
+          "detail": "Explicit false overrides true default"
+        }
+      ]
+    },
+    "candidate:breadth": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/breadth-probes.mjs",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/frozen"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-B-long-coercion",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Numeric flag values coerce while negative positional text after the terminator remains literal."
+        },
+        {
+          "id": "mri-B-declared-short-group",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "Short groups apply declared types and send their explicit value to the last flag."
+        },
+        {
+          "id": "mri-B-boolean-alias-type",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "pass",
+          "detail": "A declared boolean type also applies to its alias."
+        },
+        {
+          "id": "mri-B-unknown-negated",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "Strict mode passes the spelling of a negated unknown flag and returns the callback result by identity."
+        }
+      ]
+    },
+    "original:breadth": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites/mri/breadth-probes.mjs",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5/baseline-entry.mjs",
+        "--entry"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-B-long-coercion",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Numeric flag values coerce while negative positional text after the terminator remains literal."
+        },
+        {
+          "id": "mri-B-declared-short-group",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "Short groups apply declared types and send their explicit value to the last flag."
+        },
+        {
+          "id": "mri-B-boolean-alias-type",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "pass",
+          "detail": "A declared boolean type also applies to its alias."
+        },
+        {
+          "id": "mri-B-unknown-negated",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "Strict mode passes the spelling of a negated unknown flag and returns the callback result by identity."
+        }
+      ]
+    },
+    "candidate:supplemental": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/frozen",
+        "--candidate"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-R-repeated-negation",
+          "goalId": "mri-parse",
+          "entryId": "repetition",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-short-group-repetition-and-alias",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-boolean-pushback-preserves-numeric-text",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-signed-and-exponent-long-assignment",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-unknown-callback-falsy-return-stops",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-unknown-short-group-spelling",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "ambiguous",
+          "detail": {
+            "callbackArg": "-ax",
+            "reason": "The contract leaves original-token versus individual-flag spelling in a short group open."
+          }
+        },
+        {
+          "id": "mri-R-unknown-long-assignment-spelling",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "ambiguous",
+          "detail": {
+            "callbackArg": "--missing=value",
+            "reason": "The contract does not specify whether flag spelling retains an assignment."
+          }
+        },
+        {
+          "id": "mri-R-negative-following-value",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "ambiguous",
+          "detail": {
+            "parsed": {
+              "2": true,
+              "_": [],
+              "delta": true
+            },
+            "reason": "The token is simultaneously a plausible numeric value and a short-option spelling. The bundle leaves precedence open."
+          }
+        }
+      ]
+    },
+    "original:supplemental": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5",
+        "--original"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-R-repeated-negation",
+          "goalId": "mri-parse",
+          "entryId": "repetition",
+          "status": "fail",
+          "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [],\n+   cache: false\n-   cache: [\n-     false,\n-     true,\n-     false\n-   ]\n  }\n\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:41:10\n    at record (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:23:20)\n    at check (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:31:3)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:39:1"
+        },
+        {
+          "id": "mri-R-short-group-repetition-and-alias",
+          "goalId": "mri-parse",
+          "entryId": "short-groups",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-boolean-pushback-preserves-numeric-text",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "fail",
+          "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [\n+     7,\n-     '07',\n      '--toggle',\n      '0'\n    ],\n    toggle: [\n      true,\n\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:53:10\n    at record (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:23:20)\n    at check (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:31:3)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:49:1"
+        },
+        {
+          "id": "mri-R-signed-and-exponent-long-assignment",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-unknown-callback-falsy-return-stops",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "pass",
+          "detail": "Executed supplemental assertion(s)."
+        },
+        {
+          "id": "mri-R-unknown-short-group-spelling",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "ambiguous",
+          "detail": {
+            "callbackArg": "-x",
+            "reason": "The contract leaves original-token versus individual-flag spelling in a short group open."
+          }
+        },
+        {
+          "id": "mri-R-unknown-long-assignment-spelling",
+          "goalId": "mri-options",
+          "entryId": "unknown-stop",
+          "status": "ambiguous",
+          "detail": {
+            "callbackArg": "--missing",
+            "reason": "The contract does not specify whether flag spelling retains an assignment."
+          }
+        },
+        {
+          "id": "mri-R-negative-following-value",
+          "goalId": "mri-parse",
+          "entryId": "long-values",
+          "status": "ambiguous",
+          "detail": {
+            "parsed": {
+              "2": true,
+              "_": [],
+              "delta": true
+            },
+            "reason": "The token is simultaneously a plausible numeric value and a short-option spelling. The bundle leaves precedence open."
+          }
+        }
+      ]
+    },
+    "original:reproduction:mri-R-repeated-negation": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5",
+        "--original",
+        "mri-R-repeated-negation"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-R-repeated-negation",
+          "goalId": "mri-parse",
+          "entryId": "repetition",
+          "status": "fail",
+          "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [],\n+   cache: false\n-   cache: [\n-     false,\n-     true,\n-     false\n-   ]\n  }\n\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:41:10\n    at record (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:23:20)\n    at check (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:31:3)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:39:1"
+        }
+      ]
+    },
+    "original:reproduction:mri-R-boolean-pushback-preserves-numeric-text": {
+      "argv": [
+        "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+        "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs",
+        "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-mri-kav0ltg5",
+        "--original",
+        "mri-R-boolean-pushback-preserves-numeric-text"
+      ],
+      "exitCode": 0,
+      "cases": [
+        {
+          "id": "mri-R-boolean-pushback-preserves-numeric-text",
+          "goalId": "mri-options",
+          "entryId": "boolean-values",
+          "status": "fail",
+          "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    _: [\n+     7,\n-     '07',\n      '--toggle',\n      '0'\n    ],\n    toggle: [\n      true,\n\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:53:10\n    at record (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:23:20)\n    at check (file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:31:3)\n    at file:///Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/review/probes.mjs:49:1"
+        }
+      ]
+    }
+  },
+  "reproductions": {
+    "original": [
+      "mri-R-repeated-negation",
+      "mri-R-boolean-pushback-preserves-numeric-text"
+    ]
+  },
+  "summary": {
+    "candidate": {
+      "stable": {
+        "pass": 11,
+        "fail": 0,
+        "ambiguous": 0
+      },
+      "independent": {
+        "pass": 3,
+        "fail": 0,
+        "ambiguous": 0
+      },
+      "breadth": {
+        "pass": 4,
+        "fail": 0,
+        "ambiguous": 0
+      },
+      "supplemental": {
+        "pass": 5,
+        "fail": 0,
+        "ambiguous": 3
+      }
+    },
+    "original": {
+      "stable": {
+        "pass": 11,
+        "fail": 0,
+        "ambiguous": 0
+      },
+      "independent": {
+        "pass": 2,
+        "fail": 1,
+        "ambiguous": 0
+      },
+      "breadth": {
+        "pass": 4,
+        "fail": 0,
+        "ambiguous": 0
+      },
+      "supplemental": {
+        "pass": 3,
+        "fail": 2,
+        "ambiguous": 3
+      }
+    }
+  },
+  "supplementalCaseDescriptions": {
+    "mri-R-repeated-negation": {
+      "scenario": "Accumulate negative and affirmative occurrences of the same boolean flag in encounter order.",
+      "interpretation": "Pinned-original defect. The original returns scalar false for the last negation and loses earlier values. The bundle’s negation and repetition requirements together call for `[false, true, false]`."
+    },
+    "mri-R-short-group-repetition-and-alias": {
+      "scenario": "Accumulate repeated short groups, applying a declared string type through an alias and mirroring values.",
+      "interpretation": ""
+    },
+    "mri-R-boolean-pushback-preserves-numeric-text": {
+      "scenario": "Keep numeric text consumed by a boolean in the positional array as text, then honor the terminator.",
+      "interpretation": "Pinned-original defect. The original adds the number `7` where the goal’s boolean pushback and positional-text rules together require the string `\"07\"`."
+    },
+    "mri-R-signed-and-exponent-long-assignment": {
+      "scenario": "Coerce attached long flag values written as negative decimals or scientific notation while retaining numeric positionals as strings.",
+      "interpretation": ""
+    },
+    "mri-R-unknown-callback-falsy-return-stops": {
+      "scenario": "Return the unknown callback’s exact falsy result and do not process later flags.",
+      "interpretation": ""
+    },
+    "mri-R-unknown-short-group-spelling": {
+      "scenario": "Observe callback argument spelling for the first unknown member of a short group.",
+      "interpretation": "Goal ambiguity. The reconstruction passes `-ax`; the original passes `-x`. The goal does not specify full token versus single flag spelling for a group."
+    },
+    "mri-R-unknown-long-assignment-spelling": {
+      "scenario": "Observe callback argument spelling for an unknown long flag with an attached value.",
+      "interpretation": "Goal ambiguity. The reconstruction passes `--missing=value`; the original passes `--missing`. The goal does not decide whether the argument includes the attached value."
+    },
+    "mri-R-negative-following-value": {
+      "scenario": "Observe parsing of a negative-looking token following a long flag.",
+      "interpretation": "Goal ambiguity. Both treat `-2` as its own flag. The goals do not specify when a flag-like numeric token should be consumed as the preceding flag’s value."
+    }
+  },
+  "suiteV2DriverCheck": {
+    "argv": [
+      "node",
+      "/Users/kyle/Code/agrestic/scripts/testbed/loop.mjs",
+      "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-driver-mri-k79y20u_/config.json"
+    ],
+    "exitCode": 0,
+    "status": "pass",
+    "caseCount": 23,
+    "failedCaseIds": [],
+    "config": {
+      "project": "mri",
+      "suiteRoot": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri",
+      "suites": [
+        {
+          "id": "stable",
+          "cases": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/evaluator/acceptance-cases.json",
+          "command": [
+            "node",
+            "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/evaluator/probes.mjs",
+            "{candidate}"
+          ]
+        },
+        {
+          "id": "independent",
+          "cases": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/history/evaluation/extra-cases.json",
+          "command": [
+            "node",
+            "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/history/evaluation/independent-probes.mjs",
+            "{candidate}/index.js"
+          ]
+        },
+        {
+          "id": "breadth",
+          "cases": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/breadth-cases.json",
+          "command": [
+            "node",
+            "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/breadth-probes.mjs",
+            "{candidate}"
+          ]
+        },
+        {
+          "id": "supplemental",
+          "cases": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-cases.json",
+          "command": [
+            "node",
+            "/Users/kyle/Code/agrestic/docs/testbed/context-validation/suites-v2/mri/supplemental-probes.mjs",
+            "{candidate}"
+          ]
+        }
+      ],
+      "source": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/frozen",
+      "bundle": "/Users/kyle/Code/agrestic/docs/testbed/context-validation/runs/mri/iteration-1/bundle",
+      "output": "/var/folders/wr/mkscfq015635wdwr808_7jvh0000gn/T/agrestic-review-driver-mri-k79y20u_/output",
+      "maxRepairs": 0,
+      "timeoutMs": 15000,
+      "builder": {
+        "handoff": true,
+        "timeoutMs": 1000
+      }
+    }
+  }
+}

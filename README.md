@@ -2,90 +2,121 @@
 
 `@agrestic/engine` is a goal and compliance engine for work done by people and
 agents together. It keeps goals, evidence and history in git, and decides what
-may land: a change lands only when every hold that governs it passes on
-attested evidence, and every land, rejection, claim and judgment is a signed
+may land: a change needs finished prerequisites and every governing hold
+to pass on attested evidence, and every land, rejection, claim and judgment is a signed
 record on the goal's own chain. It is headless. A harness, whether a CI job, an
 agent loop or a bot, owns attention and execution and makes three calls:
 `read`, `check` and `submit`.
 
-```typescript
-import { Engine, GitStore, KeyRing, goal } from "@agrestic/engine";
+Agrestic is a library, not a CLI or autonomous agent. A harness owns scheduling,
+building, testing, signing and key management. The engine checks goals and
+evidence, then records the decision and lands eligible work atomically. It
+requires Node.js 22.18 or later, has no runtime package dependencies, and
+requires `git` for its production `GitStore`.
+
+## Try it locally
+
+From this checkout, run `npm ci` and `npm run build`, then save this as
+`quickstart.mjs` in the repository root and run `node quickstart.mjs`:
+
+```js
+import { Engine, MemoryStore, KeyRing, ed25519Signer, goal, attest } from "./dist/index.js";
+
+const identities = ["engine:local", "op:ana", "runner:ci"].map((id) => ed25519Signer(id));
+const [engineKey, ana, runner] = identities;
+const trust = new KeyRing();
+for (const identity of identities) trust.add(identity.signer.id, identity.publicKey);
 
 const coverage = goal({
   id: "coverage",
   statement: "Changed code is covered by tests.",
-  owner: "team:checkout",
-  hold: { min: 85 }, // gates every submit it governs
-  target: 95, // tracked over time; where the ratchet heads
-  measure: { from: "artifact:coverage.changed", version: 2, unit: "%", value: (c: { lines: number }) => c.lines },
-  nextReview: { at: "2026-12-01T00:00:00.000Z" },
+  owner: "op:ana",
+  hold: { min: 85 },
+  target: 95,
+  measure: { from: "artifact:coverage.changed", version: 1, unit: "%", value: ({ percent }) => percent },
+  nextReview: { on: "next change" },
 });
-const checkout = goal({ id: "checkout", statement: "The checkout service ships.", owner: "op:ana", workspace: "main", governedBy: ["coverage"], nextReview: { at: "2026-12-01T00:00:00.000Z" } });
-
-const engine = new Engine({ goals: [coverage, checkout], store: new GitStore("/srv/checkout.git"), signer: engineSigner, trust: keyRing });
-const preview = await engine.check({ requestId, goal: "checkout", base, change, actor, onBehalfOf: "op:ana", why, inputs });
-preview.verdict; // pass | fail | unknown — unknown never passes
+const checkout = goal({
+  id: "checkout",
+  statement: "The checkout service ships.",
+  owner: "op:ana",
+  workspace: "main",
+  governedBy: ["coverage"],
+  nextReview: { on: "next change" },
+});
+const store = new MemoryStore();
+const base = store.seed("main", { "app.txt": "v1" });
+const change = { files: { "app.txt": "v2" } };
+const candidate = await store.candidate("main", await store.head("main"), base, change);
+const inputs = [attest(runner.signer, {
+  name: "artifact:coverage.changed", subject: candidate, content: { percent: 90 },
+})];
+const engine = new Engine({ goals: [coverage, checkout], store, signer: engineKey.signer, trust });
+const request = { requestId: "example-1", goal: "checkout", base, change,
+  actor: ana.signer, why: "ship v2", inputs };
+console.log((await engine.check(request)).verdict); // pass
+console.log((await engine.submit(request)).kind);   // land
 ```
 
-Requires Node 22.18 or later and the `git` binary. No runtime dependencies.
+This uses an in-memory store and temporary keys to show the API. A durable
+integration keeps the trusted public keys and stable signer private keys,
+evaluates the exact candidate state, and uses a bare or server-side git
+repository for `GitStore`. See [the harness guide](docs/harness.md) for claims,
+attestation, rejection, concurrency, and policy reloads. Do not put private
+keys in source control.
 
-- [Design](docs/design.md): one noun, two edges, one verb, one record and one law, and what exists today.
-- [Driving the engine from a harness](docs/harness.md): the three calls and what surrounds them.
-- [Reconstruction loop](docs/reconstruction/protocol.md): rebuilding the package from its own goals and what that taught the goals.
-- [Twenty-project test bed](docs/testbed/oss-20/README.md): Terra builds from Agrestic goals, independent Sol evaluation, and [executed results](docs/testbed/oss-20/results.md).
-- [Build → check → repair harness](docs/testbed/feedback-loop.md): bounded independent checks and feedback-assisted repair, proved on the preserved regexparam failure.
-- [Live Terra/Sol runs](docs/testbed/live-20/results.md): all 20 fixed-goal projects, preserved attempts, repair outcomes and regressions.
-- [Deeper five-project cohort](docs/testbed/deep-5/results.md): fixed goals, visible-feedback repairs, held-out evaluation, and scope-grounded live reviews.
-- [Redis, ripgrep and Excalidraw compatibility cohort](docs/testbed/large-3/results.md): pinned originals, upstream test evidence, live repairs, held-out results and remaining failures.
-- [Agrestic's own goals](goals/index.ts): this package's goals in its own format. `npm run self` is the harness that keeps this repository's records, observes `main`, records judges' scores and keeps `agrestic.lock` current.
+## Agent skills
 
-## Why
+The portable [Agrestic skill](skills/agrestic/SKILL.md) guides an agent using
+Agrestic in a project. It contains instructions, not the package, a runtime,
+or signing credentials. [Install and packaging instructions](skills/README.md)
+cover ChatGPT/Codex and Claude Code.
 
-**Goal loops.** Building and designing products is a process, and processes run
-on feedback loops: define a goal and its constraints, decide and act, collect
-feedback, refine the decision-making and the trajectory. Goals nest. A goal
-loop is always subordinate to one or more others, and the choice of a goal is
-itself derived from another goal; follow that chain far enough and you reach a
-divine, natural or stochastic origin. A parent loop manages its children's
-goals and trajectories from its own feedback.
+## Test bed
 
-**Constraints over instructions.** As much as possible, define constraints and
-decision-making systems rather than steps, so an agent can explore the space
-while knowing its limits.
+The canonical [test bed registry](testbed/registry.json) tracks 28 preserved
+project candidates with goals, generated source, and independent validation.
+These are historical builds, not claims of fresh regeneration. Run
+`npm run testbed:list` to inspect projects and
+`npm run testbed:validate -- all` to recheck them. Validation
+writes a new result under ignored `testbed/runs/` and does not alter a
+candidate. `npm run testbed:regenerate -- PROJECT BUILDER_ARGV_JSON_FILE`
+makes a fresh goals-only attempt; `npm run testbed:promote -- PROJECT SOURCE_DIRECTORY` replaces a canonical candidate after independent
+validation. Read [test bed instructions](testbed/README.md) before those
+commands. Nonempty generation attempts are automatically archived as compact Git tags,
+with per-run model, work, and timing summaries under each project’s
+`agrestic-log/`. See [generation history](docs/testbed-history.md) for snapshot
+and comparison guidance.
 
-**Recoverable, not regenerable.** Goals plus records should let anyone rebuild
-and re-justify the work. Software grows by prototyping and refining through
-feedback, and people come to rely on behavior nobody wrote down, so the
-rationale behind each change is kept, and compatibility tests are kept as
-holds. Regenerating the artifacts from the goals alone is the test of whether
-the goals say enough; it is not a promise that regenerated artifacts behave the
-same.
+## How it works
 
-**Compliance is monitored, not assumed.** Long-lived goals are checked against
-their constraints and constitutions mechanically, with certificates that are
-records, automated checks, and an audit trail that names who did what.
+- Goals name the desired result, governing holds, evidence, ownership, and next review.
+- Prerequisites must be explicitly finished; inherited holds must pass on attested evidence about the exact candidate.
+- Each land or rejection leaves a signed record. A land moves the workspace head and appends its record in one store transaction.
+- The harness decides when to work, collects evidence, and calls `read`, `check`, then `submit`.
 
-**Work is collaborative and attributed.** Some goals are never pursued alone.
-Work is distributed across agents and operators, and every record names the
-actor and the accountable person.
+See [the philosophy](docs/philosophy.md) for the reasoning behind goal loops, recoverability, collaboration, and organizational context.
 
-**Atomic steps.** Work on a goal lands whole or not at all, as a database
-transaction does. Framers frame the whole house or none of it. A worker starts
-only what it can finish, or rescopes the work until it can; unfinished private
-work is kept for resumption, and nothing partial reaches the workspace.
+## Repository layout
 
-**Policy as goals.** Compliance trees and principle trees are one graph of
-goals. A goal inherits constraints by referencing another goal, such as a base
-code style, and the engine resolves every layer: holds only tighten.
-Principles are the qualitative mirror of compliance, qualities you want but
-cannot measure; compliance is quantitative. Both are goals.
+| Path | What it contains |
+| --- | --- |
+| [`src/`](src/) | Engine, store, policy, and records implementation |
+| [`goals/`](goals/) | Agrestic's own goals and acceptance entries |
+| [`testbed/`](testbed/) | Maintained generated projects, goals, validators, and provenance |
+| [`skills/`](skills/) | Portable Agrestic agent skill and installation guide |
+| [`scripts/`](scripts/) | Repository harnesses, checks, and testbed commands |
+| [`examples/`](examples/) | Example goal definitions and inherited context |
+| [`docs/`](docs/) | Design, harness, release guidance, and research archive |
 
-**Data over time.** Compliance and goal-seeking need measurements recorded over
-time, so the trajectory and velocity of improvement are visible and bounds move
-on evidence rather than opinion.
+## Development
 
-## Open questions
+Run `npm ci` and `npm run check` from the repository root. `check` runs typechecking, unit and harness tests, a clean build, package inspection, and the default **core** testbed validation. Run `npm run testbed:validate -- service` and `npm run testbed:validate -- browser` with their documented prerequisites for the other profiles. CI runs the core profile by default; service and browser are separate validation profiles. See [Contributing](CONTRIBUTING.md) and [Release preparation](docs/release.md). Agrestic is MIT licensed; see [LICENSE](LICENSE).
 
-Goals defined in latent space, such as ordering candidates by distance from a
-goal's description, need the data the later phases produce before they are
-more than guesswork.
+## Further reading
+
+- [Design](docs/design.md) and [harness guide](docs/harness.md)
+- [Maintained testbed](testbed/README.md) and [generation history](docs/testbed-history.md)
+- [Agent skill](skills/README.md)
+- [Documentation index and research archive](docs/README.md)
+- [Agrestic's own goals](goals/README.md)

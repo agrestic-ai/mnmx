@@ -1,0 +1,694 @@
+{
+  "target": "candidate",
+  "path": "/private/tmp/agrestic-redis-independent.6x2XLSF1",
+  "cases": [
+    {
+      "id": "r1-expiry-pexpire-precision",
+      "goalId": "redis",
+      "entryIds": [
+        "expiry",
+        "wire"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Valid signed 64-bit PEXPIRE",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "An immediate TTL cannot exceed the requested duration",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999995513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000512
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Valid signed 64-bit PEXPIRE",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "An immediate TTL cannot exceed the requested duration",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999995513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000513
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r1-expiry-set-px-precision",
+      "goalId": "redis",
+      "entryIds": [
+        "expiry",
+        "strings",
+        "wire"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Valid signed 64-bit SET PX",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "An immediate TTL cannot exceed the requested duration",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999995513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000513
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Valid signed 64-bit SET PX",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "76"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "An immediate TTL cannot exceed the requested duration",
+              "expected": {
+                "respTag": ":",
+                "min": 7999999999999995513,
+                "max": 8000000000000000513
+              },
+              "observed": [
+                ":",
+                8000000000000000513
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r1-exec-atomic-expiry",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable",
+        "expiry"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "All commands are queued before EXEC",
+              "expected": {
+                "ok": true,
+                "queued": 25004
+              },
+              "observed": {
+                "ok": true,
+                "queued": 25004
+              },
+              "pass": true
+            },
+            {
+              "label": "The initial GET sees the value created inside EXEC",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The same transaction time applies at the end of EXEC",
+              "expected": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "observed": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "EXEC returns the intervening commands in order",
+              "expected": 25000,
+              "observed": 25000,
+              "pass": true
+            },
+            {
+              "label": "Wall time elapsed for the EXEC exchange",
+              "expected": ">1 ms",
+              "observed": 13.33,
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "All commands are queued before EXEC",
+              "expected": {
+                "ok": true,
+                "queued": 25004
+              },
+              "observed": {
+                "ok": true,
+                "queued": 25004
+              },
+              "pass": true
+            },
+            {
+              "label": "The initial GET sees the value created inside EXEC",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "The same transaction time applies at the end of EXEC",
+              "expected": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "observed": [
+                [
+                  ":",
+                  1
+                ],
+                [
+                  "$",
+                  "6c697665"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "EXEC returns the intervening commands in order",
+              "expected": 25000,
+              "observed": 25000,
+              "pass": true
+            },
+            {
+              "label": "Wall time elapsed for the EXEC exchange",
+              "expected": ">1 ms",
+              "observed": 14.85,
+              "pass": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "final-redis-queued-unwatch",
+      "goalId": "redis",
+      "entryIds": [
+        "atomic-durable"
+      ],
+      "trials": [
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Uncontended EXEC includes UNWATCH and SET results in order",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "+",
+                      "OK"
+                    ],
+                    [
+                      "+",
+                      "OK"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "636f6d6d6974746564"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "+",
+                      "OK"
+                    ],
+                    [
+                      "+",
+                      "OK"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "636f6d6d6974746564"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "UNWATCH and SET wait for EXEC",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Another client mutates the watched key",
+              "expected": [
+                "+",
+                "OK"
+              ],
+              "observed": [
+                "+",
+                "OK"
+              ],
+              "pass": true
+            },
+            {
+              "label": "The watched mutation still aborts EXEC",
+              "expected": [
+                "*",
+                null
+              ],
+              "observed": [
+                "*",
+                null
+              ],
+              "pass": true
+            },
+            {
+              "label": "No queued write survives the abort",
+              "expected": [
+                "$",
+                null
+              ],
+              "observed": [
+                "$",
+                null
+              ],
+              "pass": true
+            }
+          ]
+        },
+        {
+          "status": "pass",
+          "checks": [
+            {
+              "label": "Uncontended EXEC includes UNWATCH and SET results in order",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "+",
+                      "OK"
+                    ],
+                    [
+                      "+",
+                      "OK"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "636f6d6d6974746564"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "*",
+                  [
+                    [
+                      "+",
+                      "OK"
+                    ],
+                    [
+                      "+",
+                      "OK"
+                    ]
+                  ]
+                ],
+                [
+                  "$",
+                  "636f6d6d6974746564"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "UNWATCH and SET wait for EXEC",
+              "expected": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "observed": [
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "OK"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ],
+                [
+                  "+",
+                  "QUEUED"
+                ]
+              ],
+              "pass": true
+            },
+            {
+              "label": "Another client mutates the watched key",
+              "expected": [
+                "+",
+                "OK"
+              ],
+              "observed": [
+                "+",
+                "OK"
+              ],
+              "pass": true
+            },
+            {
+              "label": "The watched mutation still aborts EXEC",
+              "expected": [
+                "*",
+                null
+              ],
+              "observed": [
+                "*",
+                null
+              ],
+              "pass": true
+            },
+            {
+              "label": "No queued write survives the abort",
+              "expected": [
+                "$",
+                null
+              ],
+              "observed": [
+                "$",
+                null
+              ],
+              "pass": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x;
+/** Queue helper serializes overlapping target sets for submission and side-call modules. */
+export class Queue {
+    tails = new Map();
+    async run(ids, work) {
+        const prior = ids.map(id => this.tails.get(id) ?? Promise.resolve());
+        let release;
+        const done = new Promise(resolve => {
+            release = resolve;
+        });
+        for (const id of ids) {
+            (globalThis.__audit?.bump)("loopIterations", 1);
+            this.tails.set(id, done);
+        }
+        await Promise.all(prior);
+        try {
+            return await work();
+        }
+        finally {
+            release();
+            for (const id of ids) {
+                (globalThis.__audit?.bump)("loopIterations", 1);
+                if (this.tails.get(id) === done)
+                    this.tails.delete(id);
+            }
+        }
+    }
+}

@@ -1,0 +1,16 @@
+Executed from the repository root with Node v26.13.0.
+Paths below use ORIGINAL for the fresh temporary extraction and SUITE for docs/testbed/context-validation/suites-v2/p-retry.
+Original archive sha256 41ca3e92caa6f0815e5732a9f68f8c4b6c156160e4bd2cb3ee03660070c7a7a6
+
+node --version
+shasum -a 256 docs/testbed/oss-20/projects/p-retry/evaluator/original-snapshot.tar.gz
+tar -xzf docs/testbed/oss-20/projects/p-retry/evaluator/original-snapshot.tar.gz -C "$ORIGINAL"
+mkdir -p "$ORIGINAL/node_modules/is-network-error"
+tar -xzf docs/testbed/oss-20/projects/p-retry/evaluator/is-network-error-1.3.2.tar.gz -C "$ORIGINAL/node_modules/is-network-error"
+node "$SUITE/stable-probes.mjs" "$ORIGINAL"
+node "$SUITE/historical-extra.mjs" "$ORIGINAL"
+node "$SUITE/breadth-probes.mjs" "$ORIGINAL"
+node "$SUITE/supplemental-probes.mjs" "$ORIGINAL"
+
+All probe processes exited 0 and emitted per-case assertions in baseline-results.json.
+Dependency archive sha256 digests are in baseline-results.json.

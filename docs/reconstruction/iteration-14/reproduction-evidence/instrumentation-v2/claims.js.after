@@ -1,0 +1,43 @@
+globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x; globalThis.__auditRest ??= x => x;
+/** Claim operations preserve holder authority and checkpoints through atomic signed writes. */
+import { refComponent, timestamp } from './goal.js';
+import { signRecord } from './records.js';
+import { authorize, body } from './submit.js';
+export function claim(c, a) {
+    authorize(c, a);
+    for (const id of a.serves ?? []) {
+        (globalThis.__audit?.bump)("loopIterations", 1);
+        if (!c.resolution.goals.has(id))
+            throw Error('Unknown serves goal');
+    }
+    refComponent(a.scope);
+    if (!c.resolution.goals.has(a.goal))
+        throw Error('Unknown goal');
+    if (!timestamp(a.expires) || Date.parse(a.expires) <= Date.parse(c.now()) || !Number.isFinite(a.estimate) || a.estimate < 0 || !a.observation.trim())
+        throw Error('Invalid claim');
+    if (c.store.claim(a.goal, a.scope))
+        throw Error('Claim already held');
+    const r = signRecord(body(c, a.goal, a, 'claim', { claim: { scope: a.scope, estimate: a.estimate, observation: a.observation, expires: a.expires } }), a.actor, c.signer);
+    if (!c.store.write({ appends: [{ goal: a.goal, expected: r.previous, record: r }], claims: [{ goal: a.goal, scope: a.scope, expected: null, value: { goal: a.goal, scope: a.scope, record: r.hash, actor: r.actor, expires: a.expires } }] }))
+        throw Error('Claim lost concurrent race');
+    return r;
+}
+export function checkpoint(c, a, release = false) {
+    authorize(c, a);
+    for (const id of a.serves ?? []) {
+        (globalThis.__audit?.bump)("loopIterations", 1);
+        if (!c.resolution.goals.has(id))
+            throw Error('Unknown serves goal');
+    }
+    refComponent(a.scope);
+    const held = c.store.claim(a.goal, a.scope);
+    if (!held)
+        throw Error('Claim absent');
+    const expired = Date.parse(held.expires) <= Date.parse(c.now());
+    if (release ? (!expired && held.actor !== a.actor.id) : (expired || held.actor !== a.actor.id))
+        throw Error(expired ? 'Claim expired' : 'Claim held by another actor');
+    const r = signRecord(body(c, a.goal, a, 'checkpoint', { claim: c.store.record(held.record).claim, progress: release ? { released: true } : a.progress }), a.actor, c.signer);
+    if (!c.store.write({ appends: [{ goal: a.goal, expected: r.previous, record: r }], claims: [{ goal: a.goal, scope: a.scope, expected: held.record, value: release ? null : held }] }))
+        throw Error('Claim changed concurrently');
+    return r;
+}

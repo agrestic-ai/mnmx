@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+export async function run(root){const mod=await import(pathToFileURL(resolve(root,'index.js')).href);const Main=mod.default;const results=[];
+try{await (async()=>{const q=new Main(),o={};q.enqueue(1);q.enqueue(undefined);q.enqueue(o);const d=q.drain();assert.equal(d.next().value,1);d.return();assert.equal(q.size,2);assert.equal(q.dequeue(),undefined);assert.equal(q.dequeue(),o)})();results.push({...{"id": "E01", "goalId": "yocto-queue-partial-drain", "entryId": "partial-drain"},status:'pass',detail:'Independent observable assertions passed'});}catch(e){results.push({...{"id": "E01", "goalId": "yocto-queue-partial-drain", "entryId": "partial-drain"},status:'fail',detail:e.stack??String(e)});}
+try{await (async()=>{const q=new Main();for(let i=0;i<100;i++){assert.equal(q.dequeue(),undefined);q.enqueue(i);assert.equal(q.peek(),i);assert.equal(q.dequeue(),i)}assert.equal(q.size,0)})();results.push({...{"id": "E02", "goalId": "yocto-queue-refill", "entryId": "refill"},status:'pass',detail:'Independent observable assertions passed'});}catch(e){results.push({...{"id": "E02", "goalId": "yocto-queue-refill", "entryId": "refill"},status:'fail',detail:e.stack??String(e)});}
+try{await (async()=>{const q=new Main();for(const x of [undefined,null,false,0,''])q.enqueue(x);assert.deepEqual([...q],[undefined,null,false,0,'']);assert.deepEqual([...q],[undefined,null,false,0,'']);assert.equal(q.size,5)})();results.push({...{"id": "E03", "goalId": "yocto-queue-iterate", "entryId": "iterate"},status:'pass',detail:'Independent observable assertions passed'});}catch(e){results.push({...{"id": "E03", "goalId": "yocto-queue-iterate", "entryId": "iterate"},status:'fail',detail:e.stack??String(e)});}
+return results;}
+if(process.argv[1]===new URL(import.meta.url).pathname)console.log(JSON.stringify(await run(process.argv[2]),null,2));

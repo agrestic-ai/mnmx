@@ -1,0 +1,23 @@
+--- /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation/records.js.before	2026-11-04 09:17:30
++++ /private/tmp/agrestic14-reproduction-ce5eMI/evidence/instrumentation/records.js.after	2026-11-04 09:17:30
+@@ -1,16 +1,17 @@
++globalThis.__audit ??= {bump(){}}; globalThis.__auditSpread ??= x => x;
+ /** A dual-signed record is the immutable audit unit and a link in its goal's ledger. */
+ import { canonical, hash } from './signing.js';
+ export function signRecord(body, actor, engine) {
+     body = JSON.parse(canonical(body));
+     if (body.actor !== actor.id || body.engine !== engine.id)
+         throw Error('Signer mismatch');
+-    const signature = actor.sign(body), signed = { ...body, signature };
++    const signature = actor.sign(body), signed = { ...globalThis.__auditSpread(body), signature };
+     const engineSignature = engine.sign(signed);
+-    return { ...signed, engineSignature, hash: hash({ ...signed, engineSignature }) };
++    return { ...globalThis.__auditSpread(signed), engineSignature, hash: hash({ ...globalThis.__auditSpread(signed), engineSignature }) };
+ }
+ export function verifyRecord(record, trust) {
+     const { hash: address, engineSignature, signature, ...body } = record;
+     trust.actor(body.actor, body.accountable);
+-    if (!body.engine.startsWith('engine:') || hash({ ...body, signature, engineSignature }) !== address || !trust.verify(body.actor, body, signature) || !trust.verify(body.engine, { ...body, signature }, engineSignature))
++    if (!body.engine.startsWith('engine:') || hash({ ...globalThis.__auditSpread(body), signature, engineSignature }) !== address || !trust.verify(body.actor, body, signature) || !trust.verify(body.engine, { ...globalThis.__auditSpread(body), signature }, engineSignature))
+         throw Error(`Invalid record ${address}`);
+ }

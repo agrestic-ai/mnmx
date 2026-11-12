@@ -1,0 +1,20 @@
+# Independent ripgrep review plan
+
+Written from the frozen bundle, the shared suite registry and the original evaluator provenance before opening the candidate or builder report. The only behavioral goal is `ripgrep-cli`. Its eight acceptance keys remain required under `ripgrep.context.charter`. The implementation focus and clarity guidance add no mechanical acceptance cases.
+
+1. Verify the pinned ripgrep 14.1.1 binary against the suite provenance and run the frozen Node CLI through its documented argv/stdin entry point. Record exact stdout, exit status and stderr presence. Use the shared visible, held-out and breadth cases unchanged and reproduce divergences. H10 tests explicit operand ordering under `--sort path`. B02 deliberately tests the stated nonempty-only output contract even though the pinned original emits blank lines.
+2. Extend coverage with independent UTF-8 fixtures, a fixed CLI envelope, stable case IDs and identical launches against both programs. Author contract expectations directly from the bundle where clear and label pinned-only comparisons where the bundle leaves the semantics unclear. Use temporary isolated fixtures, including a pseudoterminal for terminal stdin and pipes for every other case.
+3. Classify disagreements after reruns. Candidate violations of an unambiguous contract, baseline departures from that contract, unclear scope or option precedence, and incorrect probe assumptions are distinct findings. Report exact contract references and behavior, with clarity assessed separately if there is inspection evidence.
+
+| Acceptance key | Missing or thin in the shared cases | Planned independent checks |
+|---|---|---|
+| `core` | Default current directory from terminal stdin, non-ASCII regex character classes, UTF-8 line separators | Real PTY stdin with redirected output, UTF-8 decimal and word classes, Unicode line separator within an LF-terminated line, regular file and recursive output with an unterminated final line |
+| `filters` | Boundary categories beyond adjacent letters and combinations of multiple filters | Combining marks, Unicode join control, composing literal/case/word/invert with whole-line matching |
+| `patterns` | Repeated-pattern matches where the alternatives overlap, controls around positional parsing | Overlapping repeated patterns with `-o`, a dash-prefixed pattern and file after `--`, and short option groups carrying values |
+| `output` | Explicit order mainly tested with `-l`, `-I` prefix suppression on recursion thin, no mixed directory/explicit ordering | Reversed explicit paths in line/count/list output, recursive path sorting and prefix suppression, quiet output for file-list modes |
+| `context` | Context separators for more than one file, zero or asymmetric context interactions | Multiple explicit and recursive files, matching/context separators, and an explicit zero-width context value |
+| `walk` | Nested ignore scope, precedence and negation, anchored and directory globs, Git repository marker below or above traversal root | Nested `.ignore`, literal escaped prefix and negated ignore entries, include/exclude ordering and directory-only globs, `.gitignore` inside and outside marked repositories |
+| `streams` | Explicit stdin with other operands, pipe versus terminal and binary corner cases | Mixed stdin/file naming, empty input with zero-width regex, binary filtering with binary content before or after a match and `-a` byte retention |
+| `exits` | Invalid regex constructs and missing explicit path mixed with a match | Malformed quantifiers, missing path before/after matching file, and quiet mode status with a matched path and an error |
+
+The shared 40 case rows span all eight entries. This review samples omitted combinations and boundaries within that slice. PCRE2, replacements, other encodings, symlink following, global ignore, mmap, and concurrency remain outside the review. Cases that depend on those exclusions, ordering the contract does not specify, or actual tty display formatting will be labeled accordingly.

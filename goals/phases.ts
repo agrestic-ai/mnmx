@@ -26,6 +26,7 @@ export default [
   }),
   goal({
     id: "phase.gate",
+    dependsOn: ["phase.observe"],
     statement: "Holds block merges on the pilot through its existing branch protection and merge queue.",
     acceptance: {
       "false-blocks": "False blocks stay under 2% of pull requests for four weeks.",
@@ -39,6 +40,7 @@ export default [
   }),
   goal({
     id: "phase.harness",
+    dependsOn: ["phase.gate"],
     statement: "One real external harness owns the pilot's write path through read and submit.",
     acceptance: {
       "only-submit": "Nothing lands outside submit for four weeks.",
@@ -53,6 +55,7 @@ export default [
   }),
   goal({
     id: "phase.learn",
+    dependsOn: ["phase.harness"],
     statement: "Series, noise bands, ratchet proposals and the sizing, friction and follow-up signals steer the pilot's bounds.",
     acceptance: {
       "clears-band": "Every ratchet proposal clears its noise band.",
@@ -64,6 +67,7 @@ export default [
   }),
   goal({
     id: "phase.judge",
+    dependsOn: ["phase.learn"],
     statement: "Each of the pilot's aspire-goals has a judge whose scores feed series, drift and calibration.",
     acceptance: {
       agreement: "Every judge's agreement with operators has held above its target for four weeks.",

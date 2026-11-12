@@ -1,0 +1,724 @@
+[
+  {
+    "id": "H01",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "^(ab|cd)[0-9]+$",
+          "a.txt"
+        ],
+        "status": 0,
+        "stdout": "ab12\ncd9\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "ab12\ncd9\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H02",
+    "goalId": "ripgrep-cli",
+    "entryId": "core",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "red",
+          "tree"
+        ],
+        "status": 0,
+        "stdout": "tree/a:red\ntree/deep/b:red red\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "tree/a:red\ntree/deep/b:red red\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H03",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-inv",
+          "RED",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "2:Green\n4:blue\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "2:Green\n4:blue\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H04",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-iw",
+          "élan",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "ÉLAN!\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "ÉLAN!\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H05",
+    "goalId": "ripgrep-cli",
+    "entryId": "filters",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-x",
+          "[0-9]{2,3}",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "12\n123\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "12\n123\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H06",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-F",
+          "-i",
+          "-e",
+          "RED.",
+          "-e",
+          "?BLUE",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "Red.\n?blue\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "Red.\n?blue\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H07",
+    "goalId": "ripgrep-cli",
+    "entryId": "patterns",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-e",
+          "^start",
+          "-e",
+          "end$",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "start here\nfriend\nweekend\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "start here\nfriend\nweekend\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H08",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "-nI",
+          "-o",
+          "[0-9]+",
+          "a",
+          "b"
+        ],
+        "status": 0,
+        "stdout": "1:2\n1:35\n1:9\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "1:2\n1:35\n1:9\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H09",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "-cv",
+          "red",
+          "a",
+          "b"
+        ],
+        "status": 0,
+        "stdout": "a:2\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "a:2\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H10",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "fail",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "-l",
+          "red",
+          "b",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "a\nb\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "b\na\n",
+          "stderr": ""
+        },
+        "pass": false
+      }
+    ]
+  },
+  {
+    "id": "H11",
+    "goalId": "ripgrep-cli",
+    "entryId": "output",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "--files-without-match",
+          "-i",
+          "RED",
+          "a",
+          "b",
+          "c"
+        ],
+        "status": 0,
+        "stdout": "b\nc\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "b\nc\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H12",
+    "goalId": "ripgrep-cli",
+    "entryId": "context",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-n",
+          "-A",
+          "2",
+          "-B",
+          "1",
+          "hit",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "1-0\n2:hit\n3-2\n4:hit\n5-4\n6-5\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "1-0\n2:hit\n3-2\n4:hit\n5-4\n6-5\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H13",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "red",
+          "repo"
+        ],
+        "status": 0,
+        "stdout": "repo/a:red\nrepo/src/b:red\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "repo/a:red\nrepo/src/b:red\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H14",
+    "goalId": "ripgrep-cli",
+    "entryId": "walk",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--sort",
+          "path",
+          "--hidden",
+          "--no-ignore",
+          "-g",
+          "**/*.js",
+          "-g",
+          "!**/drop.js",
+          "red",
+          "src"
+        ],
+        "status": 0,
+        "stdout": "src/.hidden.js:red\nsrc/deep/keep.js:red\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "src/.hidden.js:red\nsrc/deep/keep.js:red\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H15",
+    "goalId": "ripgrep-cli",
+    "entryId": "streams",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-iv",
+          "CAFÉ"
+        ],
+        "status": 0,
+        "stdout": "tea\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "tea\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-nH",
+          "茶",
+          "-"
+        ],
+        "status": 0,
+        "stdout": "<stdin>:2:茶\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "<stdin>:2:茶\n",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H16",
+    "goalId": "ripgrep-cli",
+    "entryId": "streams",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-an",
+          "blue",
+          "bytes"
+        ],
+        "status": 0,
+        "stdout": "1:red\u0000blue\n2:blue\u0000end\n",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "1:red\u0000blue\n2:blue\u0000end\n",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "blue",
+          "."
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H17",
+    "goalId": "ripgrep-cli",
+    "entryId": "exits",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-q",
+          "red",
+          "a"
+        ],
+        "status": 0,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "absent",
+          "a"
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "-q",
+          "absent",
+          "a"
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "",
+        "expected": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "red",
+          "does-not-exist"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "does-not-exist: ENOENT: no such file or directory, stat 'does-not-exist'\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      }
+    ]
+  },
+  {
+    "id": "H18",
+    "goalId": "ripgrep-cli",
+    "entryId": "exits",
+    "status": "pass",
+    "details": [
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "--invalid-option"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "unknown option: --invalid-option\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      },
+      {
+        "args": [
+          "--color",
+          "never",
+          "--no-heading",
+          "--no-config",
+          "--no-ignore-global",
+          "--no-ignore-parent",
+          "--no-mmap",
+          "(",
+          "-"
+        ],
+        "status": 2,
+        "stdout": "",
+        "stderr": "invalid regex: Invalid regular expression: /(/gu: Unterminated group\n",
+        "expected": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "nonempty"
+        },
+        "pass": true
+      }
+    ]
+  }
+]

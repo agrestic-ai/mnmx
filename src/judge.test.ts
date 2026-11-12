@@ -26,7 +26,7 @@ describe("reusable judges", () => {
   it("defines a judge once, for any number of goals that each own their criteria [judges#definition]", () => {
     const { engine, reviewer } = shared();
     assert.deepEqual(reviewer, { kind: "agent", id: "test-reviewer", model: "judge-model-2026-10", prompt: "./judges/review.md" });
-    assert.equal(engine.graph.get("tests.readable").judge, engine.graph.get("tests.trustworthy").judge);
+    assert.deepEqual(engine.graph.get("tests.readable").judge, engine.graph.get("tests.trustworthy").judge);
     assert.notDeepEqual(engine.graph.get("tests.readable").criteria, engine.graph.get("tests.trustworthy").criteria);
     for (const id of ["", "reviewer@rev", "op:ana"]) assert.throws(() => agent({ id, model: "m", prompt: "p" }), /judge needs an id/);
     assert.throws(() => agent({ id: "reviewer", model: " ", prompt: "p" }), /needs a model and prompt/);

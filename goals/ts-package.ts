@@ -7,6 +7,6 @@ import { goal } from "./define.ts";
  */
 export default goal({
   id: "ts.package",
-  statement: "A TypeScript package typechecks under strict mode and has a test suite that passes and says which acceptance entry each test demonstrates.",
+  statement: "A TypeScript package typechecks under strict mode and has a passing test suite with traceable collective coverage of its acceptance requirements.",
   governedBy: ["build.typecheck", "build.tests"],
 });
