@@ -1,10 +1,16 @@
-# Agrestic agent skill
+# Agrestic agent skills
 
-[`agrestic/SKILL.md`](agrestic/SKILL.md) is one provider-neutral skill. Copy the
-whole `agrestic` directory; it has no local references, scripts, or secrets.
-The skill tells an agent how to use the engine when a suitable project and
-execution environment are available. It does not install `@agrestic/engine`,
-run a harness, or grant signing authority.
+Two portable skills are included:
+
+- [`agrestic/SKILL.md`](agrestic/SKILL.md): integrate the engine and operate a
+  project's existing goal/check/submit workflow.
+- [`goal-replay/SKILL.md`](goal-replay/SKILL.md): derive goals from an existing
+  project, prepare independent checks, and reconstruct its functionality with
+  fresh builders and reviewers through the standalone harness.
+
+Copy the entire chosen directory, including `goal-replay/references/`. The
+skills do not install packages, supply credentials, or grant signing authority.
+They guide an agent that already has a suitable execution environment.
 
 ## Install locally
 
@@ -17,8 +23,8 @@ Copy from this checkout, for example:
 
 ```sh
 mkdir -p /path/to/project/.agents/skills /path/to/project/.claude/skills
-cp -R skills/agrestic /path/to/project/.agents/skills/
-cp -R skills/agrestic /path/to/project/.claude/skills/
+cp -R skills/agrestic skills/goal-replay /path/to/project/.agents/skills/
+cp -R skills/agrestic skills/goal-replay /path/to/project/.claude/skills/
 ```
 
 Create the destination `skills` directory first if needed. A project can
@@ -47,6 +53,11 @@ project's harness. A text-only chat can use the skill to draft and review
 integration files, but cannot make an engine verdict or land a change.
 The [CLI guide](../docs/cli.md) explains the ephemeral `init` scaffold and
 the config contract for a durable project harness.
+
+For a goal-driven rebuild, ask: "Use goal-replay to capture this project’s
+public behavior as goals and prepare a standalone reconstruction run. Keep
+source and held-out checks out of the builder bundle." Add "run it" when you
+want live model calls. See the [standalone harness guide](../docs/standalone-harness.md).
 
 See the [root README](../README.md#try-it-locally) for a local example and
 the [harness guide](../docs/harness.md) for production workflow details.

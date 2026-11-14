@@ -1,0 +1,79 @@
+import {readFileSync,existsSync,realpathSync} from 'node:fs';
+import {resolve,join,relative,isAbsolute} from 'node:path';
+import {goal,GoalGraph,Engine,MemoryStore,KeyRing,ed25519Signer,attest,acceptanceInput} from '@agrestic/engine';
+import {read,hash,manifest} from './storage.mjs';
+import {argv} from './process.mjs';
+export function loadGoals(bundle){
+ const specs=read(join(bundle,'goals.json'));if(!Array.isArray(specs)||!specs.length)throw Error('Nonempty goals.json array required');
+ const goals=specs.map(s=>goal(s));const graph=new GoalGraph(goals);
+ const config=existsSync(join(bundle,'submission.json'))?read(join(bundle,'submission.json')):null;
+ const guidance=new Set(config?.guidanceGoals??[]);
+ if(config&&(config.version!==1||typeof config.contextParent!=='string'||!Array.isArray(config.guidanceGoals)||guidance.size!==config.guidanceGoals.length||!graph.get(config.contextParent).context))throw Error('Invalid submission context configuration');
+ for(const id of guidance){const g=graph.get(id);if(g.hold||g.measure||Object.keys(g.acceptance).length)throw Error('Guidance cannot hide acceptance');}
+ const acceptanceGoals=goals.filter(g=>!guidance.has(g.id));
+ if(!acceptanceGoals.length||acceptanceGoals.some(g=>!Object.keys(g.acceptance).length))throw Error('Every non-guidance goal needs acceptance entries');
+ if(goals.some(g=>g.id==='harness.aggregate'))throw Error('Reserved goal ID: harness.aggregate');
+ return {specs,goals,acceptanceGoals,contextParent:config?.contextParent};
+}
+export function validateCases(goals,cases,coverage=false){
+ if(!Array.isArray(cases)||!cases.length)throw Error('Nonempty case registry required');
+ const ids=new Set();
+ for(const c of cases){if(typeof c.id!=='string'||!c.id||ids.has(c.id))throw Error('Duplicate or absent case ID');ids.add(c.id);if(!goals.some(g=>g.id===c.goalId&&Object.hasOwn(g.acceptance,c.entryId)))throw Error('Unknown acceptance mapping: '+c.id);}
+ if(coverage)for(const g of goals)for(const e of Object.keys(g.acceptance))if(!cases.some(c=>c.goalId===g.id&&c.entryId===e))throw Error('Missing registered coverage: '+g.id+'#'+e);
+}
+export function validateResults(cases,rows){
+ if(!Array.isArray(rows)||rows.length!==cases.length)throw Error('Missing or extra check results');
+ const ids=new Set();for(const r of rows){const c=cases.find(x=>x.id===r.id);if(!c||ids.has(r.id)||r.goalId!==c.goalId||r.entryId!==c.entryId)throw Error('Invalid check mapping: '+r.id);ids.add(r.id);if(!['pass','fail','inspection','unsupported','ambiguous','untested','infrastructure'].includes(r.status)||typeof r.detail!=='string')throw Error('Invalid result status/detail: '+r.id);}
+}
+export function normalize(input,base){
+ const c=structuredClone(input);if(c.version!==1)throw Error('Expected config version 1');
+ for(const k of ['bundle','source'])if(c[k]!==undefined){if(typeof c[k]!=='string')throw Error('Invalid '+k);c[k]=realpathSync(resolve(base,c[k]));}
+ if(!c.bundle)throw Error('bundle required');
+ if(!c.checks||typeof c.checks.root!=='string')throw Error('checks.root required');c.checks.root=realpathSync(resolve(base,c.checks.root));
+ c.maxRepairs??=2;c.agentTimeoutMs??=1200000;c.checkTimeoutMs??=30000;
+ for(const key of ['maxRepairs','agentTimeoutMs','checkTimeoutMs'])if(!Number.isSafeInteger(c[key])||c[key]<(key==='maxRepairs'?0:1))throw Error('Invalid '+key);
+ const ids=new Set();const all=[];const bundle=loadGoals(c.bundle);
+ for(const split of ['visible','heldout']){
+  const suites=c.checks[split]??[];if(split==='visible'&&!suites.length)throw Error('Visible suites required');if(!Array.isArray(suites))throw Error('Suites must be arrays');
+  c.checks[split]=suites.map(s=>{
+   if(typeof s.id!=='string'||!/^[a-zA-Z0-9_-]+$/.test(s.id)||ids.has(s.id))throw Error('Unique safe suite IDs required');ids.add(s.id);
+   if(typeof s.cases!=='string')throw Error('cases path required');const path=realpathSync(resolve(c.checks.root,s.cases));const rel=relative(c.checks.root,path);if(rel==='..'||rel.startsWith('../')||isAbsolute(rel))throw Error('Cases must be inside checks.root');
+   argv(s.command,{});const cases=read(path);validateCases(bundle.goals,cases);all.push(...cases);return {...s,cases:rel};
+  });
+  if(suites.length)validateCases(bundle.acceptanceGoals,c.checks[split].flatMap(s=>read(join(c.checks.root,s.cases))),true);
+ }
+ validateCases(bundle.goals,all);
+ for(const role of ['builder','reviewer']){
+  const a=c.agents?.[role];if(!a||!['codex','command'].includes(a.type))throw Error('agents.'+role+' requires codex or command adapter');
+  if(a.type==='command'){argv(a.command,{});if(!a.command.some(x=>x.includes('{request}')))throw Error('Command adapter requires {request}');}
+  else{a.executable??='codex';a.model??=role==='builder'?'gpt-6.1-terra':'gpt-6.1-sol';if(typeof a.executable!=='string'||typeof a.model!=='string')throw Error('Invalid codex adapter');}
+ }
+ return c;
+}
+const string={type:'string'};
+export function responseSchema(kind){
+ const fields={requestHash:string,summary:string};
+ if(kind==='review'){fields.verdict={type:'string',enum:['pass','fail']};fields.findings={type:'array',items:{type:'object',additionalProperties:false,properties:Object.fromEntries(['goalId','entryId','requirementQuote','expected','observed','scopeJustification'].map(k=>[k,string])),required:['goalId','entryId','requirementQuote','expected','observed','scopeJustification']}};}
+ return {type:'object',additionalProperties:false,properties:fields,required:Object.keys(fields)};
+}
+export function validateResponse(request,response,goals){
+ const fields=Object.keys(responseSchema(request.kind).properties);
+ if(!response||typeof response!=='object'||Object.keys(response).some(k=>!fields.includes(k))||response.requestHash!==request.requestHash||typeof response.summary!=='string'||!response.summary.trim())throw Error('Invalid or unbound agent response');
+ if(request.kind==='review'){
+  if(!['pass','fail'].includes(response.verdict)||!Array.isArray(response.findings)||(response.verdict==='pass')!==(response.findings.length===0))throw Error('Invalid review verdict/findings');
+  for(const f of response.findings){for(const k of ['goalId','entryId','requirementQuote','expected','observed','scopeJustification'])if(typeof f[k]!=='string'||!f[k].trim())throw Error('Finding missing '+k);const g=goals.find(g=>g.id===f.goalId);if(!g||typeof g.acceptance[f.entryId]!=='string'||!g.acceptance[f.entryId].includes(f.requirementQuote))throw Error('Finding does not cite exact acceptance text');}
+ }
+}
+export async function measure(bundle,cases,rows,evidenceIdentity){
+ const {goals,acceptanceGoals,contextParent}=loadGoals(bundle);
+ const demonstrated=Object.fromEntries(acceptanceGoals.map(g=>[g.id,Object.keys(g.acceptance).filter(e=>{const mapped=cases.filter(c=>c.goalId===g.id&&c.entryId===e);return mapped.length&&mapped.every(c=>rows.find(r=>r.id===c.id)?.status==='pass');})]));
+ const owner=acceptanceGoals[0].owner;
+ const runner=ed25519Signer('runner:harness'),actor=ed25519Signer('agent:harness-builder'),engineKey=ed25519Signer('engine:harness'),ownerKey=ed25519Signer(owner);
+ const trust=new KeyRing();for(const k of [runner,actor,engineKey,ownerKey])trust.add(k.signer.id,k.publicKey);
+ const aggregate=goal({id:'harness.aggregate',statement:'All scoped acceptance entries are independently demonstrated.',owner,workspace:'main',governedBy:acceptanceGoals.map(g=>g.id),nextReview:{on:'evaluated'},...(contextParent?{context:{parent:contextParent}}:{})});
+ const store=new MemoryStore(),base=store.seed('main',{'evidence.json':JSON.stringify(evidenceIdentity)}),subject=await store.candidate('main',base,base,{files:{}});
+ const inputs=acceptanceGoals.map(g=>attest(runner.signer,{name:acceptanceInput(g.id),subject,content:{demonstrated:demonstrated[g.id]}}));
+ const engine=new Engine({goals:[...goals,aggregate],store,signer:engineKey.signer,trust});
+ const result=await engine.check({requestId:'harness:'+subject,goal:aggregate.id,base,change:{files:{}},actor:actor.signer,onBehalfOf:owner,why:'Independent checks against frozen artifact',inputs});
+ return {evidenceIdentity,subject,verdict:result.verdict,blocks:result.blocks,results:result.results,demonstrated,attestations:inputs,runnerPublicKey:runner.publicKey};
+}

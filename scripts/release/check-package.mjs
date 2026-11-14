@@ -7,7 +7,8 @@ const output = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
 const [pack] = JSON.parse(output);
 const paths = new Set(pack.files.map(file => file.path));
 for (const path of ['dist/index.js', 'dist/index.d.ts', 'README.md', 'LICENSE',
-  'dist/cli.js', 'docs/design.md', 'docs/harness.md', 'docs/cli.md', 'skills/agrestic/SKILL.md']) {
+  'dist/cli.js', 'docs/design.md', 'docs/harness.md', 'docs/cli.md', 'skills/agrestic/SKILL.md',
+  'docs/standalone-harness.md', 'skills/goal-replay/SKILL.md', 'skills/goal-replay/references/standalone.md']) {
   assert(paths.has(path), `Missing published file: ${path}`);
 }
 for (const path of paths) {

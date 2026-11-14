@@ -1,0 +1,567 @@
+{
+  "schemaVersion": 1,
+  "output": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1",
+  "status": "exhausted",
+  "goalsFixed": true,
+  "liveAccepted": false,
+  "heldoutComplete": true,
+  "totalAttempts": 3,
+  "repairSuccess": false,
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "visible": {
+        "repaired": [
+          "regexparam-C10"
+        ],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [
+          "regexparam-H10"
+        ],
+        "regressed": []
+      }
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "visible": {
+        "repaired": [],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 0,
+      "candidate": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/0/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.js": "87e2809b4d8722b287a7af94d4d0fd4b7fec42b978f719c050200263106036da",
+          "package.json": "2a27e691007883ca5745f99b9a1729fcc8b03248b4d34fbd436593d948cdf9d7"
+        },
+        "archiveSha256": "dba90a57fecee7bb2f538d943f7e529522d60d382e88e176e6d7e7c39325dd20"
+      },
+      "visiblePath": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/0/visible.json",
+      "reviewPath": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/0/review/execution-0000/response.json",
+      "mechanicalVerdict": "fail",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "visible": [
+        {
+          "id": "regexparam-C01",
+          "goalId": "regexparam-parse",
+          "entryId": "static-route",
+          "status": "pass",
+          "detail": "Static routes match case insensitively, permit one trailing slash, and reject extra segments or absent leading slash."
+        },
+        {
+          "id": "regexparam-C02",
+          "goalId": "regexparam-parse",
+          "entryId": "root-route",
+          "status": "pass",
+          "detail": "Root route accepts / and empty path."
+        },
+        {
+          "id": "regexparam-C03",
+          "goalId": "regexparam-parse",
+          "entryId": "named-parameters",
+          "status": "pass",
+          "detail": "Named parameters capture one nonempty segment each and keys preserve encounter order."
+        },
+        {
+          "id": "regexparam-C04",
+          "goalId": "regexparam-parse",
+          "entryId": "optional-parameter",
+          "status": "pass",
+          "detail": "Optional trailing named segment may be absent or present."
+        },
+        {
+          "id": "regexparam-C05",
+          "goalId": "regexparam-parse",
+          "entryId": "suffix-parameter",
+          "status": "pass",
+          "detail": "A parameter with .mp4 suffix captures its stem and rejects other suffixes."
+        },
+        {
+          "id": "regexparam-C06",
+          "goalId": "regexparam-parse",
+          "entryId": "wildcards",
+          "status": "pass",
+          "detail": "Wildcard key is * and capture includes multiple path segments; optional wildcard permits missing slash."
+        },
+        {
+          "id": "regexparam-C07",
+          "goalId": "regexparam-parse",
+          "entryId": "loose-boundary",
+          "status": "pass",
+          "detail": "Loose matching permits following path segments but does not match partial segment prefixes."
+        },
+        {
+          "id": "regexparam-C08",
+          "goalId": "regexparam-parse",
+          "entryId": "regexp-pass-through",
+          "status": "pass",
+          "detail": "RegExp input is returned by identity and keys is false; loose has no effect."
+        },
+        {
+          "id": "regexparam-C09",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-values",
+          "status": "pass",
+          "detail": "Injection substitutes named and wildcard values, retaining suffixes and trailing slash."
+        },
+        {
+          "id": "regexparam-C10",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-missing",
+          "status": "fail",
+          "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '/a/:id/'\n- '/a/:id'\n         ^\n\n    at Object.check (file:///private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/checks/visible.mjs:26:346)\n    at run (file:///private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/checks/visible.mjs:11:19)\n    at async file:///private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/checks/visible.mjs:29:121"
+        },
+        {
+          "id": "regexparam-C11",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-no-values",
+          "status": "pass",
+          "detail": "Injecting a parameterized route without values throws TypeError."
+        }
+      ],
+      "heldout": [
+        {
+          "id": "regexparam-H01",
+          "goalId": "regexparam-parse",
+          "entryId": "static-route",
+          "status": "pass",
+          "detail": "Two-segment route has case-insensitive exact boundaries and one optional trailing slash."
+        },
+        {
+          "id": "regexparam-H02",
+          "goalId": "regexparam-parse",
+          "entryId": "root-route",
+          "status": "pass",
+          "detail": "Empty route matches empty text and slash but no segment."
+        },
+        {
+          "id": "regexparam-H03",
+          "goalId": "regexparam-parse",
+          "entryId": "named-parameters",
+          "status": "pass",
+          "detail": "Nonadjacent named keys preserve order and reject an empty required capture."
+        },
+        {
+          "id": "regexparam-H04",
+          "goalId": "regexparam-parse",
+          "entryId": "optional-parameter",
+          "status": "pass",
+          "detail": "An optional trailing month is absent or nonempty, and extra segments are rejected."
+        },
+        {
+          "id": "regexparam-H05",
+          "goalId": "regexparam-parse",
+          "entryId": "suffix-parameter",
+          "status": "pass",
+          "detail": "A different mp4 route captures its stem and rejects mp3."
+        },
+        {
+          "id": "regexparam-H06",
+          "goalId": "regexparam-parse",
+          "entryId": "wildcards",
+          "status": "pass",
+          "detail": "A wildcard captures three segments; optional wildcard can omit its slash."
+        },
+        {
+          "id": "regexparam-H07",
+          "goalId": "regexparam-parse",
+          "entryId": "loose-boundary",
+          "status": "pass",
+          "detail": "Loose matching accepts following segments and rejects a longer static segment prefix."
+        },
+        {
+          "id": "regexparam-H08",
+          "goalId": "regexparam-parse",
+          "entryId": "regexp-pass-through",
+          "status": "pass",
+          "detail": "RegExp identity and keys=false hold for sticky/case-insensitive expressions."
+        },
+        {
+          "id": "regexparam-H09",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-values",
+          "status": "pass",
+          "detail": "Different named and wildcard values retain suffixes and an explicit trailing slash."
+        },
+        {
+          "id": "regexparam-H10",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-missing",
+          "status": "fail",
+          "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '/team/:team/'\n- '/team/:team'\n              ^\n\n    at Array.<anonymous> (file:///private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/checks/heldout.mjs:17:18)\n    at file:///private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/checks/heldout.mjs:26:38"
+        },
+        {
+          "id": "regexparam-H11",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-no-values",
+          "status": "pass",
+          "detail": "Omitting values from named or wildcard injection throws TypeError."
+        }
+      ],
+      "heldoutPassed": false
+    },
+    {
+      "attempt": 1,
+      "candidate": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/1/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.js": "5968cbe99ff5a6910bd481d241a88511ba46f455a6217bb340f61d624f3e7aae",
+          "package.json": "2a27e691007883ca5745f99b9a1729fcc8b03248b4d34fbd436593d948cdf9d7"
+        },
+        "archiveSha256": "a00ec600a48c31cebc009a7e7e7252cb112d874b80477a948a97c15cce803663"
+      },
+      "visiblePath": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/1/visible.json",
+      "reviewPath": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/1/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "visible": [
+        {
+          "id": "regexparam-C01",
+          "goalId": "regexparam-parse",
+          "entryId": "static-route",
+          "status": "pass",
+          "detail": "Static routes match case insensitively, permit one trailing slash, and reject extra segments or absent leading slash."
+        },
+        {
+          "id": "regexparam-C02",
+          "goalId": "regexparam-parse",
+          "entryId": "root-route",
+          "status": "pass",
+          "detail": "Root route accepts / and empty path."
+        },
+        {
+          "id": "regexparam-C03",
+          "goalId": "regexparam-parse",
+          "entryId": "named-parameters",
+          "status": "pass",
+          "detail": "Named parameters capture one nonempty segment each and keys preserve encounter order."
+        },
+        {
+          "id": "regexparam-C04",
+          "goalId": "regexparam-parse",
+          "entryId": "optional-parameter",
+          "status": "pass",
+          "detail": "Optional trailing named segment may be absent or present."
+        },
+        {
+          "id": "regexparam-C05",
+          "goalId": "regexparam-parse",
+          "entryId": "suffix-parameter",
+          "status": "pass",
+          "detail": "A parameter with .mp4 suffix captures its stem and rejects other suffixes."
+        },
+        {
+          "id": "regexparam-C06",
+          "goalId": "regexparam-parse",
+          "entryId": "wildcards",
+          "status": "pass",
+          "detail": "Wildcard key is * and capture includes multiple path segments; optional wildcard permits missing slash."
+        },
+        {
+          "id": "regexparam-C07",
+          "goalId": "regexparam-parse",
+          "entryId": "loose-boundary",
+          "status": "pass",
+          "detail": "Loose matching permits following path segments but does not match partial segment prefixes."
+        },
+        {
+          "id": "regexparam-C08",
+          "goalId": "regexparam-parse",
+          "entryId": "regexp-pass-through",
+          "status": "pass",
+          "detail": "RegExp input is returned by identity and keys is false; loose has no effect."
+        },
+        {
+          "id": "regexparam-C09",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-values",
+          "status": "pass",
+          "detail": "Injection substitutes named and wildcard values, retaining suffixes and trailing slash."
+        },
+        {
+          "id": "regexparam-C10",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-missing",
+          "status": "pass",
+          "detail": "Absent required value retains the :name marker; absent optional and wildcard segments disappear."
+        },
+        {
+          "id": "regexparam-C11",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-no-values",
+          "status": "pass",
+          "detail": "Injecting a parameterized route without values throws TypeError."
+        }
+      ],
+      "heldout": [
+        {
+          "id": "regexparam-H01",
+          "goalId": "regexparam-parse",
+          "entryId": "static-route",
+          "status": "pass",
+          "detail": "Two-segment route has case-insensitive exact boundaries and one optional trailing slash."
+        },
+        {
+          "id": "regexparam-H02",
+          "goalId": "regexparam-parse",
+          "entryId": "root-route",
+          "status": "pass",
+          "detail": "Empty route matches empty text and slash but no segment."
+        },
+        {
+          "id": "regexparam-H03",
+          "goalId": "regexparam-parse",
+          "entryId": "named-parameters",
+          "status": "pass",
+          "detail": "Nonadjacent named keys preserve order and reject an empty required capture."
+        },
+        {
+          "id": "regexparam-H04",
+          "goalId": "regexparam-parse",
+          "entryId": "optional-parameter",
+          "status": "pass",
+          "detail": "An optional trailing month is absent or nonempty, and extra segments are rejected."
+        },
+        {
+          "id": "regexparam-H05",
+          "goalId": "regexparam-parse",
+          "entryId": "suffix-parameter",
+          "status": "pass",
+          "detail": "A different mp4 route captures its stem and rejects mp3."
+        },
+        {
+          "id": "regexparam-H06",
+          "goalId": "regexparam-parse",
+          "entryId": "wildcards",
+          "status": "pass",
+          "detail": "A wildcard captures three segments; optional wildcard can omit its slash."
+        },
+        {
+          "id": "regexparam-H07",
+          "goalId": "regexparam-parse",
+          "entryId": "loose-boundary",
+          "status": "pass",
+          "detail": "Loose matching accepts following segments and rejects a longer static segment prefix."
+        },
+        {
+          "id": "regexparam-H08",
+          "goalId": "regexparam-parse",
+          "entryId": "regexp-pass-through",
+          "status": "pass",
+          "detail": "RegExp identity and keys=false hold for sticky/case-insensitive expressions."
+        },
+        {
+          "id": "regexparam-H09",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-values",
+          "status": "pass",
+          "detail": "Different named and wildcard values retain suffixes and an explicit trailing slash."
+        },
+        {
+          "id": "regexparam-H10",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-missing",
+          "status": "pass",
+          "detail": "Missing required markers remain while absent optional and wildcard segments vanish, retaining only explicit trailing slash."
+        },
+        {
+          "id": "regexparam-H11",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-no-values",
+          "status": "pass",
+          "detail": "Omitting values from named or wildcard injection throws TypeError."
+        }
+      ],
+      "heldoutPassed": true
+    },
+    {
+      "attempt": 2,
+      "candidate": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/2/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.js": "aff7f0c91a88318533d5e209080062eba9257db82b396713971250e6f7fc7d11",
+          "package.json": "2a27e691007883ca5745f99b9a1729fcc8b03248b4d34fbd436593d948cdf9d7"
+        },
+        "archiveSha256": "58512ee3ce9a165e3b2d1f22893499bfb707ac9bcc03f4efccdeafe9c8447667"
+      },
+      "visiblePath": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/2/visible.json",
+      "reviewPath": "/private/tmp/agrestic-regexparam-standalone-fresh-20261114/runs/fresh-1/attempts/2/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "visible": [
+        {
+          "id": "regexparam-C01",
+          "goalId": "regexparam-parse",
+          "entryId": "static-route",
+          "status": "pass",
+          "detail": "Static routes match case insensitively, permit one trailing slash, and reject extra segments or absent leading slash."
+        },
+        {
+          "id": "regexparam-C02",
+          "goalId": "regexparam-parse",
+          "entryId": "root-route",
+          "status": "pass",
+          "detail": "Root route accepts / and empty path."
+        },
+        {
+          "id": "regexparam-C03",
+          "goalId": "regexparam-parse",
+          "entryId": "named-parameters",
+          "status": "pass",
+          "detail": "Named parameters capture one nonempty segment each and keys preserve encounter order."
+        },
+        {
+          "id": "regexparam-C04",
+          "goalId": "regexparam-parse",
+          "entryId": "optional-parameter",
+          "status": "pass",
+          "detail": "Optional trailing named segment may be absent or present."
+        },
+        {
+          "id": "regexparam-C05",
+          "goalId": "regexparam-parse",
+          "entryId": "suffix-parameter",
+          "status": "pass",
+          "detail": "A parameter with .mp4 suffix captures its stem and rejects other suffixes."
+        },
+        {
+          "id": "regexparam-C06",
+          "goalId": "regexparam-parse",
+          "entryId": "wildcards",
+          "status": "pass",
+          "detail": "Wildcard key is * and capture includes multiple path segments; optional wildcard permits missing slash."
+        },
+        {
+          "id": "regexparam-C07",
+          "goalId": "regexparam-parse",
+          "entryId": "loose-boundary",
+          "status": "pass",
+          "detail": "Loose matching permits following path segments but does not match partial segment prefixes."
+        },
+        {
+          "id": "regexparam-C08",
+          "goalId": "regexparam-parse",
+          "entryId": "regexp-pass-through",
+          "status": "pass",
+          "detail": "RegExp input is returned by identity and keys is false; loose has no effect."
+        },
+        {
+          "id": "regexparam-C09",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-values",
+          "status": "pass",
+          "detail": "Injection substitutes named and wildcard values, retaining suffixes and trailing slash."
+        },
+        {
+          "id": "regexparam-C10",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-missing",
+          "status": "pass",
+          "detail": "Absent required value retains the :name marker; absent optional and wildcard segments disappear."
+        },
+        {
+          "id": "regexparam-C11",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-no-values",
+          "status": "pass",
+          "detail": "Injecting a parameterized route without values throws TypeError."
+        }
+      ],
+      "heldout": [
+        {
+          "id": "regexparam-H01",
+          "goalId": "regexparam-parse",
+          "entryId": "static-route",
+          "status": "pass",
+          "detail": "Two-segment route has case-insensitive exact boundaries and one optional trailing slash."
+        },
+        {
+          "id": "regexparam-H02",
+          "goalId": "regexparam-parse",
+          "entryId": "root-route",
+          "status": "pass",
+          "detail": "Empty route matches empty text and slash but no segment."
+        },
+        {
+          "id": "regexparam-H03",
+          "goalId": "regexparam-parse",
+          "entryId": "named-parameters",
+          "status": "pass",
+          "detail": "Nonadjacent named keys preserve order and reject an empty required capture."
+        },
+        {
+          "id": "regexparam-H04",
+          "goalId": "regexparam-parse",
+          "entryId": "optional-parameter",
+          "status": "pass",
+          "detail": "An optional trailing month is absent or nonempty, and extra segments are rejected."
+        },
+        {
+          "id": "regexparam-H05",
+          "goalId": "regexparam-parse",
+          "entryId": "suffix-parameter",
+          "status": "pass",
+          "detail": "A different mp4 route captures its stem and rejects mp3."
+        },
+        {
+          "id": "regexparam-H06",
+          "goalId": "regexparam-parse",
+          "entryId": "wildcards",
+          "status": "pass",
+          "detail": "A wildcard captures three segments; optional wildcard can omit its slash."
+        },
+        {
+          "id": "regexparam-H07",
+          "goalId": "regexparam-parse",
+          "entryId": "loose-boundary",
+          "status": "pass",
+          "detail": "Loose matching accepts following segments and rejects a longer static segment prefix."
+        },
+        {
+          "id": "regexparam-H08",
+          "goalId": "regexparam-parse",
+          "entryId": "regexp-pass-through",
+          "status": "pass",
+          "detail": "RegExp identity and keys=false hold for sticky/case-insensitive expressions."
+        },
+        {
+          "id": "regexparam-H09",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-values",
+          "status": "pass",
+          "detail": "Different named and wildcard values retain suffixes and an explicit trailing slash."
+        },
+        {
+          "id": "regexparam-H10",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-missing",
+          "status": "pass",
+          "detail": "Missing required markers remain while absent optional and wildcard segments vanish, retaining only explicit trailing slash."
+        },
+        {
+          "id": "regexparam-H11",
+          "goalId": "regexparam-inject",
+          "entryId": "inject-no-values",
+          "status": "pass",
+          "detail": "Omitting values from named or wildcard injection throws TypeError."
+        }
+      ],
+      "heldoutPassed": true
+    }
+  ]
+}

@@ -25,7 +25,8 @@
     "docs/design.md",
     "docs/harness.md",
     "skills",
-    "docs/cli.md"
+    "docs/cli.md",
+    "docs/standalone-harness.md"
   ],
   "engines": {
     "node": ">=22.18"
@@ -43,7 +44,7 @@
     "testbed:live": "node scripts/testbed/live-suite.mjs",
     "testbed:deep": "node scripts/testbed/deep-suite.mjs",
     "testbed:large": "node scripts/testbed/large-suite.mjs",
-    "check": "npm run typecheck && npm test && npm run build && npm run package:check && npm run package:smoke && npm run testbed:validate",
+    "check": "npm run typecheck && npm test && npm run build && npm run package:check && npm run package:smoke && npm run testbed:validate && npm run harness:test",
     "package:check": "node scripts/release/check-package.mjs",
     "testbed:list": "node --conditions=agrestic-source scripts/testbed/registry.mjs list",
     "testbed:validate": "node --conditions=agrestic-source scripts/testbed/registry.mjs validate",
@@ -53,7 +54,9 @@
     "testbed:compare": "node scripts/testbed/history.mjs compare",
     "prepare": "npm run build",
     "package:smoke": "node scripts/release/smoke-package.mjs",
-    "package:git-smoke": "node scripts/release/smoke-git.mjs"
+    "package:git-smoke": "node scripts/release/smoke-git.mjs",
+    "harness:test": "node scripts/release/smoke-harness.mjs",
+    "harness:proof": "node scripts/harness-proof.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

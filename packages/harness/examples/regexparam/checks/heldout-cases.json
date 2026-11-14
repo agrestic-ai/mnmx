@@ -1,0 +1,79 @@
+[
+  {
+    "id": "regexparam-H01",
+    "goalId": "regexparam-parse",
+    "entryId": "static-route",
+    "scenario": "Two-segment route has case-insensitive exact boundaries and one optional trailing slash.",
+    "expected": "Static routes match case insensitively, permit one trailing slash, and reject extra segments or absent leading slash."
+  },
+  {
+    "id": "regexparam-H02",
+    "goalId": "regexparam-parse",
+    "entryId": "root-route",
+    "scenario": "Empty route matches empty text and slash but no segment.",
+    "expected": "Root route accepts / and empty path."
+  },
+  {
+    "id": "regexparam-H03",
+    "goalId": "regexparam-parse",
+    "entryId": "named-parameters",
+    "scenario": "Nonadjacent named keys preserve order and reject an empty required capture.",
+    "expected": "Named parameters capture one nonempty segment each and keys preserve encounter order."
+  },
+  {
+    "id": "regexparam-H04",
+    "goalId": "regexparam-parse",
+    "entryId": "optional-parameter",
+    "scenario": "An optional trailing month is absent or nonempty, and extra segments are rejected.",
+    "expected": "Optional trailing named segment may be absent or present."
+  },
+  {
+    "id": "regexparam-H05",
+    "goalId": "regexparam-parse",
+    "entryId": "suffix-parameter",
+    "scenario": "A different mp4 route captures its stem and rejects mp3.",
+    "expected": "A parameter with .mp4 suffix captures its stem and rejects other suffixes."
+  },
+  {
+    "id": "regexparam-H06",
+    "goalId": "regexparam-parse",
+    "entryId": "wildcards",
+    "scenario": "A wildcard captures three segments; optional wildcard can omit its slash.",
+    "expected": "Wildcard key is * and capture includes multiple path segments; optional wildcard permits missing slash."
+  },
+  {
+    "id": "regexparam-H07",
+    "goalId": "regexparam-parse",
+    "entryId": "loose-boundary",
+    "scenario": "Loose matching accepts following segments and rejects a longer static segment prefix.",
+    "expected": "Loose matching permits following path segments but does not match partial segment prefixes."
+  },
+  {
+    "id": "regexparam-H08",
+    "goalId": "regexparam-parse",
+    "entryId": "regexp-pass-through",
+    "scenario": "RegExp identity and keys=false hold for sticky/case-insensitive expressions.",
+    "expected": "RegExp input is returned by identity and keys is false; loose has no effect."
+  },
+  {
+    "id": "regexparam-H09",
+    "goalId": "regexparam-inject",
+    "entryId": "inject-values",
+    "scenario": "Different named and wildcard values retain suffixes and an explicit trailing slash.",
+    "expected": "Injection substitutes named and wildcard values, retaining suffixes and trailing slash."
+  },
+  {
+    "id": "regexparam-H10",
+    "goalId": "regexparam-inject",
+    "entryId": "inject-missing",
+    "scenario": "Missing required markers remain while absent optional and wildcard segments vanish, retaining only explicit trailing slash.",
+    "expected": "Absent required value retains the :name marker; absent optional and wildcard segments disappear."
+  },
+  {
+    "id": "regexparam-H11",
+    "goalId": "regexparam-inject",
+    "entryId": "inject-no-values",
+    "scenario": "Omitting values from named or wildcard injection throws TypeError.",
+    "expected": "Injecting a parameterized route without values throws TypeError."
+  }
+]

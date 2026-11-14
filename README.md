@@ -48,6 +48,15 @@ evidence. Run `node dist/cli.js --help` after building this checkout. Once
 the package is published, `npx @agrestic/engine init` will scaffold the demo
 in a new directory. See [CLI usage and configuration](docs/cli.md).
 
+For automatic goals-to-artifacts reconstruction, the separate
+[`@agrestic/harness`](packages/harness/README.md) launches fresh builders and
+reviewers, checks each candidate, preserves attempts, and resumes interrupted
+runs. It supports Codex CLI and command adapters. See the
+[standalone workflow](docs/standalone-harness.md) for using it in another project
+and the shipped [goal-replay skill](skills/goal-replay/SKILL.md) for deriving
+reconstructable goals from an existing codebase. The harness is separately
+packaged; it is not yet claimed to be published to npm.
+
 ## Try it locally
 
 From this checkout, run `npm ci` and `npm run build`, then save this as

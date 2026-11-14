@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "bundle": "./goals",
+  "checks": {
+    "root": "./checks",
+    "visible": [
+      {
+        "id": "visible",
+        "cases": "visible-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/visible.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "heldout": [
+      {
+        "id": "heldout",
+        "cases": "heldout-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/heldout.mjs",
+          "{candidate}"
+        ]
+      }
+    ]
+  },
+  "agents": {
+    "builder": {
+      "type": "codex",
+      "model": "gpt-6.1-terra",
+      "executable": "codex"
+    },
+    "reviewer": {
+      "type": "codex",
+      "model": "gpt-6.1-sol",
+      "executable": "codex"
+    }
+  },
+  "maxRepairs": 2,
+  "agentTimeoutMs": 1200000,
+  "checkTimeoutMs": 30000,
+  "source": "./failed"
+}

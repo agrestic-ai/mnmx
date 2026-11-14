@@ -1,0 +1,96 @@
+# Standalone reconstruction harness
+
+`@agrestic/harness` runs a build → check → review → repair sequence from a project
+configuration. It launches the configured builder and reviewer executables
+itself, retains attempts and process evidence, and resumes interrupted runs.
+It is separate from `@agrestic/engine`'s `agrestic read/check/submit` CLI and from
+the historical filesystem-handoff drivers in `scripts/testbed`.
+
+The package source and detailed runtime contract are in
+[`packages/harness`](../packages/harness). This repository does not imply that
+a registry release already exists. For local distribution, install a packed
+harness and engine release into the target repository, following the package's
+README. The target needs Node.js 22.18+ and the selected agent runtime.
+
+## Try the external regexparam proof
+
+From this checkout, with the agent runtime authenticated:
+
+```sh
+node scripts/harness-proof.mjs /tmp/my-regexparam-replay
+```
+
+Choose a nonexistent directory outside this checkout. The command builds and
+packs both local packages, installs them into a separate Git repository, checks
+the pinned original, and starts the installed harness there. It makes live agent
+calls; it does not replay saved model responses. Add `--repair` to begin with
+the preserved historical failed artifact and request a new live repair, or
+`--setup-only` to install the example without launching agents. See the
+[example contract](../packages/harness/examples/regexparam/README.md).
+
+The [executed proof and preserved evidence](testbed/standalone/results.md) show
+automatic live repairs and resume verification. Both recorded runs repaired the
+registered failure without regressions, but reached their review budget with an
+unresolved Unicode finding; they are not reported as fully accepted artifacts.
+
+## Run from another project
+
+Install the harness into that project's dependencies. For the Codex adapter,
+install and authenticate the `codex` executable and select models the account
+can use. The adapter launches fresh sessions; this chat is not required to
+coordinate them. Other runtimes can implement the command adapter contract.
+
+Prepare a source-free goals bundle, independent visible and held-out probes,
+and a config. Paths inside the config resolve relative to the config file.
+Then, from the target project:
+
+```sh
+npx --no-install agrestic-harness run reconstruction/harness.json --output reconstruction/runs/first
+```
+
+The output directory must be new. The harness performs the bounded live sequence
+and evaluates the preserved artifacts with held-out checks afterward. To inspect
+or continue that run:
+
+```sh
+npx --no-install agrestic-harness status reconstruction/runs/first
+npx --no-install agrestic-harness resume reconstruction/runs/first
+npx --no-install agrestic-harness report reconstruction/runs/first
+```
+
+Use a new run when changing goals or registered cases. Preserve failed outcomes
+instead of editing histories. A provider or infrastructure failure is not a
+product failure; inspect the retained logs before resuming. Resume must use the
+run's saved inputs and completed evidence, not a reconstructed chat history.
+
+## Produce goals from an existing project
+
+The shipped [`goal-replay` skill](../skills/goal-replay/SKILL.md) provides the
+workflow and a [portable config example](../skills/goal-replay/references/standalone.md).
+Copy the whole skill directory, including references, into your agent host's
+skill directory. A useful request is:
+
+> Use goal-replay to capture this project's public behavior as reproducible
+> goals. Prepare visible and held-out checks, validate them against the pinned
+> original, and configure the standalone harness. Then run a fresh build with
+> at most two feedback-assisted repairs, keeping goals fixed.
+
+The resulting builder bundle should specify functional outcomes and public
+contracts, not reproduce source files or internal architecture. The evaluator
+area retains source citations, intended-versus-observed behavior, the original
+pin, baseline results, and independent probes. A compatibility slice needs
+explicit exclusions; a large test count does not establish full equivalence.
+
+## Evidence boundaries
+
+The first build receives the requirements. Repairs receive visible check
+failures and scoped reviewer findings. Held-out results are measured after the
+live sequence and do not feed those repairs. Every attempt remains available
+for same-case repair and regression comparisons.
+
+The default local execution model is trusted and uses instruction-based
+separation. It does not enforce filesystem read isolation or make candidate
+code safe to execute. A stricter deployment needs an isolated command adapter
+and check environment. Model names in config express requests; retained process
+evidence establishes what was actually launched. Neither a self-reported model
+name nor passing a finite suite proves general behavioral equivalence.
