@@ -1,0 +1,27 @@
+{
+  "requestHash": "d51a2dcdb5ffeab92af0bb554ff11d5fdda597382494bfc359b4d4da33480292",
+  "summary": "The candidate clips an 80-character sequence note and hides a shortcut edge label behind an intermediate node. Each new probe failed twice against the candidate and passed twice against the original.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+      "expected": "The entire 80-character note is visible within the SVG viewport. Wrapping is allowed.",
+      "observed": "Input used `sequenceDiagram\\nparticipant A\\nparticipant B\\nA->>B: Ping\\nNote right of B: ` followed by nine groups of eight W characters separated by single spaces. The candidate note spanned x = −83.26 to 899.26 CSS pixels in a viewport spanning x = 8 to 788. The short `Ready` note and `Ping` were visible. The original kept the long note inside the viewport.",
+      "scopeJustification": "The contract expressly requires full viewport visibility for ordinary note labels up to 80 characters. This input uses a right-hand note and exercises a different element from the retained loop-heading regression.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The 80-character note is covered by the viewport requirement, and the reported bounds indicate overflow. The probe can also fail a fully visible rendering because it reconstructs the note only from SVG text and tspan elements in DOM order and requires Ping to occupy a text element whose trimmed content is exactly Ping. Those DOM structures are unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "right-note-viewport.mjs"
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+      "expected": "All node and edge labels are visible, including `Direct` on the edge from `Start` to `Merge`.",
+      "observed": "Input was `flowchart LR\\nA[Start] -->|Via review| B[Review]\\nB -->|Approved| C[Merge]\\nA -->|Direct| C\\nC -->|Finish| D[Done]`. The candidate placed `Direct` behind `Review`. Chromium hit the `Review` label at all five sampled points across the `Direct` label. The other labels passed the visibility check. The original displayed every label, including `Direct`.",
+      "scopeJustification": "The graph uses acyclic directed edges, branches from A to two distinct destinations, and converges at C. The written requirement explicitly calls for visible edge labels and leaves routing and label placement open.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The written contract requires the Direct edge label to be visible in this branch. The probe equates visibility with winning a pointer hit test at one of five points. A visible label can lose all five hit tests because of pointer-events settings or a transparent overlay, so the reported hits on Review do not establish visual occlusion.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "branch-shortcut-label.mjs"
+    }
+  ]
+}

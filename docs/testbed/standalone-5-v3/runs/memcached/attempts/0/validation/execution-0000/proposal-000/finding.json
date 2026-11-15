@@ -1,0 +1,10 @@
+{
+  "goalId": "memcached-text",
+  "entryId": "counters",
+  "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value.",
+  "expected": "After storing the three-byte values `1\\x00x` and `1 x` under separate keys, `incr <key> 1` should return `CLIENT_ERROR cannot increment or decrement non-numeric value` because neither complete payload is an unsigned decimal integer. As a positive control, incrementing the two-byte value `01` should return `2`.",
+  "observed": "Both targets returned `2` for the positive control. The candidate returned the specified error for both mixed-byte values and subsequent gets returned the original bytes. The reference returned `2` for both mixed-byte values and subsequent gets returned `2` followed by two spaces for each.",
+  "scopeJustification": "Arbitrary stored bytes are in scope, and the counter goal specifies an error for nonnumeric stored values. The permission to vary counter storage formatting does not establish numeric-prefix parsing for arbitrary input. The candidate satisfies the written goal; this reference discrepancy requires no candidate change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract requires the specified error for a complete stored payload that is not an unsigned decimal integer. The candidate returned that error for both mixed-byte payloads and returned 2 for the valid decimal payload `01`. Only the reference accepted numeric prefixes in the mixed-byte payloads.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

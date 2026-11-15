@@ -1,0 +1,57 @@
+{
+  "accepted": [
+    {
+      "id": "review-20c53cfd83f8c99d0f1c78ea",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "For `build out: copy .ninja-rebuild-state.json` with `command = cp $in $out`, the first build copies `user-owned input\\n`. The source remains intact and an unchanged second invocation leaves the same content in `out`.",
+        "observed": "The candidate exited 0 on both invocations. The first copied the payload to `out` but overwrote the declared source with build-state JSON. The second copied that JSON into `out`. The reference exited 0 on both invocations and preserved the payload in both files.",
+        "scopeJustification": "The requirements allow this ordinary relative filename and reserve no build-state filename. The only command reads the declared input and writes `out`. The build tool's own bookkeeping overwrites the input and triggers a rebuild despite no external change.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The declared source is an in-scope relative path, and the contract reserves no filename for build state. The candidate reportedly overwrote the source during bookkeeping and then copied the overwritten bytes into the output on the second invocation. The probe uses the public CLI and checks only fixture input and output contents.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "state-input-collision.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/ninja/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "a44c42d05063797822aa2a4574a58de92ff8b8db668e69fe8baeecfff20ba89e"
+    },
+    {
+      "id": "review-bc1cc16df1ee2142bf6159a4",
+      "attempt": 1,
+      "index": 1,
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "With `build out: make | header` and a depfile containing `out: header`, the first build succeeds and the unchanged build does no work. After `header` is deleted, the CLI exits nonzero with a diagnostic because `header` is a declared implicit input with no producer.",
+        "observed": "Both targets initially wrote one `ran` line and left it unchanged on the second invocation. After deletion, the candidate exited 0 without a diagnostic and appended a second line. The reference exited 1 with a missing-input diagnostic and left the file unchanged.",
+        "scopeJustification": "A depfile listing does not remove the manifest declaration. The input still appears after `|`, is absent, and has no producer, so the explicit missing-input rule applies.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The manifest declares header as an implicit input, so deleting it when it has no producer requires a nonzero exit and a diagnostic. Listing header in the depfile leaves that manifest declaration in force. The candidate reportedly exited successfully and ran the consumer command after deletion.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "missing-declared-and-discovered.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/ninja/attempts/1/validation/execution-0000/proposal-001/source.mjs",
+      "sha256": "e5f5beda63ae0b9a5a97263dc0370166a28f296b1ec8fd7709738ea5768f7088"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-20c53cfd83f8c99d0f1c78ea",
+        "review-bc1cc16df1ee2142bf6159a4"
+      ],
+      "quarantineCount": 0
+    }
+  ]
+}

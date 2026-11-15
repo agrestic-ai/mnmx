@@ -1,0 +1,27 @@
+{
+  "requestHash": "9da0b70a656a22e41f0d7143ad740ebbf0530d139682f3c70e46cd04609066b4",
+  "summary": "Found two new violations. Each probe passed twice on the pinned reference and failed twice on the candidate. A separate composition check covering alternate manifests, dry run, order-only dependencies, and command versus description changes passed on both targets. Prior quarantine decisions were left unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "For `build out: copy .ninja-rebuild-state.json` with `command = cp $in $out`, the first build copies `user-owned input\\n`. The source remains intact and an unchanged second invocation leaves the same content in `out`.",
+      "observed": "The candidate exited 0 on both invocations. The first copied the payload to `out` but overwrote the declared source with build-state JSON. The second copied that JSON into `out`. The reference exited 0 on both invocations and preserved the payload in both files.",
+      "scopeJustification": "The requirements allow this ordinary relative filename and reserve no build-state filename. The only command reads the declared input and writes `out`. The build tool's own bookkeeping overwrites the input and triggers a rebuild despite no external change.",
+      "classification": "explicit",
+      "probe": "state-input-collision.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "With `build out: make | header` and a depfile containing `out: header`, the first build succeeds and the unchanged build does no work. After `header` is deleted, the CLI exits nonzero with a diagnostic because `header` is a declared implicit input with no producer.",
+      "observed": "Both targets initially wrote one `ran` line and left it unchanged on the second invocation. After deletion, the candidate exited 0 without a diagnostic and appended a second line. The reference exited 1 with a missing-input diagnostic and left the file unchanged.",
+      "scopeJustification": "A depfile listing does not remove the manifest declaration. The input still appears after `|`, is absent, and has no producer, so the explicit missing-input rule applies.",
+      "classification": "explicit",
+      "probe": "missing-declared-and-discovered.mjs"
+    }
+  ]
+}

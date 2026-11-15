@@ -1,0 +1,83 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "scenario": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second.",
+        "expected": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second.",
+        "observed": {
+          "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "Initial content first; after updating source through two phony aliases, exit 0 and out contains \"first\""
+        }
+      },
+      {
+        "id": "retained-review-f02901a8ae51170c1d79e6af",
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "scenario": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+        "expected": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+        "observed": {
+          "id": "retained-review-f02901a8ae51170c1d79e6af",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "fail",
+          "detail": "Exit 0; global-output=\"[object Object]\", edge-output=\"[object Object]\". "
+        }
+      },
+      {
+        "id": "retained-review-d005c38fec9d94a6302b2222",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "scenario": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+        "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+        "observed": {
+          "id": "retained-review-d005c38fec9d94a6302b2222",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\nran\\n\""
+        }
+      }
+    ],
+    "reviewFindings": [
+      {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched.",
+        "expected": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp.",
+        "observed": "Both candidate runs exited 0 and regenerated mid with second, but final retained first. Both reference runs exited 0 with second in both files.",
+        "scopeJustification": "The fixture uses an explicit dependency and no restat binding. The goal expressly requires a missing output to trigger rebuilding affected downstream edges.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The incremental contract requires a missing output to trigger rebuilding its producer and affected downstream edges. The probe invokes the documented CLI through argv[2] and checks declared output contents. The candidate regenerated mid but left its explicit consumer's output stale. Restoring mid's older timestamp does not remove the rebuild obligation triggered by its absence.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "missing-producer-output.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-aad9376f8c1da3b752fa1cde",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import fs from 'node:fs';\nimport os from 'node:os';\nimport path from 'node:path';\nimport { spawnSync } from 'node:child_process';\n\nconst target = path.resolve(process.argv[2], 'index.mjs');\nconst cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ninja-missing-output-'));\nconst file = name => path.join(cwd, name);\nconst read = name => fs.existsSync(file(name)) ? fs.readFileSync(file(name), 'utf8') : null;\nconst run = () => {\n  const result = spawnSync(process.execPath, [target, 'final'], {\n    cwd, encoding: 'utf8', timeout: 5000\n  });\n  if (result.error) throw result.error;\n  return result;\n};\nlet evidence;\ntry {\n  fs.writeFileSync(file('build.ninja'), `rule generate\n  command = cat payload > mid && touch -r stamp mid\nrule consume\n  command = cat mid > final\nbuild mid: generate\nbuild final: consume mid\n`);\n  fs.writeFileSync(file('payload'), 'first');\n  fs.writeFileSync(file('stamp'), '');\n  const old = new Date(Date.now() - 60_000);\n  fs.utimesSync(file('stamp'), old, old);\n  const initial = run();\n  const initialFinal = read('final');\n  if (initial.status !== 0 || initialFinal !== 'first') {\n    evidence = { status: 'fail', detail: `Initial exit ${initial.status}, final=${JSON.stringify(initialFinal)}, stderr=${initial.stderr.trim()}` };\n  } else {\n    fs.unlinkSync(file('mid'));\n    fs.writeFileSync(file('payload'), 'second');\n    const rebuilt = run();\n    const mid = read('mid');\n    const final = read('final');\n    evidence = {\n      status: rebuilt.status === 0 && mid === 'second' && final === 'second' ? 'pass' : 'fail',\n      detail: `After deleting mid, exit ${rebuilt.status}, regenerated mid=${JSON.stringify(mid)}, dependent final=${JSON.stringify(final)}`\n    };\n  }\n} catch (error) {\n  evidence = { status: 'infrastructure', detail: String(error) };\n} finally {\n  fs.rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(evidence));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "59e2864556296336231589b08c1e75d55aa0d380487741c8444f1c233e2dd6df"
+}

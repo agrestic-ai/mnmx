@@ -1,0 +1,17 @@
+{
+  "requestHash": "cb9be945a4909d4e35ef4bf861afbece9099f29dcac477b4324bcd17be3aead4",
+  "summary": "Found one new explicit syntax failure. The standalone probe failed twice against the candidate and passed twice against the pinned reference. The two previously reported failures also block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With -c and null on stdin, the filter `1 constructor 2` exits nonzero and emits a diagnostic on stderr.",
+      "observed": "The candidate exited 0, printed `undefined` followed by a newline, and emitted no stderr. The pinned reference exited 3 with an unexpected-identifier diagnostic. Both returned 3 as a JSON result and exited 0 for the control filter `1 + 2`.",
+      "scopeJustification": "The specified expression grammar has no infix operator named `constructor`. The written invalid-filter requirement decides both the exit status and the presence of a diagnostic.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written expression grammar provides no infix role for a bare identifier between two numeric literals. The candidate reportedly exited 0 with empty stderr, violating the requirement that invalid filter syntax exit nonzero and emit a diagnostic. The probe uses argv[2] to invoke the documented index.mjs CLI identically for both targets and checks both required error conditions.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "reject-identifier-as-infix.mjs"
+    }
+  ]
+}

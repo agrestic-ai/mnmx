@@ -1,0 +1,10 @@
+{
+  "goalId": "jq-cli",
+  "entryId": "arithmetic",
+  "requirementQuote": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit. Unary minus negates a numeric expression, including a property access. Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22. Ordinary precedence places multiplication/division above addition/subtraction and unary minus above them.",
+  "expected": "With `-ce '(1 / .z) + .a[]'` on `{\"z\":0,\"a\":[]}`, the reference behavior is exit 4 with no output. The contract leaves open whether an empty right stream suppresses evaluation of the left operand.",
+  "observed": "The candidate exited 2 with a division-by-zero diagnostic and no stdout. The reference exited 4 with empty stdout and stderr.",
+  "scopeJustification": "The requirement specifies Cartesian product output order and division-by-zero handling. It does not settle operand evaluation when the right stream is empty.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The Cartesian-product rule specifies output order but leaves open whether an empty right operand suppresses evaluation of the left operand. The reported candidate diagnostic satisfies the division-by-zero rule when the division is evaluated, and the reference's exit 4 does not establish a candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

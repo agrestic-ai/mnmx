@@ -1,0 +1,37 @@
+{
+  "requestHash": "08dd54dc5fc67ee88ff3966baf8a01b90ee73b8dce202df4be261bb8a33411c2",
+  "summary": "Found one actionable relative-path normalization defect. The standalone probe passed twice on the reference and failed twice on the candidate. Two other differences are recorded as ambiguous. The prior failed-command retry quarantine remains applicable.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "With `build alias/: phony child1` and `default alias`, the CLI resolves the default to the declared phony node, builds `child1`, and exits 0.",
+      "observed": "The control declaring `build alias: phony child0` exited 0 and wrote `built` to `child0` on both targets. With the trailing slash, the candidate exited 1 with `Unknown target alias` and left `child1` absent. The reference exited 0 and wrote `built` to `child1`.",
+      "scopeJustification": "A trailing slash on a relative phony node is an ordinary graph path alias. This fixture tests graph identity without requiring a filesystem object at the phony path.",
+      "classification": "explicit",
+      "probe": "trailing-slash-alias.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a dirty `out` with command `touch $out` and description `OK`, the written requirement calls for printing the expanded command `touch out` without creating `out`.",
+      "observed": "With `-n`, both targets exited 0 and left `out` absent. The candidate printed `touch out`. The reference displayed `OK` as its progress text.",
+      "scopeJustification": "The candidate follows the written dry-run requirement. The reference's description display is a baseline discrepancy and does not establish a candidate defect.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "With global `x = global`, edge bindings `x = local` and `y = $x`, and command `echo $y > $out`, the output depends on which scope applies when expanding the right-hand side of `y`.",
+      "observed": "Both targets exited 0. The candidate wrote `local` to `out`, while the reference wrote `global`.",
+      "scopeJustification": "The override rule specifies which binding wins when a command reads a variable. The requirements leave open which scope applies when one edge binding references another variable in its own value.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

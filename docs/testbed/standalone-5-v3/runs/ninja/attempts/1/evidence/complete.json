@@ -1,0 +1,59 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "2f535d44a00628a3c6a33e647d50f4881a382d2c9e3e4b56280e20483dd51edd",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-e2afdafee58f78e1dd57c8d2",
+        "attempt": 1,
+        "index": 0,
+        "goalId": "ninja-build",
+        "entryId": "order-only",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+          "expected": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+          "observed": "Both adapters initially wrote `first` to `mid` and one `ran` line to `final`. On rebuild both exited 0 and wrote `second` to `mid`. The candidate appended a second `ran` line to `final`. The reference left one line.",
+          "scopeJustification": "The only changed dependency reaches the phony alias through `||`. The order-only requirement prevents that change from dirtying the alias and triggering its consumer.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The phony alias has a declared input, so the always-dirty exception for absent inputless phony edges does not apply. The order-only edge requires rebuilding mid before visiting the alias but prevents mid's modification alone from dirtying the alias and causing final to rerun. The reported second line establishes that rerun. The probe uses argv[2] to invoke the documented CLI and checks observable command effects.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "phony-order-only.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "081d663cc01f62016d456024f7a2d5c457b12b92a2e7d94e6e48d3345d5968ef"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts.",
+          "expected": "For a dirty edge with `command = cat src > $out` and `description = Making $out`, `-n` should print the expanded command and leave `out` absent.",
+          "observed": "The candidate printed `cat src > out`. The reference printed `[1/1] Making out`. Both exited 0 and left `out` absent.",
+          "scopeJustification": "The candidate satisfies the written dry-run requirement. The reference displays the description in this case, so the discrepancy establishes no candidate repair requirement.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      }
+    ],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [
+          "review-e2afdafee58f78e1dd57c8d2"
+        ],
+        "quarantineCount": 1
+      }
+    ]
+  }
+}

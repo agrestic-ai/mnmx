@@ -1,0 +1,40 @@
+{
+  "requestHash": "c30059ec2e004036c49dfd00e2a9f4ebae81c3b6b6c2f9fde80f0752a3b12e9c",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The existing stamp file is an explicit input to out, so the newer-input rule requires the consumer to rebuild. The probe uses the public CLI for both targets and verifies a no-op control before setting the input 20 seconds newer than the output. The candidate skipped the required rebuild."
+    },
+    {
+      "index": 1,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The contract gives edge bindings precedence over global bindings and evaluates rule bindings in edge context. It leaves unspecified whether an edge binding named command replaces the rule's own command binding. The reported success and output creation therefore do not establish a violation."
+    },
+    {
+      "index": 2,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The contract leaves open when references in edge assignments are expanded and whether that expansion sees sibling edge bindings. The stated override precedence does not determine the value assigned to copy."
+    },
+    {
+      "index": 3,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The failed attempt exited nonzero. The later skip could come from reusing the earlier successful command record, and the contract leaves unspecified whether a failed rebuild must invalidate that record when it leaves a partial output."
+    },
+    {
+      "index": 4,
+      "kind": "baseline-defect",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The candidate printed the expanded command and exited successfully, as required by the dry-run contract. The reference alone displayed the description in place of the command."
+    }
+  ]
+}

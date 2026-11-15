@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "A failed attempt cannot establish successful build state. If its partial output is retried after an earlier success with the same command identity, the retry would replace the partial `bad` content with `good`.",
+  "observed": "With the inputless edge command `cp flag retry && grep -q good flag`, both targets initially wrote `good`. After deletion of `retry` and setting `flag` to `bad`, both rewrote `retry` and exited 1. After restoring `flag` to `good`, both exited 0 and left `bad` in `retry`.",
+  "scopeJustification": "Both targets exhibit the same discrepancy. The wording prohibits recording the failed attempt as a success and leaves open whether a failed attempt must invalidate a pre-existing success record with the same command identity.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The failed attempt exited nonzero. The later skip could come from reusing the earlier successful command record, and the contract leaves unspecified whether a failed rebuild must invalidate that record when it leaves a partial output.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

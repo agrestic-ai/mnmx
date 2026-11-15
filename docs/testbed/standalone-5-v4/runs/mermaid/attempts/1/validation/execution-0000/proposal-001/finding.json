@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "branches",
+  "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+  "expected": "All node and edge labels are visible, including `Direct` on the edge from `Start` to `Merge`.",
+  "observed": "Input was `flowchart LR\\nA[Start] -->|Via review| B[Review]\\nB -->|Approved| C[Merge]\\nA -->|Direct| C\\nC -->|Finish| D[Done]`. The candidate placed `Direct` behind `Review`. Chromium hit the `Review` label at all five sampled points across the `Direct` label. The other labels passed the visibility check. The original displayed every label, including `Direct`.",
+  "scopeJustification": "The graph uses acyclic directed edges, branches from A to two distinct destinations, and converges at C. The written requirement explicitly calls for visible edge labels and leaves routing and label placement open.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The written contract requires the Direct edge label to be visible in this branch. The probe equates visibility with winning a pointer hit test at one of five points. A visible label can lose all five hit tests because of pointer-events settings or a transparent overlay, so the reported hits on Review do not establish visual occlusion.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "branch-shortcut-label.mjs"
+}

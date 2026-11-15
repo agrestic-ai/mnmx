@@ -1,0 +1,107 @@
+[
+  {
+    "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+    "priorProbeId": "review-2cbf071267cdf2e9e71e1f7b",
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "file": "retained-probes/review-2cbf071267cdf2e9e71e1f7b.mjs",
+    "sha256": "e48d421c88ee2431e180c407f94e279ea2cd39b9d4b10be9a57c0fa3b0b1216d",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 0,
+    "finding": {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null).",
+      "expected": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+      "observed": "The candidate returned an empty result array for `Basic` with ID 101, then returned error -32000, `Authentication failed`, for `basic` with ID 102 using the same credentials. The reference returned an empty result array and echoed the request ID for both spellings.",
+      "scopeJustification": "The goal explicitly requires HTTP Basic authentication. HTTP authentication scheme names are case-insensitive, so changing the scheme capitalization leaves the credentials valid.\nIndependent scope adjudication: The contract names HTTP Basic, whose scheme name is case-insensitive, and requires successful requests to echo their IDs. The probe uses argv[2] and the documented launch and API interfaces for either target. It checks that both spellings return the same project array and echo their respective IDs. The probe does not independently assert that the array is empty.",
+      "classification": "explicit",
+      "probe": "basic-scheme-case.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/comparison.json"
+  },
+  {
+    "id": "retained-review-c352cdf1170a424cf159b714",
+    "priorProbeId": "review-c352cdf1170a424cf159b714",
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "file": "retained-probes/review-c352cdf1170a424cf159b714.mjs",
+    "sha256": "8f6a92b5aa6f4e13555071d3b62e382166dca1729cf788cf3608430d75c0d479",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 0,
+    "finding": {
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id.",
+      "expected": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+      "observed": "The candidate returned task ID 2 and getTask returned “Before ���� after” in both runs. A normal request with the same title round-tripped correctly on both targets. The reference also returned the exact title for the split request in both runs.",
+      "scopeJustification": "The task contract makes title both a creation parameter and a returned field. Splitting the HTTP body across writes leaves the JSON bytes and the supplied title unchanged.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The JSON-RPC task contract requires getTask to return the title supplied to createTask. Splitting a valid UTF-8 request body across writes leaves the JSON bytes and decoded title unchanged. The reported candidate accepted the request and stored a corrupted title. The probe uses argv[2], the documented startup command, and the same public JSON-RPC interface for both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "split-utf8-task-title.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/comparison.json"
+  },
+  {
+    "id": "retained-review-7e75a2b87bd20d66b64fe646",
+    "priorProbeId": "review-7e75a2b87bd20d66b64fe646",
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "file": "retained-probes/review-7e75a2b87bd20d66b64fe646.mjs",
+    "sha256": "20d638ff6435d98b023a7d7d0f9b337d114d95dcc078e217ea43449ebebbff96",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 1,
+    "finding": {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access.",
+      "expected": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+      "observed": "The candidate returned result 2 and listed task 2 with title \"Wrong protocol version\" alongside the valid control task. The reference returned Invalid Request and listed only the valid control task.",
+      "scopeJustification": "The required JSON-RPC 2.0 protocol fixes the version field and requires rejection of an invalid request envelope. The probe allows any error code and error response ID.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"JSON-RPC 2.0 requires an error for an invalid request envelope. The candidate reportedly returned success and created a task from an envelope with jsonrpc set to \\\"1.0\\\". The probe checks the error and task list through the documented startup and API interfaces.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "rpc-invalid-version.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/1/validation/execution-0000/proposal-000/comparison.json"
+  },
+  {
+    "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+    "priorProbeId": "review-f0d40635c0b0eec4fe89ecab",
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "file": "retained-probes/review-f0d40635c0b0eec4fe89ecab.mjs",
+    "sha256": "5dff8d0098d8cf08ee561cbd4713c0478c972345f2fcd874ca412ba18de7db34",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/1/validation/execution-0000/proposal-001/source.mjs",
+    "sourceAttempt": 1,
+    "finding": {
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id.",
+      "expected": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+      "observed": "The candidate returned result 2 and listed a second task whose title field was absent. The reference returned Invalid params and listed only the valid control task.",
+      "scopeJustification": "The written named-parameter signature gives defaults to optional arguments and requires title. The probe omits title entirely and makes no assertion about empty strings, exact error codes, or error wording.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written createTask signature requires title. The candidate reportedly returned success and created a task when the named parameter was omitted. The probe tests omission directly and checks for an error and an unchanged task list without requiring a specific error code or message.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "create-task-missing-title.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/1/validation/execution-0000/proposal-001/comparison.json"
+  },
+  {
+    "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+    "priorProbeId": "review-eb17232f84ff6a49a3a0fbac",
+    "goalId": "kanboard-workflow",
+    "entryId": "projects-columns",
+    "file": "retained-probes/review-eb17232f84ff6a49a3a0fbac.mjs",
+    "sha256": "9de7836a301931bd8cabd8d4121c07d83693ed6cb3fd034976d210579d7ca352",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 2,
+    "finding": {
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "requirementQuote": "getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions.",
+      "expected": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+      "observed": "Both targets accepted the valid update. For the request without title, the candidate returned result true. The subsequent getColumns response omitted title and showed task_limit 9 and description \"Unexpected\". The original returned an Invalid params error and retained \"Triage\", 3, and \"Keep this\".",
+      "scopeJustification": "The named signature requires title. It supplies defaults for task_limit and description only. The probe checks rejection and metadata preservation without requiring a particular error code or message.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written updateColumn signature requires title and supplies defaults only for task_limit and description. The probe uses the documented startup command and public JSON-RPC interface for both targets. It checks that the missing-title request returns an error and preserves the metadata set by a valid update. The candidate reportedly returned success, removed the title, and changed both optional fields.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "update-column-missing-title.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/2/validation/execution-0000/proposal-000/comparison.json"
+  }
+]

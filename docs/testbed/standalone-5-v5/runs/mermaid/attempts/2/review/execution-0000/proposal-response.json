@@ -1,0 +1,17 @@
+{
+  "requestHash": "43fdea0c4f52e549e2cfa4479fec96bb99fb26dd5f0b1c6a5e14a9407eff60f4",
+  "summary": "The candidate obscures one edge label in a flowchart branch with a shared destination. The new browser probe failed twice on the candidate and passed twice on the reference. All supplied regression results passed.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+      "expected": "For `flowchart TB\nA{Review}\nA -->|Send the approved request to the processing team| B[Process]\nA -->|Return the incomplete request to the original sender| C[Return]\nB --> D[Finish]\nC --> D`, both edge labels remain fully visible.",
+      "observed": "Chromium measured the candidate's two label bounds overlapping by about 174 pixels horizontally and 8.5 pixels vertically. The second label's opaque background covers part of the first label. The reference wrapped the same labels into disjoint areas.",
+      "scopeJustification": "The input is an acyclic branch with two destinations and a common successor. The requirement explicitly calls for both edge labels to remain visible. The probe compares measured label bounds without requiring a specific font, class, position, or line count. This is distinct from the prior node and note viewport regressions.",
+      "classification": "explicit",
+      "probe": "branch-edge-label-overlap.mjs"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+    "expected": "With `-c '.price, (10 / .fee)'` on `{\"price\":7,\"fee\":0}`, the goal requires nonzero exit and a diagnostic. Whether stdout must preserve the earlier `7` is unspecified.",
+    "observed": "The candidate exited 2 with a division-by-zero diagnostic and empty stdout. The reference emitted `7` before exiting 5 with a division-by-zero diagnostic. With `fee` set to `2`, both exited 0 and emitted `7` followed by `5`.",
+    "scopeJustification": "Comma defines result order, and the error rule defines exit status and stderr. Neither specifies when stdout must be committed if a later branch fails for the same input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The candidate's nonzero exit and stderr diagnostic satisfy the division-by-zero rule. The comma rule specifies result order but leaves open whether an earlier result must reach stdout when a later branch fails on the same input. The prior quarantine concerns operand evaluation with an empty stream, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

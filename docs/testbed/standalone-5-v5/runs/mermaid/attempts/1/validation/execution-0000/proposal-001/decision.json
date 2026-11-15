@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-37e57521b3036701cd555c5c",
+  "attempt": 1,
+  "index": 1,
+  "goalId": "mermaid-renderer",
+  "entryId": "direction",
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "direction",
+    "requirementQuote": "Honor flowchart LR, RL, TB and BT direction. For a simple three-node chain, label centers progress strictly left-to-right, right-to-left, top-to-bottom or bottom-to-top respectively, with distinct nonoverlapping node-label bounds. Labels up to 80 characters must remain fully within the SVG viewport and not overlap other node labels; wrapping or enlarging geometry is allowed.",
+    "expected": "In `flowchart TB\\nA[\"LABEL\"] --> B[Middle] --> C[Finish]`, the first node's entire label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+    "observed": "The candidate label spanned x = −35.625 to 881.625 px against a viewport spanning x = 8 to 878 px. The reference wrapped the label and all measured fragments fit within its viewport. The short `Okay` label fit in both.",
+    "scopeJustification": "The viewport requirement explicitly covers this three-node chain. Prior quarantine quarantine-21edd813b27281c272766882 identified a probe assumption about SVG text elements. The replacement measures DOM text ranges across element types and reports clipping only when it can match the full label and measure an overflow. A rendering without measurable text ranges does not fail the clipping assertion.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires this 80-character label in a three-node TB chain to fit within the SVG viewport. The candidate's measured label extends beyond both horizontal edges. The replacement measures DOM text ranges across element types and requires a full label match before flagging overflow. A label without measurable text ranges does not trigger that assertion, resolving the prior SVG text-element assumption.\",\"duplicateOf\":\"quarantine-21edd813b27281c272766882\",\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "flow-wide-chain-label.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/1/validation/execution-0000/proposal-001/source.mjs",
+  "sha256": "93cdf72e76969aaba027ac445a8102a6b60d63aa36dc8f5bfc7d1a4350773925"
+}

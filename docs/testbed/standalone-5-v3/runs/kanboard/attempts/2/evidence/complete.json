@@ -1,0 +1,41 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "b622ac1386f415073b0d596e0716103859d36fc11355c14a6ce630e50f8efa9e",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-eb17232f84ff6a49a3a0fbac",
+        "attempt": 2,
+        "index": 0,
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "requirementQuote": "getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions.",
+          "expected": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+          "observed": "Both targets accepted the valid update. For the request without title, the candidate returned result true. The subsequent getColumns response omitted title and showed task_limit 9 and description \"Unexpected\". The original returned an Invalid params error and retained \"Triage\", 3, and \"Keep this\".",
+          "scopeJustification": "The named signature requires title. It supplies defaults for task_limit and description only. The probe checks rejection and metadata preservation without requiring a particular error code or message.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written updateColumn signature requires title and supplies defaults only for task_limit and description. The probe uses the documented startup command and public JSON-RPC interface for both targets. It checks that the missing-title request returns an error and preserves the metadata set by a valid update. The candidate reportedly returned success, removed the title, and changed both optional fields.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "update-column-missing-title.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "9de7836a301931bd8cabd8d4121c07d83693ed6cb3fd034976d210579d7ca352"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [
+          "review-eb17232f84ff6a49a3a0fbac"
+        ],
+        "quarantineCount": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "accepted": [
+    {
+      "id": "review-137e236524291c06fcdc84fe",
+      "attempt": 2,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution.",
+        "expected": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+        "observed": "In both candidate trials, both invocations exited 0. `ordinary` contained `payload`, while `.ninja-rebuild-state.json` contained the candidate's JSON build state after each invocation. In both reference trials, both invocations exited 0 and both outputs contained exactly `payload` throughout.",
+        "scopeJustification": "The requirements make file contents and command side effects observable. Both declared outputs are ordinary relative ASCII paths within scope, and the requirements reserve no state filename. Persisting build state must preserve the command's output.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract makes command output observable and reserves no filename that would exclude the declared relative path `.ninja-rebuild-state.json`. The candidate reportedly replaced the expected `payload` with build-state JSON on the first invocation and again left JSON after the unchanged invocation. The probe uses the documented CLI resolved from argv[2] and checks only exit status and declared output contents for both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "declared-output-state-collision.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "910bd4cc924fbc8f08fe4a7a128eeb226fe92c672e10223eedd72246298bc2ed"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

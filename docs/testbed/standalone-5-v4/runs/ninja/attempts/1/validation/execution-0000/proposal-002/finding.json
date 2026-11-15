@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "manifest",
+  "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+  "expected": "With global `x = global`, edge bindings `x = local` and `y = $x`, and command `echo $y > $out`, the output depends on which scope applies when expanding the right-hand side of `y`.",
+  "observed": "Both targets exited 0. The candidate wrote `local` to `out`, while the reference wrote `global`.",
+  "scopeJustification": "The override rule specifies which binding wins when a command reads a variable. The requirements leave open which scope applies when one edge binding references another variable in its own value.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract establishes edge binding precedence and evaluation of rule bindings in edge context. It leaves open when and in which scope to expand a variable reference inside an edge binding's own value, so the observed output difference supplies no required result.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

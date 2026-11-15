@@ -1,0 +1,131 @@
+[
+  {
+    "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "scenario": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+    "expected": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+    "status": "pass",
+    "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"result\":[]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-2cbf071267cdf2e9e71e1f7b"
+  },
+  {
+    "id": "retained-review-c352cdf1170a424cf159b714",
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "scenario": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+    "expected": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+    "status": "pass",
+    "detail": "{\"expected\":\"Before 🧩 after\",\"created\":{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":2},\"observed\":\"Before 🧩 after\"}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-c352cdf1170a424cf159b714"
+  },
+  {
+    "id": "retained-review-7e75a2b87bd20d66b64fe646",
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "scenario": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+    "expected": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+    "status": "pass",
+    "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Invalid request\"}},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"}]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-7e75a2b87bd20d66b64fe646"
+  },
+  {
+    "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "scenario": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+    "expected": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+    "status": "pass",
+    "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"}]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-f0d40635c0b0eec4fe89ecab"
+  },
+  {
+    "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+    "goalId": "kanboard-workflow",
+    "entryId": "projects-columns",
+    "scenario": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+    "expected": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+    "status": "pass",
+    "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}},\"column\":{\"id\":1,\"project_id\":1,\"title\":\"Triage\",\"position\":1,\"task_limit\":3,\"description\":\"Keep this\"}}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-eb17232f84ff6a49a3a0fbac"
+  },
+  {
+    "id": "retained-review-e1a35edd03bed29f17bb6940",
+    "goalId": "kanboard-workflow",
+    "entryId": "projects-columns",
+    "scenario": "After creating Release, createProject with only description set to 'Missing name' returns a JSON-RPC error and leaves Release as the sole project.",
+    "expected": "After creating Release, createProject with only description set to 'Missing name' returns a JSON-RPC error and leaves Release as the sole project.",
+    "status": "fail",
+    "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":2},\"names\":[\"Release\",null]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-e1a35edd03bed29f17bb6940"
+  },
+  {
+    "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+    "goalId": "kanboard-workflow",
+    "entryId": "projects-columns",
+    "scenario": "After adding Triage, addColumn with the same project_id and description 'Missing title' but no title returns a JSON-RPC error and leaves five columns.",
+    "expected": "After adding Triage, addColumn with the same project_id and description 'Missing title' but no title returns a JSON-RPC error and leaves five columns.",
+    "status": "fail",
+    "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":6},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\",null]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-e5a4601b99eb989a5a9ff9a4"
+  },
+  {
+    "id": "retained-review-b779c805493195d6f7064f46",
+    "goalId": "kanboard-workflow",
+    "entryId": "permissions",
+    "scenario": "createUser with password 'ReviewPass123' and name 'Missing username' but no username returns a JSON-RPC error.",
+    "expected": "createUser with password 'ReviewPass123' and name 'Missing username' but no username returns a JSON-RPC error.",
+    "status": "fail",
+    "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":3}}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-b779c805493195d6f7064f46"
+  },
+  {
+    "id": "retained-review-ee23eb0583b137963052e2fe",
+    "goalId": "kanboard-workflow",
+    "entryId": "movement",
+    "scenario": "With task 1 in column 1 at position 1, calling moveTaskPosition with project_id 1, task_id 1, column_id 2, swimlane_id 1 and no position returns a JSON-RPC error and leaves the task in column 1 at position 1. Adding position 1 to the same request succeeds and moves the task to column 2.",
+    "expected": "With task 1 in column 1 at position 1, calling moveTaskPosition with project_id 1, task_id 1, column_id 2, swimlane_id 1 and no position returns a JSON-RPC error and leaves the task in column 1 at position 1. Adding position 1 to the same request succeeds and moves the task to column 2.",
+    "status": "fail",
+    "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"after\":[2,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-ee23eb0583b137963052e2fe"
+  },
+  {
+    "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+    "goalId": "kanboard-workflow",
+    "entryId": "projects-columns",
+    "scenario": {
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+      "expected": "Calling changeColumnPosition with {project_id:1,column_id:4} returns a JSON-RPC error and leaves Done at position 4. Supplying position:2 moves Done to position 2.",
+      "observed": "The candidate returned true for the incomplete call and moved Done from position 4 to position 1. The reference returned Invalid params and kept Done at position 4. Both targets successfully moved Done to position 2 when given the required argument.",
+      "scopeJustification": "The named signature requires position and declares no default for it. The incomplete call changed project column order through a separate API method from the retained task-movement check.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written signature requires position and supplies no default. The candidate reportedly accepted the incomplete request and reordered the columns. The probe uses the documented startup command and public JSON-RPC methods for either target and includes a valid move as a control.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "column-position-required.mjs"
+    },
+    "expected": "Validated goal-grounded reviewer probe passes",
+    "status": "fail",
+    "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"after\":[{\"id\":4,\"position\":1,\"title\":\"Done\"},{\"id\":1,\"position\":2,\"title\":\"Backlog\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-2c46ffcdaf971f7de3c19c5e"
+  }
+]

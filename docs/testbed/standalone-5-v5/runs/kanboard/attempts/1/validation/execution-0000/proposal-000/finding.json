@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "movement",
+  "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+  "expected": "With Gamma, Alpha, and Beta at positions 1, 2, and 3 in Verification, removeTask(task_id=Alpha's ID) leaves Gamma at 1 and Beta at 2. Those positions survive graceful restart.",
+  "observed": "Both targets reported Gamma at 1, Alpha at 2, and Beta at 3 after reopening Beta and moving Gamma to position 1. After removing Alpha and restarting, both returned null for Alpha. The candidate reported Gamma at 1 and Beta at 2. The reference reported Gamma at 1 and Beta at 3.",
+  "scopeJustification": "The candidate meets the contiguous stored task order requirement. The gap occurred only in the reference after task deletion. Quarantine quarantine-25fb620ca1a169b636966847 covers a separate gap in column positions after deleting an empty column.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"After deleting Alpha and restarting, the candidate returned Gamma and Beta at positions 1 and 2, satisfying the contiguous task order and persistence requirements. Only the reference left a gap. The prior quarantine concerns column positions after deleting a column.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

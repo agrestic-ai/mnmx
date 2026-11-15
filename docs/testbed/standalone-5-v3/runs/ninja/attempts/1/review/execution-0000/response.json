@@ -1,0 +1,27 @@
+{
+  "requestHash": "3c495f116cb49ebcb04aa064f7700e9813a06a94dac367c725334ce6bdf2bed3",
+  "summary": "The review found one order-only dependency defect and one dry-run discrepancy in the reference. The new probe failed twice against the candidate and passed twice against the reference. The prior quarantine on self-referential edge bindings remains unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+      "expected": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+      "observed": "Both adapters initially wrote `first` to `mid` and one `ran` line to `final`. On rebuild both exited 0 and wrote `second` to `mid`. The candidate appended a second `ran` line to `final`. The reference left one line.",
+      "scopeJustification": "The only changed dependency reaches the phony alias through `||`. The order-only requirement prevents that change from dirtying the alias and triggering its consumer.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The phony alias has a declared input, so the always-dirty exception for absent inputless phony edges does not apply. The order-only edge requires rebuilding mid before visiting the alias but prevents mid's modification alone from dirtying the alias and causing final to rerun. The reported second line establishes that rerun. The probe uses argv[2] to invoke the documented CLI and checks observable command effects.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "phony-order-only.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts.",
+      "expected": "For a dirty edge with `command = cat src > $out` and `description = Making $out`, `-n` should print the expanded command and leave `out` absent.",
+      "observed": "The candidate printed `cat src > out`. The reference printed `[1/1] Making out`. Both exited 0 and left `out` absent.",
+      "scopeJustification": "The candidate satisfies the written dry-run requirement. The reference displays the description in this case, so the discrepancy establishes no candidate repair requirement.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

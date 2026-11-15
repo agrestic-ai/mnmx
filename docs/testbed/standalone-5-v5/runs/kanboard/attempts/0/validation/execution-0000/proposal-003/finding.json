@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "If batch transport is in scope, an authenticated POST containing getProjectById and getProjectByName requests for Release plans returns two project results with IDs 101 and 102.",
+  "observed": "Both targets returned Release plans for the standalone getProjectById control. For the two-request batch, the candidate returned one Method not found error with a null ID. The reference returned both project results with the matching IDs.",
+  "scopeJustification": "The entry names JSON-RPC 2.0 and the bundle illustrates a single request object. The scoped requirements leave batch transport implicit.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The scoped contract specifies a single-object request shape and per-request response behavior. It leaves support for a top-level array of requests unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

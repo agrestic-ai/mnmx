@@ -1,0 +1,17 @@
+{
+  "requestHash": "9feb1494522d7b8c528c9477c6638e6304e96c90a0999c079fa719961c06ad54",
+  "summary": "The candidate overwrites a command-generated depfile with its internal build state. The standalone CLI probe failed twice on the candidate and passed twice on the pinned reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+      "expected": "Two edges copy `src` into their outputs and each writes a Make-style depfile selected by an edge binding. `control.d` should list `src` for `control`, and `.ninja-rebuild-state.json` should list `src` for `out`. Both depfiles and output contents should remain intact after an unchanged invocation.",
+      "observed": "Both CLIs exited 0 on the initial and unchanged invocations. Both preserved `control.d` and left one copy of the payload in each output. The candidate replaced `.ninja-rebuild-state.json` with internal state JSON on the first invocation and left that JSON in place on the second. The reference preserved `out: src` on both invocations.",
+      "scopeJustification": "The depfile binding names a simple relative path, and the requirements designate command side effects and file contents as observable. The generated Make-style depfile is a command side effect. This is distinct from the retained collision regression because the path is absent before the build and appears only in the depfile binding and the expanded command.",
+      "classification": "explicit",
+      "probe": "generated-depfile-state-collision.mjs"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "manifest",
+  "requirementQuote": "Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding.",
+  "expected": "The written goal does not specify which scope resolves a reference to the same variable on the right-hand side of an edge assignment.",
+  "observed": "With global word = global, edge binding word = ${word}-local, and command printf %s $word > $out, both targets exited 0. The candidate wrote -local and the reference wrote global-local.",
+  "scopeJustification": "Override precedence for the command is specified, but lookup during evaluation of the overriding assignment is unspecified. The reference behavior alone does not establish a repair requirement.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The override rule establishes which binding the command uses. The written contract leaves lookup scope unspecified when an edge assignment references the variable it is overriding, so the reference's global-local output does not establish a candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

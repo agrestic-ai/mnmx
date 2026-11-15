@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// Usage: node compare.mjs FINAL_SERIES NEW_OUTPUT_DIR SERIES [SERIES ...]
+// Runs checks only, never builders/reviewers. Every target/check execution uses an overlay copy.
+import {readFileSync,writeFileSync,mkdirSync,readdirSync,lstatSync,existsSync,realpathSync,cpSync} from 'node:fs';
+import {resolve,join,dirname,relative,basename,sep} from 'node:path';
+import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {hostname} from 'node:os';
+import {pathToFileURL} from 'node:url';
+const names=['jq','ninja','memcached','kanboard','mermaid'];
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
+const write=(p,v)=>{mkdirSync(dirname(p),{recursive:true});writeFileSync(p,JSON.stringify(v,null,2)+'\n');};
+const inside=(root,p)=>p===root||p.startsWith(root+sep);
+const safe=(root,p)=>{const q=resolve(root,p);if(!inside(root,q))throw Error(`Path escapes ${root}: ${p}`);return q;};
+function files(root){const result={};function walk(dir){for(const e of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const p=join(dir,e.name);if(lstatSync(p).isSymbolicLink())throw Error(`Symlink not supported: ${p}`);if(e.isDirectory())walk(p);else if(e.isFile())result[relative(root,p)]=hash(p);else throw Error(`Nonregular input: ${p}`);}}walk(root);return result;}
+const equal=(a,b)=>JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort());
+function verify(root,expected){if(!equal(files(root),expected))throw Error(`File set or bytes changed: ${root}`);}
+function noLive(run){
+ if(existsSync(join(run,'.lock')))throw Error(`Run lock exists: ${run}`);
+ function walk(dir){for(const e of readdirSync(dir,{withFileTypes:true})){if(!e.isDirectory())continue;if(['candidate','workspace','target','reference','requirements','checks','initial-source'].includes(e.name))continue;const p=join(dir,e.name);if(existsSync(join(p,'process.json'))&&!existsSync(join(p,'exit.json'))){const proc=read(join(p,'process.json'));if(proc.host!==hostname()&&proc.hostname!==hostname())throw Error(`Cannot establish process is dead: ${p}`);if(!Number.isInteger(proc.pid)||proc.pid<1)throw Error(`Invalid process record: ${p}`);try{process.kill(proc.pid,0);throw Error(`Recorded process is live: ${p}`);}catch(e){if(e.code!=='ESRCH')throw e;}}walk(p);}}walk(run);
+}
+function score(rows){return {pass:rows.filter(r=>r.status==='pass').length,fail:rows.filter(r=>r.status==='fail').length,infrastructure:rows.filter(r=>r.status==='infrastructure').length,total:rows.length};}
+function movement(a,b){const old=new Map(a.map(r=>[r.key,r]));const out={fixed:[],regressed:[],infrastructureTransitions:[]};for(const row of b){const prev=old.get(row.key);if(!prev)throw Error(`Unmatched common case ${row.key}`);if(prev.status===row.status)continue;const change={key:row.key,id:row.id,goalId:row.goalId,entryId:row.entryId,from:prev.status,to:row.status};if(prev.status==='infrastructure'||row.status==='infrastructure')out.infrastructureTransitions.push(change);else if(prev.status==='fail'&&row.status==='pass')out.fixed.push(change);else if(prev.status==='pass'&&row.status==='fail')out.regressed.push(change);}return out;}
+function checkSuites(config,checks,target,out){const all=[];for(const split of ['visible','heldout'])for(const suite of config.checks[split]){
+ const registry=read(safe(checks,suite.cases));const dir=join(out,split,suite.id);mkdirSync(dir,{recursive:true});
+ const targetHashes=files(target),suiteTarget=join(dir,'target-copy');cpSync(target,suiteTarget,{recursive:true});verify(suiteTarget,targetHashes);
+ const command=suite.command.map(s=>s.replaceAll('{node}',process.execPath).replaceAll('{candidate}',suiteTarget).replaceAll('{checks}',checks));
+ if(command.some(s=>/\{[^}]+\}/.test(s)))throw Error(`Unsupported command token: ${command}`);
+ write(join(dir,'invocation.json'),{command,cwd:suiteTarget,timeoutMs:config.checkTimeoutMs??180000});
+ const proc=spawnSync(command[0],command.slice(1),{cwd:suiteTarget,encoding:'utf8',timeout:config.checkTimeoutMs??180000,maxBuffer:16*1024*1024});
+ writeFileSync(join(dir,'stdout.log'),proc.stdout??'');writeFileSync(join(dir,'stderr.log'),proc.stderr??'');write(join(dir,'execution.json'),{status:proc.status,signal:proc.signal,error:proc.error?.message});
+ let observed,error;try{verify(suiteTarget,targetHashes);verify(target,targetHashes);if(proc.error||proc.status!==0||proc.signal)throw Error('Suite process failed');observed=JSON.parse(proc.stdout);if(!Array.isArray(observed)||observed.length!==registry.length||new Set(observed.map(r=>r.id)).size!==registry.length)throw Error('Malformed or incomplete suite output');for(const c of registry){const r=observed.find(r=>r.id===c.id);if(!r||r.goalId!==c.goalId||r.entryId!==c.entryId||!['pass','fail','infrastructure'].includes(r.status)||typeof r.detail!=='string')throw Error(`Invalid row ${c.id}`);}}catch(e){error=e.message;}
+ const rows=registry.map(c=>({...c,...(error?{status:'infrastructure',detail:error}:observed.find(r=>r.id===c.id)),split,suite:suite.id,key:`${split}/${suite.id}/${c.id}`}));write(join(dir,'results.json'),rows);all.push(...rows);
+ }return all;}
+export function compare(finalPath,outputPath,seriesPaths){
+ const final=realpathSync(finalPath),series=[...new Set(seriesPaths.map(p=>realpathSync(p)))];if(!series.includes(final))series.push(final);
+ const out=resolve(realpathSync(dirname(resolve(outputPath))),basename(outputPath));if(existsSync(out))throw Error(`Output already exists: ${out}`);for(const s of series)if(inside(s,out)||inside(out,s))throw Error('Output must be outside every source series');
+ const protectedFiles=new Map(),protectedTrees=[];const protect=p=>{protectedFiles.set(p,hash(p));return read(p);};
+ const statuses={};
+ for(const s of series){statuses[s]={};for(const name of names){const project=join(s,'projects',name),run=join(s,'runs',name);noLive(run);const status=protect(join(run,'status.json'));if(!['pass','exhausted','interrupted'].includes(status.status))throw Error(`Nonterminal source: ${s}/${name}: ${status.status}`);if(s===final&&!['pass','exhausted'].includes(status.status))throw Error(`Final corpus requires terminal report: ${name}`);statuses[s][name]=status;
+ const manifest=join(project,'run-input-hashes.json');if(!existsSync(manifest))throw Error(`Missing input manifest: ${manifest}`);for(const [p,h] of Object.entries(protect(manifest))){const absolute=safe(s,p);if(hash(absolute)!==h)throw Error(`Input pin changed: ${absolute}`);protectedFiles.set(absolute,h);}for(const folder of ['goals','checks']){const root=join(project,folder);protectedTrees.push([root,files(root)]);}if(!equal(files(join(project,'goals')),files(join(final,'projects',name,'goals'))))throw Error(`Goals differ across series: ${name}`);
+ }}
+ mkdirSync(out);const report={version:1,status:'running',startedAt:new Date().toISOString(),finalSeries:final,series,corpus:'Final frozen visible and held-out suites, retained seeds, and deduplicated final accepted reviewer probes. Quarantines excluded.',caveat:'Observed reconstruction coverage, not exhaustive compatibility or a causal estimate of engine changes. Interrupted source runs remain interrupted; comparison acceptance is separate.',projects:[]};write(join(out,'comparison.json'),report);
+ try{for(const name of names){
+ const source=join(final,'projects',name),projectOut=join(out,name),checks=join(projectOut,'corpus');cpSync(join(source,'checks'),checks,{recursive:true});const config=structuredClone(read(join(source,'config.json')));
+ const registry=read(join(checks,'retained-cases.json')),pins=read(join(checks,'retained-probes.json'));const added=[];
+ for(const probe of statuses[final][name].acceptedProbes??[]){const file=realpathSync(probe.sourcePath);if(!inside(join(final,'runs',name),file)||hash(file)!==probe.sha256)throw Error(`Invalid admitted probe ${probe.id}`);protectedFiles.set(file,probe.sha256);const byId=pins.find(p=>p.priorProbeId===probe.id||p.id===`retained-${probe.id}`);if(byId&&byId.sha256!==probe.sha256)throw Error(`Conflicting probe ID: ${probe.id}`);if(pins.some(p=>p.sha256===probe.sha256))continue;
+ const id=`retained-${probe.id}`;if(!/^[a-zA-Z0-9_-]+$/.test(id))throw Error('Unsafe probe ID');const rel=`retained-probes/${probe.id}.mjs`;mkdirSync(join(checks,'retained-probes'),{recursive:true});cpSync(file,join(checks,rel));pins.push({id,priorProbeId:probe.id,goalId:probe.goalId,entryId:probe.entryId,file:rel,sha256:probe.sha256,sourcePath:file,sourceAttempt:probe.attempt,finding:probe.finding});registry.push({id,goalId:probe.goalId,entryId:probe.entryId,scenario:probe.finding,expected:'Validated goal-grounded reviewer probe passes'});added.push(id);
+ }
+ write(join(checks,'retained-cases.json'),registry);write(join(checks,'retained-probes.json'),pins);if(registry.length&&!config.checks.visible.some(s=>s.id==='retained-visible'))config.checks.visible.push({id:'retained-visible',cases:'retained-cases.json',command:['{node}','{checks}/retained.mjs','{candidate}']});
+ const corpusHashes=files(checks);write(join(projectOut,'corpus-manifest.json'),{files:corpusHashes,addedFinalAdmissions:added,config});
+ const original=join(projectOut,'original-copy');const originalSource=resolve(source,config.reviewerProbes.original);protectedTrees.push([originalSource,files(originalSource)]);cpSync(originalSource,original,{recursive:true});
+ const baselineRows=checkSuites(config,checks,original,join(projectOut,'baseline'));verify(checks,corpusHashes);
+ const expected=name==='kanboard'?['kanboard-visible-19','kanboard-heldout-19']:[];const unexpected=baselineRows.filter(r=>r.status!=='pass'&&!(r.status==='fail'&&expected.includes(r.id)));const missing=expected.filter(id=>!baselineRows.some(r=>r.id===id&&r.status==='fail'));
+ const baseline={score:score(baselineRows),qualified:unexpected.length===0&&missing.length===0,expectedOriginalDefects:baselineRows.filter(r=>expected.includes(r.id)),unexpectedFailures:unexpected,missingExpectedFailures:missing,originalFiles:files(originalSource)};
+ const project={project:name,baseline,corpusCaseCount:baselineRows.length,retainedProbeCount:pins.length,versions:[],crossSeries:[]};report.projects.push(project);write(join(out,'comparison.json'),report);
+ if(!baseline.qualified)throw Error(`Original baseline does not qualify common corpus: ${name}`);
+ for(const s of series){const run=join(s,'runs',name),status=statuses[s][name];const version={series:s,rawStatus:status.status,rawError:status.error,attempts:[],missingFrozenAttempts:[],transitions:[]};project.versions.push(version);
+ const attemptRoot=join(run,'attempts');for(const n of readdirSync(attemptRoot).filter(n=>/^\d+$/.test(n)).sort((a,b)=>Number(a)-Number(b))){const stage=join(attemptRoot,n,'freeze'),completeFile=join(stage,'complete.json');if(!existsSync(completeFile)){version.missingFrozenAttempts.push(Number(n));continue;}const complete=protect(completeFile),execution=safe(stage,complete.execution),sealFile=join(execution,'seal.json');if(hash(sealFile)!==complete.sealHash)throw Error(`Freeze seal changed: ${stage}`);const seal=protect(sealFile);for(const [p,h] of Object.entries(seal)){const file=safe(execution,p);if(hash(file)!==h)throw Error(`Frozen artifact changed: ${file}`);protectedFiles.set(file,h);}if(JSON.stringify(read(join(execution,'result.json')))!==JSON.stringify(complete.result))throw Error('Freeze result mismatch');
+ const identity=complete.result.identity,candidate=realpathSync(complete.result.candidate);if(!inside(execution,candidate))throw Error('Candidate escaped freeze execution');verify(candidate,identity.files);if(hash(join(execution,'candidate.tar.gz'))!==identity.archiveSha256)throw Error('Artifact archive hash mismatch');protectedTrees.push([candidate,identity.files]);
+ const attemptOut=join(projectOut,'versions',String(series.indexOf(s)),`attempt-${n}`),copy=join(attemptOut,'candidate-copy');cpSync(candidate,copy,{recursive:true});const rows=checkSuites(config,checks,copy,join(attemptOut,'checks'));verify(checks,corpusHashes);verify(candidate,identity.files);
+ const attempt={attempt:Number(n),artifact:identity,sourceCandidate:candidate,freezeSealSha256:complete.sealHash,score:score(rows),accepted:rows.every(r=>r.status==='pass'),rows};write(join(attemptOut,'summary.json'),attempt);version.attempts.push(attempt);
+ }
+ if(!version.attempts.length)throw Error(`No frozen candidates: ${run}`);for(let i=1;i<version.attempts.length;i++)version.transitions.push({from:version.attempts[i-1].attempt,to:version.attempts[i].attempt,...movement(version.attempts[i-1].rows,version.attempts[i].rows)});
+ version.initialAccepted=version.attempts[0].accepted;version.finalAccepted=version.attempts.at(-1).accepted;version.repaired=!version.initialAccepted&&version.finalAccepted;version.net=movement(version.attempts[0].rows,version.attempts.at(-1).rows);write(join(out,'comparison.json'),report);
+ }
+ for(let i=1;i<project.versions.length;i++){const a=project.versions[i-1],b=project.versions[i];project.crossSeries.push({from:a.series,to:b.series,initial:movement(a.attempts[0].rows,b.attempts[0].rows),final:movement(a.attempts.at(-1).rows,b.attempts.at(-1).rows)});}
+ }
+ for(const [p,h] of protectedFiles)if(hash(p)!==h)throw Error(`Source mutated: ${p}`);for(const [p,h] of protectedTrees)verify(p,h);
+ report.sourceInputsUnchanged=true;report.summaries=series.map(s=>{const vs=report.projects.map(p=>p.versions.find(v=>v.series===s));return {series:s,initialAccepted:vs.filter(v=>v.initialAccepted).length,finalAccepted:vs.filter(v=>v.finalAccepted).length,initiallyFailing:vs.filter(v=>!v.initialAccepted).length,repairedProjects:report.projects.filter(p=>p.versions.find(v=>v.series===s).repaired).map(p=>p.project),fixedTransitions:vs.flatMap(v=>v.transitions).reduce((n,t)=>n+t.fixed.length,0),regressedTransitions:vs.flatMap(v=>v.transitions).reduce((n,t)=>n+t.regressed.length,0),infrastructureTransitions:vs.flatMap(v=>v.transitions).reduce((n,t)=>n+t.infrastructureTransitions.length,0)};});report.status='complete';report.finishedAt=new Date().toISOString();write(join(out,'comparison.json'),report);return report;
+ }catch(error){report.status='failed';report.error=error.message;report.finishedAt=new Date().toISOString();write(join(out,'comparison.json'),report);throw error;}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){const [final,out,...series]=process.argv.slice(2);if(!final||!out||!series.length){console.error('Usage: node compare.mjs FINAL_SERIES NEW_OUTPUT_DIR SERIES [SERIES ...]');process.exitCode=2;}else{try{const result=compare(final,out,series);console.log(JSON.stringify(result.summaries,null,2));}catch(e){console.error(e.stack);process.exitCode=1;}}}

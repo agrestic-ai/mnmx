@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-f0d40635c0b0eec4fe89ecab",
+  "attempt": 1,
+  "index": 1,
+  "goalId": "kanboard-workflow",
+  "entryId": "tasks",
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id.",
+    "expected": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+    "observed": "The candidate returned result 2 and listed a second task whose title field was absent. The reference returned Invalid params and listed only the valid control task.",
+    "scopeJustification": "The written named-parameter signature gives defaults to optional arguments and requires title. The probe omits title entirely and makes no assertion about empty strings, exact error codes, or error wording.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written createTask signature requires title. The candidate reportedly returned success and created a task when the named parameter was omitted. The probe tests omission directly and checks for an error and an unchanged task list without requiring a specific error code or message.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "create-task-missing-title.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/kanboard/attempts/1/validation/execution-0000/proposal-001/source.mjs",
+  "sha256": "5dff8d0098d8cf08ee561cbd4713c0478c972345f2fcd874ca412ba18de7db34"
+}

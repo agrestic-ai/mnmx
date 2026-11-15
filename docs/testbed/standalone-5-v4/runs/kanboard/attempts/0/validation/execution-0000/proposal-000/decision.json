@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+    "expected": "Omitting column_id creates the task in the first column after a reorder. The contract leaves string-valued inputs unspecified.",
+    "observed": "After moving Work in progress to position 1, both targets placed a task with omitted column_id there. For createTask with title 'String zero' and column_id set to the string '0', the candidate returned false and the reference returned task ID 2 in Work in progress.",
+    "scopeJustification": "The goal declares a numeric default of 0. The README allows decimal strings for numbers in returned objects and leaves input coercion unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The candidate placed the task in the first reordered column when column_id was omitted. The contract specifies a numeric default and allows decimal strings in returned objects, leaving coercion of the string \\\"0\\\" in requests unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

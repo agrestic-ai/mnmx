@@ -1,0 +1,92 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/kanboard/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/kanboard/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+        "expected": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+        "observed": {
+          "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"error\":{\"code\":-32000,\"message\":\"Authentication failed\"}}"
+        }
+      },
+      {
+        "id": "retained-review-c352cdf1170a424cf159b714",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "scenario": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+        "expected": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+        "observed": {
+          "id": "retained-review-c352cdf1170a424cf159b714",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "fail",
+          "detail": "{\"expected\":\"Before 🧩 after\",\"created\":{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":2},\"observed\":\"Before ���� after\"}"
+        }
+      },
+      {
+        "id": "retained-review-7e75a2b87bd20d66b64fe646",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+        "expected": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+        "observed": {
+          "id": "retained-review-7e75a2b87bd20d66b64fe646",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2,\"title\":\"Wrong protocol version\"}]}"
+        }
+      },
+      {
+        "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "scenario": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+        "expected": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+        "observed": {
+          "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2}]}"
+        }
+      },
+      {
+        "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+        "expected": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+        "observed": {
+          "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":true},\"column\":{\"id\":1,\"project_id\":1,\"position\":1,\"task_limit\":9,\"description\":\"Unexpected\"}}"
+        }
+      }
+    ],
+    "reviewFindings": [],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "6e59840ce771bf3ef2a6b8bff379e8d58d4e8b572c43e0ff5ddc73fb91d0da88"
+}

@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "For `build out: copy .ninja-rebuild-state.json` with `command = cp $in $out`, the first build copies `user-owned input\\n`. The source remains intact and an unchanged second invocation leaves the same content in `out`.",
+  "observed": "The candidate exited 0 on both invocations. The first copied the payload to `out` but overwrote the declared source with build-state JSON. The second copied that JSON into `out`. The reference exited 0 on both invocations and preserved the payload in both files.",
+  "scopeJustification": "The requirements allow this ordinary relative filename and reserve no build-state filename. The only command reads the declared input and writes `out`. The build tool's own bookkeeping overwrites the input and triggers a rebuild despite no external change.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The declared source is an in-scope relative path, and the contract reserves no filename for build state. The candidate reportedly overwrote the source during bookkeeping and then copied the overwritten bytes into the output on the second invocation. The probe uses the public CLI and checks only fixture input and output contents.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "state-input-collision.mjs"
+}

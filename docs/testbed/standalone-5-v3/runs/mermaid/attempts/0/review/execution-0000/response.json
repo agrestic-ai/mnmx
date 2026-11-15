@@ -1,0 +1,17 @@
+{
+  "requestHash": "c637a9f1dde70d072c4149dcf562af543aa10780ba45be232e681dcfb5878ebf",
+  "summary": "Found one new sequence rendering defect. The probe passed twice against the reference and failed twice against the candidate. The supplied regression results all passed.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "sequence",
+      "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed.",
+      "expected": "With `participant A as Sender` and `participant B as Receiver`, `A-->>B: Receipt` renders a dashed arrow from Sender to Receiver and displays Receipt.",
+      "observed": "The candidate added a participant heading `A-` and rendered Receipt with a solid arrow. The `A->>B: Receipt` control rendered a solid arrow with the two declared participants. The reference rendered the dashed case with the two declared participants and a computed stroke dash array of `3px, 3px`.",
+      "scopeJustification": "The goal explicitly includes the compact `A-->>B: Text` syntax and requires its arrow to be dashed. The probe checks SVG text and computed stroke style.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract explicitly requires a dashed arrow for compact `A-->>B` syntax, and the reported solid arrow would violate it. The probe requires exactly one positive-width SVG element with a marker attribute and checks dashing only on that element. A compliant renderer can draw the dashed shaft and arrowhead as separate geometry without marker attributes, so the probe can reject compliant output.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "sequence-compact-dashed.mjs"
+    }
+  ]
+}

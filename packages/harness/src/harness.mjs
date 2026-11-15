@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {hash,read,save,manifest,verify,seal,verifySeal,lock,nextExecution,completed,complete,assertPlainDirectory} from './storage.mjs';
 import {argv,execute} from './process.mjs';
 import {loadGoals,normalize,responseSchema,validateResponse,validateResults,measure} from './contracts.mjs';
-import {acceptedProbes,validateProposals,runCorpus} from './probes.mjs';
+import {acceptedProbes,validateProposals,runCorpus,validationRounds,quarantinedFindings,probeSource} from './probes.mjs';
 const sourceRoot=fileURLToPath(new URL('.',import.meta.url));
 const engineRoot=dirname(fileURLToPath(import.meta.resolve('@agrestic/engine')));
 const inside=(a,b)=>a===b||a.startsWith(b+'/');
@@ -22,19 +22,20 @@ function assertSources(root){
  if(pin.source){verify(pin.source.path,pin.source.files);verify(join(root,'initial-source'),pin.source.files);}
  verify(sourceRoot,pin.harness);verify(engineRoot,pin.engine);
  // Only harness-owned execution directories are seals, never files in candidate projects.
- for(const name of readdirSync(join(root,'attempts')))for(const phase of ['build','freeze','visible','regressions','review','validation','corpus','heldout']){const path=join(root,'attempts',name,phase);if(!exists(path))continue;for(const execution of readdirSync(path).filter(x=>/^execution-\d+$/.test(x))){const dir=join(path,execution);if(exists(join(dir,'seal.json')))verifySeal(dir);}if(exists(join(path,'complete.json')))completed(path);}
+ for(const name of readdirSync(join(root,'attempts')))for(const phase of readdirSync(join(root,'attempts',name)).filter(x=>['build','freeze','visible','regressions','review','validation','evidence','corpus','heldout'].includes(x)||/^evidence-(?:review|validation)-[1-9]\d*$/.test(x))){const path=join(root,'attempts',name,phase);if(!exists(path))continue;for(const execution of readdirSync(path).filter(x=>/^execution-\d+$/.test(x))){const dir=join(path,execution);if(exists(join(dir,'seal.json')))verifySeal(dir);}if(exists(join(path,'complete.json')))completed(path);}
  for(const name of readdirSync(join(root,'attempts'))){const dir=join(root,'attempts',name);if(!exists(join(dir,'result.json')))continue;const expected=attemptRecord(dir,Number(name));if(JSON.stringify(read(join(dir,'result.json')))!==JSON.stringify(expected))throw Error('Attempt result changed: '+dir);if(JSON.stringify(read(join(dir,'visible.json')))!==JSON.stringify(completed(join(dir,'visible')).result))throw Error('Visible feedback changed: '+dir);}
 }
 function attemptRecord(dir,n){
- const frozen=completed(join(dir,'freeze')),visible=completed(join(dir,'visible')),reviewed=completed(join(dir,'review'));
+ const evidence=completed(join(dir,'evidence'));
+ const frozen=completed(join(dir,'freeze')),visible=completed(join(dir,'visible')),reviewed=completed(join(dir,evidence?.result.reviewStage??'review'));
  if(!frozen||!visible||!reviewed)throw Error('Attempt references incomplete stages');
  const response=read(reviewed.result.responsePath),request=read(join(reviewed.dir,'request.json'));
  const record={attempt:n,candidate:frozen.result.candidate,artifact:frozen.result.identity,visiblePath:join(dir,'visible.json'),reviewPath:reviewed.result.responsePath,mechanicalVerdict:visible.result.passed?'pass':'fail',reviewVerdict:response.verdict,passed:visible.result.passed&&response.verdict==='pass'};
  if(request.probes){
-  const validation=completed(join(dir,'validation')),regressions=completed(join(dir,'regressions'));
+  const validation=evidence??completed(join(dir,'validation')),regressions=completed(join(dir,'regressions'));
   if(!validation||!regressions)throw Error('Attempt references incomplete probe stages');
   const effective=validation.result.complete&&validation.result.accepted.length===0&&regressions.result.passed;
-  Object.assign(record,{rawReviewVerdict:response.verdict,reviewVerdict:effective?'pass':'fail',passed:visible.result.passed&&effective,validationComplete:validation.result.complete,acceptedProbeIds:validation.result.accepted.map(p=>p.id),quarantined:validation.result.quarantined,persistentResults:regressions.result.results});
+  Object.assign(record,{rawReviewVerdict:response.verdict,reviewVerdict:effective?'pass':'fail',passed:visible.result.passed&&effective,validationComplete:validation.result.complete,acceptedProbeIds:validation.result.accepted.map(p=>p.id),quarantined:validation.result.quarantined,persistentResults:regressions.result.results,...(evidence?{evidenceRounds:validation.result.rounds,evidenceRetries:validation.result.rounds.length-1}: {})});
  }
  return record;
 }
@@ -67,19 +68,19 @@ function feedbackFor(root,n){
  }
  return {attempt:n-1,failed,reviewFindings:review.findings,reviewSummary:review.summary,instructions:'Repair the unchanged requirements. Recheck previous passing behavior. Held-out results are unavailable.'};
 }
-async function dispatch(root,c,n,kind,priorCandidate){
- const path=join(root,'attempts',String(n),kind);
+async function dispatch(root,c,n,kind,priorCandidate,reviewRound=0,evidenceFeedback=null){
+ const path=join(root,'attempts',String(n),kind==='review'&&reviewRound?'evidence-review-'+reviewRound:kind);
  return stage(root,path,async dir=>{
   const workspace=join(dir,'workspace');mkdirSync(workspace);const bundle=join(workspace,'requirements');cpSync(join(root,'requirements'),bundle,{recursive:true});const artifact=join(workspace,'artifact');
   if(priorCandidate)cpSync(priorCandidate,artifact,{recursive:true});else mkdirSync(artifact);
   const kindRole=kind==='review'?'reviewer':'builder',adapter=c.agents[kindRole];
   const responsePath=join(dir,'response.json');
   const request={version:1,kind:kind==='build'?(n?'repair':'build'):'review',attempt:n,workspace:artifact,bundle,responsePath,...(kind==='review'?{candidate:artifact,results:read(join(root,'attempts',String(n),'visible.json')).results}:n?{feedback:feedbackFor(root,n)}:{})};
-  if(kind==='review'&&c.reviewerProbes){request.probes=join(workspace,'probes');mkdirSync(request.probes);request.reference=join(root,'reference');request.persistentResults=completed(join(root,'attempts',String(n),'regressions')).result.results;}
+  if(kind==='review'&&c.reviewerProbes){request.probes=join(workspace,'probes');mkdirSync(request.probes);request.reference=join(root,'reference');request.persistentResults=completed(join(root,'attempts',String(n),'regressions')).result.results;if(c.reviewerProbes.evidenceRetries!==undefined){request.evidenceRound=reviewRound;request.evidenceFeedback=evidenceFeedback;request.priorQuarantines=quarantinedFindings(root,n+1);request.priorAcceptedProbes=acceptedProbes(root,n+1).map(p=>({id:p.id,goalId:p.goalId,entryId:p.entryId,finding:p.finding}));}}
   request.requestHash=hash(JSON.stringify(request));save(join(dir,'request.json'),request);
-  const schema=responseSchema(request.kind,{probes:!!request.probes,requestHash:request.requestHash});save(join(dir,'response-schema.json'),schema);
-  const prompt=`You are the independent ${kindRole} in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. ${kind==='review'?'Review the candidate against the fixed acceptance entries; execute independent checks when useful. Any actionable finding must quote its exact goal entry and explain its scope. A different valid implementation is acceptable. Do not change the candidate.':'Implement ONLY the artifact directory from requirements'+(n?' and the supplied repair feedback.':' alone. Do not inspect the original source or other attempts.')} Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. ${request.probes?'You may execute the supplied public reference launcher but must not inspect its implementation source. Do not inspect other runs or held-out checks.':'Do not inspect files outside this workspace, other runs, the original project, or held-out checks.'} Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. ${kind==='review'?'A pass has no findings; a fail needs at least one actionable finding.':'Include a concise implementation summary.'}\n\nRequest:\n${JSON.stringify(request,null,2)}\n`;
-  const probePrompt=request.probes?`\nFor new findings, write a self-contained Node .mjs executable in ${request.probes}. Invoke it as node FILE TARGET_DIRECTORY; emit only JSON {status:'pass'|'fail'|'infrastructure',detail:string}. Use the public artifact interface, scratch state outside TARGET_DIRECTORY, and do not import implementation source or tests. The same executable must pass repeatedly against ${request.reference} and fail against the candidate. Classify each finding explicit, ambiguous, or out-of-scope; probe is its relative .mjs filename or null. Ambiguous findings are quarantined, not repair instructions. Do not mutate candidate, requirements, or the reference. Existing validated probes run automatically; do not repropose duplicates.\n`:'';
+  const schema=responseSchema(request.kind,{probes:!!request.probes,requestHash:request.requestHash,...(kind==='review'?{goals:loadGoals(bundle).specs}:{})});save(join(dir,'response-schema.json'),schema);
+  const prompt=`You are the independent ${kindRole} in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. ${kind==='review'?'Review the candidate against the fixed acceptance entries; execute independent checks when useful. Every finding must select one correlated goalId, entryId and FULL canonical acceptance quote from the response schema, then explain its scope. Copy requirementQuote from that schema, not from README prose or an inferred requirement. A different valid implementation is acceptable. Do not change the candidate.':'Implement ONLY the artifact directory from requirements'+(n?' and the supplied repair feedback.':' alone. Do not inspect the original source or other attempts.')} Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. ${request.probes?'You may execute the supplied public reference launcher but must not inspect its implementation source. Do not inspect other runs or held-out checks.':'Do not inspect files outside this workspace, other runs, the original project, or held-out checks.'} Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. ${kind==='review'?'A pass has no findings; a fail needs at least one actionable finding.':'Include a concise implementation summary.'}\n\nRequest:\n${JSON.stringify(request,null,2)}\n`;
+  const probePrompt=request.probes?`${evidenceFeedback?'\nThis is reviewer-evidence correction on an UNCHANGED artifact. Correct only the blocking findings/probes in evidenceFeedback, or explicitly withdraw/reclassify them with reasons. Do not broaden the review or repropose prior accepted/quarantined findings. This does not spend a builder repair.\n':''}\nFor new findings, write a self-contained Node .mjs executable in ${request.probes}. Invoke it as node FILE TARGET_DIRECTORY; emit only JSON {status:'pass'|'fail'|'infrastructure',detail:string}. Use the public artifact interface, scratch state outside TARGET_DIRECTORY, and do not import implementation source or tests. The same executable must pass repeatedly against ${request.reference} and fail against the candidate. Classify each finding explicit, ambiguous, or out-of-scope; probe is its relative .mjs filename or null. Ambiguous findings are quarantined, not repair instructions. Do not mutate candidate, requirements, or the reference. Existing validated probes run automatically; do not repropose duplicates.\n`:'';
   writeFileSync(join(dir,'prompt.txt'),prompt+probePrompt,{flag:'wx'});
   const requestHash=hash(readFileSync(join(dir,'request.json'))),before=manifest(bundle),candidateBefore=kind==='review'?manifest(artifact):null;
   let command,input='';
@@ -93,6 +94,29 @@ async function dispatch(root,c,n,kind,priorCandidate){
   save(join(dir,'provenance.json'),{adapter:adapter.type,requestedModel:adapter.model??null,providerSessions:sessions,isolation:'trusted local commands; instruction-only read isolation; codex sandbox controls writes'});
   return {responsePath,artifact,kind:request.kind,requestHash:request.requestHash};
  });
+}
+function evidenceSummary(dir){
+ const rounds=validationRounds(dir),accepted=[],seen=new Set(),quarantined=[];
+ for(const r of rounds){for(const p of r.result.accepted)if(!seen.has(p.id)){seen.add(p.id);accepted.push(p);}quarantined.push(...r.result.quarantined.map(q=>({...q,round:r.round})));}
+ const last=rounds.at(-1);
+ return {accepted,quarantined,complete:!!last?.result.complete,reviewStage:last?.round?'evidence-review-'+last.round:'review',rounds:rounds.map(r=>({round:r.round,validationStage:r.name,complete:r.result.complete,acceptedProbeIds:r.result.accepted.map(p=>p.id),quarantineCount:r.result.quarantined.length}))};
+}
+function correctionFeedback(dir){
+ const last=validationRounds(dir).at(-1);if(!last)return null;
+ const review=completed(join(dir,last.round?'evidence-review-'+last.round:'review')),request=read(join(review.dir,'request.json'));
+ return {round:last.round,blocking:last.result.quarantined.filter(q=>q.blocksAcceptance).map(q=>{let source=null;try{source=probeSource(request.probes,q.finding.probe).toString('utf8');}catch{}return {finding:q.finding,reason:q.reason,detail:q.detail,source};}),instructions:'Correct only reviewer evidence for these findings. Candidate and goals are unchanged. Withdraw unsupported claims explicitly; do not change artifact code or expand the review.'};
+}
+async function reviewEvidence(root,c,n,candidate){
+ const dir=join(root,'attempts',String(n));if(completed(join(dir,'evidence')))return;
+ const existing=validationRounds(dir),last=existing.at(-1);
+ if(last?.result.complete){await stage(root,join(dir,'evidence'),async()=>evidenceSummary(dir));return;}
+ const start=last?last.round+1:0;
+ for(let round=start;round<=start+c.reviewerProbes.evidenceRetries;round++){
+  const reviewed=await dispatch(root,c,n,'review',candidate,round,round?correctionFeedback(dir):null);
+  const validation=await stage(root,join(dir,round?'evidence-validation-'+round:'validation'),d=>validateProposals(root,c,n,reviewed,d));
+  if(validation.result.complete){await stage(root,join(dir,'evidence'),async()=>evidenceSummary(dir));return;}
+ }
+ const error=Error('Reviewer evidence remains incomplete for attempt '+n+'; builder repair budget unchanged. Resume to grant another bounded evidence-correction batch.');error.code='EVIDENCE_INCOMPLETE';throw error;
 }
 async function freeze(root,n,source,c){
  const p=join(root,'attempts',String(n),'freeze');
@@ -127,8 +151,9 @@ export function report(output){
  const transitions=attempts.slice(1).map((a,i)=>({from:attempts[i].attempt,to:a.attempt,visible:movement(attempts[i].visible,a.visible),heldout:a.heldout&&attempts[i].heldout?movement(attempts[i].heldout,a.heldout):null,...(c.reviewerProbes?{probes:a.corpus&&attempts[i].corpus?movement(attempts[i].corpus,a.corpus):null}:{})}));
  const last=attempts.at(-1);const terminal=last&&(last.passed||last.attempt===c.maxRepairs);const heldoutComplete=!c.checks.heldout.length||attempts.every(a=>a.heldout!==null);
  const corpusComplete=!c.reviewerProbes||attempts.every(a=>a.corpus!==null);
- const status=terminal&&heldoutComplete&&corpusComplete?(last.passed&&(!c.checks.heldout.length||last.heldoutPassed)&&(!c.reviewerProbes||last.corpusPassed)?'pass':'exhausted'):'incomplete';
- return {schemaVersion:1,output:root,status,goalsFixed:true,liveAccepted:!!last?.passed,heldoutComplete,totalAttempts:attempts.length,liveRepairSuccess:!!attempts.length&&!attempts[0].passed&&!!last.passed,repairSuccess:status==='pass'&&!!attempts.length&&!attempts[0].passed,transitions,attempts,...(c.reviewerProbes?{acceptancePolicy:'visible + heldout + validated persistent probes; ambiguous findings quarantined',acceptedProbes:acceptedProbes(root).map(({sourcePath,...p})=>({...p,sourcePath})),quarantineCount:attempts.reduce((sum,a)=>sum+a.quarantined.length,0),qualification:attempts.some(a=>a.quarantined.length)?'Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.':null,corpusComplete}: {})};
+ const pendingEvidence=c.reviewerProbes?readdirSync(join(root,'attempts')).filter(x=>/^\d+$/.test(x)&&!exists(join(root,'attempts',x,'result.json'))).flatMap(x=>{const summary=evidenceSummary(join(root,'attempts',x));return summary.rounds.length?[{attempt:Number(x),...summary}]:[]}):[];
+ const status=pendingEvidence.some(x=>!x.complete)?'evidence-incomplete':terminal&&heldoutComplete&&corpusComplete?(last.passed&&(!c.checks.heldout.length||last.heldoutPassed)&&(!c.reviewerProbes||last.corpusPassed)?'pass':'exhausted'):'incomplete';
+ return {schemaVersion:1,output:root,status,goalsFixed:true,liveAccepted:!!last?.passed,heldoutComplete,totalAttempts:attempts.length,liveRepairSuccess:!!attempts.length&&!attempts[0].passed&&!!last.passed,repairSuccess:status==='pass'&&!!attempts.length&&!attempts[0].passed,transitions,attempts,...(c.reviewerProbes?{acceptancePolicy:'visible + heldout + validated persistent probes; ambiguous findings quarantined',acceptedProbes:acceptedProbes(root).map(({sourcePath,...p})=>({...p,sourcePath})),quarantineCount:attempts.reduce((sum,a)=>sum+a.quarantined.length,0)+pendingEvidence.reduce((sum,a)=>sum+a.quarantined.length,0),pendingEvidence,evidenceRetries:attempts.reduce((sum,a)=>sum+(a.evidenceRetries??0),0)+pendingEvidence.reduce((sum,a)=>sum+Math.max(0,a.rounds.length-1),0),qualification:attempts.some(a=>a.quarantined.length)?'Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.':null,corpusComplete}: {})};
 }
 export async function resume(output){
  const root=realpathSync(resolve(output));const unlock=lock(root);
@@ -146,8 +171,8 @@ export async function resume(output){
     const visible=await checks(root,c,n,'visible',frozen);
     const vp=join(dir,'visible.json');if(!exists(vp))save(vp,visible.result);
     if(c.reviewerProbes)await stage(root,join(dir,'regressions'),d=>runCorpus(root,c,acceptedProbes(root,n),frozen.result.candidate,d));
-    const reviewed=await dispatch(root,c,n,'review',frozen.result.candidate);
-    if(c.reviewerProbes)await stage(root,join(dir,'validation'),d=>validateProposals(root,c,n,reviewed,d));
+    if(c.reviewerProbes&&c.reviewerProbes.evidenceRetries!==undefined)await reviewEvidence(root,c,n,frozen.result.candidate);
+    else{const reviewed=await dispatch(root,c,n,'review',frozen.result.candidate);if(c.reviewerProbes)await stage(root,join(dir,'validation'),d=>validateProposals(root,c,n,reviewed,d));}
     const result=attemptRecord(dir,n);
     save(join(dir,'result.json'),result);
    }
@@ -161,7 +186,7 @@ export async function resume(output){
   // Held-out checks never enter a request or feedback; run only after all live stages terminate.
   if(c.checks.heldout.length)for(const name of readdirSync(join(root,'attempts')).filter(x=>/^\d+$/.test(x)).sort((a,b)=>Number(a)-Number(b))){const n=Number(name);if(exists(join(root,'attempts',name,'result.json')))await checks(root,c,n,'heldout',completed(join(root,'attempts',name,'freeze')));}
   assertSources(root);const result=report(root);statusWrite(root,result);return result;
- }catch(e){statusWrite(root,{status:'interrupted',error:e.message,resume:`agrestic-harness resume ${root}`});throw e;}finally{unlock();}
+ }catch(e){statusWrite(root,{status:e.code==='EVIDENCE_INCOMPLETE'?'evidence-incomplete':'interrupted',error:e.message,...(e.code?{code:e.code}:{}),resume:`agrestic-harness resume ${root}`});throw e;}finally{unlock();}
 }
 export async function run(configPath,output){
  configPath=realpathSync(resolve(configPath));const c=normalize(read(configPath),dirname(configPath));let root=resolve(output);let ancestor=root;while(!exists(ancestor))ancestor=dirname(ancestor);root=resolve(realpathSync(ancestor),relative(ancestor,root));

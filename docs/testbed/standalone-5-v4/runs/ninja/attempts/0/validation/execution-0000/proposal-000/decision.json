@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-8ebade53661f13018e73795c",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+    "expected": "For `build a b: pair` and `build final: consumer a`, an unchanged second invocation executes no commands. The producer sets `a` to January 1 and `b` to January 3, 2020, and the consumer sets `final` to January 2.",
+    "observed": "Both targets initially wrote one `ran` line to `final`. The second invocation exited 0 on both targets. The candidate appended a second line, while the reference left the file at one line.",
+    "scopeJustification": "The graph declares only `a` as an input to `final`. Both producer outputs exist, no commands or files change between invocations, and the newer sibling `b` cannot make `final` dirty under the no-change requirement.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires an unchanged second invocation to execute no commands. Both producer outputs exist, the consumer's sole input a is older than final, and no phony dependency applies. The probe uses the documented CLI via argv[2], and the reported extra line in final establishes that the candidate reran the consumer.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "multi-output-input-mtime.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "a625a01fcd22859db8d3c7ca338b6fd30ea9082344ecf64f1ae7b9c47db7f39c"
+}

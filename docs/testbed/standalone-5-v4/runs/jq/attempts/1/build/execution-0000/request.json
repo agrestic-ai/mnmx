@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-ad5dc79060fd678398d086f2",
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "scenario": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+        "expected": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+        "observed": {
+          "id": "retained-review-ad5dc79060fd678398d086f2",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "fail",
+          "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 2, signal null, stdout \"\", stderr \"jq: expected }\\n\""
+        }
+      }
+    ],
+    "reviewFindings": [
+      {
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+        "expected": "With `-c .` and stdin `\\f{\"value\":17}` where `\\f` is a literal form feed, exit nonzero and emit a diagnostic on stderr. The same object preceded by a tab should succeed and emit the object.",
+        "observed": "The candidate exited 0, emitted `{\"value\":17}`, and left stderr empty for the form-feed input. The reference exited 5 with a parse diagnostic and empty stdout. Both adapters passed the tab control.",
+        "scopeJustification": "A form feed before the first JSON value is outside JSON whitespace. Because the input contains a single value, the rule about whitespace separating multiple values does not apply.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"A literal form feed before a single value is invalid JSON whitespace. The reported exit 0 and empty stderr violate the malformed-input requirement. The probe invokes the specified public index.mjs entry point via argv[2] and checks for a nonzero exit and a diagnostic without requiring exact wording or an exact error code.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "reject-form-feed-json.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-b85d2140289a68c2ddb8831e",
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, rmSync, statSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst fixture = '{\"value\":17}';\nfunction review() {\n  if (!process.argv[2]) return { status: 'infrastructure', detail: 'Expected a target directory argument' };\n  const entry = join(resolve(process.argv[2]), 'index.mjs');\n  try {\n    if (!statSync(entry).isFile()) return { status: 'fail', detail: 'index.mjs is not a file' };\n  } catch (error) {\n    return {\n      status: error.code === 'ENOENT' || error.code === 'ENOTDIR' ? 'fail' : 'infrastructure',\n      detail: error.message\n    };\n  }\n  const cwd = mkdtempSync(join(tmpdir(), 'jq-json-whitespace-'));\n  try {\n    const run = input => spawnSync(process.execPath, [entry, '-c', '.'], {\n      cwd, input, encoding: 'utf8', timeout: 5000\n    });\n    const control = run('\\t' + fixture);\n    const malformed = run('\\f' + fixture);\n    for (const result of [control, malformed]) {\n      if (result.error && result.error.code !== 'ETIMEDOUT') {\n        return { status: 'infrastructure', detail: result.error.message };\n      }\n    }\n    const describe = ({ status, signal, stdout, stderr }) => ({ status, signal, stdout, stderr });\n    const detail = JSON.stringify({\n      filter: '.', controlInput: '\\t' + fixture, control: describe(control),\n      malformedInput: '\\f' + fixture, malformed: describe(malformed)\n    });\n    let value;\n    try { value = JSON.parse(control.stdout); } catch (error) {\n      if (!(error instanceof SyntaxError)) throw error;\n    }\n    const controlPassed = control.status === 0 && value?.value === 17 &&\n      Object.keys(value).length === 1;\n    const rejected = Number.isInteger(malformed.status) && malformed.status !== 0 &&\n      Boolean(malformed.stderr.trim());\n    return { status: controlPassed && rejected ? 'pass' : 'fail', detail };\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\nlet outcome;\ntry { outcome = review(); } catch (error) {\n  outcome = { status: 'infrastructure', detail: error.message };\n}\nconsole.log(JSON.stringify(outcome));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "7a2b387407d6bb7b77a0e6cf92f75eb4e445e1789e6a8c3c71ccca45f7177f18"
+}

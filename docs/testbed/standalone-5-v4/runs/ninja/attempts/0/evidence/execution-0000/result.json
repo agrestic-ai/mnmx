@@ -1,0 +1,55 @@
+{
+  "accepted": [
+    {
+      "id": "review-8ebade53661f13018e73795c",
+      "attempt": 0,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "For `build a b: pair` and `build final: consumer a`, an unchanged second invocation executes no commands. The producer sets `a` to January 1 and `b` to January 3, 2020, and the consumer sets `final` to January 2.",
+        "observed": "Both targets initially wrote one `ran` line to `final`. The second invocation exited 0 on both targets. The candidate appended a second line, while the reference left the file at one line.",
+        "scopeJustification": "The graph declares only `a` as an input to `final`. Both producer outputs exist, no commands or files change between invocations, and the newer sibling `b` cannot make `final` dirty under the no-change requirement.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires an unchanged second invocation to execute no commands. Both producer outputs exist, the consumer's sole input a is older than final, and no phony dependency applies. The probe uses the documented CLI via argv[2], and the reported extra line in final establishes that the candidate reran the consumer.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "multi-output-input-mtime.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "a625a01fcd22859db8d3c7ca338b6fd30ea9082344ecf64f1ae7b9c47db7f39c"
+    }
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "Under a reading that requires a retry after every failure, an unchanged `cp src out && test -f permit` command would run again and fail while `permit` remains absent, even if the failed attempt already refreshed `out`.",
+        "observed": "On both targets, the first build with `permit` present exited 0. After removing `permit` and making `src` 30 seconds newer than `out`, the command copied `src` to `out` and exited nonzero. The immediate retry exited 0 while `permit` remained absent.",
+        "scopeJustification": "The requirement prohibits recording a failed command as successful. It leaves open whether a failure must invalidate a prior success record for the same command when the failed attempt leaves a newer output. Both targets exhibited the same outcome.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract forbids recording the failed attempt as successful and requires a nonzero exit for that attempt. It does not specify whether a failure that refreshes the output must invalidate a prior successful record for the same command. The shared retry outcome does not establish that the candidate recorded the failed attempt as successful.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-8ebade53661f13018e73795c"
+      ],
+      "quarantineCount": 1
+    }
+  ]
+}

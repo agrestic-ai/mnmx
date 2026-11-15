@@ -1,0 +1,27 @@
+{
+  "requestHash": "61a7a7bf80260a1b1ef3790248c04af93c1a3fa7cd662ed54f3eba9e3e6995cf",
+  "summary": "The additional CLI checks found two ambiguous differences and no actionable candidate violations. The prior quarantine on division with an empty right operand remains unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "construction",
+      "requirementQuote": "Array construction [expr] collects the result stream of expr. Object construction {name: expr, other: expr} evaluates its values against the input. Required constructors have single-valued fields and identifier or quoted keys; object shorthand and Cartesian-product fields are excluded.",
+      "expected": "With `-c '{total: .price + .fee}'` on `{\"price\":7,\"fee\":2}`, the written constructor rule supports evaluating the single-valued field to produce `{\"total\":9}`.",
+      "observed": "The candidate emitted `{\"total\":9}` and exited 0. The reference rejected the unparenthesized `+` with exit 3. Both emitted `{\"total\":9}` and exited 0 when the sum was parenthesized.",
+      "scopeJustification": "The constructor rule allows a single-valued field expression. The collection-builtins entry expressly supports parenthesized and piped combinations, and the goals leave the reference's restriction on unparenthesized arithmetic unspecified. The candidate satisfies the written field evaluation requirement.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate produced the expected object and exited successfully. Only the reference rejected the unparenthesized field expression.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With `-c '.price, (10 / .fee)'` on `{\"price\":7,\"fee\":0}`, the goal requires nonzero exit and a diagnostic. Whether stdout must preserve the earlier `7` is unspecified.",
+      "observed": "The candidate exited 2 with a division-by-zero diagnostic and empty stdout. The reference emitted `7` before exiting 5 with a division-by-zero diagnostic. With `fee` set to `2`, both exited 0 and emitted `7` followed by `5`.",
+      "scopeJustification": "Comma defines result order, and the error rule defines exit status and stderr. Neither specifies when stdout must be committed if a later branch fails for the same input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The candidate's nonzero exit and stderr diagnostic satisfy the division-by-zero rule. The comma rule specifies result order but leaves open whether an earlier result must reach stdout when a later branch fails on the same input. The prior quarantine concerns operand evaluation with an empty stream, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

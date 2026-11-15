@@ -1,0 +1,17 @@
+{
+  "requestHash": "f10954b8dc0fd5094b3f0d7aaa433ac27f7b47f44fc12e505aa83054928fe993",
+  "summary": "The candidate overwrites a declared build output with its incremental state. The probe failed twice on the candidate and passed twice on the reference. Both adapters passed a separate fixture combining dry-run target selection, order-only dependencies, and depfile-driven rebuilds. The prior quarantines stand.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution.",
+      "expected": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+      "observed": "In both candidate trials, both invocations exited 0. `ordinary` contained `payload`, while `.ninja-rebuild-state.json` contained the candidate's JSON build state after each invocation. In both reference trials, both invocations exited 0 and both outputs contained exactly `payload` throughout.",
+      "scopeJustification": "The requirements make file contents and command side effects observable. Both declared outputs are ordinary relative ASCII paths within scope, and the requirements reserve no state filename. Persisting build state must preserve the command's output.",
+      "classification": "explicit",
+      "probe": "declared-output-state-collision.mjs"
+    }
+  ]
+}

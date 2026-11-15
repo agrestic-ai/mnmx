@@ -1,0 +1,44 @@
+[
+  {
+    "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second.",
+    "expected": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second."
+  },
+  {
+    "id": "retained-review-f02901a8ae51170c1d79e6af",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "scenario": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+    "expected": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output."
+  },
+  {
+    "id": "retained-review-d005c38fec9d94a6302b2222",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+    "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation."
+  },
+  {
+    "id": "retained-review-aad9376f8c1da3b752fa1cde",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp.",
+    "expected": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp."
+  },
+  {
+    "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+    "goalId": "ninja-build",
+    "entryId": "order-only",
+    "scenario": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+    "expected": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`."
+  },
+  {
+    "id": "retained-review-137e236524291c06fcdc84fe",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+    "expected": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation."
+  }
+]

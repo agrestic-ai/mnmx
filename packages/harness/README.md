@@ -31,7 +31,7 @@ Then install both actual generated tarballs from another project:
 
 ```sh
 cd /path/to/your-project
-npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.2.0.tgz
+npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.3.1.tgz
 npx --no-install agrestic-harness --help
 ```
 
@@ -237,7 +237,8 @@ Opt into executable reviewer validation with a public-launchable pinned original
   "reviewerProbes": {
     "original": "./original-adapter",
     "timeoutMs": 60000,
-    "repetitions": 2
+    "repetitions": 2,
+    "evidenceRetries": 2
   }
 }
 ```
@@ -325,3 +326,66 @@ Existing saved runs must resume with their originally pinned harness runtime;
 new runtime code never rewrites their results. Response schemas now bind the exact
 request hash to reduce model transcription errors, while validation still checks
 it independently.
+
+
+### Correct reviewer evidence without rebuilding
+
+From 0.3, `reviewerProbes.evidenceRetries` defaults to 2 and controls additional
+reviewer correction rounds on the **same frozen candidate**. Set it to 0 to
+stop immediately when the initial evidence is incomplete. Missing, malformed,
+flaky or infrastructure-blocked explicit probes trigger evidence correction;
+they never by themselves spend an artifact repair. A builder repair begins only
+after evidence is complete and visible or admitted persistent checks fail.
+
+Correction requests retain `kind: "review"` and add:
+
+- `evidenceRound`: 0 for the initial review, then increasing integers.
+- `evidenceFeedback`: the preceding round's blocking findings, error reasons,
+  diagnostic details and original probe source text (or null). A correction
+  reviewer should repair this evidence or explicitly withdraw/reclassify an
+  unsupported claim with reasons, without expanding the review.
+- `priorQuarantines`: stable IDs and all recorded quarantine findings from earlier
+  attempts and completed rounds of the current attempt.
+- `priorAcceptedProbes`: identities and findings for every prior admission.
+
+These histories are reviewer-only. Builder feedback still includes only admitted
+findings and retained checks, with a sanitized summary. The runtime does not
+interpret semantic equivalence between findings or enforce an adapter's scope
+judgments; an adjudicating adapter can use the history to keep those decisions
+consistent. Earlier admitted probes remain binding even if a later correction
+reviewer returns no findings.
+
+The initial `review` / `validation` stages remain intact. Correction rounds have
+`evidence-review-N` / `evidence-validation-N` stages. A sealed `evidence` summary
+selects the final review and aggregates all admissions and quarantine records.
+Historical `blocksAcceptance` flags describe their original round; the summary's
+`complete` field says whether the latest round resolved evidence completion.
+Reports add `evidenceRounds`, `evidenceRetries`, and `pendingEvidence`.
+
+When the bounded correction batch is exhausted, `run`/`resume` throw an error
+with code `EVIDENCE_INCOMPLETE`; CLI exits 2 and saves status `evidence-incomplete`.
+The artifact and builder-repair budget remain unchanged. Explicitly invoking
+`resume` authorizes another bounded review-only batch (one resumed correction
+plus the configured additional retries), appending new rounds. Completed and
+failed prior executions are preserved. No automatic unbounded retries occur.
+Protocol-level invalid responses or process errors still interrupt execution;
+resume retries the failed stage in a new execution without rebuilding.
+
+A saved 0.2 run must keep its pinned 0.2 runtime. Configurations without reviewer
+probes have unchanged behavior, and this release never edits historical results.
+
+
+### Canonical review citations
+
+From 0.3.1, dispatched review output schemas bind each finding's `goalId`,
+`entryId` and full `requirementQuote` together. `findings.items.anyOf` contains one
+closed object branch per acceptance entry; guidance goals with no acceptance
+entries supply no branch. This prevents schema-constrained providers from mixing
+an entry ID with another entry's text or quoting a README sentence instead of
+the canonical acceptance string. Classification, executable probe and all other
+finding fields remain required as before. The top-level schema stays an object.
+
+The schema helper accepts `responseSchema('review', {goals: specs, ...options})`.
+Without `goals`, it retains its generic form. Runtime validation for custom
+adapters remains backward-compatible with nonempty exact acceptance substrings;
+canonical provider schemas do not retroactively invalidate historical responses.

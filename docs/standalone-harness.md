@@ -139,3 +139,30 @@ Runs without `reviewerProbes` retain the original review protocol. Use the
 runtime package and frozen input files recorded by a saved run when resuming;
 do not upgrade its runtime in place. Agent-written probes are trusted local
 programs, not an adversarial-code sandbox.
+
+### Correct reviewer evidence without rebuilding
+
+Harness 0.3 adds `reviewerProbes.evidenceRetries` (default `2`). When an explicitly
+scoped probe is missing, malformed, flaky or unavailable, the harness asks a
+fresh reviewer to correct that evidence on the **same frozen candidate**. These
+rounds do not consume `maxRepairs`, and earlier admitted probes cannot be erased
+by a later reviewer returning pass.
+
+Correction requests include `evidenceRound`, `evidenceFeedback`,
+`priorAcceptedProbes`, and `priorQuarantines`. The histories are reviewer-only;
+quarantined claims still do not enter builder feedback. Every correction has a
+separate sealed `evidence-review-N` and `evidence-validation-N` stage, followed
+by an aggregate `evidence` stage. Reports retain each round and retry count.
+
+If the bounded evidence budget is exhausted, the run stops as
+`evidence-incomplete` with `EVIDENCE_INCOMPLETE` and CLI exit 2, leaving the
+candidate and builder repair budget intact. After inspecting the retained
+error, `resume` starts another bounded evidence-correction batch. It does not
+rewrite prior responses or silently treat unavailable evidence as a pass.
+
+Harness 0.3.1 also generates a review output schema from the frozen acceptance
+entries. Each finding must use a matching goal ID, entry ID, and full acceptance
+quote. This prevents built-in structured-output reviewers from citing descriptive
+README prose as an acceptance requirement. Command adapters receive the same
+schema and should pass it to their provider; the runtime still validates every
+response. Empty guidance goals are excluded from the citation choices.

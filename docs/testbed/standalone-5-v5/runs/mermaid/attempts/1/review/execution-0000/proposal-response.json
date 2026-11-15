@@ -1,0 +1,27 @@
+{
+  "requestHash": "0150062edaf08a5a4580cb861691ed6ff6c86ffd153851cc5f245bb3ab5f594f",
+  "summary": "Chromium reproduced two viewport clipping defects. Each probe failed twice against the candidate and passed twice against the public reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+      "expected": "In `sequenceDiagram\\nparticipant A\\nparticipant B\\nA->>B: Ready\\nNote right of B: LABEL`, the entire note label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+      "observed": "The candidate note extended to x = 1891.625 px, beyond the viewport's right edge at x = 1783 px. The reference note ended at x = 1364.219 px inside its viewport, which ended at x = 1461 px. The short `Okay` note fit in both.",
+      "scopeJustification": "The contract explicitly requires full visibility for an ordinary 80-character note. This case places a note to the right of the last participant and exercises a different layout from the supplied loop-label regression.",
+      "classification": "explicit",
+      "probe": "right-note-viewport.mjs"
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "requirementQuote": "Honor flowchart LR, RL, TB and BT direction. For a simple three-node chain, label centers progress strictly left-to-right, right-to-left, top-to-bottom or bottom-to-top respectively, with distinct nonoverlapping node-label bounds. Labels up to 80 characters must remain fully within the SVG viewport and not overlap other node labels; wrapping or enlarging geometry is allowed.",
+      "expected": "In `flowchart TB\\nA[\"LABEL\"] --> B[Middle] --> C[Finish]`, the first node's entire label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+      "observed": "The candidate label spanned x = −35.625 to 881.625 px against a viewport spanning x = 8 to 878 px. The reference wrapped the label and all measured fragments fit within its viewport. The short `Okay` label fit in both.",
+      "scopeJustification": "The viewport requirement explicitly covers this three-node chain. Prior quarantine quarantine-21edd813b27281c272766882 identified a probe assumption about SVG text elements. The replacement measures DOM text ranges across element types and reports clipping only when it can match the full label and measure an overflow. A rendering without measurable text ranges does not fail the clipping assertion.",
+      "classification": "explicit",
+      "probe": "flow-wide-chain-label.mjs"
+    }
+  ]
+}

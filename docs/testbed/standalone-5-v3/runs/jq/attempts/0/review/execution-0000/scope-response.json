@@ -1,0 +1,19 @@
+{
+  "requestHash": "1834c22b2fc2159777c42b24a5c34ac72882d86d56505246f85108659a0be6ce",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The README explicitly requires jq pipe/comma precedence. Comma binds tighter than pipe, so both property values must pass through .x. The candidate's first result was an object instead of 1. The probe checks the exit status and ordered JSON results through the specified CLI."
+    },
+    {
+      "index": 1,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The contract defines and as a binary operator, so bare and cannot form a filter expression after a pipe. The syntax error requires a nonzero exit and a stderr diagnostic even when the left side emits no values. The candidate reportedly exited successfully with empty stderr. The probe checks both error conditions through the specified CLI and includes valid controls."
+    }
+  ]
+}

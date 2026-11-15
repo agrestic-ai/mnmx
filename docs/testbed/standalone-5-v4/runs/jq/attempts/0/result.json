@@ -1,0 +1,53 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "aed0a3f17e1593bc9f46f17f79c8b1f32b564c2a7bc853cb4c5a6c26793c0d4b",
+      "index.mjs": "695b2e9f40cb586defffa4d92ffeb07358dc22961b5ddfdf588aee9cd065acc9"
+    },
+    "archiveSha256": "ddd33d8767c8e7e64155733162ee6e17b29596db3b774b29716cce8d415fc051"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-b85d2140289a68c2ddb8831e"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "arithmetic",
+        "requirementQuote": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit. Unary minus negates a numeric expression, including a property access. Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22. Ordinary precedence places multiplication/division above addition/subtraction and unary minus above them.",
+        "expected": "With `-ce '(1 / .z) + .a[]'` on `{\"z\":0,\"a\":[]}`, the reference behavior is exit 4 with no output. The contract leaves open whether an empty right stream suppresses evaluation of the left operand.",
+        "observed": "The candidate exited 2 with a division-by-zero diagnostic and no stdout. The reference exited 4 with empty stdout and stderr.",
+        "scopeJustification": "The requirement specifies Cartesian product output order and division-by-zero handling. It does not settle operand evaluation when the right stream is empty.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The Cartesian-product rule specifies output order but leaves open whether an empty right operand suppresses evaluation of the left operand. The reported candidate diagnostic satisfies the division-by-zero rule when the division is evaluated, and the reference's exit 4 does not establish a candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-b85d2140289a68c2ddb8831e"
+      ],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

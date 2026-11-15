@@ -1,0 +1,4 @@
+import {spawn} from 'node:child_process';import fs from 'node:fs';import path from 'node:path';
+const arg=n=>process.argv[process.argv.indexOf(n)+1];const data=arg('--data'),port=arg('--port');fs.mkdirSync(data,{recursive:true});fs.writeFileSync(path.join(data,'php.ini'),'display_errors=Off\nlog_errors=On\nerror_reporting=22527\n');
+const root=process.env.KANBOARD_ORIGINAL_ROOT||'/tmp/agrestic-standalone5-kanboard/kanboard-1.2.48';const runtime=process.env.FRANKENPHP||'/tmp/agrestic-standalone5-kanboard/frankenphp';
+const child=spawn(runtime,['php-server','--listen',`127.0.0.1:${port}`,'--root',root],{stdio:'inherit',env:{...process.env,PHPRC:data,DATA_DIR:data,API_AUTHENTICATION_TOKEN:'agrestic-test-token',XDG_CONFIG_HOME:data,XDG_DATA_HOME:data}});child.on('error',e=>{console.error(e);process.exit(70)});child.on('exit',c=>process.exit(c??0));for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>child.kill(signal));

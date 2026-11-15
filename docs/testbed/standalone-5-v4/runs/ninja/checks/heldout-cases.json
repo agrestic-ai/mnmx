@@ -1,0 +1,213 @@
+[
+  {
+    "id": "ninja-heldout-01",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "scenario": "variables with heldout fixture names and payloads",
+    "expected": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted.",
+    "kind": "variables"
+  },
+  {
+    "id": "ninja-heldout-02",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "scenario": "edge-override with heldout fixture names and payloads",
+    "expected": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted.",
+    "kind": "edge-override"
+  },
+  {
+    "id": "ninja-heldout-03",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "chain with heldout fixture names and payloads",
+    "expected": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge.",
+    "kind": "chain"
+  },
+  {
+    "id": "ninja-heldout-04",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "default-phony with heldout fixture names and payloads",
+    "expected": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge.",
+    "kind": "default-phony"
+  },
+  {
+    "id": "ninja-heldout-05",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "explicit-target with heldout fixture names and payloads",
+    "expected": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge.",
+    "kind": "explicit-target"
+  },
+  {
+    "id": "ninja-heldout-06",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "multi-output with heldout fixture names and payloads",
+    "expected": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge.",
+    "kind": "multi-output"
+  },
+  {
+    "id": "ninja-heldout-07",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "noop with heldout fixture names and payloads",
+    "expected": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+    "kind": "noop"
+  },
+  {
+    "id": "ninja-heldout-08",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "input-change with heldout fixture names and payloads",
+    "expected": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+    "kind": "input-change"
+  },
+  {
+    "id": "ninja-heldout-09",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "missing-output with heldout fixture names and payloads",
+    "expected": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+    "kind": "missing-output"
+  },
+  {
+    "id": "ninja-heldout-10",
+    "goalId": "ninja-build",
+    "entryId": "command-change",
+    "scenario": "command-change with heldout fixture names and payloads",
+    "expected": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+    "kind": "command-change"
+  },
+  {
+    "id": "ninja-heldout-11",
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "scenario": "implicit with heldout fixture names and payloads",
+    "expected": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+    "kind": "implicit"
+  },
+  {
+    "id": "ninja-heldout-12",
+    "goalId": "ninja-build",
+    "entryId": "order-only",
+    "scenario": "order-only with heldout fixture names and payloads",
+    "expected": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+    "kind": "order-only"
+  },
+  {
+    "id": "ninja-heldout-13",
+    "goalId": "ninja-build",
+    "entryId": "depfile",
+    "scenario": "depfile with heldout fixture names and payloads",
+    "expected": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded.",
+    "kind": "depfile"
+  },
+  {
+    "id": "ninja-heldout-14",
+    "goalId": "ninja-build",
+    "entryId": "parallel",
+    "scenario": "parallel-two with heldout fixture names and payloads",
+    "expected": "-j N limits simultaneously running commands to N for positive integers. Independent ready commands may run concurrently; with -j 2 and at least two independent nontrivial commands, both can be active at once. A dependent command cannot start before all its producing dependencies complete.",
+    "kind": "parallel-two"
+  },
+  {
+    "id": "ninja-heldout-15",
+    "goalId": "ninja-build",
+    "entryId": "parallel",
+    "scenario": "parallel-one with heldout fixture names and payloads",
+    "expected": "-j N limits simultaneously running commands to N for positive integers. Independent ready commands may run concurrently; with -j 2 and at least two independent nontrivial commands, both can be active at once. A dependent command cannot start before all its producing dependencies complete.",
+    "kind": "parallel-one"
+  },
+  {
+    "id": "ninja-heldout-16",
+    "goalId": "ninja-build",
+    "entryId": "failure",
+    "scenario": "command-failure with heldout fixture names and payloads",
+    "expected": "A failing command causes a nonzero CLI exit and prevents dependent commands from running. Missing inputs without a producer, unknown explicit targets, and dependency cycles fail nonzero with a nonempty stderr or stdout diagnostic. Exact wording, progress display, and behavior of unrelated already-running commands after failure are unspecified.",
+    "kind": "command-failure"
+  },
+  {
+    "id": "ninja-heldout-17-v2",
+    "goalId": "ninja-build",
+    "entryId": "failure",
+    "scenario": "missing-input with heldout fixture names and payloads (v2: successful build control required)",
+    "expected": "A failing command causes a nonzero CLI exit and prevents dependent commands from running. Missing inputs without a producer, unknown explicit targets, and dependency cycles fail nonzero with a nonempty stderr or stdout diagnostic. Exact wording, progress display, and behavior of unrelated already-running commands after failure are unspecified.",
+    "kind": "missing-input",
+    "revises": "ninja-heldout-17"
+  },
+  {
+    "id": "ninja-heldout-18-v2",
+    "goalId": "ninja-build",
+    "entryId": "failure",
+    "scenario": "cycle with heldout fixture names and payloads (v2: successful build control required)",
+    "expected": "A failing command causes a nonzero CLI exit and prevents dependent commands from running. Missing inputs without a producer, unknown explicit targets, and dependency cycles fail nonzero with a nonempty stderr or stdout diagnostic. Exact wording, progress display, and behavior of unrelated already-running commands after failure are unspecified.",
+    "kind": "cycle",
+    "revises": "ninja-heldout-18"
+  },
+  {
+    "id": "ninja-heldout-19-v2",
+    "goalId": "ninja-build",
+    "entryId": "failure",
+    "scenario": "unknown-target with heldout fixture names and payloads (v2: successful build control required)",
+    "expected": "A failing command causes a nonzero CLI exit and prevents dependent commands from running. Missing inputs without a producer, unknown explicit targets, and dependency cycles fail nonzero with a nonempty stderr or stdout diagnostic. Exact wording, progress display, and behavior of unrelated already-running commands after failure are unspecified.",
+    "kind": "unknown-target",
+    "revises": "ninja-heldout-19"
+  },
+  {
+    "id": "ninja-heldout-20",
+    "goalId": "ninja-build",
+    "entryId": "dry-run",
+    "scenario": "dry-run with heldout fixture names and payloads",
+    "expected": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+    "kind": "dry-run"
+  },
+  {
+    "id": "ninja-heldout-v2-21",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "Version2 phony-chain workflow",
+    "expected": "Contract-compliant commands, ordering and persisted side effects",
+    "kind": "phony-chain"
+  },
+  {
+    "id": "ninja-heldout-v2-22",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Version2 alias-change workflow",
+    "expected": "Contract-compliant commands, ordering and persisted side effects",
+    "kind": "alias-change"
+  },
+  {
+    "id": "ninja-heldout-v2-23",
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "scenario": "Version2 implicit-order-composition workflow",
+    "expected": "Contract-compliant commands, ordering and persisted side effects",
+    "kind": "implicit-order-composition"
+  },
+  {
+    "id": "ninja-heldout-v2-24",
+    "goalId": "ninja-build",
+    "entryId": "failure",
+    "scenario": "Version2 failure-recovery workflow",
+    "expected": "Contract-compliant commands, ordering and persisted side effects",
+    "kind": "failure-recovery"
+  },
+  {
+    "id": "ninja-heldout-v2-25",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "Version2 multi-consumer workflow",
+    "expected": "Contract-compliant commands, ordering and persisted side effects",
+    "kind": "multi-consumer"
+  },
+  {
+    "id": "ninja-heldout-v2-26",
+    "goalId": "ninja-build",
+    "entryId": "dry-run",
+    "scenario": "Version2 dry-target-isolation workflow",
+    "expected": "Contract-compliant commands, ordering and persisted side effects",
+    "kind": "dry-target-isolation"
+  }
+]

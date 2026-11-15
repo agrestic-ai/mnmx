@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "dry-run",
+    "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+    "expected": "For a dirty `out` with command `touch $out` and description `OK`, the written requirement calls for printing the expanded command `touch out` without creating `out`.",
+    "observed": "With `-n`, both targets exited 0 and left `out` absent. The candidate printed `touch out`. The reference displayed `OK` as its progress text.",
+    "scopeJustification": "The candidate follows the written dry-run requirement. The reference's description display is a baseline discrepancy and does not establish a candidate defect.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run assertion. Only the reference displayed the description in place of the command.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access.",
+  "expected": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+  "observed": "The candidate returned result 2 and listed task 2 with title \"Wrong protocol version\" alongside the valid control task. The reference returned Invalid Request and listed only the valid control task.",
+  "scopeJustification": "The required JSON-RPC 2.0 protocol fixes the version field and requires rejection of an invalid request envelope. The probe allows any error code and error response ID.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"JSON-RPC 2.0 requires an error for an invalid request envelope. The candidate reportedly returned success and created a task from an envelope with jsonrpc set to \\\"1.0\\\". The probe checks the error and task list through the documented startup and API interfaces.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "rpc-invalid-version.mjs"
+}

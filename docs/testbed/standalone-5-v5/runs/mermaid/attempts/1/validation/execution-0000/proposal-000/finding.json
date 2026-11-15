@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "notes",
+  "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+  "expected": "In `sequenceDiagram\\nparticipant A\\nparticipant B\\nA->>B: Ready\\nNote right of B: LABEL`, the entire note label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+  "observed": "The candidate note extended to x = 1891.625 px, beyond the viewport's right edge at x = 1783 px. The reference note ended at x = 1364.219 px inside its viewport, which ended at x = 1461 px. The short `Okay` note fit in both.",
+  "scopeJustification": "The contract explicitly requires full visibility for an ordinary 80-character note. This case places a note to the right of the last participant and exercises a different layout from the supplied loop-label regression.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires this ordinary 80-character right-side note to fit within the SVG viewport. The candidate's measured note extends 108.625 pixels past the right edge. The probe uses the documented browser API for both targets and flags overflow only after matching and measuring the full label.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "right-note-viewport.mjs"
+}

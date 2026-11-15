@@ -1,0 +1,75 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/mermaid/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "fa10d6d0cc1e8e40f53fcb0c46ad4938179f0a268133ab0a107c60ce11e18f4f"
+    },
+    "archiveSha256": "dbf9a20d4a7c9459bac365a4efbaab13f164389126ede76b55fb9fd88356d166"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/mermaid/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/mermaid/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+        "expected": "The entire 80-character note is visible within the SVG viewport. Wrapping is allowed.",
+        "observed": "Input used `sequenceDiagram\\nparticipant A\\nparticipant B\\nA->>B: Ping\\nNote right of B: ` followed by nine groups of eight W characters separated by single spaces. The candidate note spanned x = −83.26 to 899.26 CSS pixels in a viewport spanning x = 8 to 788. The short `Ready` note and `Ping` were visible. The original kept the long note inside the viewport.",
+        "scopeJustification": "The contract expressly requires full viewport visibility for ordinary note labels up to 80 characters. This input uses a right-hand note and exercises a different element from the retained loop-heading regression.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The 80-character note is covered by the viewport requirement, and the reported bounds indicate overflow. The probe can also fail a fully visible rendering because it reconstructs the note only from SVG text and tspan elements in DOM order and requires Ping to occupy a text element whose trimmed content is exactly Ping. Those DOM structures are unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "right-note-viewport.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+        "expected": "All node and edge labels are visible, including `Direct` on the edge from `Start` to `Merge`.",
+        "observed": "Input was `flowchart LR\\nA[Start] -->|Via review| B[Review]\\nB -->|Approved| C[Merge]\\nA -->|Direct| C\\nC -->|Finish| D[Done]`. The candidate placed `Direct` behind `Review`. Chromium hit the `Review` label at all five sampled points across the `Direct` label. The other labels passed the visibility check. The original displayed every label, including `Direct`.",
+        "scopeJustification": "The graph uses acyclic directed edges, branches from A to two distinct destinations, and converges at C. The written requirement explicitly calls for visible edge labels and leaves routing and label placement open.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The written contract requires the Direct edge label to be visible in this branch. The probe equates visibility with winning a pointer hit test at one of five points. A visible label can lose all five hit tests because of pointer-events settings or a transparent overlay, so the reported hits on Review do not establish visual occlusion.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "branch-shortcut-label.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-04ab97badab7a5e2fc0d0e1a",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "status": "pass",
+      "detail": "[{\"label\":\"Retry\",\"length\":5,\"visible\":true,\"message\":true,\"viewport\":[8,738],\"bounds\":[[341.09375,404.90625]]},{\"label\":\"When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\",\"length\":80,\"visible\":true,\"message\":true,\"viewport\":[8,738],\"bounds\":[[234.59375,511.40625],[235.0234375,510.9765625],[241.2109375,504.7890625],[355.4921875,390.5078125]]}]\n[{\"label\":\"Retry\",\"length\":5,\"visible\":true,\"message\":true,\"viewport\":[8,738],\"bounds\":[[341.09375,404.90625]]},{\"label\":\"When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\",\"length\":80,\"visible\":true,\"message\":true,\"viewport\":[8,738],\"bounds\":[[234.59375,511.40625],[235.0234375,510.9765625],[241.2109375,504.7890625],[355.4921875,390.5078125]]}]",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

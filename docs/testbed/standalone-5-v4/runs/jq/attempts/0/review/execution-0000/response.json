@@ -1,0 +1,27 @@
+{
+  "requestHash": "0c3c6b3825801d01e54284bb9747f632053e2af81d0af89a4b0199375748997b",
+  "summary": "Found one new explicit malformed-JSON failure. Its probe passed twice against the reference and failed twice against the candidate. The existing object-field pipeline failure still blocks acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With `-c .` and stdin `\\f{\"value\":17}` where `\\f` is a literal form feed, exit nonzero and emit a diagnostic on stderr. The same object preceded by a tab should succeed and emit the object.",
+      "observed": "The candidate exited 0, emitted `{\"value\":17}`, and left stderr empty for the form-feed input. The reference exited 5 with a parse diagnostic and empty stdout. Both adapters passed the tab control.",
+      "scopeJustification": "A form feed before the first JSON value is outside JSON whitespace. Because the input contains a single value, the rule about whitespace separating multiple values does not apply.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"A literal form feed before a single value is invalid JSON whitespace. The reported exit 0 and empty stderr violate the malformed-input requirement. The probe invokes the specified public index.mjs entry point via argv[2] and checks for a nonzero exit and a diagnostic without requiring exact wording or an exact error code.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "reject-form-feed-json.mjs"
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "arithmetic",
+      "requirementQuote": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit. Unary minus negates a numeric expression, including a property access. Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22. Ordinary precedence places multiplication/division above addition/subtraction and unary minus above them.",
+      "expected": "With `-ce '(1 / .z) + .a[]'` on `{\"z\":0,\"a\":[]}`, the reference behavior is exit 4 with no output. The contract leaves open whether an empty right stream suppresses evaluation of the left operand.",
+      "observed": "The candidate exited 2 with a division-by-zero diagnostic and no stdout. The reference exited 4 with empty stdout and stderr.",
+      "scopeJustification": "The requirement specifies Cartesian product output order and division-by-zero handling. It does not settle operand evaluation when the right stream is empty.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The Cartesian-product rule specifies output order but leaves open whether an empty right operand suppresses evaluation of the left operand. The reported candidate diagnostic satisfies the division-by-zero rule when the division is evaluated, and the reference's exit 4 does not establish a candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

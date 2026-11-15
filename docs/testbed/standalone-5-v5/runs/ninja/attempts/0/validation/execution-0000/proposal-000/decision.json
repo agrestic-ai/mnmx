@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-538b098d836005e9519c7696",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+    "expected": "With `build stamp: phony` and `build out: append stamp`, an unchanged invocation leaves one line in `out`. When the on-disk `stamp` becomes 20 seconds newer than `out`, the command appends a second line.",
+    "observed": "Both targets left one line after the unchanged invocation. After the timestamp change, both exited 0. The candidate still had one line and the reference had two.",
+    "scopeJustification": "The consumer lists `stamp` as an explicit input, and `stamp` exists on disk. The requirement that newer inputs cause a rebuild applies to this timestamp comparison.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The existing stamp file is an explicit input to out, so the newer-input rule requires the consumer to rebuild. The probe uses the public CLI for both targets and verifies a no-op control before setting the input 20 seconds newer than the output. The candidate skipped the required rebuild.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "phony-file-mtime.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "c711aeb37f22ad8c7d15692442a8a46dc8f15dd77ba59d1e4f94fec7aab625b0"
+}

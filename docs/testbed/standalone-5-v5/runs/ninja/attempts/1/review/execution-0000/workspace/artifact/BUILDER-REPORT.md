@@ -1,0 +1,5 @@
+Implemented a standalone Node.js ESM build runner with manifest parsing, dependency scheduling, incremental state, depfiles, parallel execution and dry runs. State is stored in the build working directory.
+
+Validation: exercised a small build, no-op rebuild, command change, dependency rebuild, and dry-run behavior with Node. Scope follows the supplied exclusions; advanced Ninja syntax and features are not implemented.
+
+Repair validation: six focused CLI checks passed, covering prototype-named variables and outputs, a declared output matching the default state filename, existing phony output timestamps, explicit/implicit/order-only inputs, and an absent inputless phony dependency. Each incremental check included a repeat invocation where applicable.

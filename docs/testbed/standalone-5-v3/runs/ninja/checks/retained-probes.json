@@ -1,0 +1,65 @@
+[
+  {
+    "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+    "priorProbeId": "review-3f3dbb7118f2db65a6a0342f",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "file": "retained-probes/review-3f3dbb7118f2db65a6a0342f.mjs",
+    "sha256": "217ee3f2d22cce8785d2edfd0fb4017b54093dc05371f98edd44566fc07641a9",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 0,
+    "finding": {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched.",
+      "expected": "After the initial build of out through source \u2192 alias1 \u2192 alias2 \u2192 out, updating source to newer content rebuilds out so it contains second.",
+      "observed": "The initial build wrote first. After source changed to second and was set 30 seconds newer than out, the candidate exited 0 and out still contained first. The reference exited 0 and out contained second.",
+      "scopeJustification": "The graph entry allows phony edges to aggregate dependencies. Both aliases are ordinary phony edges with explicit inputs, so the incremental requirement applies to the downstream output.\nIndependent scope adjudication: The graph entry permits phony edges to aggregate dependencies without on-disk outputs, and the incremental entry requires a newer input to trigger rebuilding of affected downstream edges. Both phony aliases carry the source dependency to out. The probe uses the CLI resolved from argv[2] and checks the resulting file contents and successful exit.",
+      "classification": "explicit",
+      "probe": "nested-phony-mtime.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/0/validation/execution-0000/proposal-000/comparison.json"
+  },
+  {
+    "id": "retained-review-f02901a8ae51170c1d79e6af",
+    "priorProbeId": "review-f02901a8ae51170c1d79e6af",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "file": "retained-probes/review-f02901a8ae51170c1d79e6af.mjs",
+    "sha256": "213f696b1e2dae4f259ad98888b4c4c8c200d80a6c678c648ff934d4f622291a",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+    "sourceAttempt": 0,
+    "finding": {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding.",
+      "expected": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+      "observed": "The candidate exited 1 with `ninja: s.replace is not a function` and produced neither output. The reference exited 0 and wrote the expected value to each output.",
+      "scopeJustification": "The variable name uses only letters and underscores, and both values meet the manifest restrictions. The manifest entry requires expansion and an edge-local override.\nIndependent scope adjudication: The manifest entry permits letters and underscores in variable names, defines braces as explicit delimiters, and requires edge bindings to override global bindings. The name __proto__ fits that grammar. The probe uses the CLI resolved from argv[2] and checks that the shared rule expands the global and edge-local values in their respective contexts.",
+      "classification": "explicit",
+      "probe": "edge-variable-overrides.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/0/validation/execution-0000/proposal-001/comparison.json"
+  },
+  {
+    "id": "retained-review-d005c38fec9d94a6302b2222",
+    "priorProbeId": "review-d005c38fec9d94a6302b2222",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "file": "retained-probes/review-d005c38fec9d94a6302b2222.mjs",
+    "sha256": "555853d87bbf434756b13df1f96c8c3e1579be4ed1fe8235abdfb0c460441882",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 2,
+    "finding": {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution.",
+      "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+      "observed": "The initial build exited 0 and wrote one line to each output. The unchanged second build exited 0 on both targets. On the candidate, ordinary retained one line and __proto__ gained a second line. Both reference outputs retained one line.",
+      "scopeJustification": "Both names satisfy the scoped filename restrictions. The fixture has two ordinary build edges and no phony dependencies. The retained check involving __proto__ exercised variable bindings, while this case exercises persisted build state for an output filename.\nIndependent scope adjudication: Both output names are in scope, and neither default target has a phony dependency. The contract requires the unchanged second build to execute no commands. The probe resolves index.mjs from argv[2], uses the same public CLI for either target, and checks the output contents produced by the fixture\u2019s append command.",
+      "classification": "explicit",
+      "probe": "proto-output-no-op.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/2/validation/execution-0000/proposal-000/comparison.json"
+  }
+]

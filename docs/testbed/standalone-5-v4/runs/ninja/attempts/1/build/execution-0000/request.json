@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/ninja/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/ninja/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/ninja/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-f02901a8ae51170c1d79e6af",
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "scenario": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+        "expected": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+        "observed": {
+          "id": "retained-review-f02901a8ae51170c1d79e6af",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "fail",
+          "detail": "Exit 0; global-output=\"[object Object]\", edge-output=\"[object Object]\". "
+        }
+      },
+      {
+        "id": "retained-review-d005c38fec9d94a6302b2222",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "scenario": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+        "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+        "observed": {
+          "id": "retained-review-d005c38fec9d94a6302b2222",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\nran\\n\""
+        }
+      },
+      {
+        "id": "retained-review-137e236524291c06fcdc84fe",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "scenario": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+        "expected": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+        "observed": {
+          "id": "retained-review-137e236524291c06fcdc84fe",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "{\"exits\":[0,0],\"initial\":[\"payload\",\"{\\\"ordinary\\\":{\\\"command\\\":\\\"printf payload >> ordinary\\\",\\\"deps\\\":[]},\\\".ninja-rebuild-state.json\\\":{\\\"command\\\":\\\"printf payload >> .ninja-rebuild-state.json\\\",\\\"deps\\\":[]}}\"],\"after\":[\"payload\",\"{\\\"ordinary\\\":{\\\"command\\\":\\\"printf payload >> ordinary\\\",\\\"deps\\\":[]},\\\".ninja-rebuild-state.json\\\":{\\\"command\\\":\\\"printf payload >> .ninja-rebuild-state.json\\\",\\\"deps\\\":[]}}\"],\"stderr\":[\"\",\"\"]}"
+        }
+      }
+    ],
+    "reviewFindings": [
+      {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "For `build a b: pair` and `build final: consumer a`, an unchanged second invocation executes no commands. The producer sets `a` to January 1 and `b` to January 3, 2020, and the consumer sets `final` to January 2.",
+        "observed": "Both targets initially wrote one `ran` line to `final`. The second invocation exited 0 on both targets. The candidate appended a second line, while the reference left the file at one line.",
+        "scopeJustification": "The graph declares only `a` as an input to `final`. Both producer outputs exist, no commands or files change between invocations, and the newer sibling `b` cannot make `final` dirty under the no-change requirement.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires an unchanged second invocation to execute no commands. Both producer outputs exist, the consumer's sole input a is older than final, and no phony dependency applies. The probe uses the documented CLI via argv[2], and the reported extra line in final establishes that the candidate reran the consumer.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "multi-output-input-mtime.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-8ebade53661f13018e73795c",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst entry = join(resolve(process.argv[2]), 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-sibling-mtime-'));\nlet result;\ntry {\n  const run = () => spawnSync(process.execPath, [entry], {\n    cwd, encoding: 'utf8', timeout: 8000,\n  });\n  const read = name => existsSync(join(cwd, name)) ? readFileSync(join(cwd, name), 'utf8') : null;\n  const outcome = (status, detail) => ({ status, detail });\n  if (!existsSync(entry)) {\n    result = outcome('fail', 'Missing index.mjs');\n  } else {\n    writeFileSync(join(cwd, 'build.ninja'), [\n      'rule pair',\n      '  command = touch -t 202001010000 a && touch -t 202001030000 b',\n      'rule consumer',\n      '  command = echo ran >> final && touch -t 202001020000 final',\n      'build a b: pair',\n      'build final: consumer a',\n      'default final',\n      '',\n    ].join('\\n'));\n    const initial = run();\n    const first = read('final');\n    if (initial.error) {\n      result = outcome('infrastructure', initial.error.message);\n    } else if (initial.status !== 0 || first !== 'ran\\n' ||\n               !existsSync(join(cwd, 'a')) || !existsSync(join(cwd, 'b'))) {\n      result = outcome('fail', `Initial exit ${initial.status}, final=${JSON.stringify(first)}, stderr=${initial.stderr}`);\n    } else {\n      const repeat = run();\n      const after = read('final');\n      const detail = `Initial final=${JSON.stringify(first)}. Unchanged rebuild exit ${repeat.status}, final=${JSON.stringify(after)}. Only a is an input of final and a is older than final. b is newer than final.`;\n      result = repeat.error ? outcome('infrastructure', repeat.error.message)\n        : outcome(repeat.status === 0 && after === first ? 'pass' : 'fail', detail);\n    }\n  }\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(result));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "8e928e56c1050ade1cd2dd1bf75451eaeeb4bc7e539eeb752035a4dc449d083e"
+}

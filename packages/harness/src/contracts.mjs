@@ -35,8 +35,9 @@ export function normalize(input,base){
  if(c.reviewerProbes){
   const p=c.reviewerProbes;
   if(typeof p!=='object'||typeof p.original!=='string')throw Error('reviewerProbes.original directory required');
-  p.original=realpathSync(resolve(base,p.original));p.timeoutMs??=60000;p.repetitions??=2;
+  p.original=realpathSync(resolve(base,p.original));p.timeoutMs??=60000;p.repetitions??=2;p.evidenceRetries??=2;
   if(!Number.isSafeInteger(p.timeoutMs)||p.timeoutMs<1||!Number.isSafeInteger(p.repetitions)||p.repetitions<2)throw Error('Probe timeout must be positive and repetitions at least two');
+  if(!Number.isSafeInteger(p.evidenceRetries)||p.evidenceRetries<0)throw Error('Evidence retries must be a nonnegative integer');
  }
  const ids=new Set();const all=[];const bundle=loadGoals(c.bundle);
  for(const split of ['visible','heldout']){
@@ -61,6 +62,17 @@ export function responseSchema(kind,options={}){
  const fields={requestHash:options.requestHash?{type:'string',const:options.requestHash}:string,summary:string};
  if(kind==='review'){fields.verdict={type:'string',enum:['pass','fail']};fields.findings={type:'array',items:{type:'object',additionalProperties:false,properties:Object.fromEntries(['goalId','entryId','requirementQuote','expected','observed','scopeJustification'].map(k=>[k,string])),required:['goalId','entryId','requirementQuote','expected','observed','scopeJustification']}};}
  if(kind==='review'&&options.probes){const f=fields.findings.items;f.properties.classification={type:'string',enum:['explicit','ambiguous','out-of-scope']};f.properties.probe={type:['string','null']};f.required.push('classification','probe');}
+ if(kind==='review'&&options.goals!==undefined){
+  if(!Array.isArray(options.goals))throw Error('Canonical review schema goals must be an array');
+  const template=fields.findings.items;
+  const branches=options.goals.flatMap(g=>Object.entries(g.acceptance??{}).filter(([,text])=>typeof text==='string'&&text.trim()).map(([entryId,text])=>{
+   const finding=structuredClone(template);
+   finding.properties.goalId={type:'string',const:g.id};finding.properties.entryId={type:'string',const:entryId};finding.properties.requirementQuote={type:'string',const:text};
+   return finding;
+  }));
+  if(!branches.length)throw Error('Canonical review schema requires an acceptance entry');
+  fields.findings.items={anyOf:branches};
+ }
  return {type:'object',additionalProperties:false,properties:fields,required:Object.keys(fields)};
 }
 export function validateResponse(request,response,goals){

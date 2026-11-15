@@ -5,13 +5,21 @@ import {execute} from './process.mjs';
 
 // Admitted probes are sourced only from sealed validation stages. There is no
 // mutable registry that can silently replace a previously accepted assertion.
+export function validationRounds(dir){
+ const names=readdirSync(dir).filter(x=>x==='validation'||/^evidence-validation-[1-9]\d*$/.test(x));
+ return names.map(name=>({name,round:name==='validation'?0:Number(name.slice('evidence-validation-'.length))})).sort((a,b)=>a.round-b.round).flatMap(x=>{const stage=completed(join(dir,x.name));return stage?[{...x,...stage}]:[];});
+}
 export function acceptedProbes(root,before=Infinity){
  const probes=[];const seen=new Set();
  for(const name of readdirSync(join(root,'attempts')).filter(x=>/^\d+$/.test(x)&&Number(x)<before).sort((a,b)=>Number(a)-Number(b))){
-  const stage=completed(join(root,'attempts',name,'validation'));if(!stage)continue;
-  for(const p of stage.result.accepted){if(!seen.has(p.id)){seen.add(p.id);probes.push(p);}}
+  for(const stage of validationRounds(join(root,'attempts',name)))for(const p of stage.result.accepted){if(!seen.has(p.id)){seen.add(p.id);probes.push(p);}}
  }
  return probes;
+}
+export function quarantinedFindings(root,before=Infinity){
+ const rows=[];
+ for(const name of readdirSync(join(root,'attempts')).filter(x=>/^\d+$/.test(x)&&Number(x)<before).sort((a,b)=>Number(a)-Number(b)))for(const stage of validationRounds(join(root,'attempts',name)))for(const q of stage.result.quarantined)rows.push({id:'quarantine-'+hash(JSON.stringify([name,stage.round,q.index,q.finding])).slice(0,24),attempt:Number(name),round:stage.round,...q});
+ return rows;
 }
 export function probeSource(directory,file){
  if(typeof file!=='string'||!file.endsWith('.mjs')||isAbsolute(file))throw Error('Probe must name a relative .mjs file');

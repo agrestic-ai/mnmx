@@ -1,0 +1,59 @@
+[
+  {
+    "id": "retained-review-ad5dc79060fd678398d086f2",
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "scenario": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+    "expected": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+    "status": "pass",
+    "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-ad5dc79060fd678398d086f2"
+  },
+  {
+    "id": "retained-review-fdcfc1b861cee7ed36f5bdec",
+    "goalId": "jq-cli",
+    "entryId": "access",
+    "scenario": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr.",
+    "expected": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr.",
+    "status": "pass",
+    "detail": "{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":3,\"stdout\":\"\",\"stderr\":\"jq: error: syntax error, unexpected end of file (Unix shell quoting issues?) at <top-level>, line 1:\\n. EOF  \\njq: error: try .[\\\"field\\\"] instead of .field for unusually named fields at <top-level>, line 1:\\n. EOF\\njq: 2 compile errors\\n\",\"signal\":null}]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-fdcfc1b861cee7ed36f5bdec"
+  },
+  {
+    "id": "retained-review-b85d2140289a68c2ddb8831e",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "With `-c .` and stdin `\\f{\"value\":17}` where `\\f` is a literal form feed, exit nonzero and emit a diagnostic on stderr. The same object preceded by a tab should succeed and emit the object.",
+    "expected": "With `-c .` and stdin `\\f{\"value\":17}` where `\\f` is a literal form feed, exit nonzero and emit a diagnostic on stderr. The same object preceded by a tab should succeed and emit the object.",
+    "status": "pass",
+    "detail": "{\"filter\":\".\",\"controlInput\":\"\\t{\\\"value\\\":17}\",\"control\":{\"status\":0,\"signal\":null,\"stdout\":\"{\\\"value\\\":17}\\n\",\"stderr\":\"\"},\"malformedInput\":\"\\f{\\\"value\\\":17}\",\"malformed\":{\"status\":5,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: parse error: Invalid numeric literal at line 1, column 2\\n\"}}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-b85d2140289a68c2ddb8831e"
+  },
+  {
+    "id": "retained-review-606f2a4b6c1a2317722e57d5",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With -c and null on stdin, the filter `1 constructor 2` exits nonzero and emits a diagnostic on stderr.",
+      "observed": "The candidate exited 0, printed `undefined` followed by a newline, and emitted no stderr. The pinned reference exited 3 with an unexpected-identifier diagnostic. Both returned 3 as a JSON result and exited 0 for the control filter `1 + 2`.",
+      "scopeJustification": "The specified expression grammar has no infix operator named `constructor`. The written invalid-filter requirement decides both the exit status and the presence of a diagnostic.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written expression grammar provides no infix role for a bare identifier between two numeric literals. The candidate reportedly exited 0 with empty stderr, violating the requirement that invalid filter syntax exit nonzero and emit a diagnostic. The probe uses argv[2] to invoke the documented index.mjs CLI identically for both targets and checks both required error conditions.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "reject-identifier-as-infix.mjs"
+    },
+    "expected": "Validated goal-grounded reviewer probe passes",
+    "status": "pass",
+    "detail": "{\"control\":{\"filter\":\"1 + 2\",\"status\":0,\"signal\":null,\"stdout\":\"3\\n\",\"stderr\":\"\"},\"invalid\":{\"filter\":\"1 constructor 2\",\"status\":3,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: error: syntax error, unexpected IDENT, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:\\n1 constructor 2  \\njq: 1 compile error\\n\"}}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-606f2a4b6c1a2317722e57d5"
+  }
+]

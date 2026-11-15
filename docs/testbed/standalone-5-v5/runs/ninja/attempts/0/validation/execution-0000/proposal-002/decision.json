@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 2,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+    "expected": "For global `tone = global` and an edge with `tone = local` and `copy = $tone`, a command expanding `$copy` emits the value determined by the scope used to evaluate the edge assignment.",
+    "observed": "With a command writing `$copy` to the output, both targets emitted `global` for the control edge that defined only `copy = $tone`. The candidate emitted `local` for the edge that also defined `tone = local`. The reference emitted `global`.",
+    "scopeJustification": "The requirements specify override precedence and rule binding context. They leave the evaluation timing and lookup scope for references inside an edge assignment open.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract leaves open when references in edge assignments are expanded and whether that expansion sees sibling edge bindings. The stated override precedence does not determine the value assigned to copy.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

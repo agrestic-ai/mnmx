@@ -1,0 +1,26 @@
+{
+  "accepted": [
+    {
+      "id": "review-04ab97badab7a5e2fc0d0e1a",
+      "attempt": 0,
+      "index": 0,
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+        "expected": "The full 80-character loop label and the enclosed Ping message are visible within the SVG. The label may wrap across multiple SVG text elements.",
+        "observed": "Input was `sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\\nA->>B: Ping\\nend`. The candidate drew the loop label with a left bound of −218.5 CSS pixels against a viewport left edge of 8. Ping and the short Retry control rendered. The reference wrapped the long label and kept every line inside the viewport.",
+        "scopeJustification": "The requirement explicitly covers loop labels up to 80 characters and requires full viewport visibility. This is geometric clipping of a loop heading, distinct from the previously reported note text split across lines. The probe accepts both single-element and wrapped labels.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires ordinary loop labels up to 80 characters to be fully visible within the SVG viewport. The reported candidate clips this 80-character label at the left edge while displaying Ping. The probe uses the public browser API for both targets and accepts a shared text element or a label wrapped across multiple text elements.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "loop-label-viewport.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/mermaid/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "356cecbe488cb1e094191569ffd7f9d39e51031508d47b9f5ca387911443720c"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

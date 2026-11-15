@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "streams",
+    "requirementQuote": "Array iteration .[] emits elements in order. Comma emits the left expression stream followed by the right expression stream for each input. Pipe sends every result on its left independently through the expression on its right. Parentheses group expressions.",
+    "expected": "If results produced before a runtime error must remain visible, `-c '1, 2 / .'` on input `0` should emit 1 before exiting nonzero with a diagnostic.",
+    "observed": "The candidate exited 2 with an arithmetic diagnostic and empty stdout. The reference emitted 1, reported division by zero, and exited 5. The same difference appeared for `.[] | 10 / .` on `[2,0]`, where the reference emitted 5 before failing.",
+    "scopeJustification": "The stream goal defines result order and the error goal requires a nonzero exit and stderr diagnostic. Neither entry specifies whether stdout must preserve results preceding a runtime error.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The stream rules specify result order, and the error rules require a nonzero exit and a stderr diagnostic. The contract leaves stdout retention after a later runtime error unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

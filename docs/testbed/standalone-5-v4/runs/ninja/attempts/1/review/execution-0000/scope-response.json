@@ -1,0 +1,26 @@
+{
+  "requestHash": "08dd54dc5fc67ee88ff3966baf8a01b90ee73b8dce202df4be261bb8a33411c2",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The probe uses the documented CLI via argv[2] and isolates the trailing slash. The contract requires ordinary relative alias normalization and gives ./out and out as an example, but leaves open whether a terminal directory separator is significant in a phony graph node. The reference's acceptance of alias/ as alias cannot settle that expectation."
+    },
+    {
+      "index": 1,
+      "kind": "baseline-defect",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The candidate printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run assertion. Only the reference displayed the description in place of the command."
+    },
+    {
+      "index": 2,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The contract establishes edge binding precedence and evaluation of rule bindings in edge context. It leaves open when and in which scope to expand a variable reference inside an edge binding's own value, so the observed output difference supplies no required result."
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second.",
+    "expected": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second.",
+    "status": "pass",
+    "detail": "Initial content first; after updating source through two phony aliases, exit 0 and out contains \"second\"",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-3f3dbb7118f2db65a6a0342f"
+  },
+  {
+    "id": "retained-review-f02901a8ae51170c1d79e6af",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "scenario": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+    "expected": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+    "status": "pass",
+    "detail": "Exit 0; global-output=\"global\", edge-output=\"local\". ",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-f02901a8ae51170c1d79e6af"
+  },
+  {
+    "id": "retained-review-d005c38fec9d94a6302b2222",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+    "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+    "status": "pass",
+    "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\n\"",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-d005c38fec9d94a6302b2222"
+  },
+  {
+    "id": "retained-review-aad9376f8c1da3b752fa1cde",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp.",
+    "expected": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp.",
+    "status": "pass",
+    "detail": "After deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"second\"",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-aad9376f8c1da3b752fa1cde"
+  },
+  {
+    "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+    "goalId": "ninja-build",
+    "entryId": "order-only",
+    "scenario": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+    "expected": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+    "status": "pass",
+    "detail": "Initial build wrote first to mid and one line to final. Rebuild exit 0, mid=\"second\", final=\"ran\\n\"",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-e2afdafee58f78e1dd57c8d2"
+  },
+  {
+    "id": "retained-review-137e236524291c06fcdc84fe",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+    "expected": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+    "status": "pass",
+    "detail": "{\"exits\":[0,0],\"initial\":[\"payload\",\"payload\"],\"after\":[\"payload\",\"payload\"],\"stderr\":[\"\",\"\"]}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-137e236524291c06fcdc84fe"
+  },
+  {
+    "id": "retained-review-8ebade53661f13018e73795c",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "For `build a b: pair` and `build final: consumer a`, an unchanged second invocation executes no commands. The producer sets `a` to January 1 and `b` to January 3, 2020, and the consumer sets `final` to January 2.",
+    "expected": "For `build a b: pair` and `build final: consumer a`, an unchanged second invocation executes no commands. The producer sets `a` to January 1 and `b` to January 3, 2020, and the consumer sets `final` to January 2.",
+    "status": "pass",
+    "detail": "Initial final=\"ran\\n\". Unchanged rebuild exit 0, final=\"ran\\n\". Only a is an input of final and a is older than final. b is newer than final.",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-8ebade53661f13018e73795c"
+  },
+  {
+    "id": "retained-review-538b098d836005e9519c7696",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "With `build stamp: phony` and `build out: append stamp`, an unchanged invocation leaves one line in `out`. When the on-disk `stamp` becomes 20 seconds newer than `out`, the command appends a second line.",
+      "observed": "Both targets left one line after the unchanged invocation. After the timestamp change, both exited 0. The candidate still had one line and the reference had two.",
+      "scopeJustification": "The consumer lists `stamp` as an explicit input, and `stamp` exists on disk. The requirement that newer inputs cause a rebuild applies to this timestamp comparison.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The existing stamp file is an explicit input to out, so the newer-input rule requires the consumer to rebuild. The probe uses the public CLI for both targets and verifies a no-op control before setting the input 20 seconds newer than the output. The candidate skipped the required rebuild.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "phony-file-mtime.mjs"
+    },
+    "expected": "Validated goal-grounded reviewer probe passes",
+    "status": "pass",
+    "detail": "{\"unchangedContents\":\"ran\\n\",\"inputNewerBySeconds\":20,\"exit\":0,\"after\":\"ran\\nran\\n\",\"stderr\":\"\"}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-538b098d836005e9519c7696"
+  },
+  {
+    "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "For `build out: copy .ninja-rebuild-state.json` with `command = cp $in $out`, the first build copies `user-owned input\\n`. The source remains intact and an unchanged second invocation leaves the same content in `out`.",
+      "observed": "The candidate exited 0 on both invocations. The first copied the payload to `out` but overwrote the declared source with build-state JSON. The second copied that JSON into `out`. The reference exited 0 on both invocations and preserved the payload in both files.",
+      "scopeJustification": "The requirements allow this ordinary relative filename and reserve no build-state filename. The only command reads the declared input and writes `out`. The build tool's own bookkeeping overwrites the input and triggers a rebuild despite no external change.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The declared source is an in-scope relative path, and the contract reserves no filename for build state. The candidate reportedly overwrote the source during bookkeeping and then copied the overwritten bytes into the output on the second invocation. The probe uses the public CLI and checks only fixture input and output contents.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "state-input-collision.mjs"
+    },
+    "expected": "Validated goal-grounded reviewer probe passes",
+    "status": "pass",
+    "detail": "[{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"},{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"}]",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-20c53cfd83f8c99d0f1c78ea"
+  },
+  {
+    "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "scenario": {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "With `build out: make | header` and a depfile containing `out: header`, the first build succeeds and the unchanged build does no work. After `header` is deleted, the CLI exits nonzero with a diagnostic because `header` is a declared implicit input with no producer.",
+      "observed": "Both targets initially wrote one `ran` line and left it unchanged on the second invocation. After deletion, the candidate exited 0 without a diagnostic and appended a second line. The reference exited 1 with a missing-input diagnostic and left the file unchanged.",
+      "scopeJustification": "A depfile listing does not remove the manifest declaration. The input still appears after `|`, is absent, and has no producer, so the explicit missing-input rule applies.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The manifest declares header as an implicit input, so deleting it when it has no producer requires a nonzero exit and a diagnostic. Listing header in the depfile leaves that manifest declaration in force. The candidate reportedly exited successfully and ran the consumer command after deletion.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "missing-declared-and-discovered.mjs"
+    },
+    "expected": "Validated goal-grounded reviewer probe passes",
+    "status": "pass",
+    "detail": "{\"initial\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"unchanged\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"missing\":{\"exit\":1,\"diagnostic\":\"Missing input header\",\"output\":\"ran\\n\"}}",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-bc1cc16df1ee2142bf6159a4"
+  },
+  {
+    "id": "retained-review-b0d87b68a12612ed326521c7",
+    "goalId": "ninja-build",
+    "entryId": "depfile",
+    "scenario": {
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+      "expected": "Two edges copy `src` into their outputs and each writes a Make-style depfile selected by an edge binding. `control.d` should list `src` for `control`, and `.ninja-rebuild-state.json` should list `src` for `out`. Both depfiles and output contents should remain intact after an unchanged invocation.",
+      "observed": "Both CLIs exited 0 on the initial and unchanged invocations. Both preserved `control.d` and left one copy of the payload in each output. The candidate replaced `.ninja-rebuild-state.json` with internal state JSON on the first invocation and left that JSON in place on the second. The reference preserved `out: src` on both invocations.",
+      "scopeJustification": "The depfile binding names a simple relative path, and the requirements designate command side effects and file contents as observable. The generated Make-style depfile is a command side effect. This is distinct from the retained collision regression because the path is absent before the build and appears only in the depfile binding and the expanded command.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The rule binding is evaluated in edge context and names an allowed relative depfile path. The contract makes command-created file contents observable and reserves no filename for internal state. The candidate reportedly overwrote the generated Make-style depfile with its own state on the first successful invocation. The probe uses argv[2] and the documented CLI for both targets, and reads the depfile at the path declared in the fixture.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "generated-depfile-state-collision.mjs"
+    },
+    "expected": "Validated goal-grounded reviewer probe passes",
+    "status": "fail",
+    "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}\"},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}\"}]",
+    "split": "visible",
+    "suite": "retained-visible",
+    "key": "visible/retained-visible/retained-review-b0d87b68a12612ed326521c7"
+  }
+]

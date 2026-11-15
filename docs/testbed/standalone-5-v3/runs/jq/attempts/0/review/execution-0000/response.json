@@ -1,0 +1,27 @@
+{
+  "requestHash": "1834c22b2fc2159777c42b24a5c34ac72882d86d56505246f85108659a0be6ce",
+  "summary": "Found two additional CLI defects. Each standalone probe passed twice against the pinned reference and failed twice against the candidate.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "requirementQuote": "Support whitespace and parentheses, literals (JSON strings, numbers, booleans, null), and the usual jq precedence (pipe/comma, logical operators, comparisons, arithmetic, access).",
+      "expected": "With `-c '.a, .b | .x'` and input `{\"a\":{\"x\":1},\"b\":{\"x\":2}}`, exit 0 and emit `1` followed by `2` as separate JSON values.",
+      "observed": "The candidate exited 0 and emitted `{\"x\":1}` followed by `2`. The reference exited 0 and emitted `1` followed by `2`.",
+      "scopeJustification": "The README expressly requires jq precedence for comma and pipe. Comma binds more tightly, so both property values reach `.x`.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The README explicitly requires jq pipe/comma precedence. Comma binds tighter than pipe, so both property values must pass through .x. The candidate's first result was an object instead of 1. The probe checks the exit status and ordered JSON results through the specified CLI.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "comma-pipe.mjs"
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With `-cn 'select(false) | and'` and empty stdin, exit nonzero and write a diagnostic to stderr. The valid control `select(false) | 7` exits 0 with no output.",
+      "observed": "The candidate exited 0 with empty stdout and stderr for both filters. The reference rejected the bare `and` with exit 3 and a syntax diagnostic, and accepted the valid control.",
+      "scopeJustification": "The goal treats `and` as a binary operator. A bare `and` cannot be the right-hand expression of a pipe, even when the left side emits no values.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract defines and as a binary operator, so bare and cannot form a filter expression after a pipe. The syntax error requires a nonzero exit and a stderr diagnostic even when the left side emits no values. The candidate reportedly exited successfully with empty stderr. The probe checks both error conditions through the specified CLI and includes valid controls.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "bare-operator.mjs"
+    }
+  ]
+}

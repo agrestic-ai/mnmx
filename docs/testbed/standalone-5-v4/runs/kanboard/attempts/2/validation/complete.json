@@ -1,0 +1,30 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "990c4a91e54485239068855ebffe587beb0d782bd5703094a22560a442b844ea",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-ee23eb0583b137963052e2fe",
+        "attempt": 2,
+        "index": 0,
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+          "expected": "With task 1 in column 1 at position 1, calling moveTaskPosition with project_id 1, task_id 1, column_id 2, swimlane_id 1 and no position returns a JSON-RPC error and leaves the task in column 1 at position 1. Adding position 1 to the same request succeeds and moves the task to column 2.",
+          "observed": "The candidate returned true for the incomplete request and moved the task to column 2 at position 1. The reference returned an invalid-params error and kept the task in column 1 at position 1. The subsequent request with position 1 returned true on both targets.",
+          "scopeJustification": "The named-parameter signature requires position and supplies no default. The probe verifies an error, unchanged location after the incomplete call, and a successful move with the required position supplied. It accepts any JSON-RPC error code and message.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written signature requires the named position parameter and gives it no default. Under JSON-RPC 2.0, omitting a required parameter calls for an error without performing the move. The candidate reportedly returned true and changed the task’s column. The probe uses the documented startup command and public API for either target, checks that the incomplete call leaves the task in place, and verifies that supplying position succeeds without requiring a specific error code or message.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "move-missing-position.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/kanboard/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "07717be741b401b2461805ff6b64833ce7c9a3e47448dece25daf927b1b147aa"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

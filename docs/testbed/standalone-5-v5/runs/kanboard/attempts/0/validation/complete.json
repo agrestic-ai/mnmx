@@ -1,0 +1,79 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "0e7dd566fb84c4712d5f6b445be1c0822aa10b22ca9b4ffe2e7b12f617581c47",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-2c46ffcdaf971f7de3c19c5e",
+        "attempt": 0,
+        "index": 0,
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+          "expected": "Calling changeColumnPosition with {project_id:1,column_id:4} returns a JSON-RPC error and leaves Done at position 4. Supplying position:2 moves Done to position 2.",
+          "observed": "The candidate returned true for the incomplete call and moved Done from position 4 to position 1. The reference returned Invalid params and kept Done at position 4. Both targets successfully moved Done to position 2 when given the required argument.",
+          "scopeJustification": "The named signature requires position and declares no default for it. The incomplete call changed project column order through a separate API method from the retained task-movement check.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written signature requires position and supplies no default. The candidate reportedly accepted the incomplete request and reordered the columns. The probe uses the documented startup command and public JSON-RPC methods for either target and includes a valid move as a control.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "column-position-required.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "2df83bab9b7986318564970f8bbd942d05709d6bf5cd9931cdef331eed05c85a"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+          "expected": "After Ready moves to position 1 and is later removed once empty, Backlog, Work in progress, and Done have positions 1, 2, and 3.",
+          "observed": "Both targets refused to remove Ready while it contained a closed task and removed it after task deletion. The candidate returned remaining positions 1, 2, and 3. The reference returned positions 2, 3, and 4.",
+          "scopeJustification": "The candidate satisfies the explicit contiguous-position requirement. The gap is a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate preserved contiguous 1-based positions after removing the empty column. Only the reference left a gap.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 2,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+          "expected": "If request parameters accept decimal strings as equivalent to numbers, createTask with column_id:\"0\" creates the task in the first column, as column_id:0 does.",
+          "observed": "With column_id:0 both targets created the task in Backlog. With column_id:\"0\" the candidate returned false and the reference created the task in Backlog.",
+          "scopeJustification": "The bundle expressly permits decimal strings in returned objects. It leaves numeric string coercion for request parameters unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The decimal-string allowance applies to returned objects. The contract leaves coercion of the request value \\\"0\\\" unspecified, and the reported call with numeric 0 selected the first column.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 3,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+          "expected": "If batch transport is in scope, an authenticated POST containing getProjectById and getProjectByName requests for Release plans returns two project results with IDs 101 and 102.",
+          "observed": "Both targets returned Release plans for the standalone getProjectById control. For the two-request batch, the candidate returned one Method not found error with a null ID. The reference returned both project results with the matching IDs.",
+          "scopeJustification": "The entry names JSON-RPC 2.0 and the bundle illustrates a single request object. The scoped requirements leave batch transport implicit.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The scoped contract specifies a single-object request shape and per-request response behavior. It leaves support for a top-level array of requests unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

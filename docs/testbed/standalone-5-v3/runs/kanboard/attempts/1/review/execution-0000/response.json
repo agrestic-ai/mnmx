@@ -1,0 +1,27 @@
+{
+  "requestHash": "fe8a87b203343bf44a2c97fa0ae1210bf2f0cf813aa075de027065d8be407b04",
+  "summary": "Found two request-validation defects that created unintended tasks. Each standalone probe failed twice on the candidate and passed twice on the reference. Both targets selected the newly first column for default task creation after column reordering and successfully closed and reopened that task. Browser and restart coverage came from the supplied regression results.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access.",
+      "expected": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+      "observed": "The candidate returned result 2 and listed task 2 with title \"Wrong protocol version\" alongside the valid control task. The reference returned Invalid Request and listed only the valid control task.",
+      "scopeJustification": "The required JSON-RPC 2.0 protocol fixes the version field and requires rejection of an invalid request envelope. The probe allows any error code and error response ID.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"JSON-RPC 2.0 requires an error for an invalid request envelope. The candidate reportedly returned success and created a task from an envelope with jsonrpc set to \\\"1.0\\\". The probe checks the error and task list through the documented startup and API interfaces.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "rpc-invalid-version.mjs"
+    },
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id.",
+      "expected": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+      "observed": "The candidate returned result 2 and listed a second task whose title field was absent. The reference returned Invalid params and listed only the valid control task.",
+      "scopeJustification": "The written named-parameter signature gives defaults to optional arguments and requires title. The probe omits title entirely and makes no assertion about empty strings, exact error codes, or error wording.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written createTask signature requires title. The candidate reportedly returned success and created a task when the named parameter was omitted. The probe tests omission directly and checks for an error and an unchanged task list without requiring a specific error code or message.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "create-task-missing-title.mjs"
+    }
+  ]
+}

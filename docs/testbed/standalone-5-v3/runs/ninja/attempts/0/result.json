@@ -1,0 +1,53 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "a76e55a4b538d45b3bb5ffe55d75a7e10f1870f8f38727a7dbcbb49dedcb1452",
+      "index.mjs": "cd2b99d690ef45c45fef6ba625db8091af87f9f3f669a2866e882cd1bfd1b9ff"
+    },
+    "archiveSha256": "af2fcecb2f839f125755d24a8d759ee87b9082b1525f61fb3e7e5c51769c1717"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-aad9376f8c1da3b752fa1cde"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding.",
+        "expected": "The written goal does not specify which scope resolves a reference to the same variable on the right-hand side of an edge assignment.",
+        "observed": "With global word = global, edge binding word = ${word}-local, and command printf %s $word > $out, both targets exited 0. The candidate wrote -local and the reference wrote global-local.",
+        "scopeJustification": "Override precedence for the command is specified, but lookup during evaluation of the overriding assignment is unspecified. The reference behavior alone does not establish a repair requirement.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The override rule establishes which binding the command uses. The written contract leaves lookup scope unspecified when an edge assignment references the variable it is overriding, so the reference's global-local output does not establish a candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-aad9376f8c1da3b752fa1cde"
+      ],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

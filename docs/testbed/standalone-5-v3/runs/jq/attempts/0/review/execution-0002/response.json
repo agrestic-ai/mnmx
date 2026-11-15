@@ -1,0 +1,27 @@
+{
+  "requestHash": "9f28a7fa58c6ee6011f991345c3aaca1683c647a5cf8dae0a41f73f15aa2981b",
+  "summary": "Found one new explicit defect in comma and pipe precedence. The probe failed twice against the candidate and passed twice against the reference. The two supplied visible failures remain acceptance blockers. The malformed-number discrepancy is in the reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "requirementQuote": "Support whitespace and parentheses, literals (JSON strings, numbers, booleans, null), and the usual jq precedence (pipe/comma, logical operators, comparisons, arithmetic, access).",
+      "expected": "For stdin {\"a\":{\"x\":1,\"y\":2},\"b\":{\"x\":3},\"y\":4}, `-c '.a, .b | .x'` emits 1 then 3, and `-c '.a | .x, .y'` emits 1 then 2. Both exit 0.",
+      "observed": "The candidate emitted {\"x\":1,\"y\":2} then 3 for the first filter and 1 then 4 for the second. The reference emitted the expected values in both cases. Both targets passed the parenthesized controls `(.a, .b) | .x` and `.a | (.x, .y)`.",
+      "scopeJustification": "The bundle expressly requires usual jq pipe/comma precedence. Comma binds more tightly than pipe, so each unparenthesized filter must behave like its parenthesized control.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written contract expressly requires usual jq pipe/comma precedence, so comma binds tighter than pipe and both unparenthesized filters must match their parenthesized controls. The reported candidate outputs differ from those controls. The probe uses argv[2] to invoke the documented CLI and checks public outputs and exit status identically for both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "comma-pipe-precedence.mjs"
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With filter `.` and flag `-c`, stdin `01` is a malformed JSON number and should produce a nonzero exit and a diagnostic on stderr.",
+      "observed": "The candidate exited 2 with a parse diagnostic on stderr. The reference exited 0, emitted `1`, and produced no diagnostic.",
+      "scopeJustification": "The candidate satisfies the written malformed-JSON requirement. The reference accepts this leading-zero input as an extension, so the discrepancy does not warrant a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The leading zero makes `01` malformed JSON. The candidate's reported nonzero exit and stderr diagnostic satisfy the contract. Only the reference diverges.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

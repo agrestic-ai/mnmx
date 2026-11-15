@@ -1,0 +1,57 @@
+{
+  "requestHash": "c30059ec2e004036c49dfd00e2a9f4ebae81c3b6b6c2f9fde80f0752a3b12e9c",
+  "summary": "Identified two new explicit failures. Each standalone probe passed twice against the reference and failed twice against the candidate. Three additional discrepancies are recorded as ambiguous. The three existing retained failures still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "With `build stamp: phony` and `build out: append stamp`, an unchanged invocation leaves one line in `out`. When the on-disk `stamp` becomes 20 seconds newer than `out`, the command appends a second line.",
+      "observed": "Both targets left one line after the unchanged invocation. After the timestamp change, both exited 0. The candidate still had one line and the reference had two.",
+      "scopeJustification": "The consumer lists `stamp` as an explicit input, and `stamp` exists on disk. The requirement that newer inputs cause a rebuild applies to this timestamp comparison.",
+      "classification": "explicit",
+      "probe": "phony-file-mtime.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "With global `command = true`, a rule whose command is `touch $out`, and a build edge with `command = false`, building the unmodified control edge succeeds. Building the overridden edge runs `false`, exits nonzero with a diagnostic, and leaves the output absent.",
+      "observed": "The control exited 0 on both targets. For the overridden edge the candidate exited 0 and created the output. The reference ran `false`, exited 1, and left the output absent.",
+      "scopeJustification": "The manifest allows edge bindings to override global bindings, and the README specifies evaluation of rule bindings in the edge context. The overridden binding is `command`, and both assigned values are single shell words.",
+      "classification": "explicit",
+      "probe": "edge-command-override.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "For global `tone = global` and an edge with `tone = local` and `copy = $tone`, a command expanding `$copy` emits the value determined by the scope used to evaluate the edge assignment.",
+      "observed": "With a command writing `$copy` to the output, both targets emitted `global` for the control edge that defined only `copy = $tone`. The candidate emitted `local` for the edge that also defined `tone = local`. The reference emitted `global`.",
+      "scopeJustification": "The requirements specify override precedence and rule binding context. They leave the evaluation timing and lookup scope for references inside an edge assignment open.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "A failed attempt cannot establish successful build state. If its partial output is retried after an earlier success with the same command identity, the retry would replace the partial `bad` content with `good`.",
+      "observed": "With the inputless edge command `cp flag retry && grep -q good flag`, both targets initially wrote `good`. After deletion of `retry` and setting `flag` to `bad`, both rewrote `retry` and exited 1. After restoring `flag` to `good`, both exited 0 and left `bad` in `retry`.",
+      "scopeJustification": "Both targets exhibit the same discrepancy. The wording prohibits recording the failed attempt as a success and leaves open whether a failed attempt must invalidate a pre-existing success record with the same command identity.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a dirty edge with `command = touch $out` and `description = description-only`, `-n` prints `touch dry` and exits 0.",
+      "observed": "The candidate printed `touch dry` and exited 0. The reference printed `[1/1] description-only` and exited 0.",
+      "scopeJustification": "The candidate satisfies the written command-printing requirement. The reference substitutes the description in its progress output.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

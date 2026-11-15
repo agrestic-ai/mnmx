@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-b0d87b68a12612ed326521c7",
+  "attempt": 2,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "depfile",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "depfile",
+    "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+    "expected": "Two edges copy `src` into their outputs and each writes a Make-style depfile selected by an edge binding. `control.d` should list `src` for `control`, and `.ninja-rebuild-state.json` should list `src` for `out`. Both depfiles and output contents should remain intact after an unchanged invocation.",
+    "observed": "Both CLIs exited 0 on the initial and unchanged invocations. Both preserved `control.d` and left one copy of the payload in each output. The candidate replaced `.ninja-rebuild-state.json` with internal state JSON on the first invocation and left that JSON in place on the second. The reference preserved `out: src` on both invocations.",
+    "scopeJustification": "The depfile binding names a simple relative path, and the requirements designate command side effects and file contents as observable. The generated Make-style depfile is a command side effect. This is distinct from the retained collision regression because the path is absent before the build and appears only in the depfile binding and the expanded command.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The rule binding is evaluated in edge context and names an allowed relative depfile path. The contract makes command-created file contents observable and reserves no filename for internal state. The candidate reportedly overwrote the generated Make-style depfile with its own state on the first successful invocation. The probe uses argv[2] and the documented CLI for both targets, and reads the depfile at the path declared in the fixture.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "generated-depfile-state-collision.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/ninja/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "b3ea8326dfcf024f758adcbe62bf91d1f5d1f65821e686f683109c83f9e397a0"
+}

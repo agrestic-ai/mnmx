@@ -1,0 +1,1 @@
+Implemented a standalone Node.js parser and stream evaluator for the requested jq expression subset. Verified stream combinations, access, constructors, built-ins, flags, error handling, and Unicode sorting with command-line smoke tests. Features explicitly excluded from the requirements are not implemented; behavior for unsupported types is limited.

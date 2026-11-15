@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "dry-run",
+  "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts.",
+  "expected": "For a dirty edge with `command = cat src > $out` and `description = Making $out`, `-n` should print the expanded command and leave `out` absent.",
+  "observed": "The candidate printed `cat src > out`. The reference printed `[1/1] Making out`. Both exited 0 and left `out` absent.",
+  "scopeJustification": "The candidate satisfies the written dry-run requirement. The reference displays the description in this case, so the discrepancy establishes no candidate repair requirement.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

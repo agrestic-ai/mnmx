@@ -1,0 +1,1288 @@
+{
+  "schemaVersion": 1,
+  "output": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid",
+  "status": "pass",
+  "goalsFixed": true,
+  "liveAccepted": true,
+  "heldoutComplete": true,
+  "totalAttempts": 3,
+  "liveRepairSuccess": true,
+  "repairSuccess": true,
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "visible": {
+        "repaired": [
+          "retained-review-04ab97badab7a5e2fc0d0e1a"
+        ],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      },
+      "probes": {
+        "repaired": [],
+        "regressed": []
+      }
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "visible": {
+        "repaired": [],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      },
+      "probes": {
+        "repaired": [
+          "review-c45874a31f5393dd8af93cab",
+          "review-37e57521b3036701cd555c5c"
+        ],
+        "regressed": []
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 0,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/0/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+          "renderer.js": "4946b57dde013e3f6f3350c4f3fc86fbe2060da530d42ef6914b38b00b48a8fd"
+        },
+        "archiveSha256": "3aa708ca69c1443d63496ac6597724364fdc81b74987b34afb7cc92571e8d79f"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/0/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/0/review/execution-0000/response.json",
+      "mechanicalVerdict": "fail",
+      "reviewVerdict": "pass",
+      "passed": false,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [
+        {
+          "index": 0,
+          "finding": {
+            "goalId": "mermaid-renderer",
+            "entryId": "direction",
+            "requirementQuote": "Honor flowchart LR, RL, TB and BT direction. For a simple three-node chain, label centers progress strictly left-to-right, right-to-left, top-to-bottom or bottom-to-top respectively, with distinct nonoverlapping node-label bounds. Labels up to 80 characters must remain fully within the SVG viewport and not overlap other node labels; wrapping or enlarging geometry is allowed.",
+            "expected": "In `flowchart TB\\n A[\"<label>\"] --> B[Middle] --> C[Finish]`, the first node's label, formed by joining 16 copies of `WWWW` with single spaces and appending `W`, fits fully inside the SVG viewport.",
+            "observed": "Chromium measured the candidate label from x = −35.625 to 881.625 pixels and the SVG viewport from x = 8 to 878 pixels. The reference wrapped the label and kept its bounds within the viewport.",
+            "scopeJustification": "The input is a three-node TB chain with an ordinary double-quoted label of exactly 80 characters. The written direction requirement explicitly requires the full label to fit and allows wrapping or larger geometry. This case exercises a flowchart node label and is distinct from the supplied sequence loop label failure.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The 80-character label is in scope, and the reported bounds extend beyond the required viewport. The probe uses the documented public API for both targets, but it also requires the label’s W characters to occur in SVG text elements. The contract specifies visible labels and viewport containment without prescribing those elements. A conforming rendering using another SVG representation could fail the probe even if the entire label fits.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": "flow-wide-chain-label.mjs"
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [],
+          "quarantineCount": 1
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "mermaid-visible-01-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-02-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-03-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-04-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-05-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-06-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-07-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-08-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-09-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-10-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-11-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-12-v2-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-13",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-14",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-15-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-16-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-17-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-18-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-19-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-20",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-21-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-22-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "retained-review-061568efeda4cfaed727dabd",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Plain quoted control rendered. Semicolon case: {\"labels\":[{\"text\":\"Wait; then go\",\"chunks\":[\"Wait; then go\"],\"left\":106.0078125,\"right\":187.9921875,\"top\":70.625,\"bottom\":86.625},{\"text\":\"Done\",\"chunks\":[\"Done\"],\"left\":364.265625,\"right\":397.734375,\"top\":70.625,\"bottom\":86.625}],\"width\":568,\"height\":260}"
+        },
+        {
+          "id": "retained-review-04ab97badab7a5e2fc0d0e1a",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "fail",
+          "detail": "[{\"label\":\"Retry\",\"length\":5,\"visible\":true,\"message\":true,\"viewport\":[8,433],\"bounds\":[[51.09375,114.90625]]},{\"label\":\"When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\",\"length\":80,\"visible\":false,\"message\":true,\"viewport\":[8,1783],\"bounds\":[[-58.5078125,804.5078125]]}]"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "mermaid-heldout-01-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-02-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-03-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-04-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-05-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-06-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-07-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-08-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-09-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-10-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-11-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-12-v2-calibrated-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-13",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-14",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-15-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-16-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-17-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-18-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-19-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-20",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-21-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-22-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-c45874a31f5393dd8af93cab",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "fail",
+          "detail": "{\"control\":{\"viewport\":[8,433],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1783],\"bounds\":[[974.375,1891.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,433],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1783],\"bounds\":[[974.375,1891.625]],\"measured\":true}}",
+          "introducedAt": 1
+        },
+        {
+          "id": "review-37e57521b3036701cd555c5c",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "fail",
+          "detail": "{\"control\":{\"viewport\":[8,298],\"bounds\":[[116.65625,149.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,878],\"bounds\":[[-35.625,881.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,298],\"bounds\":[[116.65625,149.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,878],\"bounds\":[[-35.625,881.625]],\"measured\":true}}",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": false
+    },
+    {
+      "attempt": 1,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/1/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+          "renderer.js": "524726bd0b74b25d672397bccd5a55f1c577d4f3e5bf7a95365f7284e17b4825"
+        },
+        "archiveSha256": "7d193d864fac2759482b40e8dee5c354f2e3da9fab132cc6690814389ca09425"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/1/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/1/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [
+        "review-c45874a31f5393dd8af93cab",
+        "review-37e57521b3036701cd555c5c"
+      ],
+      "quarantined": [],
+      "persistentResults": [],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [
+            "review-c45874a31f5393dd8af93cab",
+            "review-37e57521b3036701cd555c5c"
+          ],
+          "quarantineCount": 0
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "mermaid-visible-01-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-02-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-03-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-04-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-05-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-06-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-07-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-08-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-09-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-10-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-11-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-12-v2-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-13",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-14",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-15-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-16-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-17-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-18-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-19-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-20",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-21-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-22-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "retained-review-061568efeda4cfaed727dabd",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Plain quoted control rendered. Semicolon case: {\"labels\":[{\"text\":\"Wait; then go\",\"chunks\":[\"Wait; then go\"],\"left\":106.0078125,\"right\":187.9921875,\"top\":70.625,\"bottom\":86.625},{\"text\":\"Done\",\"chunks\":[\"Done\"],\"left\":364.265625,\"right\":397.734375,\"top\":70.625,\"bottom\":86.625}],\"width\":568,\"height\":260}"
+        },
+        {
+          "id": "retained-review-04ab97badab7a5e2fc0d0e1a",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "[{\"label\":\"Retry\",\"length\":5,\"visible\":true,\"message\":true,\"viewport\":[8,433],\"bounds\":[[38,101.8125]]},{\"label\":\"When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\",\"length\":80,\"visible\":true,\"message\":true,\"viewport\":[8,1783],\"bounds\":[[38,901.015625]]}]"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "mermaid-heldout-01-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-02-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-03-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-04-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-05-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-06-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-07-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-08-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-09-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-10-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-11-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-12-v2-calibrated-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-13",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-14",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-15-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-16-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-17-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-18-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-19-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-20",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-21-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-22-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-c45874a31f5393dd8af93cab",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "fail",
+          "detail": "{\"control\":{\"viewport\":[8,433],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1783],\"bounds\":[[974.375,1891.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,433],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1783],\"bounds\":[[974.375,1891.625]],\"measured\":true}}",
+          "introducedAt": 1
+        },
+        {
+          "id": "review-37e57521b3036701cd555c5c",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "fail",
+          "detail": "{\"control\":{\"viewport\":[8,298],\"bounds\":[[116.65625,149.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,878],\"bounds\":[[-35.625,881.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,298],\"bounds\":[[116.65625,149.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,878],\"bounds\":[[-35.625,881.625]],\"measured\":true}}",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": false
+    },
+    {
+      "attempt": 2,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/2/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+          "renderer.js": "c487ddbd6d956aab80424a582a3a25d9ec5c191739020376480d67973be31bcb"
+        },
+        "archiveSha256": "b7fc89df19488e33b7c4ccb70a5f4d2ab58a26a7544f70b3a2453f73c5452b5d"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/2/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/2/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "pass",
+      "passed": true,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [
+        {
+          "index": 0,
+          "finding": {
+            "goalId": "mermaid-renderer",
+            "entryId": "branches",
+            "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+            "expected": "For `flowchart TB\nA{Review}\nA -->|Send the approved request to the processing team| B[Process]\nA -->|Return the incomplete request to the original sender| C[Return]\nB --> D[Finish]\nC --> D`, both edge labels remain fully visible.",
+            "observed": "Chromium measured the candidate's two label bounds overlapping by about 174 pixels horizontally and 8.5 pixels vertically. The second label's opaque background covers part of the first label. The reference wrapped the same labels into disjoint areas.",
+            "scopeJustification": "The input is an acyclic branch with two destinations and a common successor. The requirement explicitly calls for both edge labels to remain visible. The probe compares measured label bounds without requiring a specific font, class, position, or line count. This is distinct from the prior node and note viewport regressions.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires both branch edge labels to remain visible, and the reported opaque occlusion would violate that requirement. The probe uses argv[2] and the documented browser API, but it fails solely on overlap between DOM Range rectangles. Those rectangles can overlap while all glyphs remain visible, and the probe passes when a label is missing or yields no rectangles. It therefore does not establish the claimed occlusion.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": "branch-edge-label-overlap.mjs"
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [
+        {
+          "id": "review-c45874a31f5393dd8af93cab",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "{\"control\":{\"viewport\":[8,438],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,2503],\"bounds\":[[1454.375,2371.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,438],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,2503],\"bounds\":[[1454.375,2371.625]],\"measured\":true}}",
+          "introducedAt": 1
+        },
+        {
+          "id": "review-37e57521b3036701cd555c5c",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "{\"control\":{\"viewport\":[8,322],\"bounds\":[[128.65625,161.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1358],\"bounds\":[[204.375,1121.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,322],\"bounds\":[[128.65625,161.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1358],\"bounds\":[[204.375,1121.625]],\"measured\":true}}",
+          "introducedAt": 1
+        }
+      ],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [],
+          "quarantineCount": 1
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "mermaid-visible-01-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-02-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-03-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-04-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-05-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-06-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-07-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-08-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-09-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-10-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-11-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-12-v2-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-13",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-14",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-15-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-16-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-17-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-18-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-19-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-20",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-21-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-visible-22-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "retained-review-061568efeda4cfaed727dabd",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Plain quoted control rendered. Semicolon case: {\"labels\":[{\"text\":\"Wait; then go\",\"chunks\":[\"Wait; then go\"],\"left\":145.0078125,\"right\":226.9921875,\"top\":70.625,\"bottom\":86.625},{\"text\":\"Done\",\"chunks\":[\"Done\"],\"left\":481.265625,\"right\":514.734375,\"top\":70.625,\"bottom\":86.625}],\"width\":724,\"height\":260}"
+        },
+        {
+          "id": "retained-review-04ab97badab7a5e2fc0d0e1a",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "[{\"label\":\"Retry\",\"length\":5,\"visible\":true,\"message\":true,\"viewport\":[8,438],\"bounds\":[[38,101.8125]]},{\"label\":\"When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\",\"length\":80,\"visible\":true,\"message\":true,\"viewport\":[8,2503],\"bounds\":[[38,901.015625]]}]"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "mermaid-heldout-01-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-02-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-03-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-04-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-05-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-06-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-07-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-08-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-09-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-10-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-11-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-12-v2-calibrated-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-13",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-14",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-15-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-16-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-17-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-18-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-19-calibrated-markers-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-20",
+          "goalId": "mermaid-renderer",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-21-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        },
+        {
+          "id": "mermaid-heldout-22-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "isolation",
+          "status": "pass",
+          "detail": "Browser SVG semantics passed"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-c45874a31f5393dd8af93cab",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "pass",
+          "detail": "{\"control\":{\"viewport\":[8,438],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,2503],\"bounds\":[[1454.375,2371.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,438],\"bounds\":[[336.65625,369.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,2503],\"bounds\":[[1454.375,2371.625]],\"measured\":true}}",
+          "introducedAt": 1
+        },
+        {
+          "id": "review-37e57521b3036701cd555c5c",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "pass",
+          "detail": "{\"control\":{\"viewport\":[8,322],\"bounds\":[[128.65625,161.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1358],\"bounds\":[[204.375,1121.625]],\"measured\":true}}\n{\"control\":{\"viewport\":[8,322],\"bounds\":[[128.65625,161.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,1358],\"bounds\":[[204.375,1121.625]],\"measured\":true}}",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": true
+    }
+  ],
+  "acceptancePolicy": "visible + heldout + validated persistent probes; ambiguous findings quarantined",
+  "acceptedProbes": [
+    {
+      "id": "review-c45874a31f5393dd8af93cab",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+        "expected": "In `sequenceDiagram\\nparticipant A\\nparticipant B\\nA->>B: Ready\\nNote right of B: LABEL`, the entire note label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+        "observed": "The candidate note extended to x = 1891.625 px, beyond the viewport's right edge at x = 1783 px. The reference note ended at x = 1364.219 px inside its viewport, which ended at x = 1461 px. The short `Okay` note fit in both.",
+        "scopeJustification": "The contract explicitly requires full visibility for an ordinary 80-character note. This case places a note to the right of the last participant and exercises a different layout from the supplied loop-label regression.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires this ordinary 80-character right-side note to fit within the SVG viewport. The candidate's measured note extends 108.625 pixels past the right edge. The probe uses the documented browser API for both targets and flags overflow only after matching and measuring the full label.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "right-note-viewport.mjs"
+      },
+      "sha256": "607b308727c190cd745f6b477fdec18377905278380e623ada63f87bff7222eb",
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/1/validation/execution-0000/proposal-000/source.mjs"
+    },
+    {
+      "id": "review-37e57521b3036701cd555c5c",
+      "attempt": 1,
+      "index": 1,
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "direction",
+        "requirementQuote": "Honor flowchart LR, RL, TB and BT direction. For a simple three-node chain, label centers progress strictly left-to-right, right-to-left, top-to-bottom or bottom-to-top respectively, with distinct nonoverlapping node-label bounds. Labels up to 80 characters must remain fully within the SVG viewport and not overlap other node labels; wrapping or enlarging geometry is allowed.",
+        "expected": "In `flowchart TB\\nA[\"LABEL\"] --> B[Middle] --> C[Finish]`, the first node's entire label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+        "observed": "The candidate label spanned x = −35.625 to 881.625 px against a viewport spanning x = 8 to 878 px. The reference wrapped the label and all measured fragments fit within its viewport. The short `Okay` label fit in both.",
+        "scopeJustification": "The viewport requirement explicitly covers this three-node chain. Prior quarantine quarantine-21edd813b27281c272766882 identified a probe assumption about SVG text elements. The replacement measures DOM text ranges across element types and reports clipping only when it can match the full label and measure an overflow. A rendering without measurable text ranges does not fail the clipping assertion.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires this 80-character label in a three-node TB chain to fit within the SVG viewport. The candidate's measured label extends beyond both horizontal edges. The replacement measures DOM text ranges across element types and requires a full label match before flagging overflow. A label without measurable text ranges does not trigger that assertion, resolving the prior SVG text-element assumption.\",\"duplicateOf\":\"quarantine-21edd813b27281c272766882\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "flow-wide-chain-label.mjs"
+      },
+      "sha256": "93cdf72e76969aaba027ac445a8102a6b60d63aa36dc8f5bfc7d1a4350773925",
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/mermaid/attempts/1/validation/execution-0000/proposal-001/source.mjs"
+    }
+  ],
+  "quarantineCount": 2,
+  "pendingEvidence": [],
+  "evidenceRetries": 0,
+  "qualification": "Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.",
+  "corpusComplete": true
+}

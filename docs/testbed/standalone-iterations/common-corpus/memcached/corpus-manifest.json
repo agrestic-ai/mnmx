@@ -1,0 +1,67 @@
+{
+  "files": {
+    "heldout-cases.json": "6fa781d0563ac9a5079b3ff1b2f4c54caf1d1198601186ce9f2bc304e592512c",
+    "heldout.mjs": "4d1fdead5ef5f965a1f686c0836241311cb6444d6520c814a236f464d2efdc4d",
+    "retained-cases.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "retained-probes.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "retained.mjs": "3e2513d31667bbe409c72e88d8c70e211524763ad6165e404d4231df990d594e",
+    "shared.mjs": "43781cc6f8b197dc3d00d28c84166e09ff029cf89d16eaa1aa7c959d47364d21",
+    "visible-cases.json": "a80d05b9969925a8f8f595602435630a231c5bc64efb0f1aa147ea66d4680165",
+    "visible.mjs": "85e447e94562b83426d40f380444586b0bfa0a0eedfbe6071f2d48103a1ce0a5"
+  },
+  "addedFinalAdmissions": [],
+  "config": {
+    "version": 1,
+    "bundle": "./goals",
+    "checks": {
+      "root": "./checks",
+      "visible": [
+        {
+          "id": "visible",
+          "cases": "visible-cases.json",
+          "command": [
+            "{node}",
+            "{checks}/visible.mjs",
+            "{candidate}"
+          ]
+        }
+      ],
+      "heldout": [
+        {
+          "id": "heldout",
+          "cases": "heldout-cases.json",
+          "command": [
+            "{node}",
+            "{checks}/heldout.mjs",
+            "{candidate}"
+          ]
+        }
+      ]
+    },
+    "agents": {
+      "builder": {
+        "type": "codex",
+        "model": "gpt-6.1-terra",
+        "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+      },
+      "reviewer": {
+        "type": "command",
+        "command": [
+          "{node}",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/adapters/review-with-scope.mjs",
+          "memcached",
+          "{request}"
+        ]
+      }
+    },
+    "maxRepairs": 2,
+    "agentTimeoutMs": 1800000,
+    "checkTimeoutMs": 180000,
+    "reviewerProbes": {
+      "original": "./original",
+      "timeoutMs": 60000,
+      "repetitions": 2,
+      "evidenceRetries": 2
+    }
+  }
+}

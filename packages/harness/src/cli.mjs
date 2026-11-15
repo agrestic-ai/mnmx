@@ -21,5 +21,5 @@ try{
  else if(command==='report'){if(args.length!==1)throw Error(help);result=report(args[0]);}
  else if(command==='status'){if(args.length!==1)throw Error(help);console.log(JSON.stringify(read(join(resolve(args[0]),'status.json')),null,2));}
  else throw Error(help);
- if(result){console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='pass'?0:1;}
+ if(result){console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='pass'?0:result.status==='evidence-incomplete'?2:1;}
 }catch(e){console.error(e.stack??String(e));process.exitCode=2;}

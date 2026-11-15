@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 2,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/2/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/2/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/2/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 1,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "ninja-build",
+        "entryId": "order-only",
+        "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+        "expected": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+        "observed": "Both adapters initially wrote `first` to `mid` and one `ran` line to `final`. On rebuild both exited 0 and wrote `second` to `mid`. The candidate appended a second `ran` line to `final`. The reference left one line.",
+        "scopeJustification": "The only changed dependency reaches the phony alias through `||`. The order-only requirement prevents that change from dirtying the alias and triggering its consumer.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The phony alias has a declared input, so the always-dirty exception for absent inputless phony edges does not apply. The order-only edge requires rebuilding mid before visiting the alias but prevents mid's modification alone from dirtying the alias and causing final to rerun. The reported second line establishes that rerun. The probe uses argv[2] to invoke the documented CLI and checks observable command effects.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "phony-order-only.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [
+      {
+        "id": "review-aad9376f8c1da3b752fa1cde",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "status": "pass",
+        "detail": "After deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"second\"\nAfter deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"second\"",
+        "introducedAt": 0
+      }
+    ],
+    "retainedChecks": [
+      {
+        "id": "review-aad9376f8c1da3b752fa1cde",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import fs from 'node:fs';\nimport os from 'node:os';\nimport path from 'node:path';\nimport { spawnSync } from 'node:child_process';\n\nconst target = path.resolve(process.argv[2], 'index.mjs');\nconst cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ninja-missing-output-'));\nconst file = name => path.join(cwd, name);\nconst read = name => fs.existsSync(file(name)) ? fs.readFileSync(file(name), 'utf8') : null;\nconst run = () => {\n  const result = spawnSync(process.execPath, [target, 'final'], {\n    cwd, encoding: 'utf8', timeout: 5000\n  });\n  if (result.error) throw result.error;\n  return result;\n};\nlet evidence;\ntry {\n  fs.writeFileSync(file('build.ninja'), `rule generate\n  command = cat payload > mid && touch -r stamp mid\nrule consume\n  command = cat mid > final\nbuild mid: generate\nbuild final: consume mid\n`);\n  fs.writeFileSync(file('payload'), 'first');\n  fs.writeFileSync(file('stamp'), '');\n  const old = new Date(Date.now() - 60_000);\n  fs.utimesSync(file('stamp'), old, old);\n  const initial = run();\n  const initialFinal = read('final');\n  if (initial.status !== 0 || initialFinal !== 'first') {\n    evidence = { status: 'fail', detail: `Initial exit ${initial.status}, final=${JSON.stringify(initialFinal)}, stderr=${initial.stderr.trim()}` };\n  } else {\n    fs.unlinkSync(file('mid'));\n    fs.writeFileSync(file('payload'), 'second');\n    const rebuilt = run();\n    const mid = read('mid');\n    const final = read('final');\n    evidence = {\n      status: rebuilt.status === 0 && mid === 'second' && final === 'second' ? 'pass' : 'fail',\n      detail: `After deleting mid, exit ${rebuilt.status}, regenerated mid=${JSON.stringify(mid)}, dependent final=${JSON.stringify(final)}`\n    };\n  }\n} catch (error) {\n  evidence = { status: 'infrastructure', detail: String(error) };\n} finally {\n  fs.rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(evidence));\n",
+        "failing": false
+      },
+      {
+        "id": "review-e2afdafee58f78e1dd57c8d2",
+        "goalId": "ninja-build",
+        "entryId": "order-only",
+        "source": "import fs from 'node:fs';\nimport os from 'node:os';\nimport path from 'node:path';\nimport { spawnSync } from 'node:child_process';\n\nfunction check() {\n  const target = path.resolve(process.argv[2], 'index.mjs');\n  if (!fs.existsSync(target)) return { status: 'fail', detail: 'Missing index.mjs' };\n  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ninja-order-'));\n  const file = name => path.join(cwd, name);\n  const read = name => fs.existsSync(file(name)) ? fs.readFileSync(file(name), 'utf8') : null;\n  try {\n    fs.writeFileSync(file('build.ninja'), [\n      'rule copy', '  command = cat src > $out',\n      'rule record', '  command = echo ran >> $out',\n      'build mid: copy src', 'build alias: phony || mid',\n      'build final: record alias', 'default final', ''\n    ].join('\\n'));\n    const run = () => spawnSync(process.execPath, [target], { cwd, encoding: 'utf8', timeout: 5000 });\n    fs.writeFileSync(file('src'), 'first');\n    const first = run();\n    if (first.error) return { status: 'infrastructure', detail: first.error.message };\n    if (first.status !== 0 || read('mid') !== 'first' || read('final') !== 'ran\\n') {\n      return { status: 'fail', detail: `Initial build exit ${first.status}, mid=${JSON.stringify(read('mid'))}, final=${JSON.stringify(read('final'))}, stderr=${first.stderr}` };\n    }\n    fs.writeFileSync(file('src'), 'second');\n    fs.utimesSync(file('mid'), 1, 1);\n    const second = run();\n    if (second.error) return { status: 'infrastructure', detail: second.error.message };\n    const mid = read('mid');\n    const final = read('final');\n    return {\n      status: second.status === 0 && mid === 'second' && final === 'ran\\n' ? 'pass' : 'fail',\n      detail: `Initial build wrote first to mid and one line to final. Rebuild exit ${second.status}, mid=${JSON.stringify(mid)}, final=${JSON.stringify(final)}`\n    };\n  } finally {\n    fs.rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\nlet result;\ntry {\n  result = check();\n} catch (error) {\n  result = { status: 'infrastructure', detail: error.message };\n}\nconsole.log(JSON.stringify(result));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "9a0e1a0bb1181f746bf7196e95f3d8e31bdabaa0dd55d94c2d31d2fd8f9c32c7"
+}

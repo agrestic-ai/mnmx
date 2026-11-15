@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 2,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+    "expected": "With `-c` and `null` on stdin, `{x: 1 | . + 2}` should emit `{\"x\":3}` and exit 0 under the written constructor composition goal.",
+    "observed": "The candidate emitted `{\"x\":3}` and exited 0. The reference rejected the filter with a syntax diagnostic and exit 3. Both emitted `{\"x\":3}` and exited 0 for `{x: (1 | . + 2)}`.",
+    "scopeJustification": "The goal expressly permits piped constructor expressions combining supported operators. The candidate satisfies that wording. The reference requires grouping for this composition.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned the expected object and exited 0 for the piped constructor expression. Only the reference rejected the expression.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

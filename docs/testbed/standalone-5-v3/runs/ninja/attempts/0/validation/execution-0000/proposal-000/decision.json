@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-aad9376f8c1da3b752fa1cde",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "requirementQuote": "Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched.",
+    "expected": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp.",
+    "observed": "Both candidate runs exited 0 and regenerated mid with second, but final retained first. Both reference runs exited 0 with second in both files.",
+    "scopeJustification": "The fixture uses an explicit dependency and no restat binding. The goal expressly requires a missing output to trigger rebuilding affected downstream edges.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The incremental contract requires a missing output to trigger rebuilding its producer and affected downstream edges. The probe invokes the documented CLI through argv[2] and checks declared output contents. The candidate regenerated mid but left its explicit consumer's output stale. Restoring mid's older timestamp does not remove the rebuild obligation triggered by its absence.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "missing-producer-output.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v3/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "7a9729bb22c9ccd3f7e8cfcb8095a29115d447f6b188feaa739e24a2deb40656"
+}

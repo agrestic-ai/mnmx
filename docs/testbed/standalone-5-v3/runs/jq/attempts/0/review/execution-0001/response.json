@@ -1,0 +1,17 @@
+{
+  "requestHash": "2cc2f29ce6d96e4f881ef93c1a8ed26e28467409d2ef76495675f4d19f4e449f",
+  "summary": "Found one new pipe and comma precedence defect. The probe passed twice against the reference and failed twice against the candidate. The two supplied failures remain acceptance blockers.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "requirementQuote": "Comma emits the left expression stream followed by the right expression stream for each input. Pipe sends every result on its left independently through the expression on its right. The README also requires \"the usual jq precedence (pipe/comma, logical operators, comparisons, arithmetic, access)\".",
+      "expected": "With -c, filter `.[] | .a, .b + 10` on `[{\"a\":1,\"b\":2},{\"a\":3,\"b\":4}]` emits the four JSON results 1, 12, 3, 14 in order and exits 0.",
+      "observed": "The candidate emitted 1, 3, 10 and exited 0. The reference emitted 1, 12, 3, 14 and exited 0.",
+      "scopeJustification": "The goal explicitly requires jq pipe and comma precedence. The comma expression is the pipe's right-hand side, so both branches must run for each object emitted by `.[]`. The case uses only scoped operators and valid inputs.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written requirement for usual jq pipe/comma precedence groups the filter as `.[] | (.a, (.b + 10))`. The stream rules therefore require 1, 12, 3, 14 in order with exit status 0. The reported candidate output of 1, 3, 10 violates that requirement. The probe uses argv[2] to invoke the documented public CLI and checks the result sequence and exit status without inspecting implementation files.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "pipe-comma-precedence.mjs"
+    }
+  ]
+}

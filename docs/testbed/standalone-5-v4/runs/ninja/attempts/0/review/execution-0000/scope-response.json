@@ -1,0 +1,19 @@
+{
+  "requestHash": "c9f1ee36477059d5e7cb94c8b67348f8e8ff70f143225eb7dc5056b6d5676a72",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The contract requires an unchanged second invocation to execute no commands. Both producer outputs exist, the consumer's sole input a is older than final, and no phony dependency applies. The probe uses the documented CLI via argv[2], and the reported extra line in final establishes that the candidate reran the consumer."
+    },
+    {
+      "index": 1,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The contract forbids recording the failed attempt as successful and requires a nonzero exit for that attempt. It does not specify whether a failure that refreshes the output must invalidate a prior successful record for the same command. The shared retry outcome does not establish that the candidate recorded the failed attempt as successful."
+    }
+  ]
+}

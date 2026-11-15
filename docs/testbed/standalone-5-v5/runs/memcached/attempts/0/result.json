@@ -1,0 +1,48 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/memcached/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.mjs": "8b06d19cf42b3399986e3986f94753a19626ef3ba05165cf308dfc38bc9dbbea"
+    },
+    "archiveSha256": "f2e63eb79b8e75bcd42625c4fb4ead48e05314dc18fbac302a128c37461ad3e4"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/memcached/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/memcached/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "memcached-text",
+        "entryId": "counters",
+        "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+        "expected": "After storing the two bytes `1\\n`, incrementing the key by 1 returns `CLIENT_ERROR cannot increment or decrement non-numeric value\\r\\n` under the unsigned decimal data contract.",
+        "observed": "Both targets returned `STORED` for `set bad 0 0 2\\r\\n1\\n\\r\\n`. For `incr bad 1\\r\\n`, the candidate returned the specified CLIENT_ERROR and the reference returned `2\\r\\n`. Both rejected an increment on an empty stored value.",
+        "scopeJustification": "The candidate treats the entire stored byte sequence as unsigned decimal data. The reference accepts a trailing newline in that sequence. This is a baseline discrepancy and supplies no basis for a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract forbids trimming payload bytes and requires CLIENT_ERROR for nonnumeric counter data. The trailing newline makes the stored value nonnumeric. The candidate returned the required error, while the reference returned 2.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

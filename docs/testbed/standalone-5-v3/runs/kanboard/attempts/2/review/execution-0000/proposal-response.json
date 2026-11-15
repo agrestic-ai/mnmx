@@ -1,0 +1,17 @@
+{
+  "requestHash": "5794aa114dfb4afb275e8c229a3dbdbac0eaacfc56c70278cd475c84fa37c3be",
+  "summary": "The candidate accepts an updateColumn request that omits the required title and overwrites existing column metadata. The new probe failed twice against the candidate and passed twice against the original reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "requirementQuote": "getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions.",
+      "expected": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+      "observed": "Both targets accepted the valid update. For the request without title, the candidate returned result true. The subsequent getColumns response omitted title and showed task_limit 9 and description \"Unexpected\". The original returned an Invalid params error and retained \"Triage\", 3, and \"Keep this\".",
+      "scopeJustification": "The named signature requires title. It supplies defaults for task_limit and description only. The probe checks rejection and metadata preservation without requiring a particular error code or message.",
+      "classification": "explicit",
+      "probe": "update-column-missing-title.mjs"
+    }
+  ]
+}

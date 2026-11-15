@@ -1,0 +1,67 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "If chained quoted bracket access includes a dot before the bracket, `-c '.outer.[\"dash-key\"]'` on `{\"outer\":{\"value\":7,\"dash-key\":19}}` should emit the JSON number 19 and exit 0.",
+        "observed": "The candidate exited 2 with `jq: invalid property` and no stdout. The reference emitted 19 and exited 0. Both emitted 19 for `.outer[\"dash-key\"]` and 7 for `.outer.value`.",
+        "scopeJustification": "The goal requires quoted bracket access and nested dot access, and both controls satisfy those requirements. It leaves the extra dot before a chained bracket unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires chained quoted bracket access but leaves the extra dot in `.outer.[\\\"dash-key\\\"]` unspecified. The candidate returns 19 for `.outer[\\\"dash-key\\\"]`.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "streams",
+        "requirementQuote": "Array iteration .[] emits elements in order. Comma emits the left expression stream followed by the right expression stream for each input. Pipe sends every result on its left independently through the expression on its right. Parentheses group expressions.",
+        "expected": "If results produced before a runtime error must remain visible, `-c '1, 2 / .'` on input `0` should emit 1 before exiting nonzero with a diagnostic.",
+        "observed": "The candidate exited 2 with an arithmetic diagnostic and empty stdout. The reference emitted 1, reported division by zero, and exited 5. The same difference appeared for `.[] | 10 / .` on `[2,0]`, where the reference emitted 5 before failing.",
+        "scopeJustification": "The stream goal defines result order and the error goal requires a nonzero exit and stderr diagnostic. Neither entry specifies whether stdout must preserve results preceding a runtime error.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The stream rules specify result order, and the error rules require a nonzero exit and a stderr diagnostic. The contract leaves stdout retention after a later runtime error unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 2,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+        "expected": "With `-c` and `null` on stdin, `{x: 1 | . + 2}` should emit `{\"x\":3}` and exit 0 under the written constructor composition goal.",
+        "observed": "The candidate emitted `{\"x\":3}` and exited 0. The reference rejected the filter with a syntax diagnostic and exit 3. Both emitted `{\"x\":3}` and exited 0 for `{x: (1 | . + 2)}`.",
+        "scopeJustification": "The goal expressly permits piped constructor expressions combining supported operators. The candidate satisfies that wording. The reference requires grouping for this composition.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned the expected object and exited 0 for the piped constructor expression. Only the reference rejected the expression.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 3
+    }
+  ]
+}

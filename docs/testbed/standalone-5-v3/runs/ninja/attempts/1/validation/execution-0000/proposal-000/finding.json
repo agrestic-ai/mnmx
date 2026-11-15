@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "order-only",
+  "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+  "expected": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+  "observed": "Both adapters initially wrote `first` to `mid` and one `ran` line to `final`. On rebuild both exited 0 and wrote `second` to `mid`. The candidate appended a second `ran` line to `final`. The reference left one line.",
+  "scopeJustification": "The only changed dependency reaches the phony alias through `||`. The order-only requirement prevents that change from dirtying the alias and triggering its consumer.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The phony alias has a declared input, so the always-dirty exception for absent inputless phony edges does not apply. The order-only edge requires rebuilding mid before visiting the alias but prevents mid's modification alone from dirtying the alias and causing final to rerun. The reported second line establishes that rerun. The probe uses argv[2] to invoke the documented CLI and checks observable command effects.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "phony-order-only.mjs"
+}

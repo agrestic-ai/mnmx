@@ -1,0 +1,17 @@
+{
+  "requestHash": "21815faf97cc217472f0362a00b8680d5adb7751005c4dc58f9bc0371b91abfc",
+  "summary": "Found one new task round-trip defect. The standalone probe failed twice against the candidate and passed twice against the reference. The existing authentication failure is already tracked.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id.",
+      "expected": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+      "observed": "The candidate returned task ID 2 and getTask returned “Before ���� after” in both runs. A normal request with the same title round-tripped correctly on both targets. The reference also returned the exact title for the split request in both runs.",
+      "scopeJustification": "The task contract makes title both a creation parameter and a returned field. Splitting the HTTP body across writes leaves the JSON bytes and the supplied title unchanged.",
+      "classification": "explicit",
+      "probe": "split-utf8-task-title.mjs"
+    }
+  ]
+}

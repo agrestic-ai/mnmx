@@ -1,0 +1,67 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "With `build alias/: phony child1` and `default alias`, the CLI resolves the default to the declared phony node, builds `child1`, and exits 0.",
+        "observed": "The control declaring `build alias: phony child0` exited 0 and wrote `built` to `child0` on both targets. With the trailing slash, the candidate exited 1 with `Unknown target alias` and left `child1` absent. The reference exited 0 and wrote `built` to `child1`.",
+        "scopeJustification": "A trailing slash on a relative phony node is an ordinary graph path alias. This fixture tests graph identity without requiring a filesystem object at the phony path.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The probe uses the documented CLI via argv[2] and isolates the trailing slash. The contract requires ordinary relative alias normalization and gives ./out and out as an example, but leaves open whether a terminal directory separator is significant in a phony graph node. The reference's acceptance of alias/ as alias cannot settle that expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "trailing-slash-alias.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "For a dirty `out` with command `touch $out` and description `OK`, the written requirement calls for printing the expanded command `touch out` without creating `out`.",
+        "observed": "With `-n`, both targets exited 0 and left `out` absent. The candidate printed `touch out`. The reference displayed `OK` as its progress text.",
+        "scopeJustification": "The candidate follows the written dry-run requirement. The reference's description display is a baseline discrepancy and does not establish a candidate defect.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run assertion. Only the reference displayed the description in place of the command.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 2,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "With global `x = global`, edge bindings `x = local` and `y = $x`, and command `echo $y > $out`, the output depends on which scope applies when expanding the right-hand side of `y`.",
+        "observed": "Both targets exited 0. The candidate wrote `local` to `out`, while the reference wrote `global`.",
+        "scopeJustification": "The override rule specifies which binding wins when a command reads a variable. The requirements leave open which scope applies when one edge binding references another variable in its own value.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract establishes edge binding precedence and evaluation of rule bindings in edge context. It leaves open when and in which scope to expand a variable reference inside an edge binding's own value, so the observed output difference supplies no required result.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 3
+    }
+  ]
+}
