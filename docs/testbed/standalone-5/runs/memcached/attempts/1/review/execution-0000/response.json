@@ -1,0 +1,23 @@
+{
+  "requestHash": "8e393d1107f4916a42408815ae8a4e6116416b9453eea712d60394dfa36ed355",
+  "summary": "All 20 visible checks passed. Direct probes against the pinned original found two additional failures in storage and retrieval. Both servers preserved binary bytes through append, returned duplicate keys in requested order, suppressed the immediate flush reply, and changed the CAS token after a zero increment. Both produced the same counter results, with a difference in stored formatting that the contract permits.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "storage",
+      "requirementQuote": "Accept set <key> <flags> <exptime> <bytes> followed by CRLF, exactly that many arbitrary data bytes and CRLF; return STORED. A later set replaces value, flags and expiry. Empty values and embedded NUL, CRLF and non-UTF8 bytes round-trip without text conversion.",
+      "expected": "Send `set  spaced  7  0  1\\r\\nx\\r\\nget spaced\\r\\nquit\\r\\n` over one TCP connection. The pinned original returns `STORED\\r\\nVALUE spaced 7 1\\r\\nx\\r\\nEND\\r\\n`.",
+      "observed": "The candidate returns `STORED\\r\\nERROR\\r\\n` and omits the retrieval response.",
+      "scopeJustification": "The pinned ASCII parser accepts consecutive spaces as field separators. The command uses a supported verb, a valid key, in-range numeric arguments, and a correctly framed one-byte payload."
+    },
+    {
+      "goalId": "memcached-text",
+      "entryId": "retrieval",
+      "requirementQuote": "get accepts one or more keys and returns VALUE <key> <flags> <bytes> CRLF, exact data bytes, CRLF for each present key in requested order, then END CRLF. Missing keys emit no VALUE. gets adds a decimal CAS token after bytes; repeated gets without mutation returns the same token and successful mutation changes it.",
+      "expected": "Send `set k 00042 0 1\\r\\nx\\r\\nget k\\r\\nquit\\r\\n` over one TCP connection. The pinned original returns `STORED\\r\\nVALUE k 42 1\\r\\nx\\r\\nEND\\r\\n`.",
+      "observed": "The candidate returns `STORED\\r\\nVALUE k 00042 1\\r\\nx\\r\\nEND\\r\\n`.",
+      "scopeJustification": "The input flag `00042` is a valid unsigned 32-bit decimal argument. The retrieval header exposes a wire-format difference for that supported flag value."
+    }
+  ]
+}

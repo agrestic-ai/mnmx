@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "memcached-text",
+        "entryId": "cas",
+        "requirementQuote": "cas includes a decimal token after bytes. A matching current gets token permits a replacement and returns STORED; a stale token for an existing item returns EXISTS; an absent item returns NOT_FOUND. Failed CAS leaves existing bytes unchanged. Across concurrent clients using the same token, exactly one competing successful replacement is allowed.",
+        "expected": "On each server, send `set c 1 0 1\\r\\nx\\r\\ngets c\\r\\n` and capture the returned token T. Then send `cas c 1 0 1 00<T>\\r\\ny\\r\\nget c\\r\\n`, substituting T after the two zeroes. The pinned original returned `STORED\\r\\nVALUE c 1 1\\r\\ny\\r\\nEND\\r\\n`.",
+        "observed": "The candidate returned `EXISTS\\r\\nVALUE c 1 1\\r\\nx\\r\\nEND\\r\\n` using its own current token. In the probe, the original issued token `3` and accepted `003`. The candidate issued token `2` and rejected `002`.",
+        "scopeJustification": "The CAS header contains a valid positive decimal identifier with the same numeric value as the token returned by gets. The probe checks equality semantics independently of each server's token sequence."
+      }
+    ],
+    "reviewSummary": "All 20 visible checks passed. Direct comparison with the pinned Memcached 1.6.32 binary found that the candidate rejects a current CAS token when its decimal representation has leading zeroes. Both servers agreed on unsigned counter wraparound and decrement flooring, and returned identical bytes after a noreply binary prepend followed by a pipelined get.",
+    "instructions": "Repair the unchanged requirements. Recheck previous passing behavior. Held-out results are unavailable."
+  },
+  "requestHash": "3acfcc469977585811b7f617e7dff3054e213e10e072d3d384f6fd6fb54a4faa"
+}

@@ -1,0 +1,17 @@
+{
+  "requestHash": "b966b6491a83612d7285849e1d3c6e05ddc7d078c479545c8fa30d273074fa47",
+  "summary": "The supplied regression checks all passed. Additional TCP checks agreed on counter value and CAS token changes, append preserving expiry, conditional storage after expiration, and long retrievals across clients. One ambiguity surfaced in how the servers interpret a newline in stored counter data. No explicit defects were found.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value.",
+      "expected": "If trailing LF is accepted as numeric whitespace, `incr q 1` returns `2\\r\\n`. If every stored byte must be a decimal digit, it returns the specified CLIENT_ERROR and preserves the two original bytes.",
+      "observed": "Both targets returned STORED for `set q 0 0 2\\r\\n1\\n\\r\\n`. On `incr q 1`, the candidate returned `CLIENT_ERROR cannot increment or decrement non-numeric value` and `get q` still returned `1\\n`. The reference returned `2\\r\\n` and `get q` returned `2 `.",
+      "scopeJustification": "The counters entry defines arithmetic and the response for nonnumeric data. It leaves the treatment of trailing LF in stored data unspecified. The framing entry's whitespace rules apply to command headers.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

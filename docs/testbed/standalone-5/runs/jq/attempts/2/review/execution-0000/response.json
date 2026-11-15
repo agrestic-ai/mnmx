@@ -1,0 +1,31 @@
+{
+  "requestHash": "7151b45571dde324c45a7c0ff675bf814cd740382c384f573cfbc04545149a18",
+  "summary": "All 24 visible checks passed. Additional paired CLI probes against the pinned jq 1.7.1 launcher confirmed failures in boolean expressions, arithmetic filters beginning with unary minus, and invalid filter handling. Both launchers accepted a trailing comma in an object constructor, so that behavior produced no finding.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "select-map",
+      "requirementQuote": "map(expr) maps each array element and collects results. select(predicate) emits its input only when the predicate is neither false nor null; zero, empty strings, arrays, and objects are truthy. Numeric and string comparisons ==, !=, >, >=, <, <= and boolean and/or work; same-type scalar comparisons only.",
+      "expected": "With argv `-c '. and true'` and stdin `0`, the pinned original exits 0 and writes `true\\n`.",
+      "observed": "The candidate exits 2 with empty stdout and stderr `jq: unexpected token\\n`.",
+      "scopeJustification": "This combines identity with the required boolean operator on a numeric input whose truthiness is explicitly specified."
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "arithmetic",
+      "requirementQuote": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit.",
+      "expected": "With argv `-c '-.x'` and stdin `{\"x\":2}`, the pinned original exits 0 and writes `-2\\n`.",
+      "observed": "The candidate exits 2 with empty stdout and stderr `jq: unknown option\\n`.",
+      "scopeJustification": "The filter composes minus with dot property access on a small integer. The CLI contract supplies the filter as a single ordinary argv argument."
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With argv `-c '. foo'` and stdin `{\"foo\":1}`, the pinned original exits 3, writes no stdout, and emits a syntax diagnostic on stderr.",
+      "observed": "The candidate exits 0, writes `1\\n`, and emits no stderr.",
+      "scopeJustification": "The probe checks invalid syntax formed from identity and an adjacent identifier. The candidate treats the separated tokens as `.foo`."
+    }
+  ]
+}

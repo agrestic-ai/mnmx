@@ -1,0 +1,193 @@
+You are the independent Sol reviewer in a fixed-goal Agrestic reconstruction. Read all files in /Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/workspace/requirements. Review /Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/workspace/artifact against those acceptance entries and exclusions. Do not modify any candidate or requirement file. Use scratch directories under /tmp for probes and runtime data. A different valid architecture is acceptable. You may read candidate source and run it. Do not read other attempts, check suites, held-out data, or original implementation source. Do not import or copy the target implementation into the candidate.
+
+You are authorized to EXECUTE the pinned original using only the public launcher below. For every NEW proposed behavioral failure, run the same probe against the candidate and pinned original. If both fail, do not claim a reconstruction defect: mention this as an original/contract discrepancy in your summary, with no actionable finding unless the explicit goal unambiguously requires behavior independently of original compatibility. Visible failures already reported by the harness are validated against the original and may be cited directly. Do not invent unstated feature requirements. Each actionable finding must quote the exact acceptance entry, give reproducible inputs and observed outputs, and explain scope. Distinguish candidate failure from unavailable runtime or sandbox restrictions. If blocked, report the limitation honestly; do not make a speculative actionable finding.
+
+Original public launcher (not source-inspection permission):
+{
+  "project": "memcached",
+  "version": "1.6.32",
+  "commit": "8203c934bac24ff9f54e837d618c2521ef826a64",
+  "interface": "Memcached ASCII TCP protocol; scope is defined only by fixed goals/README.md and acceptance entries.",
+  "originalBinary": "/tmp/agrestic-standalone5-memcached/memcached-1.6.32/memcached",
+  "binarySha256": "f8625db274a2a266fdf40b08d05dd63be65163e7934e1f2c0de3660551e5df75",
+  "launchCommand": [
+    "/tmp/agrestic-standalone5-memcached/memcached-1.6.32/memcached",
+    "-l",
+    "127.0.0.1",
+    "-p",
+    "PORT",
+    "-U",
+    "0",
+    "-t",
+    "2",
+    "-m",
+    "16"
+  ],
+  "candidateLaunch": [
+    "{node}",
+    "index.mjs",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "PORT"
+  ],
+  "instructions": "Choose separate free loopback ports; start original and candidate, wait for connect, send identical ASCII-protocol operations and compare semantic responses. CAS token exact values may differ. Work/probe files must be under a fresh /tmp directory, never the candidate artifact. Stop every server after probes. Do not inspect original source, hidden checks, or other attempts. Protocol reference is public; acceptance scope governs findings.",
+  "publicReference": "https://docs.memcached.org/protocols/basic/",
+  "runtime": "Node 22.18+ for candidate; original is built native binary with static libevent. If original binary is absent use original/README.md preparation outside artifact."
+}
+
+Browser tools, when useful: dynamically import /Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs after setting PLAYWRIGHT_BROWSERS_PATH=/tmp/agrestic-deep-browsers. Use localhost servers and scratch state only. Do not install dependencies into the candidate. Make a bounded review of meaningful in-scope behavior, then return JSON matching the schema, requestHash verbatim. Pass has no findings. Fail has at least one actionable finding. Include original comparison evidence in summary/findings.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "memcached-V01",
+      "goalId": "memcached-text",
+      "entryId": "storage",
+      "status": "pass",
+      "detail": "Store and retrieve an empty item with preserved flags."
+    },
+    {
+      "id": "memcached-V02",
+      "goalId": "memcached-text",
+      "entryId": "storage",
+      "status": "pass",
+      "detail": "Round-trip binary value bytes including CRLF and NUL."
+    },
+    {
+      "id": "memcached-V03",
+      "goalId": "memcached-text",
+      "entryId": "storage",
+      "status": "pass",
+      "detail": "Overwrite a key and replace its flags and value."
+    },
+    {
+      "id": "memcached-V04",
+      "goalId": "memcached-text",
+      "entryId": "conditional",
+      "status": "pass",
+      "detail": "Add only absent keys; a rejected add preserves prior content."
+    },
+    {
+      "id": "memcached-V05",
+      "goalId": "memcached-text",
+      "entryId": "conditional",
+      "status": "pass",
+      "detail": "Replace only present keys; a missing replace does not create an item."
+    },
+    {
+      "id": "memcached-V06",
+      "goalId": "memcached-text",
+      "entryId": "concatenation",
+      "status": "pass",
+      "detail": "Append and prepend byte payloads while retaining existing flags."
+    },
+    {
+      "id": "memcached-V07",
+      "goalId": "memcached-text",
+      "entryId": "retrieval",
+      "status": "pass",
+      "detail": "Retrieve multiple keys in requested order while skipping missing keys."
+    },
+    {
+      "id": "memcached-V08",
+      "goalId": "memcached-text",
+      "entryId": "retrieval",
+      "status": "pass",
+      "detail": "Gets tokens remain stable for reads and change after successful mutation."
+    },
+    {
+      "id": "memcached-V09",
+      "goalId": "memcached-text",
+      "entryId": "deletion",
+      "status": "pass",
+      "detail": "Delete present and missing keys and observe subsequent absence."
+    },
+    {
+      "id": "memcached-V10",
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "status": "pass",
+      "detail": "Apply exact unsigned 64-bit increments and floor decrements."
+    },
+    {
+      "id": "memcached-V11",
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "status": "pass",
+      "detail": "Counter operations on missing and nonnumeric values leave state intact."
+    },
+    {
+      "id": "memcached-V12",
+      "goalId": "memcached-text",
+      "entryId": "cas",
+      "status": "pass",
+      "detail": "Compare-and-swap succeeds for current token and rejects stale and absent items."
+    },
+    {
+      "id": "memcached-V13",
+      "goalId": "memcached-text",
+      "entryId": "expiration",
+      "status": "pass",
+      "detail": "Relative expiration becomes absence and permits add after expiration."
+    },
+    {
+      "id": "memcached-V14",
+      "goalId": "memcached-text",
+      "entryId": "expiration",
+      "status": "pass",
+      "detail": "Distinguish never-expire, past absolute expiry, and future absolute expiry."
+    },
+    {
+      "id": "memcached-V15",
+      "goalId": "memcached-text",
+      "entryId": "flush",
+      "status": "pass",
+      "detail": "Immediate flush invalidates existing items and permits subsequent storage."
+    },
+    {
+      "id": "memcached-V16",
+      "goalId": "memcached-text",
+      "entryId": "framing",
+      "status": "pass",
+      "detail": "Suppress valid noreply responses without corrupting pipelined replies."
+    },
+    {
+      "id": "memcached-V17",
+      "goalId": "memcached-text",
+      "entryId": "framing",
+      "status": "pass",
+      "detail": "Handle fragmented headers and binary payloads followed by pipelined commands."
+    },
+    {
+      "id": "memcached-V18",
+      "goalId": "memcached-text",
+      "entryId": "concurrency",
+      "status": "pass",
+      "detail": "Concurrent clients increment a shared counter without lost updates."
+    },
+    {
+      "id": "memcached-V19",
+      "goalId": "memcached-text",
+      "entryId": "cas",
+      "status": "pass",
+      "detail": "Concurrent clients with one token admit exactly one compare-and-swap."
+    },
+    {
+      "id": "memcached-V20",
+      "goalId": "memcached-text",
+      "entryId": "errors",
+      "status": "pass",
+      "detail": "Unknown command recovery and quit affect only the current connection."
+    }
+  ],
+  "requestHash": "8e393d1107f4916a42408815ae8a4e6116416b9453eea712d60394dfa36ed355"
+}

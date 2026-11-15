@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "depfile",
+  "requirementQuote": "After a successful command, discovered dependencies affect future incremental rebuilds.",
+  "expected": "The initial build produces `initial` and an unchanged invocation runs no command. If a removed depfile-only input invalidates the edge, deleting `header` should let `sh compile.sh` produce `fallback` and replace `out: header` with `out:`. The next invocation should run no command.",
+  "observed": "In two runs per target, both built `initial` and skipped the unchanged invocation. After deleting `header`, the candidate exited 1 with `ninja: missing input header` on both remaining invocations and retained `initial`. The reference exited 0 on both invocations, rebuilt once, and retained `fallback`.",
+  "scopeJustification": "The failure entry also requires missing inputs without a producer to fail. The goals do not say whether a previously discovered input is subject to that rule or whether the command can run first and refresh its depfile.\nIndependent scope adjudication: The depfile and failure entries leave open whether a missing previously discovered input triggers a rebuild that can refresh the depfile or fails validation as a missing input without a producer.",
+  "classification": "ambiguous",
+  "probe": null
+}

@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "requirementQuote": "A failed command must not be recorded as a successful up-to-date build.",
+    "expected": "A retry would rerun the unchanged command and replace the partial output with the updated input if this clause requires invalidating earlier successful state after a failed rebuild.",
+    "observed": "On both targets, the initial build wrote first and a second invocation was a no-op. After the input changed to second, the same command overwrote out with partial and exited unsuccessfully. After the failure marker was removed, both targets exited 0 without rerunning the command and left partial in out.",
+    "scopeJustification": "The clause prohibits recording a failed command as successful. It leaves open whether a failed rebuild must invalidate an earlier successful record when the failed command leaves a newer output behind. Both targets exhibited the same behavior.\nIndependent scope adjudication: The contract prohibits recording a failed command as successful. It leaves unspecified whether a failed rebuild that leaves a newer partial output must invalidate a record from an earlier successful build and force a retry.",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

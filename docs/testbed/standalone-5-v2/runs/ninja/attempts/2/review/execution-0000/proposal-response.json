@@ -1,0 +1,27 @@
+{
+  "requestHash": "8d9cbfaba3c7ea6358f241710ce4acb8924db5fc20243920ccbb590247fc96a1",
+  "summary": "The candidate reran a command on an unchanged build when the output was named __proto__. The standalone probe failed twice on the candidate and passed twice on the pinned reference. Both targets also skipped a retry after a failed rebuild wrote a newer partial output, exposing an ambiguity in the retry contract.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution.",
+      "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+      "observed": "The initial build exited 0 and wrote one line to each output. The unchanged second build exited 0 on both targets. On the candidate, ordinary retained one line and __proto__ gained a second line. Both reference outputs retained one line.",
+      "scopeJustification": "Both names satisfy the scoped filename restrictions. The fixture has two ordinary build edges and no phony dependencies. The retained check involving __proto__ exercised variable bindings, while this case exercises persisted build state for an output filename.",
+      "classification": "explicit",
+      "probe": "proto-output-no-op.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "A retry would rerun the unchanged command and replace the partial output with the updated input if this clause requires invalidating earlier successful state after a failed rebuild.",
+      "observed": "On both targets, the initial build wrote first and a second invocation was a no-op. After the input changed to second, the same command overwrote out with partial and exited unsuccessfully. After the failure marker was removed, both targets exited 0 without rerunning the command and left partial in out.",
+      "scopeJustification": "The clause prohibits recording a failed command as successful. It leaves open whether a failed rebuild must invalidate an earlier successful record when the failed command leaves a newer output behind. Both targets exhibited the same behavior.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

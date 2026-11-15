@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 2,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/kanboard/attempts/2/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/kanboard/attempts/2/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/kanboard/attempts/2/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 1,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Destination insertion shifts subsequent tasks and source closes its gap. A task has one location and stable id; operations keep contiguous order.",
+        "expected": "Pinned Kanboard preserved A and B at Backlog positions 1 and 2 after closing and reopening A. Moving C into Backlog at position 1 returned true and produced C=1, A=2, B=3.",
+        "observed": "With application credentials on a fresh database, create a project named Independent. Create A and then B in its default Backlog column and C in Ready. Call closeTask and openTask on A, then call moveTaskPosition with the project ID, C's task ID, the Backlog column ID, position 1, and C's swimlane_id from getTask. Both servers returned true for all three mutations. On the candidate, getTask showed B=1 and A=2 immediately after reopening A, then C=1, B=2, A=3 after the move.",
+        "scopeJustification": "The replay combines the specified close, reopen, and cross-column insertion operations in the default swimlane. The candidate's status transitions reorder the destination tasks, so the same insertion produces a different relative order on the board."
+      }
+    ],
+    "reviewSummary": "All 16 visible checks passed. Independent probes against fresh candidate and pinned Kanboard 1.2.48 instances agreed on omitted column update defaults and project-viewer task listing. Closing and reopening a task changed its order on the candidate, producing a different order after a subsequent cross-column move.",
+    "instructions": "Repair the unchanged requirements. Recheck previous passing behavior. Held-out results are unavailable."
+  },
+  "requestHash": "4ff030b54fc957c02471c5c7edb46722e77dbed8bfac5ba504b8adb644be7986"
+}

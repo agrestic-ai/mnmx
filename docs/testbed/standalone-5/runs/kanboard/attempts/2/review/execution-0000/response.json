@@ -1,0 +1,15 @@
+{
+  "requestHash": "2ac45bd781305dadb03ad374535c1cb65715fca8f788c3cd20ea03c9d070ee80",
+  "summary": "All 16 visible checks passed. A paired probe found that moving a closed task into an occupied column shifts the active task in pinned Kanboard 1.2.48, while the candidate leaves both tasks at position 1. A separate probe found an original/contract discrepancy shared by both implementations: closing a task, moving a different task out of its column, and then reopening the closed task can leave duplicate active positions.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Destination insertion shifts subsequent tasks and source closes its gap. A task has one location and stable id; operations keep contiguous order.",
+      "expected": "Using application credentials on fresh data, create project Probe, create task Closed in Backlog and task Active in Ready, call closeTask for Closed, then call moveTaskPosition with Probe's project_id, Closed's task_id and swimlane_id, Ready's column_id, and position 1. Pinned Kanboard 1.2.48 returns true. getTask reports Closed at Ready position 1 with is_active=0 and Active at Ready position 2 with is_active=1. After openTask for Closed, the positions remain 1 and 2.",
+      "observed": "With the same calls, the candidate returns true for the move. getTask reports both Closed and Active in Ready at position 1. After openTask for Closed, both tasks are active and still have position 1.",
+      "scopeJustification": "The probe uses the default swimlane, two default columns in one project, and only accepted task methods. The movement entry requires destination insertion to shift subsequent tasks and applies to this successful move of a closed task."
+    }
+  ]
+}

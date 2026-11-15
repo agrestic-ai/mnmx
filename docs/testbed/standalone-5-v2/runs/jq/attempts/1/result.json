@@ -1,0 +1,49 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "01fbba2d15b9dd8a1b8890a8f93303748332d2ec4dbf2cfb7d4c0488b1136283",
+      "index.mjs": "379894163ebf675c609fbad124b245755a83cf8395d2632ed886f6ea335d68c2"
+    },
+    "archiveSha256": "c72d3d014850dd9ff2ef03a4d8863ffca5c7857e3d2c2d12e1ebeba25565c397"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/review/execution-0001/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-fdcfc1b861cee7ed36f5bdec"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+        "expected": "For `-c '.[] | 10 / .'` on `[2,0,5]`, exit nonzero and emit a division-by-zero diagnostic. The goal leaves preservation of the earlier result unspecified.",
+        "observed": "The candidate exited 2 with empty stdout. The reference emitted `5` and exited 5. Both wrote a division-by-zero diagnostic to stderr.",
+        "scopeJustification": "The failure requirement specifies the exit status and diagnostic. It does not say whether successful results from the same input must remain visible when a later stream element fails.\nIndependent scope adjudication: Both reported outcomes satisfy the required nonzero exit and stderr diagnostic. The contract leaves stdout unspecified when a later element of the same input triggers an error, so preservation of the earlier result is ambiguous.",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-ad5dc79060fd678398d086f2",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "status": "pass",
+      "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"\nFilter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"",
+      "introducedAt": 0
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "arithmetic",
+    "requirementQuote": "Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22.",
+    "expected": "The reference exits 0 with no output for `(1 / .denominator) + .values[]` on `{\"denominator\":0,\"values\":[]}`.",
+    "observed": "The candidate exits 2 with no output and reports division by zero. Both adapters emit 3.5 for `{\"denominator\":2,\"values\":[3]}` and report division by zero for `{\"denominator\":0,\"values\":[3]}`.",
+    "scopeJustification": "The goal fixes the order of emitted pairs. Whether an empty right stream suppresses evaluation of an erroring left operand is unspecified.\nIndependent scope adjudication: The contract specifies Cartesian-product output order and requires a nonzero exit if division by zero is evaluated. It leaves open whether an empty right stream suppresses evaluation of the left operand.",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

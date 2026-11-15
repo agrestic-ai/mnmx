@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-d005c38fec9d94a6302b2222",
+  "attempt": 2,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "requirementQuote": "A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution.",
+    "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+    "observed": "The initial build exited 0 and wrote one line to each output. The unchanged second build exited 0 on both targets. On the candidate, ordinary retained one line and __proto__ gained a second line. Both reference outputs retained one line.",
+    "scopeJustification": "Both names satisfy the scoped filename restrictions. The fixture has two ordinary build edges and no phony dependencies. The retained check involving __proto__ exercised variable bindings, while this case exercises persisted build state for an output filename.\nIndependent scope adjudication: Both output names are in scope, and neither default target has a phony dependency. The contract requires the unchanged second build to execute no commands. The probe resolves index.mjs from argv[2], uses the same public CLI for either target, and checks the output contents produced by the fixture’s append command.",
+    "classification": "explicit",
+    "probe": "proto-output-no-op.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "555853d87bbf434756b13df1f96c8c3e1579be4ed1fe8235abdfb0c460441882"
+}

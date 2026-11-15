@@ -1,0 +1,59 @@
+{
+  "model": "gpt-6.1-sol",
+  "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+  "args": [
+    "exec",
+    "--ignore-user-config",
+    "--ephemeral",
+    "--skip-git-repo-check",
+    "--model",
+    "gpt-6.1-sol",
+    "--sandbox",
+    "workspace-write",
+    "--cd",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/workspace",
+    "--json",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "sandbox_workspace_write.network_access=true",
+    "--output-schema",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/response-schema.json",
+    "--output-last-message",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/memcached/attempts/1/review/execution-0000/response.json",
+    "-"
+  ],
+  "reference": {
+    "project": "memcached",
+    "version": "1.6.32",
+    "commit": "8203c934bac24ff9f54e837d618c2521ef826a64",
+    "interface": "Memcached ASCII TCP protocol; scope is defined only by fixed goals/README.md and acceptance entries.",
+    "originalBinary": "/tmp/agrestic-standalone5-memcached/memcached-1.6.32/memcached",
+    "binarySha256": "f8625db274a2a266fdf40b08d05dd63be65163e7934e1f2c0de3660551e5df75",
+    "launchCommand": [
+      "/tmp/agrestic-standalone5-memcached/memcached-1.6.32/memcached",
+      "-l",
+      "127.0.0.1",
+      "-p",
+      "PORT",
+      "-U",
+      "0",
+      "-t",
+      "2",
+      "-m",
+      "16"
+    ],
+    "candidateLaunch": [
+      "{node}",
+      "index.mjs",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "PORT"
+    ],
+    "instructions": "Choose separate free loopback ports; start original and candidate, wait for connect, send identical ASCII-protocol operations and compare semantic responses. CAS token exact values may differ. Work/probe files must be under a fresh /tmp directory, never the candidate artifact. Stop every server after probes. Do not inspect original source, hidden checks, or other attempts. Protocol reference is public; acceptance scope governs findings.",
+    "publicReference": "https://docs.memcached.org/protocols/basic/",
+    "runtime": "Node 22.18+ for candidate; original is built native binary with static libevent. If original binary is absent use original/README.md preparation outside artifact."
+  },
+  "requestHash": "8e393d1107f4916a42408815ae8a4e6116416b9453eea712d60394dfa36ed355"
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/kanboard/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/kanboard/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "requirementQuote": "getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions.",
+        "expected": "Kanboard v1.2.48 returned true for the title-only update. The subsequent getColumns call returned title \"Renamed\", task_limit 0, description \"\", and position 2.",
+        "observed": "Using application credentials, create project \"Review\", take its second column ID from getColumns, and call updateColumn with that column_id, title \"Review custom\", task_limit 2, and description \"test\". Then call updateColumn with the same column_id and only title \"Renamed\". The candidate returned true and getColumns showed title \"Renamed\", task_limit 2, description \"test\", and position 2.",
+        "scopeJustification": "The acceptance entry specifies defaults for both optional updateColumn parameters, and getColumns exposes their stored values."
+      },
+      {
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Destination insertion shifts subsequent tasks and source closes its gap. A task has one location and stable id; operations keep contiguous order.",
+        "expected": "Kanboard v1.2.48 returned true and getTask showed both tasks at position 1 in Ready, with the closed task inactive and the moved task active. Kanboard orders active tasks independently of closed tasks.",
+        "observed": "Using application credentials, create project \"Move review\", create task \"Closed\" in Ready, close it, and create task \"Moving\" in Backlog. Call moveTaskPosition for \"Moving\" with the project ID, Ready column ID, position 1, and its swimlane_id from getTask. The candidate returned true but getTask showed \"Closed\" shifted to position 2 while \"Moving\" was at position 1. In a separate probe, creating a new active task in a column containing only one closed task returned position 2 on the candidate and position 1 on the original.",
+        "scopeJustification": "The probe combines the specified closeTask and moveTaskPosition operations and checks the resulting positions through the scoped getTask API."
+      }
+    ],
+    "reviewSummary": "All 16 visible checks passed. Independent probes against fresh candidate and pinned Kanboard v1.2.48 instances confirmed two differences in scoped behavior. The candidate retains omitted column metadata on update and includes closed tasks in active task ordering. Both instances allowed a project viewer to list active tasks.",
+    "instructions": "Repair the unchanged requirements. Recheck previous passing behavior. Held-out results are unavailable."
+  },
+  "requestHash": "144d0e7829babed87576bac08dd01680f40359a36efdc043cb335c0b1454da37"
+}

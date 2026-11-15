@@ -1,0 +1,40 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 2,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/mermaid/attempts/2/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/mermaid/attempts/2/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/mermaid/attempts/2/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 1,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "requirementQuote": "Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+        "expected": "`flowchart LR\\nA[\"Wait; then go\"] --> B[Done]` renders the labels `Wait; then go` and `Done`.",
+        "observed": "The candidate rejected the render with `Error: Unclosed quote`. The control with `Wait then go` rendered, and the reference rendered both labels with the semicolon intact.",
+        "scopeJustification": "The input uses an ordinary double-quoted rectangle label and a scoped directed edge. The semicolon is punctuation inside the label.\nIndependent scope adjudication: The flow grammar permits double-quoted bracketed labels, and the API requires the supplied labels to be visible. The semicolon is ordinary punctuation inside the quoted label and must be preserved.",
+        "classification": "explicit",
+        "probe": "quoted-semicolon.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-061568efeda4cfaed727dabd",
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "source": "import { createServer } from 'node:http';\nimport { stat, readFile } from 'node:fs/promises';\nimport { resolve, extname, sep } from 'node:path';\nprocess.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers';\nconst target=resolve(process.argv[2]);\nlet browser, server;\nconst timeout=setTimeout(()=>{ void (async()=>{ try {await browser?.close();} finally {server?.closeAllConnections(); server?.close();} })(); },20000);\nlet status='infrastructure', detail;\ntry {\n  try { await stat(resolve(target,'index.html')); } catch(e) { if(e.code==='ENOENT') {status='fail';} throw e; }\n  const {chromium}=await import('/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');\n  server=createServer(async(req,res)=>{\n    try {\n      const path=resolve(target,'.'+new URL(req.url,'http://localhost').pathname);\n      if(!path.startsWith(target+sep)){res.writeHead(403).end();return;}\n      const data=await readFile(path);\n      res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'})[extname(path)]||'application/octet-stream');\n      res.end(data);\n    } catch {res.writeHead(404).end();}\n  });\n  await new Promise((ok,bad)=>{server.once('error',bad);server.listen(0,'127.0.0.1',ok);});\n  browser=await chromium.launch({timeout:8000,args:['--no-sandbox','--single-process','--no-zygote']});\n  const page=await browser.newPage();\n  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{timeout:6000});\n  const result=await page.evaluate(async ()=>{\n    if(typeof window.mermaid?.initialize!=='function'||typeof window.mermaid?.render!=='function') return {status:'fail',detail:'Missing Mermaid public API'};\n    window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',htmlLabels:false});\n    let i=0;\n    async function render(source) {\n      let result;\n      try { result=await window.mermaid.render('review'+ ++i,source); } catch(e){return {error:String(e).split('\\n')[0]};}\n      const host=document.createElement('div');\n      document.body.append(host);\n      host.innerHTML=result.svg;\n      const svg=host.querySelector('svg');\n      if(!svg)return {error:'Missing SVG'};\n      const viewport=svg.getBoundingClientRect();\n      const labels=[...svg.querySelectorAll('text')].map(t=>{\n        const r=t.getBoundingClientRect();\n        const walker=document.createTreeWalker(t,NodeFilter.SHOW_TEXT);\n        const chunks=[];\n        while(walker.nextNode())chunks.push(walker.currentNode.data);\n        return {text:t.textContent,chunks,left:r.left-viewport.left,right:r.right-viewport.left,top:r.top-viewport.top,bottom:r.bottom-viewport.top};\n      });\n      host.remove();\n      return {labels,width:viewport.width,height:viewport.height};\n    }\n    const result=(ok,detail)=>({status:ok?'pass':'fail',detail});\n\n    const control=await render('flowchart LR\\nA[\"Wait then go\"] --> B[Done]');\n    if(!control.labels?.some(t=>t.text==='Wait then go')||!control.labels.some(t=>t.text==='Done'))\n      return result(false,'Plain quoted control: '+JSON.stringify(control));\n    const actual=await render('flowchart LR\\nA[\"Wait; then go\"] --> B[Done]');\n    return result(actual.labels?.some(t=>t.text==='Wait; then go')&&actual.labels.some(t=>t.text==='Done'),\n      'Plain quoted control rendered. Semicolon case: '+JSON.stringify(actual));\n  });\n  ({status,detail}=result);\n} catch(e) {detail=String(e);} finally {\n  if(browser)await browser.close();\n  if(server?.listening)await new Promise(ok=>server.close(ok));\n  clearTimeout(timeout);\n}\nconsole.log(JSON.stringify({status,detail}));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "0db4749e3feec3b1dde7729deadbe51435af649ee8336794efac007dae98ec39"
+}

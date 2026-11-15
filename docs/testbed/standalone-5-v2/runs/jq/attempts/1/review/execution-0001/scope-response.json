@@ -1,0 +1,15 @@
+{
+  "requestHash": "e8f8f687a9aefd22a5409012e7087685e34461084476bb79853a495839e7960e",
+  "decisions": [
+    {
+      "index": 0,
+      "classification": "explicit",
+      "reason": "The access requirement covers `.EOF` as ordinary property access and explicitly makes `. EOF` invalid syntax. The exit requirements call for status 0 on success and a nonzero status with a stderr diagnostic for invalid syntax. The probe uses argv[2] to invoke the same public CLI for either target and checks the result, statuses, and diagnostic presence."
+    },
+    {
+      "index": 1,
+      "classification": "ambiguous",
+      "reason": "Both reported outcomes satisfy the required nonzero exit and stderr diagnostic. The contract leaves stdout unspecified when a later element of the same input triggers an error, so preservation of the earlier result is ambiguous."
+    }
+  ]
+}

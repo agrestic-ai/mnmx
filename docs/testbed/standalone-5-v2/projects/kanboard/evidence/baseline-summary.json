@@ -1,0 +1,43 @@
+{
+  "finalBaselineFiles": {
+    "visible": "baseline-visible-02.json",
+    "heldout": "baseline-heldout-02.json"
+  },
+  "results": {
+    "visible": {
+      "pass": 21,
+      "total": 22,
+      "failures": [
+        {
+          "id": "kanboard-visible-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "fail",
+          "detail": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n+   1\n-   2\n  ]\n"
+        }
+      ]
+    },
+    "heldout": {
+      "pass": 21,
+      "total": 22,
+      "failures": [
+        {
+          "id": "kanboard-heldout-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "fail",
+          "detail": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n    2,\n+   1\n-   3\n  ]\n"
+        }
+      ]
+    }
+  },
+  "expectedOriginalFailures": {
+    "kanboard-visible-19": "Pinned original yields duplicate all-task positions [1,1] after an active insertion beside a closed task. Corrected contract requires [1,2].",
+    "kanboard-heldout-19": "Pinned original yields positions [1,2,1] in a mixed-status composed move. Corrected contract requires [1,2,3]."
+  },
+  "calibration": "Initial outputs retained as -01. Kanboard initial evaluation ran concurrent RPC calls through a shared request-id assertion; corrected to sequential requests before freezing. Mermaid initial matcher did not normalize whitespace across wrapped SVG tspans; corrected without relaxing exact full-label content."
+}

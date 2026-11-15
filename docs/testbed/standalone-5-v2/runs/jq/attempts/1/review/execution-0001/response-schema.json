@@ -1,0 +1,77 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requestHash": {
+      "type": "string",
+      "const": "e8f8f687a9aefd22a5409012e7087685e34461084476bb79853a495839e7960e"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "goalId": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "requirementQuote": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "string"
+          },
+          "scopeJustification": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "explicit",
+              "ambiguous",
+              "out-of-scope"
+            ]
+          },
+          "probe": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "goalId",
+          "entryId",
+          "requirementQuote",
+          "expected",
+          "observed",
+          "scopeJustification",
+          "classification",
+          "probe"
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestHash",
+    "summary",
+    "verdict",
+    "findings"
+  ]
+}

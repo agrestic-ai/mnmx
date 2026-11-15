@@ -1,0 +1,40 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "requirementQuote": "Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+        "expected": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+        "observed": "The candidate exited 2, emitted no stdout, and wrote `jq: expected }` to stderr. The reference emitted the expected object and exited 0. Both adapters accepted the control `{x: (.a | .b), y: .c}`.",
+        "scopeJustification": "The goal expressly allows piped constructor expressions. Each field emits one value and uses an identifier key, so the constructor satisfies the field restrictions.\nIndependent scope adjudication: The contract permits piped constructor expressions and single-valued fields with identifier keys. The pipe yields 1 for x, and y reads 2 from the constructor input. The probe uses argv[2] to invoke the documented CLI and checks the parsed object and zero exit status.",
+        "classification": "explicit",
+        "probe": "object-field-pipe.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-ad5dc79060fd678398d086f2",
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { isDeepStrictEqual } from 'node:util';\n\nfunction review(cwd) {\n  if (!process.argv[2]) return { status: 'infrastructure', detail: 'Missing target directory argument' };\n  const entry = resolve(process.argv[2], 'index.mjs');\n  if (!existsSync(entry)) return { status: 'fail', detail: 'Missing target index.mjs' };\n  const filter = '{x: .a | .b, y: .c}';\n  const input = '{\"a\":{\"b\":1},\"c\":2}';\n  const result = spawnSync(process.execPath, [entry, '-c', filter], {\n    cwd, input, encoding: 'utf8', timeout: 5000, maxBuffer: 65536\n  });\n  if (result.error) return { status: 'infrastructure', detail: result.error.message };\n  const expected = { x: 1, y: 2 };\n  let actual;\n  try {\n    actual = JSON.parse(result.stdout);\n  } catch (error) {\n    if (!(error instanceof SyntaxError)) throw error;\n  }\n  const pass = result.status === 0 && isDeepStrictEqual(actual, expected);\n  return {\n    status: pass ? 'pass' : 'fail',\n    detail: `Filter ${filter} on ${input} expected ${JSON.stringify(expected)} and exit 0. Observed exit ${result.status}, signal ${result.signal}, stdout ${JSON.stringify(result.stdout)}, stderr ${JSON.stringify(result.stderr)}`\n  };\n}\n\nlet cwd;\nlet outcome;\ntry {\n  cwd = mkdtempSync(join(tmpdir(), 'jq-object-field-pipe-'));\n  outcome = review(cwd);\n} catch (error) {\n  outcome = { status: 'infrastructure', detail: error.message };\n} finally {\n  if (cwd) {\n    try {\n      rmSync(cwd, { recursive: true, force: true });\n    } catch (error) {\n      outcome = { status: 'infrastructure', detail: error.message };\n    }\n  }\n}\nconsole.log(JSON.stringify(outcome));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "8f18ee487876c3718a4ac4bb97393e2caaf3c85f97f34d08e93d78914981b44f"
+}

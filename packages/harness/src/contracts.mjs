@@ -32,6 +32,12 @@ export function normalize(input,base){
  if(!c.checks||typeof c.checks.root!=='string')throw Error('checks.root required');c.checks.root=realpathSync(resolve(base,c.checks.root));
  c.maxRepairs??=2;c.agentTimeoutMs??=1200000;c.checkTimeoutMs??=30000;
  for(const key of ['maxRepairs','agentTimeoutMs','checkTimeoutMs'])if(!Number.isSafeInteger(c[key])||c[key]<(key==='maxRepairs'?0:1))throw Error('Invalid '+key);
+ if(c.reviewerProbes){
+  const p=c.reviewerProbes;
+  if(typeof p!=='object'||typeof p.original!=='string')throw Error('reviewerProbes.original directory required');
+  p.original=realpathSync(resolve(base,p.original));p.timeoutMs??=60000;p.repetitions??=2;
+  if(!Number.isSafeInteger(p.timeoutMs)||p.timeoutMs<1||!Number.isSafeInteger(p.repetitions)||p.repetitions<2)throw Error('Probe timeout must be positive and repetitions at least two');
+ }
  const ids=new Set();const all=[];const bundle=loadGoals(c.bundle);
  for(const split of ['visible','heldout']){
   const suites=c.checks[split]??[];if(split==='visible'&&!suites.length)throw Error('Visible suites required');if(!Array.isArray(suites))throw Error('Suites must be arrays');
@@ -51,17 +57,18 @@ export function normalize(input,base){
  return c;
 }
 const string={type:'string'};
-export function responseSchema(kind){
- const fields={requestHash:string,summary:string};
+export function responseSchema(kind,options={}){
+ const fields={requestHash:options.requestHash?{type:'string',const:options.requestHash}:string,summary:string};
  if(kind==='review'){fields.verdict={type:'string',enum:['pass','fail']};fields.findings={type:'array',items:{type:'object',additionalProperties:false,properties:Object.fromEntries(['goalId','entryId','requirementQuote','expected','observed','scopeJustification'].map(k=>[k,string])),required:['goalId','entryId','requirementQuote','expected','observed','scopeJustification']}};}
+ if(kind==='review'&&options.probes){const f=fields.findings.items;f.properties.classification={type:'string',enum:['explicit','ambiguous','out-of-scope']};f.properties.probe={type:['string','null']};f.required.push('classification','probe');}
  return {type:'object',additionalProperties:false,properties:fields,required:Object.keys(fields)};
 }
 export function validateResponse(request,response,goals){
- const fields=Object.keys(responseSchema(request.kind).properties);
+ const fields=Object.keys(responseSchema(request.kind,{probes:!!request.probes}).properties);
  if(!response||typeof response!=='object'||Object.keys(response).some(k=>!fields.includes(k))||response.requestHash!==request.requestHash||typeof response.summary!=='string'||!response.summary.trim())throw Error('Invalid or unbound agent response');
  if(request.kind==='review'){
   if(!['pass','fail'].includes(response.verdict)||!Array.isArray(response.findings)||(response.verdict==='pass')!==(response.findings.length===0))throw Error('Invalid review verdict/findings');
-  for(const f of response.findings){for(const k of ['goalId','entryId','requirementQuote','expected','observed','scopeJustification'])if(typeof f[k]!=='string'||!f[k].trim())throw Error('Finding missing '+k);const g=goals.find(g=>g.id===f.goalId);if(!g||typeof g.acceptance[f.entryId]!=='string'||!g.acceptance[f.entryId].includes(f.requirementQuote))throw Error('Finding does not cite exact acceptance text');}
+  for(const f of response.findings){if(request.probes&&(!['explicit','ambiguous','out-of-scope'].includes(f.classification)||(typeof f.probe!=='string'&&f.probe!==null)))throw Error('Probe finding needs classification and probe');for(const k of ['goalId','entryId','requirementQuote','expected','observed','scopeJustification'])if(typeof f[k]!=='string'||!f[k].trim())throw Error('Finding missing '+k);const g=goals.find(g=>g.id===f.goalId);if(!g||typeof g.acceptance[f.entryId]!=='string'||!g.acceptance[f.entryId].includes(f.requirementQuote))throw Error('Finding does not cite exact acceptance text');}
  }
 }
 export async function measure(bundle,cases,rows,evidenceIdentity){

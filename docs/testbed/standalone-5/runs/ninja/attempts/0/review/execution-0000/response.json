@@ -1,0 +1,31 @@
+{
+  "requestHash": "886bf0d45dcd00dfe2a284174fcf0a85382f76144c2577c472973f84ee37a149",
+  "summary": "The harness passed 19 of 20 checks. Its depfile check left the candidate output at `alpha|header` instead of `alpha|changedheader`. In separate scratch fixtures, both implementations rebuilt when a source header listed in a depfile changed directly. When the discovered header had a producer, only the pinned original rebuilt it and refreshed the consumer output. The pinned original also rejected an existing file as an unknown explicit target and resolved a `./out` dependency to its producer. The candidate failed both comparisons.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded.",
+      "expected": "After `seed` changes, the default build should run the discovered header's producer before rebuilding `out`. The pinned original exited 0, ran `cp seed header` followed by the consumer command, and produced `alpha|changedheader`.",
+      "observed": "Use this manifest:\nrule gen\n  command = cp seed header\nrule r\n  command = cat src header > out && echo \"out: header\" > out.d\n  depfile = out.d\nbuild header: gen seed\nbuild out: r src\ndefault out\n\nWrite `alpha|` to `src` and `header` to `seed`, both without trailing newlines. Run the CLI with `header`, then with no arguments. Wait at least one second, replace `seed` with `changedheader`, and invoke the CLI again with no arguments. The candidate exited 0 without running either command and left `out` at `alpha|header`.",
+      "scopeJustification": "The depfile contains one target and one simple relative dependency. That dependency is the output of an ordinary build edge in the same manifest. The candidate checks the discovered file's timestamp without traversing its producer, so a newer producer input cannot trigger the rebuild."
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "failure",
+      "requirementQuote": "Missing inputs without a producer, unknown explicit targets, and dependency cycles fail nonzero with a nonempty stderr or stdout diagnostic.",
+      "expected": "The pinned original exited 1 and printed `ninja: error: unknown target 'other'`.",
+      "observed": "Write `rule r\\n  command = touch out\\nbuild out: r\\n` as the manifest, create an empty file named `other`, and invoke the CLI with `other` as its sole argument. The candidate exited 0 with empty stdout and stderr.",
+      "scopeJustification": "`other` has no entry in the manifest. Its presence on disk does not make it a known explicit target."
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "requirementQuote": "Build dependencies before dependents.",
+      "expected": "The pinned original exited 0, ran the producer for `out` before the command for `result`, and wrote `hi\\n` to both files.",
+      "observed": "In an empty fixture, write `rule r\\n  command = echo hi > $out\\nbuild out: r\\nbuild result: r ./out\\ndefault result\\n` and invoke the CLI with no arguments. The candidate exited 1 with `missing input or unknown target: ./out` and created neither output.",
+      "scopeJustification": "`out` and `./out` name the same path in the working directory. The manifest uses ordinary relative paths and needs no escaping or symlink resolution."
+    }
+  ]
+}

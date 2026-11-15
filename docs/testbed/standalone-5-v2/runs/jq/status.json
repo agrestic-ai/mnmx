@@ -1,0 +1,1640 @@
+{
+  "schemaVersion": 1,
+  "output": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq",
+  "status": "pass",
+  "goalsFixed": true,
+  "liveAccepted": true,
+  "heldoutComplete": true,
+  "totalAttempts": 3,
+  "liveRepairSuccess": true,
+  "repairSuccess": true,
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "visible": {
+        "repaired": [],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      },
+      "probes": {
+        "repaired": [
+          "review-ad5dc79060fd678398d086f2"
+        ],
+        "regressed": []
+      }
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "visible": {
+        "repaired": [],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      },
+      "probes": {
+        "repaired": [
+          "review-fdcfc1b861cee7ed36f5bdec"
+        ],
+        "regressed": []
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 0,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/0/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "BUILDER-REPORT.md": "61853e3e03e980961f80482c5db84d9e694cd0d6257d8772c561ccad92fc4916",
+          "index.mjs": "6c496aca292dc428b558d75445f79b58aea8e9d7269fb002cbd6f1f7c1d52867"
+        },
+        "archiveSha256": "f40108e95cacd4ab9eb5dad933baec170f38af96eb0498adf041a1846438cd4e"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/0/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/0/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [
+        "review-ad5dc79060fd678398d086f2"
+      ],
+      "quarantined": [
+        {
+          "index": 1,
+          "finding": {
+            "goalId": "jq-cli",
+            "entryId": "exit-errors",
+            "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+            "expected": "For `-c '1 / .'` with stdin `0\\n2`, the exit-errors entry calls for a nonzero exit and a diagnostic. The goals leave continuation after a failing input unspecified.",
+            "observed": "The candidate exited 2 with a division-by-zero diagnostic and no stdout. The reference diagnosed division by zero, emitted `0.5` for the second input, and exited 0.",
+            "scopeJustification": "The candidate satisfies the stated error-exit rule in this case. The reference's continuation and final status expose a contract discrepancy, which does not establish a candidate defect.\nIndependent scope adjudication: The contract requires a nonzero exit and a stderr diagnostic for division by zero, both of which the reported candidate behavior satisfies. It leaves continuation after the error unspecified, so the reference's processing of the second input establishes no additional requirement. No probe was supplied.",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false
+        }
+      ],
+      "persistentResults": [],
+      "visible": [
+        {
+          "id": "jq-visible-01",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-02",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-03",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-04",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-05",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-06",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-07",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-08",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-09",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-10",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-11",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-12",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-13",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-14",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-15",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-16",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-17",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-18",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-19",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-20",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-21",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-22-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-23-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-24-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-25",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-26",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-27",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-28",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-29",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-30",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "jq-heldout-01",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-02",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-03",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-04",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-05",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-06",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-07",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-08",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-09",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-10",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-11",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-12",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-13",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-14",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-15",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-16",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-17",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-18",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-19",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-20",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-21",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-22",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-23-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-24-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-25-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-26",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-27",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-28",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-29",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-30",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-31",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-ad5dc79060fd678398d086f2",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "fail",
+          "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 2, signal null, stdout \"\", stderr \"jq: expected }\\n\"\nFilter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 2, signal null, stdout \"\", stderr \"jq: expected }\\n\"",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-fdcfc1b861cee7ed36f5bdec",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "fail",
+          "detail": "{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":0,\"stdout\":\"{\\\"EOF\\\":17}\\n\",\"stderr\":\"\",\"signal\":null}]}\n{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":0,\"stdout\":\"{\\\"EOF\\\":17}\\n\",\"stderr\":\"\",\"signal\":null}]}",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": false
+    },
+    {
+      "attempt": 1,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "BUILDER-REPORT.md": "01fbba2d15b9dd8a1b8890a8f93303748332d2ec4dbf2cfb7d4c0488b1136283",
+          "index.mjs": "379894163ebf675c609fbad124b245755a83cf8395d2632ed886f6ea335d68c2"
+        },
+        "archiveSha256": "c72d3d014850dd9ff2ef03a4d8863ffca5c7857e3d2c2d12e1ebeba25565c397"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/review/execution-0001/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [
+        "review-fdcfc1b861cee7ed36f5bdec"
+      ],
+      "quarantined": [
+        {
+          "index": 1,
+          "finding": {
+            "goalId": "jq-cli",
+            "entryId": "exit-errors",
+            "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+            "expected": "For `-c '.[] | 10 / .'` on `[2,0,5]`, exit nonzero and emit a division-by-zero diagnostic. The goal leaves preservation of the earlier result unspecified.",
+            "observed": "The candidate exited 2 with empty stdout. The reference emitted `5` and exited 5. Both wrote a division-by-zero diagnostic to stderr.",
+            "scopeJustification": "The failure requirement specifies the exit status and diagnostic. It does not say whether successful results from the same input must remain visible when a later stream element fails.\nIndependent scope adjudication: Both reported outcomes satisfy the required nonzero exit and stderr diagnostic. The contract leaves stdout unspecified when a later element of the same input triggers an error, so preservation of the earlier result is ambiguous.",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false
+        }
+      ],
+      "persistentResults": [
+        {
+          "id": "review-ad5dc79060fd678398d086f2",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"\nFilter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"",
+          "introducedAt": 0
+        }
+      ],
+      "visible": [
+        {
+          "id": "jq-visible-01",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-02",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-03",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-04",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-05",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-06",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-07",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-08",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-09",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-10",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-11",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-12",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-13",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-14",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-15",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-16",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-17",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-18",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-19",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-20",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-21",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-22-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-23-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-24-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-25",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-26",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-27",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-28",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-29",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-30",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "jq-heldout-01",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-02",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-03",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-04",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-05",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-06",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-07",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-08",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-09",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-10",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-11",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-12",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-13",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-14",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-15",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-16",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-17",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-18",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-19",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-20",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-21",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-22",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-23-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-24-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-25-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-26",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-27",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-28",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-29",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-30",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-31",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-ad5dc79060fd678398d086f2",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"\nFilter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-fdcfc1b861cee7ed36f5bdec",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "fail",
+          "detail": "{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":0,\"stdout\":\"{\\\"EOF\\\":17}\\n\",\"stderr\":\"\",\"signal\":null}]}\n{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":0,\"stdout\":\"{\\\"EOF\\\":17}\\n\",\"stderr\":\"\",\"signal\":null}]}",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": false
+    },
+    {
+      "attempt": 2,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/2/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "BUILDER-REPORT.md": "d3204450ce76f2be8470b4d1084109ec3a809e939acd3177cb6a8d638162ce2f",
+          "index.mjs": "2268234496d3da00730f7d24ee8ebfdfceff7800fbaaa846a970b9aec0f136e7"
+        },
+        "archiveSha256": "a1eb987f5fc94aa42a7ba8421f8ae08e1af342764efc7203591fc8b1420b991e"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/2/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/2/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "pass",
+      "passed": true,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [
+        {
+          "index": 0,
+          "finding": {
+            "goalId": "jq-cli",
+            "entryId": "arithmetic",
+            "requirementQuote": "Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22.",
+            "expected": "The reference exits 0 with no output for `(1 / .denominator) + .values[]` on `{\"denominator\":0,\"values\":[]}`.",
+            "observed": "The candidate exits 2 with no output and reports division by zero. Both adapters emit 3.5 for `{\"denominator\":2,\"values\":[3]}` and report division by zero for `{\"denominator\":0,\"values\":[3]}`.",
+            "scopeJustification": "The goal fixes the order of emitted pairs. Whether an empty right stream suppresses evaluation of an erroring left operand is unspecified.\nIndependent scope adjudication: The contract specifies Cartesian-product output order and requires a nonzero exit if division by zero is evaluated. It leaves open whether an empty right stream suppresses evaluation of the left operand.",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false
+        },
+        {
+          "index": 1,
+          "finding": {
+            "goalId": "jq-cli",
+            "entryId": "streams",
+            "requirementQuote": "Comma emits the left expression stream followed by the right expression stream for each input.",
+            "expected": "The reference emits `1` before exiting 5 with a division-by-zero diagnostic for `1, 1/0` on `{\"x\":{\"y\":5}}`.",
+            "observed": "The candidate exits 2 with a division-by-zero diagnostic and empty stdout.",
+            "scopeJustification": "The goal specifies stream order and requires an error diagnostic. It leaves retention of partial output on failure unspecified.\nIndependent scope adjudication: Comma specifies stream order, and division by zero requires a nonzero exit and a diagnostic. The contract leaves open whether stdout retains results produced before an error and explicitly leaves the exact non--e error code unspecified.",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false
+        },
+        {
+          "index": 2,
+          "finding": {
+            "goalId": "jq-cli",
+            "entryId": "collection-builtins",
+            "requirementQuote": "Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+            "expected": "The reference rejects `{x: 1 | . * 3}` on `null` with a syntax diagnostic. Both adapters emit `{\"x\":9}` for `{x: (1 + 2) | (. * 3)}` on `null`.",
+            "observed": "The candidate accepts `{x: 1 | . * 3}` and emits `{\"x\":3}` with exit 0.",
+            "scopeJustification": "The requirement permits piped combinations and leaves field-specific parenthesization unclear. The previously covered pipe between two property accesses is a different case.\nIndependent scope adjudication: The contract permits piped constructor expressions but does not specify field-level parenthesization rules that would require rejecting this form.",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false
+        },
+        {
+          "index": 3,
+          "finding": {
+            "goalId": "jq-cli",
+            "entryId": "input-output",
+            "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin.",
+            "expected": "The reference rejects `1\\u00a02` with U+00A0 between the digits when run with `-c .`. It exits 5 with a parse diagnostic.",
+            "observed": "The candidate exits 0 and emits `1` and `2` as separate results.",
+            "scopeJustification": "Each digit is a valid JSON value. The contract leaves open which whitespace characters may separate complete values in the input stream.\nIndependent scope adjudication: The contract requires whitespace-separated JSON values but does not define which characters may separate complete values. It does not require rejecting U+00A0 or using a specific non--e error code.",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false
+        }
+      ],
+      "persistentResults": [
+        {
+          "id": "review-ad5dc79060fd678398d086f2",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"\nFilter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-fdcfc1b861cee7ed36f5bdec",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":2,\"stdout\":\"\",\"stderr\":\"jq: expected EOF\\n\",\"signal\":null}]}\n{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":2,\"stdout\":\"\",\"stderr\":\"jq: expected EOF\\n\",\"signal\":null}]}",
+          "introducedAt": 1
+        }
+      ],
+      "visible": [
+        {
+          "id": "jq-visible-01",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-02",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-03",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-04",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-05",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-06",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-07",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-08",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-09",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-10",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-11",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-12",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-13",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-14",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-15",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-16",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-17",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-18",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-19",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-20",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-21",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-22-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-23-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-24-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-25",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-26",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-27",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-28",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-29",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-visible-v2-30",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "jq-heldout-01",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-02",
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-03",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-04",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-05",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-06",
+          "goalId": "jq-cli",
+          "entryId": "streams",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-07",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-08",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-09",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-10",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-11",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-12",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-13",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-14",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-15",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-16",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-17",
+          "goalId": "jq-cli",
+          "entryId": "fallback-variables",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-18",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-19",
+          "goalId": "jq-cli",
+          "entryId": "input-modes",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-20",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-21",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-22",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-23-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-24-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-25-v2",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-26",
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-27",
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-28",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-29",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-30",
+          "goalId": "jq-cli",
+          "entryId": "select-map",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        },
+        {
+          "id": "jq-heldout-v2-31",
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "status": "pass",
+          "detail": "Executed CLI assertion"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-ad5dc79060fd678398d086f2",
+          "goalId": "jq-cli",
+          "entryId": "collection-builtins",
+          "status": "pass",
+          "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"\nFilter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\"",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-fdcfc1b861cee7ed36f5bdec",
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "status": "pass",
+          "detail": "{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":2,\"stdout\":\"\",\"stderr\":\"jq: expected EOF\\n\",\"signal\":null}]}\n{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":2,\"stdout\":\"\",\"stderr\":\"jq: expected EOF\\n\",\"signal\":null}]}",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": true
+    }
+  ],
+  "acceptancePolicy": "visible + heldout + validated persistent probes; ambiguous findings quarantined",
+  "acceptedProbes": [
+    {
+      "id": "review-ad5dc79060fd678398d086f2",
+      "attempt": 0,
+      "index": 0,
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "requirementQuote": "Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+        "expected": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+        "observed": "The candidate exited 2, emitted no stdout, and wrote `jq: expected }` to stderr. The reference emitted the expected object and exited 0. Both adapters accepted the control `{x: (.a | .b), y: .c}`.",
+        "scopeJustification": "The goal expressly allows piped constructor expressions. Each field emits one value and uses an identifier key, so the constructor satisfies the field restrictions.\nIndependent scope adjudication: The contract permits piped constructor expressions and single-valued fields with identifier keys. The pipe yields 1 for x, and y reads 2 from the constructor input. The probe uses argv[2] to invoke the documented CLI and checks the parsed object and zero exit status.",
+        "classification": "explicit",
+        "probe": "object-field-pipe.mjs"
+      },
+      "sha256": "c57e3ffd4a962d0df1a001d665794271becb60d183b39e490a9389edc8221e29",
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs"
+    },
+    {
+      "id": "review-fdcfc1b861cee7ed36f5bdec",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr.",
+        "observed": "Both targets emitted `17` and exited 0 for `.EOF`. For `. EOF`, the candidate emitted `{\"EOF\":17}` and exited 0 with empty stderr. The reference emitted no result and exited 3 with a syntax diagnostic.",
+        "scopeJustification": "The access goal explicitly disallows whitespace between the dot and a property name. The exit-errors goal requires a nonzero exit and a diagnostic for invalid syntax.\nIndependent scope adjudication: The access requirement covers `.EOF` as ordinary property access and explicitly makes `. EOF` invalid syntax. The exit requirements call for status 0 on success and a nonzero status with a stderr diagnostic for invalid syntax. The probe uses argv[2] to invoke the same public CLI for either target and checks the result, statuses, and diagnostic presence.",
+        "classification": "explicit",
+        "probe": "dot-eof-adjacency.mjs"
+      },
+      "sha256": "1d62aa57ac89f46e71c78c57cebd66642fd384bb7fc4dca7ef46898e3c765499",
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/validation/execution-0000/proposal-000/source.mjs"
+    }
+  ],
+  "quarantineCount": 6,
+  "qualification": "Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.",
+  "corpusComplete": true
+}

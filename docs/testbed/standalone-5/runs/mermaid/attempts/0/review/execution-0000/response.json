@@ -1,0 +1,15 @@
+{
+  "requestHash": "813d5256064de64991b3aae20d58a7c0a6d50f2a2a896db5a830afe8080c65e2",
+  "summary": "The visible harness passed 15 of 16 checks. Its original-validated failure shows that the candidate does not expose `Retry` as a distinct visible loop label. Independent comparison probes were blocked before either renderer ran because Chromium startup failed with macOS Mach port permission denied.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified.",
+      "expected": "The loop displays `Retry` as its label and `Again` as the enclosed message text. The pinned original passed the visible harness check.",
+      "observed": "A minimal source exercising the same rendering path is `sequenceDiagram\\nparticipant A as Start\\nparticipant B as Done\\nNote over A,B: Shared note\\nloop Retry\\nA-->>B: Again\\nend`, where `\\n` denotes a newline. The candidate source emits one SVG text element containing `loop Retry`. In visible case mermaid-visible-12, the candidate returned an SVG and the harness measured visible bounds for `Again`, but reported `labels.Retry = null` and aggregate SVG text `StartDoneShared noteloop RetryAgain`.",
+      "scopeJustification": "This is the explicitly required `loop Label ... end` construct around a scoped sequence message. The finding concerns the supplied label being merged into the loop keyword text, with no requirement on its font, styling, or position."
+    }
+  ]
+}

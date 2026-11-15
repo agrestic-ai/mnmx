@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/kanboard/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/kanboard/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null).",
+        "expected": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+        "observed": "The candidate returned an empty result array for `Basic` with ID 101, then returned error -32000, `Authentication failed`, for `basic` with ID 102 using the same credentials. The reference returned an empty result array and echoed the request ID for both spellings.",
+        "scopeJustification": "The goal explicitly requires HTTP Basic authentication. HTTP authentication scheme names are case-insensitive, so changing the scheme capitalization leaves the credentials valid.\nIndependent scope adjudication: The contract names HTTP Basic, whose scheme name is case-insensitive, and requires successful requests to echo their IDs. The probe uses argv[2] and the documented launch and API interfaces for either target. It checks that both spellings return the same project array and echo their respective IDs. The probe does not independently assert that the array is empty.",
+        "classification": "explicit",
+        "probe": "basic-scheme-case.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-2cbf071267cdf2e9e71e1f7b",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import { spawn } from 'node:child_process';\nimport { once } from 'node:events';\nimport { access, mkdtemp, rm } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { setTimeout as delay } from 'node:timers/promises';\n\nasync function freePort() {\n  const socket = createServer();\n  try {\n    socket.listen(0, '127.0.0.1');\n    await once(socket, 'listening');\n    return socket.address().port;\n  } finally {\n    if (socket.listening) await new Promise(resolve => socket.close(resolve));\n  }\n}\n\nasync function review(target) {\n  const entry = resolve(target, 'index.mjs');\n  try { await access(entry); } catch (error) {\n    if (error.code === 'ENOENT') return { status: 'fail', detail: 'Missing index.mjs' };\n    throw error;\n  }\n  const port = await freePort();\n  const data = await mkdtemp(join(tmpdir(), 'kb-basic-case-'));\n  let child;\n  let stopped;\n  let diagnostic = '';\n  try {\n    child = spawn(process.execPath, [entry, '--port', String(port), '--data', data],\n      { cwd: data, stdio: ['ignore', 'ignore', 'pipe'] });\n    stopped = new Promise(resolve => {\n      child.once('exit', resolve);\n      child.once('error', error => { diagnostic += error.message; resolve(); });\n    });\n    child.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk).slice(-2000); });\n    const base = 'http://127.0.0.1:' + port;\n    let ready = false;\n    for (let attempt = 0; attempt < 80 && child.exitCode === null; attempt++) {\n      try {\n        const response = await fetch(base, { signal: AbortSignal.timeout(250) });\n        await response.body?.cancel();\n        ready = true;\n        break;\n      } catch (error) {\n        if (!(error instanceof TypeError) && error.name !== 'TimeoutError') throw error;\n        await delay(100);\n      }\n    }\n    if (!ready) {\n      const status = child.exitCode !== null && !/EADDRINUSE|bind|permission|ENOENT/i.test(diagnostic)\n        ? 'fail' : 'infrastructure';\n      return { status, detail: 'Adapter did not start. ' + diagnostic };\n    }\n    async function getProjects(scheme, id) {\n      const response = await fetch(base + '/jsonrpc.php', {\n        method: 'POST',\n        headers: {\n          Authorization: scheme + ' ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({ jsonrpc: '2.0', id, method: 'getAllProjects', params: {} }),\n        signal: AbortSignal.timeout(2500),\n      });\n      const body = await response.text();\n      try { return JSON.parse(body); } catch { return { httpStatus: response.status, body: body.slice(0, 200) }; }\n    }\n    const control = await getProjects('Basic', 101);\n    const lowercase = await getProjects('basic', 102);\n    const accepts = (result, id) => result?.id === id && Array.isArray(result.result) && !result.error;\n    const pass = accepts(control, 101) && accepts(lowercase, 102)\n      && JSON.stringify(control.result) === JSON.stringify(lowercase.result);\n    return { status: pass ? 'pass' : 'fail',\n      detail: 'Basic response ' + JSON.stringify(control) + ', basic response ' + JSON.stringify(lowercase) };\n  } finally {\n    if (child) {\n      child.kill('SIGTERM');\n      const timer = setTimeout(() => child.kill('SIGKILL'), 1500);\n      await stopped;\n      clearTimeout(timer);\n    }\n    await rm(data, { recursive: true, force: true });\n  }\n}\n\nlet result;\ntry { result = await review(process.argv[2]); } catch (error) {\n  result = { status: 'infrastructure', detail: String(error) };\n}\nconsole.log(JSON.stringify(result));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests."
+  },
+  "requestHash": "00d99259b295984530afa1e1f96795388d9dc22612266f574a4e3a5a2eacb86c"
+}

@@ -1,0 +1,20 @@
+import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {join,relative} from 'node:path';
+import {createHash} from 'node:crypto';
+const root=fileURLToPath(new URL('.',import.meta.url)),names=['jq','ninja','memcached','kanboard','mermaid'];
+const read=p=>JSON.parse(readFileSync(p,'utf8'));const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
+const tally=rows=>({pass:rows.filter(r=>r.status==='pass').length,total:rows.length,failed:rows.filter(r=>r.status!=='pass').map(r=>r.id)});
+const changes=(a,b)=>({fixed:a.filter(x=>x.status!=='pass'&&b.find(y=>y.id===x.id)?.status==='pass').map(x=>x.id),regressed:a.filter(x=>x.status==='pass'&&b.find(y=>y.id===x.id)?.status!=='pass').map(x=>x.id)});
+const projects=[];
+for(const name of names){const p=join(root,'runs',name);if(!existsSync(p))continue;const status=read(join(p,'status.json'));const attempts=[],executions=[];
+ for(const n of readdirSync(join(p,'attempts')).sort((a,b)=>Number(a)-Number(b))){const dir=join(p,'attempts',n);for(const phase of ['build','review']){const stage=join(dir,phase);if(!existsSync(stage))continue;for(const e of readdirSync(stage).filter(x=>x.startsWith('execution-'))){const x=join(stage,e),f=join(x,'provenance.json'),extra=join(x,'scope-review-provenance.json');let sessions=[];const stdout=join(x,'stdout.log');if(existsSync(stdout))for(const line of readFileSync(stdout,'utf8').split('\n'))try{const event=JSON.parse(line);if(event.type==='thread.started')sessions.push(event.thread_id);}catch{}
+ executions.push({attempt:Number(n),phase,execution:e,path:relative(root,x),error:existsSync(join(x,'error.json'))?read(join(x,'error.json')):null,provenance:existsSync(extra)?read(extra):existsSync(f)?read(f):null,providerSessions:sessions});}}
+ if(!existsSync(join(dir,'result.json')))continue;const r=read(join(dir,'result.json')),v=read(r.visiblePath).results,review=read(r.reviewPath),hpath=join(dir,'heldout','complete.json'),h=existsSync(hpath)?read(hpath).result.results:null;attempts.push({attempt:Number(n),visible:tally(v),heldout:h?tally(h):null,review:review.verdict,findings:review.findings,reviewSummary:review.summary,artifactArchiveSha256:r.artifact.archiveSha256,_visible:v,_heldout:h});}
+ const transitions=attempts.slice(1).map((b,i)=>({from:attempts[i].attempt,to:b.attempt,visible:changes(attempts[i]._visible,b._visible),heldout:b._heldout&&attempts[i]._heldout?changes(attempts[i]._heldout,b._heldout):null}));for(const a of attempts){delete a._visible;delete a._heldout;}
+ const pin=read(join(root,'projects',name,'run-input-hashes.json'));const mismatches=Object.entries(pin).filter(([f,h])=>sha(join(root,f))!==h).map(([f])=>f);
+ projects.push({project:name,status:status.status,inputsUnchanged:mismatches.length===0,inputMismatches:mismatches,repairSuccess:status.repairSuccess??null,liveRepairSuccess:status.liveRepairSuccess??null,attempts,transitions,executions});
+}
+const report={generatedAt:new Date().toISOString(),projects,totalProviderSessions:projects.flatMap(p=>p.executions.flatMap(e=>e.providerSessions)).length,repairSuccesses:projects.filter(p=>p.repairSuccess).length,caseTransitions:projects.flatMap(p=>p.transitions).reduce((a,t)=>{for(const s of ['visible','heldout'])if(t[s]){a[s].fixed+=t[s].fixed.length;a[s].regressed+=t[s].regressed.length;}return a;},{visible:{fixed:0,regressed:0},heldout:{fixed:0,regressed:0}})};
+writeFileSync(join(root,'summary.json'),JSON.stringify(report,null,2)+'\n');
+console.log(projects.map(p=>({project:p.project,status:p.status,inputsUnchanged:p.inputsUnchanged,attempts:p.attempts.map(a=>({attempt:a.attempt,visible:`${a.visible.pass}/${a.visible.total}`,heldout:a.heldout?`${a.heldout.pass}/${a.heldout.total}`:null,review:a.review,findings:a.findings.length})),transitions:p.transitions,executionErrors:p.executions.filter(e=>e.error).length})));console.log({sessions:report.totalProviderSessions,repairs:report.repairSuccesses,transitions:report.caseTransitions});

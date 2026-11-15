@@ -1,0 +1,23 @@
+{
+  "requestHash": "27f439c142597e867daf8939455cb2501706ad9d3b04a9ae152efb9ee01a868e",
+  "summary": "All 24 visible assertions passed. Paired CLI probes against pinned jq 1.7.1 confirmed differences in result order for composed filters and in rejection of invalid filter syntax. Additional paired probes matched for multivalued map, fallback, parenthesized constructor arithmetic, and access to missing prototype-named keys.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "requirementQuote": "Array iteration .[] emits elements in order. Comma emits the left expression stream followed by the right expression stream for each input. Pipe sends every result on its left independently through the expression on its right. Parentheses group expressions.",
+      "expected": "With argv `-c '[(\"a\", \"b\") + (\"x\", \"y\")]'` and stdin `{}`, pinned jq exits 0 and prints `[\"ax\",\"bx\",\"ay\",\"by\"]` followed by a newline.",
+      "observed": "The candidate exits 0 and prints `[\"ax\",\"ay\",\"bx\",\"by\"]` followed by a newline.",
+      "scopeJustification": "The bundle allows arbitrary composition of the listed operators. The probe uses comma streams, parentheses, string concatenation, and an array constructor. The changed stream order changes the resulting JSON array."
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With argv `-c '1 == 1 == true'` and stdin `null`, pinned jq exits 3, produces no stdout, and reports `syntax error, unexpected ==` on stderr.",
+      "observed": "The candidate exits 0, prints `true` followed by a newline, and produces no stderr.",
+      "scopeJustification": "The probe uses literals and the listed equality operator. It checks rejection of an unparenthesized comparison chain under jq syntax."
+    }
+  ]
+}

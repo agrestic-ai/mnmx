@@ -1,0 +1,37 @@
+{
+  "requestHash": "2459dd64d5d3f04d3495a84c683f7cff30d9201d891cba99f9359371d31c83b0",
+  "summary": "All supplied visible and persistent checks passed. Additional CLI comparisons found two differences whose required behavior is ambiguous and one discrepancy between the dry-run wording and the reference. No explicit probes were submitted.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "requirementQuote": "After a successful command, discovered dependencies affect future incremental rebuilds.",
+      "expected": "The initial build produces `initial` and an unchanged invocation runs no command. If a removed depfile-only input invalidates the edge, deleting `header` should let `sh compile.sh` produce `fallback` and replace `out: header` with `out:`. The next invocation should run no command.",
+      "observed": "In two runs per target, both built `initial` and skipped the unchanged invocation. After deleting `header`, the candidate exited 1 with `ninja: missing input header` on both remaining invocations and retained `initial`. The reference exited 0 on both invocations, rebuilt once, and retained `fallback`.",
+      "scopeJustification": "The failure entry also requires missing inputs without a producer to fail. The goals do not say whether a previously discovered input is subject to that rule or whether the command can run first and refresh its depfile.\nIndependent scope adjudication: The depfile and failure entries leave open whether a missing previously discovered input triggers a rebuild that can refresh the depfile or fails validation as a missing input without a producer.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding.",
+      "expected": "With global `prefix = global`, edge binding `prefix = ${prefix}.local`, and command `printf %s $prefix > $out`, evaluating the binding's right-hand side before installing the override yields `global.local` in `out`.",
+      "observed": "The candidate exited 1 with `recursive variable expansion` and produced no output. The reference exited 0 and wrote `global.local` to `out`.",
+      "scopeJustification": "The manifest entry defines which binding wins when expanding the command. It leaves the lookup context for an edge assignment's own right-hand side unspecified.\nIndependent scope adjudication: The manifest entry gives edge bindings precedence but leaves the lookup context for an edge binding's self-reference unspecified. The expected global.local result assumes a particular evaluation order.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts.",
+      "expected": "For a dirty `out` edge with command `printf done > out` and description `Generating output`, `-n` exits 0, prints the command, and leaves `out` absent.",
+      "observed": "Both targets exited 0 and left `out` absent. The candidate printed `printf done > out`. The reference printed `[1/1] Generating output` without the command.",
+      "scopeJustification": "The dry-run entry calls for printing commands, while the README exempts progress text. The candidate satisfies the literal dry-run wording and the reference displays the description in this fixture.\nIndependent scope adjudication: The dry-run entry requires printing the command, exiting successfully for a valid graph, and leaving artifacts uncreated. The progress-text exclusion leaves display formatting open, while the command-printing requirement still applies when a description is present.",
+      "classification": "explicit",
+      "probe": null
+    }
+  ]
+}

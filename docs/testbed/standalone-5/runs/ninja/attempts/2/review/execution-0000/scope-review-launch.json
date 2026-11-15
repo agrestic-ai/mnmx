@@ -1,0 +1,41 @@
+{
+  "model": "gpt-6.1-sol",
+  "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+  "args": [
+    "exec",
+    "--ignore-user-config",
+    "--ephemeral",
+    "--skip-git-repo-check",
+    "--model",
+    "gpt-6.1-sol",
+    "--sandbox",
+    "workspace-write",
+    "--cd",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/ninja/attempts/2/review/execution-0000/workspace",
+    "--json",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "sandbox_workspace_write.network_access=true",
+    "--output-schema",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/ninja/attempts/2/review/execution-0000/response-schema.json",
+    "--output-last-message",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/ninja/attempts/2/review/execution-0000/response.json",
+    "-"
+  ],
+  "reference": {
+    "project": "ninja",
+    "version": "1.12.1",
+    "commit": "2daa09ba270b0a43e1929d29b073348aa985dfaa",
+    "originalCommand": [
+      "node",
+      "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/projects/ninja/original-adapter/index.mjs"
+    ],
+    "candidateCommand": [
+      "node",
+      "<candidate>/index.mjs"
+    ],
+    "instructions": "For every additional review probe, execute the same scoped public CLI invocation against the candidate and this pinned original adapter. Do not inspect original source, the evaluator checks, or held-out data. A mismatch with a clear goal may be a product defect; when both original and candidate show the same outcome, label it baseline behavior/goal ambiguity rather than an upstream compatibility regression. Exact unspecified formatting is not a failure. Create a separate disposable build fixture for each implementation. Set cwd to that fixture; do not run Ninja inside either source/artifact tree. Side effects belong only in disposable fixtures."
+  },
+  "requestHash": "49dfa6880b62814fa2a5ff163382cc415c2b0fdce1ade1ecfd76d9cc0c42f919"
+}

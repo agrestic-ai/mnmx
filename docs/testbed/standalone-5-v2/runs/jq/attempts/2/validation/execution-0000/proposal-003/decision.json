@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 3,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "input-output",
+    "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin.",
+    "expected": "The reference rejects `1\\u00a02` with U+00A0 between the digits when run with `-c .`. It exits 5 with a parse diagnostic.",
+    "observed": "The candidate exits 0 and emits `1` and `2` as separate results.",
+    "scopeJustification": "Each digit is a valid JSON value. The contract leaves open which whitespace characters may separate complete values in the input stream.\nIndependent scope adjudication: The contract requires whitespace-separated JSON values but does not define which characters may separate complete values. It does not require rejecting U+00A0 or using a specific non--e error code.",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

@@ -1,0 +1,10 @@
+{
+  "goalId": "jq-cli",
+  "entryId": "streams",
+  "requirementQuote": "Comma emits the left expression stream followed by the right expression stream for each input.",
+  "expected": "The reference emits `1` before exiting 5 with a division-by-zero diagnostic for `1, 1/0` on `{\"x\":{\"y\":5}}`.",
+  "observed": "The candidate exits 2 with a division-by-zero diagnostic and empty stdout.",
+  "scopeJustification": "The goal specifies stream order and requires an error diagnostic. It leaves retention of partial output on failure unspecified.\nIndependent scope adjudication: Comma specifies stream order, and division by zero requires a nonzero exit and a diagnostic. The contract leaves open whether stdout retains results produced before an error and explicitly leaves the exact non--e error code unspecified.",
+  "classification": "ambiguous",
+  "probe": null
+}

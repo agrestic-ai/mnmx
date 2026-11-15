@@ -1,0 +1,37 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/memcached/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.mjs": "dd4408cde9b2b3e4454a4c9c898aa501306243d912266ba3a852ca18eee68ba0"
+    },
+    "archiveSha256": "ad043b5a705d5308bca4b5a3c098c10ffa258ad33d700256e527e0f6b315cc33"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/memcached/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/memcached/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "memcached-text",
+        "entryId": "counters",
+        "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value.",
+        "expected": "If trailing LF is accepted as numeric whitespace, `incr q 1` returns `2\\r\\n`. If every stored byte must be a decimal digit, it returns the specified CLIENT_ERROR and preserves the two original bytes.",
+        "observed": "Both targets returned STORED for `set q 0 0 2\\r\\n1\\n\\r\\n`. On `incr q 1`, the candidate returned `CLIENT_ERROR cannot increment or decrement non-numeric value` and `get q` still returned `1\\n`. The reference returned `2\\r\\n` and `get q` returned `2 `.",
+        "scopeJustification": "The counters entry defines arithmetic and the response for nonnumeric data. It leaves the treatment of trailing LF in stored data unspecified. The framing entry's whitespace rules apply to command headers.\nIndependent scope adjudication: The requirements preserve payload bytes during framing and specify the response for nonnumeric counter values, but leave open whether the counter parser accepts a trailing LF in stored data.",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "persistentResults": []
+}

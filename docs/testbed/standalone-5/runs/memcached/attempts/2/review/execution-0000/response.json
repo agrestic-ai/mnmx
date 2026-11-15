@@ -1,0 +1,15 @@
+{
+  "requestHash": "ced1e5ac3ef65e9f033ec20dfe562011264b23405417ef102aa97eb68e337e62",
+  "summary": "All 20 visible checks passed. Direct TCP comparisons matched for maximum flags, duplicate-key retrieval, noreply pipelines, empty counter rejection, and CAS token changes after a decrement that leaves the value at zero. The pinned original accepted leading ASCII spaces before commands, while the candidate rejected them. The original also accepted trailing whitespace in stored counter data. The counter contract specifies unsigned decimal data and permits different storage formatting, so the counter comparisons produced no actionable finding.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "framing",
+      "requirementQuote": "Use TCP with CRLF command lines and byte-counted storage payloads. Handle commands and payloads split across arbitrary TCP writes, and multiple complete commands pipelined in one write, without losing framing or ordering. The optional noreply suffix suppresses the normal response on valid storage, delete, incr/decr, CAS and flush commands while subsequent replies remain aligned.",
+      "expected": "On a fresh TCP connection, send `  set a 0 0 1\\r\\nx\\r\\n  get a\\r\\nquit\\r\\n` in one write. The pinned original returned `STORED\\r\\nVALUE a 0 1\\r\\nx\\r\\nEND\\r\\n` and closed the connection.",
+      "observed": "The candidate returned `ERROR\\r\\nERROR\\r\\nERROR\\r\\n` and closed the connection. It rejected both command lines and treated the storage payload as a separate command.",
+      "scopeJustification": "The pinned original recognizes these lines as valid set and get commands. The key, flags, expiry, byte count, payload, and CRLF delimiters are all within the stated bounds. The failure prevents byte-counted storage and retrieval in a valid ASCII pipeline."
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Diagram renderer</title></head><body>
+<script>
+(() => {
+'use strict';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+const clean = s => { s=s.trim(); return ((s[0]==='"' && s.at(-1)==='"') || (s[0]==="'" && s.at(-1)==="'")) ? s.slice(1,-1) : s; };
+const text = (x,y,s,extra='') => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" ${extra}>${esc(s)}</text>`;
+const width = s => Math.max(100, String(s).length*8+36);
+function shell(id,w,h,body) { return `<svg xmlns="http://www.w3.org/2000/svg" id="${esc(id)}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="graphics-document"><defs><marker id="${esc(id)}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#344054"/></marker></defs><g font-family="Arial, sans-serif" font-size="14" fill="#202939" stroke-linejoin="round">${body}</g></svg>`; }
+function flow(id,lines,dir) {
+ const nodes=new Map(), edges=[], groups=[]; let active=null;
+ function node(raw) {
+  raw=raw.trim(); const m=raw.match(/^([\w-]+)(?:\s*(\[((?:[^\]"']|"[^"]*"|'[^']*')*)\]|\{((?:[^}"']|"[^"]*"|'[^']*')*)\}))?$/);
+  if(!m) throw Error('Malformed node: '+raw);
+  const key=m[1], label=m[3]!==undefined?clean(m[3]):m[4]!==undefined?clean(m[4]):null;
+  if(!nodes.has(key)) nodes.set(key,{key,label:label??key,shape:m[4]!==undefined?'diamond':'rect',group:active});
+  else if(label!==null) {const n=nodes.get(key); n.label=label;n.shape=m[4]!==undefined?'diamond':'rect';if(active&&!n.group)n.group=active;}
+  if(active) active.members.add(key); return key;
+ }
+ for (let line of lines) {
+  line=line.trim().replace(/;\s*$/,''); if(!line||line.startsWith('%%'))continue;
+  const sg=line.match(/^subgraph\s+(.+)$/i); if(sg){active={title:clean(sg[1]),members:new Set()};groups.push(active);continue;}
+  if(/^end$/i.test(line)){active=null;continue;}
+  // Recognize arrows only outside node labels and quoted text.
+  const parts=[]; let start=0, quote=null, depth=0;
+  for(let i=0;i<line.length;i++) { const c=line[i];
+   if(quote){if(c===quote && line[i-1]!=='\\')quote=null;continue;}
+   if(c==='"'||c==="'"){quote=c;continue;}
+   if(c==='['||c==='{'){depth++;continue;} if(c===']'||c==='}'){depth--;continue;}
+   if(depth===0 && line.startsWith('-->',i)){parts.push(line.slice(start,i).trim());i+=2;let label;
+    if(line[i+1]==='|'){const end=line.indexOf('|',i+2);if(end<0)throw Error('Malformed edge');label=line.slice(i+2,end);i=end;}
+    parts.push(label);start=i+1;
+   }
+  }
+  if(parts.length)parts.push(line.slice(start).trim());else parts.push(line);
+  if(parts.length===1){node(line);continue;}
+  let from=node(parts[0]); for(let i=1;i<parts.length;i+=2){if(parts[i+1]===undefined)throw Error('Malformed edge');const to=node(parts[i+1]);edges.push({from,to,label:parts[i]===undefined?'':clean(parts[i])});from=to;}
+ }
+ if(!nodes.size)throw Error('Empty diagram');
+ // Assign ranks from the longest incoming path in the acyclic graph.
+ const rank=new Map([...nodes.keys()].map(k=>[k,0]));
+ for(let i=0;i<nodes.size;i++){let changed=false; for(const e of edges){let v=rank.get(e.from)+1;if(v>rank.get(e.to)){rank.set(e.to,v);changed=true;}} if(!changed)break;}
+ const ranks=new Map(); for(const n of nodes.values()){const r=rank.get(n.key);if(!ranks.has(r))ranks.set(r,[]);ranks.get(r).push(n);}
+ const horizontal=dir==='LR'||dir==='RL', reverse=dir==='RL'||dir==='BT';
+ const maxRank=Math.max(...rank.values()), maxCount=Math.max(...[...ranks.values()].map(a=>a.length));
+ const cellX=240,cellY=130, margin=100;
+ for(const [r,arr] of ranks){arr.forEach((n,i)=>{const primary=reverse?maxRank-r:r;const cross=i-(arr.length-1)/2+(maxCount-1)/2;n.x=margin+(horizontal?primary*cellX:cross*cellX);n.y=margin+(horizontal?cross*cellY:primary*cellY);n.w=width(n.label);n.h=n.shape==='diamond'?80:52;});}
+ const W=margin*2+(horizontal?maxRank:Math.max(0,maxCount-1))*cellX+100,H=margin*2+(horizontal?Math.max(0,maxCount-1):maxRank)*cellY+50;
+ let out='';
+ for(const g of groups){const ns=[...g.members].map(k=>nodes.get(k)).filter(Boolean);if(!ns.length)continue;const left=Math.min(...ns.map(n=>n.x-n.w/2))-25,right=Math.max(...ns.map(n=>n.x+n.w/2))+25,top=Math.min(...ns.map(n=>n.y-n.h/2))-42,bottom=Math.max(...ns.map(n=>n.y+n.h/2))+25;out+=`<rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" rx="5" fill="#f8fafc" stroke="#a8b4c4"/>`+text((left+right)/2,top+17,g.title);}
+ for(const e of edges){const a=nodes.get(e.from),b=nodes.get(e.to);let x1=a.x,y1=a.y,x2=b.x,y2=b.y;if(horizontal){const sign=Math.sign(b.x-a.x)||1;x1+=sign*a.w/2;x2-=sign*b.w/2;}else{const sign=Math.sign(b.y-a.y)||1;y1+=sign*a.h/2;y2-=sign*b.h/2;}out+=`<path d="M ${x1} ${y1} L ${x2} ${y2}" fill="none" stroke="#344054" stroke-width="1.8" marker-end="url(#${esc(id)}-arrow)"/>`;if(e.label){const x=(x1+x2)/2,y=(y1+y2)/2-10,w=width(e.label)-20;out+=`<rect x="${x-w/2}" y="${y-10}" width="${w}" height="20" fill="white"/>`+text(x,y,e.label);}}
+ for(const n of nodes.values()){if(n.shape==='diamond')out+=`<polygon points="${n.x},${n.y-n.h/2} ${n.x+n.w/2},${n.y} ${n.x},${n.y+n.h/2} ${n.x-n.w/2},${n.y}" fill="#fff5d8" stroke="#8b6c22" stroke-width="1.5"/>`;else out+=`<rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="5" fill="#e8efff" stroke="#526aa2" stroke-width="1.5"/>`;out+=text(n.x,n.y,n.label);}
+ return shell(id,W,H,out);
+}
+function sequence(id,lines){
+ const people=new Map(), items=[], stack=[];
+ function person(key,alias){if(!people.has(key))people.set(key,{key,label:alias||key});else if(alias)people.get(key).label=alias;}
+ for(let line of lines){line=line.trim().replace(/;\s*$/,'');if(!line||line.startsWith('%%'))continue;let m;
+  if((m=line.match(/^participant\s+([\w-]+)(?:\s+as\s+(.+))?$/i))){person(m[1],m[2]?clean(m[2]):null);continue;}
+  if((m=line.match(/^([\w-]+)\s*(-->>|->>)\s*([\w-]+)\s*:\s*(.*)$/))){person(m[1]);person(m[3]);items.push({type:'message',from:m[1],to:m[3],dash:m[2]==='-->>',label:clean(m[4])});continue;}
+  if((m=line.match(/^Note\s+(right of|over)\s+([\w-]+)(?:\s*,\s*([\w-]+))?\s*:\s*(.*)$/i))){person(m[2]);if(m[3])person(m[3]);items.push({type:'note',side:m[1].toLowerCase(),from:m[2],to:m[3],label:clean(m[4])});continue;}
+  if((m=line.match(/^loop\s*(.*)$/i))){const item={type:'loop',label:clean(m[1]),end:null};items.push(item);stack.push(item);continue;}
+  if(/^end$/i.test(line)){if(!stack.length)throw Error('Unexpected end');const start=stack.pop();items.push({type:'end',start});continue;}
+  throw Error('Malformed sequence');
+ }
+ if(!people.size||stack.length)throw Error('Malformed sequence');
+ let x=120;for(const p of people.values()){p.x=x;x+=220;}
+ // Include all labels and note boxes in the SVG viewport, including self messages.
+ let left=20,right=Math.max(300,x-20);
+ for(const p of people.values()){left=Math.min(left,p.x-width(p.label)/2);right=Math.max(right,p.x+width(p.label)/2);}
+ for(const item of items){if(item.type==='note'){const a=people.get(item.from).x,b=item.to?people.get(item.to).x:a,w=Math.max(140,width(item.label)),cx=item.side==='right of'?a+w/2+20:(a+b)/2;left=Math.min(left,cx-w/2);right=Math.max(right,cx+w/2);}
+  else if(item.type==='message'){const a=people.get(item.from).x,b=people.get(item.to).x,cx=a===b?a+75:(a+b)/2;left=Math.min(left,cx-width(item.label)/2);right=Math.max(right,cx+width(item.label)/2);}}
+ const shift=Math.max(0,20-left);for(const p of people.values())p.x+=shift;const W=Math.ceil(right+shift+20);let y=105;
+ for(const item of items){item.y=y;y+=item.type==='loop'?42:item.type==='end'?20:item.type==='note'?70:item.from===item.to?85:65; if(item.type==='end')item.start.end=item.y;}
+ const H=y+50;let out='';for(const p of people.values()){out+=`<line x1="${p.x}" y1="70" x2="${p.x}" y2="${H-30}" stroke="#a5afbd" stroke-dasharray="5 5"/><rect x="${p.x-70}" y="20" width="140" height="50" rx="4" fill="#e8efff" stroke="#526aa2"/>`+text(p.x,45,p.label);}
+ for(const item of items){if(item.type==='loop'){out+=`<rect x="30" y="${item.y-20}" width="${W-60}" height="${(item.end||item.y+45)-item.y+20}" fill="none" stroke="#75849c" stroke-width="1.5"/>`+text(55,item.y-5,'loop')+text(110,item.y-5,item.label);}
+ else if(item.type==='message'){const a=people.get(item.from).x,b=people.get(item.to).x,yy=item.y+16,dash=item.dash?' stroke-dasharray="6 4"':'';if(a===b){out+=`<path d="M ${a} ${yy} h 55 v 35 h -55" fill="none" stroke="#344054"${dash} marker-end="url(#${esc(id)}-arrow)"/>`+text(a+75,yy-8,item.label);}else{out+=`<line x1="${a}" y1="${yy}" x2="${b}" y2="${yy}" stroke="#344054" stroke-width="1.5"${dash} marker-end="url(#${esc(id)}-arrow)"/>`+text((a+b)/2,yy-12,item.label);}}
+ else if(item.type==='note'){const a=people.get(item.from).x,b=item.to?people.get(item.to).x:a;const w=Math.max(140,width(item.label)),cx=item.side==='right of'?a+w/2+20:(a+b)/2;out+=`<rect x="${cx-w/2}" y="${item.y}" width="${w}" height="45" fill="#fff6c8" stroke="#b2a15f"/>`+text(cx,item.y+23,item.label);}}
+ return shell(id,W,H,out);
+}
+window.mermaid={initialize(){},async render(id,source){const lines=String(source).replace(/\r/g,'').split('\n');let header;while(lines.length&&!header){const s=lines.shift().trim();if(s&&!s.startsWith('%%'))header=s;}let m;if((m=(header||'').match(/^(?:flowchart|graph)\s+(LR|RL|TB|BT)(?:\s*;)?$/i)))return {svg:flow(String(id),lines,m[1].toUpperCase())};if(/^sequenceDiagram\s*;?$/i.test(header||''))return {svg:sequence(String(id),lines)};throw Error('Unknown diagram type');}};
+})();
+</script></body></html>

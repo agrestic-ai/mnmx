@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched.",
+  "expected": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second.",
+  "observed": "The initial build wrote first. After source changed to second and was set 30 seconds newer than out, the candidate exited 0 and out still contained first. The reference exited 0 and out contained second.",
+  "scopeJustification": "The graph entry allows phony edges to aggregate dependencies. Both aliases are ordinary phony edges with explicit inputs, so the incremental requirement applies to the downstream output.\nIndependent scope adjudication: The graph entry permits phony edges to aggregate dependencies without on-disk outputs, and the incremental entry requires a newer input to trigger rebuilding of affected downstream edges. Both phony aliases carry the source dependency to out. The probe uses the CLI resolved from argv[2] and checks the resulting file contents and successful exit.",
+  "classification": "explicit",
+  "probe": "nested-phony-mtime.mjs"
+}

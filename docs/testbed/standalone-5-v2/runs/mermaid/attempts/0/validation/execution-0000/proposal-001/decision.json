@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "notes",
+    "requirementQuote": "Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport.",
+    "expected": "In a `sequenceDiagram` with `participant A as Sender`, the text of `Note right of A:` followed by 80 uppercase W characters fits entirely inside the SVG viewport.",
+    "observed": "The short `Preview` control fit. The candidate emitted all 80 characters, but the note text bounds extended 96.5 CSS pixels beyond the SVG viewport. The reference had zero overflow.",
+    "scopeJustification": "The goal explicitly requires full viewport containment at the 80-character boundary and permits changes to wrapping or geometry.\nIndependent scope adjudication: Full viewport visibility for the 80-character note is explicit. The probe also requires the label to be recoverable from selected text, span, or p elements whose element bounds fit inside the SVG. The contract leaves markup and layout open, so the probe can reject a fully visible label rendered with different markup or with an element box larger than its visible text.",
+    "classification": "ambiguous",
+    "probe": "wide-note.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

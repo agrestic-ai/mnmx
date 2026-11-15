@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-ad5dc79060fd678398d086f2",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "jq-cli",
+  "entryId": "collection-builtins",
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "requirementQuote": "Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+    "expected": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+    "observed": "The candidate exited 2, emitted no stdout, and wrote `jq: expected }` to stderr. The reference emitted the expected object and exited 0. Both adapters accepted the control `{x: (.a | .b), y: .c}`.",
+    "scopeJustification": "The goal expressly allows piped constructor expressions. Each field emits one value and uses an identifier key, so the constructor satisfies the field restrictions.\nIndependent scope adjudication: The contract permits piped constructor expressions and single-valued fields with identifier keys. The pipe yields 1 for x, and y reads 2 from the constructor input. The probe uses argv[2] to invoke the documented CLI and checks the parsed object and zero exit status.",
+    "classification": "explicit",
+    "probe": "object-field-pipe.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "c57e3ffd4a962d0df1a001d665794271becb60d183b39e490a9389edc8221e29"
+}

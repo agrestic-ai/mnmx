@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 2,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "dry-run",
+    "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts.",
+    "expected": "For a dirty `out` edge with command `printf done > out` and description `Generating output`, `-n` exits 0, prints the command, and leaves `out` absent.",
+    "observed": "Both targets exited 0 and left `out` absent. The candidate printed `printf done > out`. The reference printed `[1/1] Generating output` without the command.",
+    "scopeJustification": "The dry-run entry calls for printing commands, while the README exempts progress text. The candidate satisfies the literal dry-run wording and the reference displays the description in this fixture.\nIndependent scope adjudication: The dry-run entry requires printing the command, exiting successfully for a valid graph, and leaving artifacts uncreated. The progress-text exclusion leaves display formatting open, while the command-printing requirement still applies when a description is present.",
+    "classification": "explicit",
+    "probe": null
+  },
+  "reason": "invalid-probe",
+  "detail": "Probe must name a relative .mjs file",
+  "blocksAcceptance": true
+}

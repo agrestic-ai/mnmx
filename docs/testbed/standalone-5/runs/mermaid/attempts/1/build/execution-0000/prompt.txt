@@ -1,0 +1,43 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/mermaid/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/mermaid/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5/runs/mermaid/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "mermaid-visible-12",
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "scenario": "sequenceDiagram\n participant A as Start\n participant B as Done\n Note over A,B: Shared note\n loop Retry\n A->>B: Again\n end",
+        "expected": "SVG behavior matches the scoped acceptance entry",
+        "observed": {
+          "id": "mermaid-visible-12",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "fail",
+          "detail": "Missing or invisible label Retry {\"rejected\":false,\"width\":540,\"height\":352,\"labels\":{\"Start\":{\"x\":128,\"y\":51.625,\"w\":29.578125,\"h\":16},\"Done\":{\"x\":348,\"y\":51.625,\"w\":33.46875,\"h\":16},\"Shared note\":{\"x\":238,\"y\":134.625,\"w\":76.296875,\"h\":16},\"Retry\":null,\"Again\":{\"x\":237.98974609375,\"y\":227.625,\"w\":35.8330078125,\"h\":16}},\"text\":\"StartDoneShared noteloop RetryAgain\",\"edges\":1,\"diamond\":false,\"dashed\":true,\"scripts\":0}"
+        }
+      }
+    ],
+    "reviewFindings": [
+      {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified.",
+        "expected": "The loop displays `Retry` as its label and `Again` as the enclosed message text. The pinned original passed the visible harness check.",
+        "observed": "A minimal source exercising the same rendering path is `sequenceDiagram\\nparticipant A as Start\\nparticipant B as Done\\nNote over A,B: Shared note\\nloop Retry\\nA-->>B: Again\\nend`, where `\\n` denotes a newline. The candidate source emits one SVG text element containing `loop Retry`. In visible case mermaid-visible-12, the candidate returned an SVG and the harness measured visible bounds for `Again`, but reported `labels.Retry = null` and aggregate SVG text `StartDoneShared noteloop RetryAgain`.",
+        "scopeJustification": "This is the explicitly required `loop Label ... end` construct around a scoped sequence message. The finding concerns the supplied label being merged into the loop keyword text, with no requirement on its font, styling, or position."
+      }
+    ],
+    "reviewSummary": "The visible harness passed 15 of 16 checks. Its original-validated failure shows that the candidate does not expose `Retry` as a distinct visible loop label. Independent comparison probes were blocked before either renderer ran because Chromium startup failed with macOS Mach port permission denied.",
+    "instructions": "Repair the unchanged requirements. Recheck previous passing behavior. Held-out results are unavailable."
+  },
+  "requestHash": "5fceb9f19f94d6dd45ab8513c0023122ced79f67709a970acd47383fbd4384db"
+}

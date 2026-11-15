@@ -1,0 +1,31 @@
+{
+  "requestHash": "b22ef98c37ed4b9b2cf4289d039c09a0138d94e476cca4a77e135dc88c2a6600",
+  "summary": "All 16 visible harness checks passed. Independent Chromium probes against the candidate and pinned Mermaid 11.12.0 reproduced three defects in scoped behavior. The original rendered the expected labels for all three inputs.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text.",
+      "expected": "Render the complete right-side note inside the SVG viewport.",
+      "observed": "With `sequenceDiagram\\nparticipant A\\nA->>A: Check\\nNote right of A: This note has a long but entirely ordinary sentence`, the candidate's mounted SVG had a viewBox width of 320, while the note text spanned approximately x=205–519 and was clipped. The original's viewBox width was 543, with the note text spanning x=89–455.",
+      "scopeJustification": "The input combines an explicitly supported self message and right-side note. Full visibility is required, while exact dimensions are unspecified."
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct.",
+      "expected": "Render two labeled rectangular nodes and one directed arrow.",
+      "observed": "With `flowchart LR\\n1[Start] --> 2[Finish]`, the candidate rejected with `Error: Malformed node: 1[Start]`. The original rendered Start and Finish with one arrow.",
+      "scopeJustification": "The input uses the specified rectangular node and directed arrow forms with numeric node identifiers accepted by the pinned original."
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "isolation",
+      "requirementQuote": "Quoted ordinary labels containing ampersands or angle-bracket text are safely represented without executing HTML scripts.",
+      "expected": "Display `Move --> now` as a single node label followed by one directed edge to Finish.",
+      "observed": "With `flowchart LR\\nA[\"Move --> now\"] --> B[Finish]`, the candidate rejected with `Error: Malformed node: A[\"Move`. The original rendered `Move --> now` and `Finish` with one arrow.",
+      "scopeJustification": "The greater-than character appears in an ordinary quoted rectangular label. The input uses only the scoped node and arrow forms."
+    }
+  ]
+}

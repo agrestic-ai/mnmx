@@ -1,0 +1,27 @@
+{
+  "requestHash": "e8f8f687a9aefd22a5409012e7087685e34461084476bb79853a495839e7960e",
+  "summary": "All supplied visible and persistent checks passed. The new syntax probe failed twice on the candidate and passed twice on the reference. The targets also differed in how they handled output produced before a runtime error, which the goals leave unspecified.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "requirementQuote": "A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+      "expected": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr.",
+      "observed": "Both targets emitted `17` and exited 0 for `.EOF`. For `. EOF`, the candidate emitted `{\"EOF\":17}` and exited 0 with empty stderr. The reference emitted no result and exited 3 with a syntax diagnostic.",
+      "scopeJustification": "The access goal explicitly disallows whitespace between the dot and a property name. The exit-errors goal requires a nonzero exit and a diagnostic for invalid syntax.",
+      "classification": "explicit",
+      "probe": "dot-eof-adjacency.mjs"
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "For `-c '.[] | 10 / .'` on `[2,0,5]`, exit nonzero and emit a division-by-zero diagnostic. The goal leaves preservation of the earlier result unspecified.",
+      "observed": "The candidate exited 2 with empty stdout. The reference emitted `5` and exited 5. Both wrote a division-by-zero diagnostic to stderr.",
+      "scopeJustification": "The failure requirement specifies the exit status and diagnostic. It does not say whether successful results from the same input must remain visible when a later stream element fails.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

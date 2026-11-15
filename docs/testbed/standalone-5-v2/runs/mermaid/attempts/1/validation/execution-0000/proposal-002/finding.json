@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "notes",
+  "requirementQuote": "Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport.",
+  "expected": "`sequenceDiagram\\nparticipant A\\nNote right of A: <80 uppercase W characters>\\nA->>A: Done` displays the entire note inside the SVG viewport.",
+  "observed": "The candidate note's right edge was 496.5 CSS pixels from the viewport's left edge, extending 96.5 pixels beyond the 400-pixel viewport. The short-note control fit, and the reference kept the full 80-character note inside its viewport.",
+  "scopeJustification": "The input uses the specified `Note right of A` form at the stated 80-character boundary. The probe measures viewport containment while allowing either wrapping or a larger viewport.\nIndependent scope adjudication: The contract explicitly requires the entire 80-character note to be visible within the SVG viewport. The probe also requires the complete label to occur in one SVG text element, so a fully visible note wrapped across sibling text elements would fail.",
+  "classification": "ambiguous",
+  "probe": "wide-sequence-note.mjs"
+}

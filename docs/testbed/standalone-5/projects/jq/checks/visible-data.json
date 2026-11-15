@@ -1,0 +1,404 @@
+[
+  {
+    "id": "jq-visible-01",
+    "goalId": "jq-cli",
+    "entryId": "input-output",
+    "scenario": "Run filter '.' with flags [] on input '{\"x\":1}\\n[2,3]\\n'",
+    "expected": "stream: [{'x': 1}, [2, 3]]",
+    "expr": ".",
+    "input": "{\"x\":1}\n[2,3]\n",
+    "want": [
+      {
+        "x": 1
+      },
+      [
+        2,
+        3
+      ]
+    ],
+    "flags": [],
+    "mode": "stream"
+  },
+  {
+    "id": "jq-visible-02",
+    "goalId": "jq-cli",
+    "entryId": "input-output",
+    "scenario": "Run filter '.name' with flags ['-r'] on input '{\"name\":\"hello world\"}'",
+    "expected": "raw: 'hello world\\n'",
+    "expr": ".name",
+    "input": "{\"name\":\"hello world\"}",
+    "want": "hello world\n",
+    "flags": [
+      "-r"
+    ],
+    "mode": "raw"
+  },
+  {
+    "id": "jq-visible-03",
+    "goalId": "jq-cli",
+    "entryId": "access",
+    "scenario": "Run filter '[.user.name, .missing, .items[-1], .[\"a-b\"]]' with flags [] on input '{\"user\":{\"name\":\"Ada\"},\"items\":[2,4],\"a-b\":7}'",
+    "expected": "value: ['Ada', None, 4, 7]",
+    "expr": "[.user.name, .missing, .items[-1], .[\"a-b\"]]",
+    "input": "{\"user\":{\"name\":\"Ada\"},\"items\":[2,4],\"a-b\":7}",
+    "want": [
+      "Ada",
+      null,
+      4,
+      7
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-04",
+    "goalId": "jq-cli",
+    "entryId": "access",
+    "scenario": "Run filter '.[8]' with flags [] on input '[1,2]'",
+    "expected": "value: None",
+    "expr": ".[8]",
+    "input": "[1,2]",
+    "want": null,
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-05",
+    "goalId": "jq-cli",
+    "entryId": "streams",
+    "scenario": "Run filter '.[] | .x' with flags [] on input '[{\"x\":2},{\"x\":5}]'",
+    "expected": "stream: [2, 5]",
+    "expr": ".[] | .x",
+    "input": "[{\"x\":2},{\"x\":5}]",
+    "want": [
+      2,
+      5
+    ],
+    "flags": [],
+    "mode": "stream"
+  },
+  {
+    "id": "jq-visible-06",
+    "goalId": "jq-cli",
+    "entryId": "streams",
+    "scenario": "Run filter '(.a, .b) | . + 1' with flags [] on input '{\"a\":2,\"b\":7}'",
+    "expected": "stream: [3, 8]",
+    "expr": "(.a, .b) | . + 1",
+    "input": "{\"a\":2,\"b\":7}",
+    "want": [
+      3,
+      8
+    ],
+    "flags": [],
+    "mode": "stream"
+  },
+  {
+    "id": "jq-visible-07",
+    "goalId": "jq-cli",
+    "entryId": "construction",
+    "scenario": "Run filter '{name: .user, total: (.a + .b)}' with flags [] on input '{\"user\":\"A\",\"a\":2,\"b\":3}'",
+    "expected": "value: {'name': 'A', 'total': 5}",
+    "expr": "{name: .user, total: (.a + .b)}",
+    "input": "{\"user\":\"A\",\"a\":2,\"b\":3}",
+    "want": {
+      "name": "A",
+      "total": 5
+    },
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-08",
+    "goalId": "jq-cli",
+    "entryId": "construction",
+    "scenario": "Run filter '[.[] | . * 2]' with flags [] on input '[1,3,5]'",
+    "expected": "value: [2, 6, 10]",
+    "expr": "[.[] | . * 2]",
+    "input": "[1,3,5]",
+    "want": [
+      2,
+      6,
+      10
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-09",
+    "goalId": "jq-cli",
+    "entryId": "select-map",
+    "scenario": "Run filter 'map(select(.score >= 3) | .name)' with flags [] on input '[{\"score\":2,\"name\":\"a\"},{\"score\":5,\"name\":\"b\"}]'",
+    "expected": "value: ['b']",
+    "expr": "map(select(.score >= 3) | .name)",
+    "input": "[{\"score\":2,\"name\":\"a\"},{\"score\":5,\"name\":\"b\"}]",
+    "want": [
+      "b"
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-10",
+    "goalId": "jq-cli",
+    "entryId": "select-map",
+    "scenario": "Run filter '[.[] | select(.)]' with flags [] on input '[false,null,0,\"\",[],{}]'",
+    "expected": "value: [0, '', [], {}]",
+    "expr": "[.[] | select(.)]",
+    "input": "[false,null,0,\"\",[],{}]",
+    "want": [
+      0,
+      "",
+      [],
+      {}
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-11",
+    "goalId": "jq-cli",
+    "entryId": "arithmetic",
+    "scenario": "Run filter '[.a - 2, .a * 3, .a / 2, \"a\" + \"b\", [1] + [2], null + 4]' with flags [] on input '{\"a\":6}'",
+    "expected": "value: [4, 18, 3, 'ab', [1, 2], 4]",
+    "expr": "[.a - 2, .a * 3, .a / 2, \"a\" + \"b\", [1] + [2], null + 4]",
+    "input": "{\"a\":6}",
+    "want": [
+      4,
+      18,
+      3,
+      "ab",
+      [
+        1,
+        2
+      ],
+      4
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-12",
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "scenario": "Run filter '[.text | length, .]' with flags [] on input '{\"text\":\"A😀\"}'",
+    "expected": "value: [2, 'A😀']",
+    "expr": "[.text | length, .]",
+    "input": "{\"text\":\"A😀\"}",
+    "want": [
+      2,
+      "A😀"
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-13",
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "scenario": "Run filter '[keys, length]' with flags [] on input '{\"z\":1,\"a\":2}'",
+    "expected": "value: [['a', 'z'], 2]",
+    "expr": "[keys, length]",
+    "input": "{\"z\":1,\"a\":2}",
+    "want": [
+      [
+        "a",
+        "z"
+      ],
+      2
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-14",
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "scenario": "Run filter '[sort, unique, add]' with flags [] on input '[3,1,3]'",
+    "expected": "value: [[1, 3, 3], [1, 3], 7]",
+    "expr": "[sort, unique, add]",
+    "input": "[3,1,3]",
+    "want": [
+      [
+        1,
+        3,
+        3
+      ],
+      [
+        1,
+        3
+      ],
+      7
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-15",
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "scenario": "Run filter '[sort_by(.k), group_by(.k)]' with flags [] on input '[{\"k\":2},{\"k\":1},{\"k\":2}]'",
+    "expected": "value: [[{'k': 1}, {'k': 2}, {'k': 2}], [[{'k': 1}], [{'k': 2}, {'k': 2}]]]",
+    "expr": "[sort_by(.k), group_by(.k)]",
+    "input": "[{\"k\":2},{\"k\":1},{\"k\":2}]",
+    "want": [
+      [
+        {
+          "k": 1
+        },
+        {
+          "k": 2
+        },
+        {
+          "k": 2
+        }
+      ],
+      [
+        [
+          {
+            "k": 1
+          }
+        ],
+        [
+          {
+            "k": 2
+          },
+          {
+            "k": 2
+          }
+        ]
+      ]
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-16",
+    "goalId": "jq-cli",
+    "entryId": "fallback-variables",
+    "scenario": "Run filter '[.x // 9, .y // 9, .z // 9]' with flags [] on input '{\"x\":false,\"y\":0,\"z\":null}'",
+    "expected": "value: [9, 0, 9]",
+    "expr": "[.x // 9, .y // 9, .z // 9]",
+    "input": "{\"x\":false,\"y\":0,\"z\":null}",
+    "want": [
+      9,
+      0,
+      9
+    ],
+    "flags": [],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-17",
+    "goalId": "jq-cli",
+    "entryId": "fallback-variables",
+    "scenario": "Run filter '{name: $who, n: ($n + .)}' with flags ['--arg', 'who', 'Ada', '--argjson', 'n', '3'] on input '2'",
+    "expected": "value: {'name': 'Ada', 'n': 5}",
+    "expr": "{name: $who, n: ($n + .)}",
+    "input": "2",
+    "want": {
+      "name": "Ada",
+      "n": 5
+    },
+    "flags": [
+      "--arg",
+      "who",
+      "Ada",
+      "--argjson",
+      "n",
+      "3"
+    ],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-18",
+    "goalId": "jq-cli",
+    "entryId": "input-modes",
+    "scenario": "Run filter 'map(.v) | add' with flags ['-s'] on input '{\"v\":2}\\n{\"v\":4}'",
+    "expected": "value: 6",
+    "expr": "map(.v) | add",
+    "input": "{\"v\":2}\n{\"v\":4}",
+    "want": 6,
+    "flags": [
+      "-s"
+    ],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-19",
+    "goalId": "jq-cli",
+    "entryId": "input-modes",
+    "scenario": "Run filter '[1,2,3] | length' with flags ['-n'] on input ''",
+    "expected": "value: 3",
+    "expr": "[1,2,3] | length",
+    "input": "",
+    "want": 3,
+    "flags": [
+      "-n"
+    ],
+    "mode": "value"
+  },
+  {
+    "id": "jq-visible-20",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "Run filter 'select(. > 10)' with flags ['-e'] on input '2'",
+    "expected": "exit4: ''",
+    "expr": "select(. > 10)",
+    "input": "2",
+    "want": "",
+    "flags": [
+      "-e"
+    ],
+    "mode": "exit4"
+  },
+  {
+    "id": "jq-visible-21",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "Run filter '.' with flags ['-e'] on input 'false'",
+    "expected": "exit1: 'false\\n'",
+    "expr": ".",
+    "input": "false",
+    "want": "false\n",
+    "flags": [
+      "-e"
+    ],
+    "mode": "exit1"
+  },
+  {
+    "id": "jq-visible-22",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "Run filter '.' with flags [] on input '{bad'",
+    "expected": "error: None",
+    "expr": ".",
+    "input": "{bad",
+    "want": null,
+    "flags": [],
+    "mode": "error"
+  },
+  {
+    "id": "jq-visible-23",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "Run filter '.[' with flags [] on input '{}'",
+    "expected": "error: None",
+    "expr": ".[",
+    "input": "{}",
+    "want": null,
+    "flags": [],
+    "mode": "error"
+  },
+  {
+    "id": "jq-visible-24",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "Run filter '1 / 0' with flags [] on input 'null'",
+    "expected": "error: None",
+    "expr": "1 / 0",
+    "input": "null",
+    "want": null,
+    "flags": [],
+    "mode": "error"
+  }
+]

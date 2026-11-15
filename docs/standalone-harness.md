@@ -94,3 +94,48 @@ code safe to execute. A stricter deployment needs an isolated command adapter
 and check environment. Model names in config express requests; retained process
 evidence establishes what was actually launched. Neither a self-reported model
 name nor passing a finite suite proves general behavioral equivalence.
+
+## Retain reviewer probes and quarantine ambiguity
+
+Harness 0.2 adds optional executable reviewer probes. Give the original and the
+candidate the same public launch interface, then add this to the configuration:
+
+```json
+{
+  "reviewerProbes": {
+    "original": "./original-adapter",
+    "timeoutMs": 60000,
+    "repetitions": 2
+  }
+}
+```
+
+A review request supplies `probes`, `reference`, and `persistentResults`.
+Findings additionally identify `classification` (`explicit`, `ambiguous`, or
+`out-of-scope`) and a relative `.mjs` probe filename, or `null`. The executable
+accepts a target directory as its first argument and prints one JSON object
+with `status` (`pass`, `fail`, or `infrastructure`) and `detail`. It must use the
+target's public interface, avoid target writes, and manage scratch state outside
+that directory. See the package README for the complete contract.
+
+The harness admits only explicitly scoped findings whose unchanged executable
+repeatedly passes against the pinned original and fails against the candidate.
+It retains the script, observations and identity in sealed stages. Every later
+candidate must pass all admitted probes, regardless of the next reviewer's
+verdict. After live repairs finish, the full corpus runs against every frozen
+version for comparable regression measurements.
+
+Ambiguous, out-of-scope, original-failing and unreproduced findings are retained
+in quarantine and excluded from builder feedback. Broken or flaky explicit
+probes cannot yield clean acceptance. Reports expose raw versus effective review
+verdicts, accepted probes, quarantines, and matched-probe transitions. A pass
+with quarantines is qualified acceptance, not a claim that every concern was
+resolved. Classification is a semantic judgment: integrations can use a
+separate scope adjudicator, as the [five-project rerun](testbed/standalone-5-v2/protocol.md)
+does. Executable validation alone cannot prove that an assertion follows from
+a goal.
+
+Runs without `reviewerProbes` retain the original review protocol. Use the
+runtime package and frozen input files recorded by a saved run when resuming;
+do not upgrade its runtime in place. Agent-written probes are trusted local
+programs, not an adversarial-code sandbox.

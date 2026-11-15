@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "flow",
+  "requirementQuote": "Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+  "expected": "`flowchart LR\\nA[\"Wait; then go\"] --> B[Done]` renders the labels `Wait; then go` and `Done`.",
+  "observed": "The candidate rejected the render with `Error: Unclosed quote`. The control with `Wait then go` rendered, and the reference rendered both labels with the semicolon intact.",
+  "scopeJustification": "The input uses an ordinary double-quoted rectangle label and a scoped directed edge. The semicolon is punctuation inside the label.\nIndependent scope adjudication: The flow grammar permits double-quoted bracketed labels, and the API requires the supplied labels to be visible. The semicolon is ordinary punctuation inside the quoted label and must be preserved.",
+  "classification": "explicit",
+  "probe": "quoted-semicolon.mjs"
+}

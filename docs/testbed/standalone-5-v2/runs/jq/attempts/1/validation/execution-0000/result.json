@@ -1,0 +1,43 @@
+{
+  "accepted": [
+    {
+      "id": "review-fdcfc1b861cee7ed36f5bdec",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr.",
+        "observed": "Both targets emitted `17` and exited 0 for `.EOF`. For `. EOF`, the candidate emitted `{\"EOF\":17}` and exited 0 with empty stderr. The reference emitted no result and exited 3 with a syntax diagnostic.",
+        "scopeJustification": "The access goal explicitly disallows whitespace between the dot and a property name. The exit-errors goal requires a nonzero exit and a diagnostic for invalid syntax.\nIndependent scope adjudication: The access requirement covers `.EOF` as ordinary property access and explicitly makes `. EOF` invalid syntax. The exit requirements call for status 0 on success and a nonzero status with a stderr diagnostic for invalid syntax. The probe uses argv[2] to invoke the same public CLI for either target and checks the result, statuses, and diagnostic presence.",
+        "classification": "explicit",
+        "probe": "dot-eof-adjacency.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "1d62aa57ac89f46e71c78c57cebd66642fd384bb7fc4dca7ef46898e3c765499"
+    }
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+        "expected": "For `-c '.[] | 10 / .'` on `[2,0,5]`, exit nonzero and emit a division-by-zero diagnostic. The goal leaves preservation of the earlier result unspecified.",
+        "observed": "The candidate exited 2 with empty stdout. The reference emitted `5` and exited 5. Both wrote a division-by-zero diagnostic to stderr.",
+        "scopeJustification": "The failure requirement specifies the exit status and diagnostic. It does not say whether successful results from the same input must remain visible when a later stream element fails.\nIndependent scope adjudication: Both reported outcomes satisfy the required nonzero exit and stderr diagnostic. The contract leaves stdout unspecified when a later element of the same input triggers an error, so preservation of the earlier result is ambiguous.",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

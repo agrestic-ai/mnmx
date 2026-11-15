@@ -31,7 +31,7 @@ Then install both actual generated tarballs from another project:
 
 ```sh
 cd /path/to/your-project
-npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.1.0.tgz
+npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.2.0.tgz
 npx --no-install agrestic-harness --help
 ```
 
@@ -227,3 +227,101 @@ probe commands run with the invoking user's permissions. For strict secrecy or
 untrusted code, provide an isolated execution environment that exposes only the
 intended inputs. Hash checks detect workflow changes; they do not make a hostile
 local process safe or guarantee independence from information it can read.
+
+## Persistent reviewer probes and quarantine
+
+Opt into executable reviewer validation with a public-launchable pinned original:
+
+```json
+{
+  "reviewerProbes": {
+    "original": "./original-adapter",
+    "timeoutMs": 60000,
+    "repetitions": 2
+  }
+}
+```
+
+This extends the existing config. `original` is relative to its config file and
+must be a materialized directory, with the same public entrypoint as a candidate.
+The harness copies and hashes it, checks it remains unchanged, and supplies its
+run-local path as `request.reference` only to reviewers. External binaries or
+libraries used by an adapter still need their own provenance/environment pins.
+Builders' initial requests remain goals-only.
+
+In this mode a reviewer request also supplies a writable `request.probes`
+directory and `persistentResults` from already admitted probes. Each finding
+retains the existing goal ID, acceptance-entry ID, exact requirement quote,
+expected/observed behavior and scope justification, and adds:
+
+```json
+{
+  "classification": "explicit",
+  "probe": "my-behavior.mjs"
+}
+```
+
+`classification` is `explicit`, `ambiguous`, or `out-of-scope`. `probe` is a
+relative `.mjs` filename under `request.probes`, or `null` when there is no
+executable proposal. The file must be self-contained; relative helper files are
+not copied. It receives a target directory as its first argument:
+
+```sh
+node my-behavior.mjs /absolute/target-directory
+```
+
+It exercises that target's public interface, writes scratch state outside the
+target, and prints exactly one JSON object to stdout:
+
+```json
+{"status":"pass","detail":"Observed the required behavior"}
+```
+
+Allowed statuses are `pass`, `fail`, and `infrastructure`; diagnostic logs belong
+on stderr. A nonzero exit, malformed JSON, or target/probe mutation is an invalid
+probe, not a behavioral failure. General-purpose dependencies are allowed, but
+probes must not import a target's tests or original implementation as an answer.
+Every invocation uses a new copied target and preserves command/process/output
+records. The harness executes the **same bytes** at least twice on each original
+and candidate. Only stable original-pass/candidate-fail observations attached to
+an `explicit` finding are admitted. IDs derive from the goal/entry and executable
+hash; previously admitted identical assertions are deduplicated.
+
+Ambiguous/out-of-scope findings are quarantined before execution. Original-failing
+or non-reproduced findings are also quarantined; they are not converted into
+candidate defects. Missing, invalid, infrastructure, or flaky explicit probes
+mark validation incomplete and prevent a clean pass. Quarantined findings and
+raw review summaries never enter repair feedback. Reports retain all findings,
+classification, observations, and rejection reasons. A `pass` with nonzero
+`quarantineCount` is qualified acceptance of the evaluated explicit contract,
+not proof that all uncertainty has been resolved.
+
+Admitted probes become immutable regression checks. They run before each later
+review and can block acceptance even when that fresh reviewer returns `pass`.
+Repairs receive the retained assertion source and current validated failures,
+including older probes that regressed. At the end, the final admitted corpus is
+replayed across **all** frozen versions for like-for-like repair/regression
+metrics. This retrospective replay does not coach earlier versions. Held-out
+checks still run only after live repairs terminate and never enter feedback.
+
+New preserved stages are `regressions`, `validation`, and `corpus`, alongside the
+existing build/freeze/visible/review/heldout stages. All use the same stage seals,
+append-only execution records, interruption handling and resume validation.
+Reports expose `rawReviewVerdict`, effective `reviewVerdict`, `acceptedProbes`,
+`quarantined`, `validationComplete`, `persistentResults`, the final `corpus`, and
+`transitions[].probes`. Probe failures are separate from the original finite
+suite scores and signed goal measurements.
+
+The scope classification is a semantic judgment supplied by the reviewer or its
+adapter; quoting a goal and passing the reference does not prove a finding is in
+scope. An adapter may use a separate scope adjudicator before returning findings.
+The harness enforces the recorded classification and executable observations,
+not semantic correctness or hostile-code isolation. Probes are trusted local
+commands with filesystem/network access under the host execution environment.
+Use an isolated runner for adversarial tests.
+
+Configs without `reviewerProbes` retain the original review protocol and behavior.
+Existing saved runs must resume with their originally pinned harness runtime;
+new runtime code never rewrites their results. Response schemas now bind the exact
+request hash to reduce model transcription errors, while validation still checks
+it independently.

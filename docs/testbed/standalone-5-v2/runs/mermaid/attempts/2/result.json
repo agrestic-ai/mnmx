@@ -1,0 +1,63 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/mermaid/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "2a99e1310c9d28e00555f93716147154deb6576dc0ce9d1cff138bf1ed176078"
+    },
+    "archiveSha256": "973e32f5beaee2df0c0117cb1b061822f4e7c40fb87a4ab2e2e1651262a18dab"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/mermaid/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/mermaid/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport.",
+        "expected": "In a sequenceDiagram with participant A, a Note right of A containing 80 consecutive W characters is fully visible within the SVG viewport. The diagram also contains A->>A: Done.",
+        "observed": "The short-note control rendered within the viewport on both targets. The candidate's 80-character note extended 96.5 CSS pixels past the right edge. The reference left 118.7 CSS pixels of right clearance.",
+        "scopeJustification": "The goal explicitly supports right-side notes and requires full visibility at this label length. The probe accepts any geometry that keeps the text inside the viewport.\nIndependent scope adjudication: The contract requires full visibility for this 80-character right-side note. The probe also requires the entire note and the self-message label to each be found in a single SVG text element. A renderer can display all the text within the viewport using separate text elements for wrapped lines and fail that lookup.",
+        "classification": "ambiguous",
+        "probe": "right-note-viewport.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "requirementQuote": "Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters.",
+        "expected": "In a flowchart LR from A to B[Done], A's quoted label displays X followed by 28 grinning-face emoji and Y, preserving every emoji if the label wraps.",
+        "observed": "The short X😀Y control rendered on both targets. The candidate split two emoji surrogate pairs across separately positioned lines, leaving three SVG text runs with unpaired surrogates. The reference preserved all pairs.",
+        "scopeJustification": "The input is a 30-code-point ordinary label within the explicit Unicode limit. The defect affects the supplied characters where the label wraps, regardless of the chosen line count or SVG structure.\nIndependent scope adjudication: The contract requires the quoted Unicode label to stay readable and preserve all supplied emoji. The probe requires the entire label to be found in a single SVG text element, then checks individual DOM text nodes for unpaired surrogates. A renderer that displays every emoji correctly across separate SVG text elements can fail the lookup.",
+        "classification": "ambiguous",
+        "probe": "unicode-label-wrap.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-061568efeda4cfaed727dabd",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "Plain quoted control rendered. Semicolon case: {\"labels\":[{\"text\":\"Wait; then go\",\"chunks\":[\"Wait; then go\"],\"left\":106.65625,\"right\":200.34375,\"top\":124.140625,\"bottom\":141.5078125},{\"text\":\"Done\",\"chunks\":[\"Done\"],\"left\":411.375,\"right\":449.625,\"top\":124.140625,\"bottom\":141.15625}],\"width\":584,\"height\":268}\nPlain quoted control rendered. Semicolon case: {\"labels\":[{\"text\":\"Wait; then go\",\"chunks\":[\"Wait; then go\"],\"left\":106.65625,\"right\":200.34375,\"top\":124.140625,\"bottom\":141.5078125},{\"text\":\"Done\",\"chunks\":[\"Done\"],\"left\":411.375,\"right\":449.625,\"top\":124.140625,\"bottom\":141.15625}],\"width\":584,\"height\":268}",
+      "introducedAt": 1
+    }
+  ]
+}

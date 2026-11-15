@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "notes",
+  "requirementQuote": "Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport.",
+  "expected": "In a sequenceDiagram with participant A, a Note right of A containing 80 consecutive W characters is fully visible within the SVG viewport. The diagram also contains A->>A: Done.",
+  "observed": "The short-note control rendered within the viewport on both targets. The candidate's 80-character note extended 96.5 CSS pixels past the right edge. The reference left 118.7 CSS pixels of right clearance.",
+  "scopeJustification": "The goal explicitly supports right-side notes and requires full visibility at this label length. The probe accepts any geometry that keeps the text inside the viewport.\nIndependent scope adjudication: The contract requires full visibility for this 80-character right-side note. The probe also requires the entire note and the self-message label to each be found in a single SVG text element. A renderer can display all the text within the viewport using separate text elements for wrapped lines and fail that lookup.",
+  "classification": "ambiguous",
+  "probe": "right-note-viewport.mjs"
+}

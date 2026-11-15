@@ -1,0 +1,15 @@
+{
+  "requestHash": "194b46e3246101f5eee4acea3a02b45e1d10752cd98d913a6a53c310f20cdc20",
+  "summary": "All 20 visible checks passed. Direct comparison with the pinned Memcached 1.6.32 binary found that the candidate rejects a current CAS token when its decimal representation has leading zeroes. Both servers agreed on unsigned counter wraparound and decrement flooring, and returned identical bytes after a noreply binary prepend followed by a pipelined get.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "cas",
+      "requirementQuote": "cas includes a decimal token after bytes. A matching current gets token permits a replacement and returns STORED; a stale token for an existing item returns EXISTS; an absent item returns NOT_FOUND. Failed CAS leaves existing bytes unchanged. Across concurrent clients using the same token, exactly one competing successful replacement is allowed.",
+      "expected": "On each server, send `set c 1 0 1\\r\\nx\\r\\ngets c\\r\\n` and capture the returned token T. Then send `cas c 1 0 1 00<T>\\r\\ny\\r\\nget c\\r\\n`, substituting T after the two zeroes. The pinned original returned `STORED\\r\\nVALUE c 1 1\\r\\ny\\r\\nEND\\r\\n`.",
+      "observed": "The candidate returned `EXISTS\\r\\nVALUE c 1 1\\r\\nx\\r\\nEND\\r\\n` using its own current token. In the probe, the original issued token `3` and accepted `003`. The candidate issued token `2` and rejected `002`.",
+      "scopeJustification": "The CAS header contains a valid positive decimal identifier with the same numeric value as the token returned by gets. The probe checks equality semantics independently of each server's token sequence."
+    }
+  ]
+}

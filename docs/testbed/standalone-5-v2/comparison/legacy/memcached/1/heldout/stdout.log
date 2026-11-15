@@ -1,0 +1,184 @@
+[
+  {
+    "id": "memcached-H01",
+    "goalId": "memcached-text",
+    "entryId": "storage",
+    "status": "pass",
+    "detail": "Store and retrieve an empty item with preserved flags."
+  },
+  {
+    "id": "memcached-H02",
+    "goalId": "memcached-text",
+    "entryId": "storage",
+    "status": "pass",
+    "detail": "Round-trip binary value bytes including CRLF and NUL."
+  },
+  {
+    "id": "memcached-H03",
+    "goalId": "memcached-text",
+    "entryId": "storage",
+    "status": "pass",
+    "detail": "Overwrite a key and replace its flags and value."
+  },
+  {
+    "id": "memcached-H04",
+    "goalId": "memcached-text",
+    "entryId": "conditional",
+    "status": "pass",
+    "detail": "Add only absent keys; a rejected add preserves prior content."
+  },
+  {
+    "id": "memcached-H05",
+    "goalId": "memcached-text",
+    "entryId": "conditional",
+    "status": "pass",
+    "detail": "Replace only present keys; a missing replace does not create an item."
+  },
+  {
+    "id": "memcached-H06",
+    "goalId": "memcached-text",
+    "entryId": "concatenation",
+    "status": "pass",
+    "detail": "Append and prepend byte payloads while retaining existing flags."
+  },
+  {
+    "id": "memcached-H07",
+    "goalId": "memcached-text",
+    "entryId": "retrieval",
+    "status": "pass",
+    "detail": "Retrieve multiple keys in requested order while skipping missing keys."
+  },
+  {
+    "id": "memcached-H08",
+    "goalId": "memcached-text",
+    "entryId": "retrieval",
+    "status": "pass",
+    "detail": "Gets tokens remain stable for reads and change after successful mutation."
+  },
+  {
+    "id": "memcached-H09",
+    "goalId": "memcached-text",
+    "entryId": "deletion",
+    "status": "pass",
+    "detail": "Delete present and missing keys and observe subsequent absence."
+  },
+  {
+    "id": "memcached-H10",
+    "goalId": "memcached-text",
+    "entryId": "counters",
+    "status": "pass",
+    "detail": "Apply exact unsigned 64-bit increments and floor decrements."
+  },
+  {
+    "id": "memcached-H11",
+    "goalId": "memcached-text",
+    "entryId": "counters",
+    "status": "pass",
+    "detail": "Counter operations on missing and nonnumeric values leave state intact."
+  },
+  {
+    "id": "memcached-H12",
+    "goalId": "memcached-text",
+    "entryId": "cas",
+    "status": "pass",
+    "detail": "Compare-and-swap succeeds for current token and rejects stale and absent items."
+  },
+  {
+    "id": "memcached-H13",
+    "goalId": "memcached-text",
+    "entryId": "expiration",
+    "status": "pass",
+    "detail": "Relative expiration becomes absence and permits add after expiration."
+  },
+  {
+    "id": "memcached-H14",
+    "goalId": "memcached-text",
+    "entryId": "expiration",
+    "status": "pass",
+    "detail": "Distinguish never-expire, past absolute expiry, and future absolute expiry."
+  },
+  {
+    "id": "memcached-H15",
+    "goalId": "memcached-text",
+    "entryId": "flush",
+    "status": "pass",
+    "detail": "Immediate flush invalidates existing items and permits subsequent storage."
+  },
+  {
+    "id": "memcached-H16",
+    "goalId": "memcached-text",
+    "entryId": "framing",
+    "status": "pass",
+    "detail": "Suppress valid noreply responses without corrupting pipelined replies."
+  },
+  {
+    "id": "memcached-H17",
+    "goalId": "memcached-text",
+    "entryId": "framing",
+    "status": "pass",
+    "detail": "Handle fragmented headers and binary payloads followed by pipelined commands."
+  },
+  {
+    "id": "memcached-H18",
+    "goalId": "memcached-text",
+    "entryId": "concurrency",
+    "status": "pass",
+    "detail": "Concurrent clients increment a shared counter without lost updates."
+  },
+  {
+    "id": "memcached-H19",
+    "goalId": "memcached-text",
+    "entryId": "cas",
+    "status": "pass",
+    "detail": "Concurrent clients with one token admit exactly one compare-and-swap."
+  },
+  {
+    "id": "memcached-H20",
+    "goalId": "memcached-text",
+    "entryId": "errors",
+    "status": "pass",
+    "detail": "Unknown command recovery and quit affect only the current connection."
+  },
+  {
+    "id": "memcached-heldout-v2-21",
+    "goalId": "memcached-text",
+    "entryId": "framing",
+    "status": "fail",
+    "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'ERROR' !== 'STORED'\n\n    at scenario (file:///Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/projects/memcached/checks/shared.mjs:46:558)\n    at async run (file:///Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/projects/memcached/checks/shared.mjs:64:132)\n    at async file:///Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/projects/memcached/checks/heldout.mjs:2:28"
+  },
+  {
+    "id": "memcached-heldout-v2-22",
+    "goalId": "memcached-text",
+    "entryId": "retrieval",
+    "status": "fail",
+    "detail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'VALUE h21_other 00042 4'\n- 'VALUE h21_other 42 4'\n                   ^\n\n    at scenario (file:///Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/projects/memcached/checks/shared.mjs:47:264)\n    at async run (file:///Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/projects/memcached/checks/shared.mjs:64:132)\n    at async file:///Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/projects/memcached/checks/heldout.mjs:2:28"
+  },
+  {
+    "id": "memcached-heldout-v2-23",
+    "goalId": "memcached-text",
+    "entryId": "cas",
+    "status": "pass",
+    "detail": "Exact protocol responses and state match the corrected contract"
+  },
+  {
+    "id": "memcached-heldout-v2-24",
+    "goalId": "memcached-text",
+    "entryId": "retrieval",
+    "status": "pass",
+    "detail": "Exact protocol responses and state match the corrected contract"
+  },
+  {
+    "id": "memcached-heldout-v2-25",
+    "goalId": "memcached-text",
+    "entryId": "framing",
+    "status": "pass",
+    "detail": "Exact protocol responses and state match the corrected contract"
+  },
+  {
+    "id": "memcached-heldout-v2-26",
+    "goalId": "memcached-text",
+    "entryId": "concurrency",
+    "status": "pass",
+    "detail": "Exact protocol responses and state match the corrected contract"
+  }
+]

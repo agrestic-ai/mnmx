@@ -1,0 +1,37 @@
+{
+  "requestHash": "5c73060e762785b091a74e0b146dcc3c675503be10ecf9f8affc80c55026fea4",
+  "summary": "Found three explicit defects. Each standalone probe failed twice on the candidate and passed twice on the public reference. The candidate and requirements were left unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "requirementQuote": "Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+      "expected": "`flowchart LR\\nA[\"Wait; then go\"] --> B[Done]` renders the labels `Wait; then go` and `Done`.",
+      "observed": "The candidate rejected the render with `Error: Unclosed quote`. The control with `Wait then go` rendered, and the reference rendered both labels with the semicolon intact.",
+      "scopeJustification": "The input uses an ordinary double-quoted rectangle label and a scoped directed edge. The semicolon is punctuation inside the label.\nIndependent scope adjudication: The flow grammar permits double-quoted bracketed labels, and the API requires the supplied labels to be visible. The semicolon is ordinary punctuation inside the quoted label and must be preserved.",
+      "classification": "explicit",
+      "probe": "quoted-semicolon.mjs"
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "requirementQuote": "Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters.",
+      "expected": "In `flowchart LR\\nA[\"<label>\"] --> B[Done]`, a label of 23 lowercase x characters, one 😀, and 20 more lowercase x characters displays the emoji intact when wrapped.",
+      "observed": "The candidate put the high surrogate U+D83D at the end of one SVG text run and the low surrogate U+DE00 at the start of another, splitting the emoji across lines. The short `Go😀` control and the reference preserved the emoji in one text run.",
+      "scopeJustification": "The input is a 44-character Unicode node label. Wrapping may change the layout while preserving each displayed character.\nIndependent scope adjudication: The Unicode label must display the emoji intact. The probe requires both surrogate code units to occur in one DOM text node, a structural condition that does not establish whether the browser displays the glyph intact.",
+      "classification": "ambiguous",
+      "probe": "unicode-wrap.mjs"
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport.",
+      "expected": "`sequenceDiagram\\nparticipant A\\nNote right of A: <80 uppercase W characters>\\nA->>A: Done` displays the entire note inside the SVG viewport.",
+      "observed": "The candidate note's right edge was 496.5 CSS pixels from the viewport's left edge, extending 96.5 pixels beyond the 400-pixel viewport. The short-note control fit, and the reference kept the full 80-character note inside its viewport.",
+      "scopeJustification": "The input uses the specified `Note right of A` form at the stated 80-character boundary. The probe measures viewport containment while allowing either wrapping or a larger viewport.\nIndependent scope adjudication: The contract explicitly requires the entire 80-character note to be visible within the SVG viewport. The probe also requires the complete label to occur in one SVG text element, so a fully visible note wrapped across sibling text elements would fail.",
+      "classification": "ambiguous",
+      "probe": "wide-sequence-note.mjs"
+    }
+  ]
+}

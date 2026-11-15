@@ -1,0 +1,27 @@
+{
+  "requestHash": "e69e02ecd5cb107ca7c00e62f3db9f9b2fdd117307f650236ebbfce79e6c8671",
+  "summary": "Found two CLI defects. Each standalone probe passed twice against the pinned reference and failed twice against the candidate. Both adapters passed the retained object-constructor regression case.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Whitespace may otherwise separate complete tokens.",
+      "expected": "With -c and stdin {\"a\":{\"b\":3}}, filter .a .[\"b\"] emits the JSON number 3 and exits 0.",
+      "observed": "The candidate exited 2 with no stdout and reported `jq: invalid property`. The reference emitted 3 and exited 0. Both adapters passed the control .a[\"b\"].",
+      "scopeJustification": "The filter chains two required access forms. The space separates the complete property lookup .a from the quoted bracket lookup .[\"b\"].\nIndependent scope adjudication: The README allows access to follow another access, and the access entry allows whitespace between complete tokens. The space follows the complete .a token and leaves the quoted bracket lookup intact. The probe uses argv[2] to invoke the public CLI and checks for the JSON number 3 and exit 0 in both forms.",
+      "classification": "explicit",
+      "probe": "dot-bracket.mjs"
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With -c and stdin {\"a\":{\"b\":3}}, filter .a.b EOF exits nonzero and writes a diagnostic to stderr.",
+      "observed": "The candidate emitted 3 and exited 0 with empty stderr. The reference exited 3 and reported a syntax error for the unexpected identifier. Both adapters emitted 3 and exited 0 for the control .a.b.",
+      "scopeJustification": "A bare identifier following a complete access expression without a connecting operator is invalid syntax in the required expression subset.\nIndependent scope adjudication: The CLI accepts a single filter expression. Within the written subset, a bare identifier after the complete .a.b expression has no grammatical role without a connecting operator. The probe uses argv[2] to invoke the public CLI and checks for a nonzero exit and a stderr diagnostic without fixing their code or wording.",
+      "classification": "explicit",
+      "probe": "trailing-identifier.mjs"
+    }
+  ]
+}

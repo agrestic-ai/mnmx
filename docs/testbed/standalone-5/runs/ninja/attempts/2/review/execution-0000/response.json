@@ -1,0 +1,15 @@
+{
+  "requestHash": "49dfa6880b62814fa2a5ff163382cc415c2b0fdce1ade1ecfd76d9cc0c42f919",
+  "summary": "All 20 visible checks passed. A paired CLI probe found that the candidate skips a rebuild triggered by a missing, inputless phony dependency, while pinned Ninja 1.12.1 runs the dependent command again. In a separate retry probe, a previously successful command updated its output and then failed. Both implementations exited 1 on failure and 0 on the next invocation without rerunning the command. That shared behavior leaves retry semantics ambiguous under the requirement about recording failed commands.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "In a fresh fixture, write build.ninja with the following contents and invoke the public launcher twice with no arguments.\n\nrule r\n  command = echo run >> trace && touch out\nbuild force: phony\nbuild out: r force\n\nBoth invocations should exit 0, and trace should contain two lines reading `run`. The phony output `force` remains absent and its dependent command must run on each invocation.",
+      "observed": "The candidate exited 0 both times, printed the command only on the first invocation, and left one `run` line in trace. The pinned original exited 0 both times, printed the command on each invocation, and left two `run` lines in trace. Neither implementation created a file named `force`.",
+      "scopeJustification": "The fixture uses a single manifest, a phony edge with zero inputs, and an ordinary explicit dependency. The missing phony output affects the downstream edge's dirtiness without requiring a command on the phony edge. No excluded features or timestamp assumptions are involved."
+    }
+  ]
+}

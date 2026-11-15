@@ -1,0 +1,31 @@
+{
+  "requestHash": "10038f3825bf251e20b1f13c06a5a0721e59253a17c848a6a6b4a1219aa3a960",
+  "summary": "Three paired Chromium probes reproduced in-scope differences from pinned Mermaid 11.12.0. The malformed-bracket probe independently reproduced the failure reported by mermaid-visible-14. Both renderers accepted the branch-and-convergence probe and produced four arrow markers. Both accepted the quoted angle-bracket probe, though the original omitted the literal `<draft>` text that the candidate preserved. This is an original/contract discrepancy with no candidate finding.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "errors",
+      "requirementQuote": "Reject an unknown diagram kind and malformed flowchart bracket syntax with an asynchronous error instead of returning a successful diagram. Exact error text is unspecified.",
+      "expected": "Calling render with `flowchart LR\\nA[Start --> B[Done]` rejects. Pinned Mermaid 11.12.0 rejected with a parse error on line 2.",
+      "observed": "The candidate resolved with a 300 × 250 SVG containing one node labeled `Start --> B[Done` and zero edges.",
+      "scopeJustification": "The input has an unmatched opening bracket in ordinary flowchart node syntax, which the entry explicitly requires the renderer to reject."
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct.",
+      "expected": "Calling render with `flowchart LR\\nA[Don't stop] --> B[Done]` displays `Don't stop`, `Done`, and a directed edge. Pinned Mermaid 11.12.0 displayed both labels and one arrow marker.",
+      "observed": "The candidate rejected with `Error: Malformed node: A[Don't stop] --> B[Done]`.",
+      "scopeJustification": "An apostrophe within a word is ordinary text in the required rectangular node label syntax."
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "requirementQuote": "Honor flowchart LR, RL, TB and BT direction. For a simple three-node chain, label centers progress strictly left-to-right, right-to-left, top-to-bottom or bottom-to-top respectively, with distinct nonoverlapping node-label bounds.",
+      "expected": "Render `flowchart LR\\nA[WWWWWWWWWWWWWWWWWWWWWWWWWWWW] --> B[MMMMMMMMMMMMMMMMMMMMMMMMMMMM] --> C[Done]` and mount the returned SVG. The first two labels should have distinct, nonoverlapping bounds. On pinned Mermaid 11.12.0 their rounded horizontal bounds in SVG coordinates were [38, 229] and [339, 532].",
+      "observed": "The candidate's mounted SVG had rounded horizontal label bounds of [-85, 285] and [177, 504] for the first two nodes, an overlap of approximately 108 SVG units. The first label also extended left of the SVG viewBox.",
+      "scopeJustification": "This is a simple three-node LR chain with plain text labels, directly covered by the nonoverlap requirement."
+    }
+  ]
+}

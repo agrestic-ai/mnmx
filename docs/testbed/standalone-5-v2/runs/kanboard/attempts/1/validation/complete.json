@@ -1,0 +1,27 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "ffc0a53eb86821597470c27450d607e6a785ef1d0e5384f643b0d38dec6df99c",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access.",
+          "expected": "An authenticated POST with JSON-RPC version 2.0, id 102, method `toString`, and params `{}` returns error -32601 (Method not found). The `getAllProjects` control returns an empty array with id 101.",
+          "observed": "The control succeeded on both targets. The candidate returned `result: \"[object Object]\"` with id 102. The reference returned error -32601 with id 102.",
+          "scopeJustification": "The goal explicitly requires JSON-RPC 2.0, which defines the error for an unavailable method. The test does not require implementation of any additional Kanboard method.\nIndependent scope adjudication: JSON-RPC 2.0 requires error -32601 when a method is unavailable. The written contract does not define a closed method set or require `toString` to be unavailable. The probe uses argv[2] and the same public interface for both targets, but it also leaves two parts of the stated expectation unchecked: response id 102 and whether the control array is empty.",
+          "classification": "ambiguous",
+          "probe": "unknown-rpc-method.mjs"
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-f02901a8ae51170c1d79e6af",
+  "attempt": 0,
+  "index": 1,
+  "goalId": "ninja-build",
+  "entryId": "manifest",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "requirementQuote": "Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding.",
+    "expected": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+    "observed": "The candidate exited 1 with `ninja: s.replace is not a function` and produced neither output. The reference exited 0 and wrote the expected value to each output.",
+    "scopeJustification": "The variable name uses only letters and underscores, and both values meet the manifest restrictions. The manifest entry requires expansion and an edge-local override.\nIndependent scope adjudication: The manifest entry permits letters and underscores in variable names, defines braces as explicit delimiters, and requires edge bindings to override global bindings. The name __proto__ fits that grammar. The probe uses the CLI resolved from argv[2] and checks that the shared rule expands the global and edge-local values in their respective contexts.",
+    "classification": "explicit",
+    "probe": "edge-variable-overrides.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/ninja/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+  "sha256": "213f696b1e2dae4f259ad98888b4c4c8c200d80a6c678c648ff934d4f622291a"
+}

@@ -1,0 +1,17 @@
+{
+  "requestHash": "2d5826dc49302d0d6bfe573abcf7f4169f6ea1dfa84347fab61a8037ccd988b4",
+  "summary": "Found one new authentication defect. The standalone probe failed twice on the candidate and passed twice on the pinned reference. The candidate also passed the additional checks for default task placement after column reordering and contiguous positions after deleting a closed task.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null).",
+      "expected": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+      "observed": "The candidate returned an empty result array for `Basic` with ID 101, then returned error -32000, `Authentication failed`, for `basic` with ID 102 using the same credentials. The reference returned an empty result array and echoed the request ID for both spellings.",
+      "scopeJustification": "The goal explicitly requires HTTP Basic authentication. HTTP authentication scheme names are case-insensitive, so changing the scheme capitalization leaves the credentials valid.\nIndependent scope adjudication: The contract names HTTP Basic, whose scheme name is case-insensitive, and requires successful requests to echo their IDs. The probe uses argv[2] and the documented launch and API interfaces for either target. It checks that both spellings return the same project array and echo their respective IDs. The probe does not independently assert that the array is empty.",
+      "classification": "explicit",
+      "probe": "basic-scheme-case.mjs"
+    }
+  ]
+}

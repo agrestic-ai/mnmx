@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "manifest",
+  "requirementQuote": "Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding.",
+  "expected": "With global `prefix = global`, edge binding `prefix = ${prefix}.local`, and command `printf %s $prefix > $out`, evaluating the binding's right-hand side before installing the override yields `global.local` in `out`.",
+  "observed": "The candidate exited 1 with `recursive variable expansion` and produced no output. The reference exited 0 and wrote `global.local` to `out`.",
+  "scopeJustification": "The manifest entry defines which binding wins when expanding the command. It leaves the lookup context for an edge assignment's own right-hand side unspecified.\nIndependent scope adjudication: The manifest entry gives edge bindings precedence but leaves the lookup context for an edge binding's self-reference unspecified. The expected global.local result assumes a particular evaluation order.",
+  "classification": "ambiguous",
+  "probe": null
+}
