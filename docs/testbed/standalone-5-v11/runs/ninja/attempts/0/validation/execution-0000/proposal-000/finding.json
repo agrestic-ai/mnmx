@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "implicit",
+  "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+  "expected": "Both `build out: copy src|header || stage` and `build out: copy src | header||stage` build `header` and `stage` before the copy command, expand `$in` to `src`, exit 0, and write `payload` to `out`.",
+  "observed": "The candidate passed the spaced control `src | header || stage`. It exited 1 with `Missing input src|header` for the first compact form and `Missing input header||stage` for the second. Neither compact form produced `out`. The pinned reference exited 0 and wrote `payload` in all three cases.",
+  "scopeJustification": "The goals define `|` and `||` as build-line dependency separators and exclude shell metacharacters from filenames. The fixture uses plain relative filenames and exercises the separators without escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines dependency semantics after `|` and `||`, but does not specify whether those separators must be recognized without surrounding whitespace. Excluding shell metacharacters from filenames does not establish that the compact forms are valid syntax. The candidate passed the spaced control, and the reference accepting the compact forms does not add a requirement.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "adjacent-dependency-separators.mjs"
+}

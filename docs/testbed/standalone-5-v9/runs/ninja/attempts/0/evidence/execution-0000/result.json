@@ -1,0 +1,50 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "For `build out: copy src|header||gate`, build `header` and `gate` before `copy`, pass only `src` through `$in`, exit 0, and write `payload\\n` to `out`.",
+        "observed": "The candidate exited 1 with `ninja: missing input src|header||gate` and produced no `out`. Both targets passed the spaced control `src | header || gate`. The reference also passed the compact case.",
+        "scopeJustification": "The goal defines `|` and `||` as dependency separators. The fixture uses ordinary ASCII filenames and literal separators, with no escaping or other excluded syntax.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The requirements define the roles of `|` and `||` but leave whitespace around those separators unspecified. The probe uses the public CLI and isolates adjacency with its spaced control. The reference's acceptance of the compact form does not establish that the written contract requires it.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "adjacent-dependency-separators.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "For a dirty `out` edge with command `printf payload > $out` and description `GENERATING`, `-n` prints `printf payload > out`, exits 0, and leaves `out` absent.",
+        "observed": "The candidate printed `printf payload > out`. The reference displayed only `[1/1] GENERATING`. Both exited 0 and left `out` absent.",
+        "scopeJustification": "The candidate satisfies the written command-printing requirement. The reference substitutes the description for the command in this fixture, so this is a baseline discrepancy with no candidate repair requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The reported candidate run printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ]
+}

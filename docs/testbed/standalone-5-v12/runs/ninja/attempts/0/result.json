@@ -1,0 +1,66 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/ninja/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "aad5adaef32dd47e02f2e3fc4a358b533fef83591240fb1c344389f0a6d10f8c",
+      "index.mjs": "588d0b8ff73549b6b3b0673da5aae8ea23deb4416baf6087377fbef7d5f617a4"
+    },
+    "archiveSha256": "00cc99db52cf1bc15c6735b5a03060ddc545a63188d2f30221e34b968b162a97"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/ninja/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/ninja/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "pass",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "Given global `stem = global` and edge binding `stem = ${stem}-local`, the rule `command = printf %s $stem > $out` writes `global` for the control edge and `global-local` for the scoped edge.",
+        "observed": "Both candidate invocations exited 0. The control output contained `global` and the scoped output contained `-local`. The reference wrote `global` and `global-local`.",
+        "scopeJustification": "The manifest requires braced variable expansion and edge-local overrides. `${stem}` supplies the existing global value while the override is being defined. The resulting literal value `global-local` is then used in the edge's command.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies braced expansion and edge override precedence but leaves the evaluation scope of an edge binding’s right-hand side unspecified. Expecting `global-local` requires `${stem}` to resolve to the global binding while the override is being defined.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "edge-binding-global-expansion.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "On a fresh fixture with `description = Writing $out`, `-n` prints the expanded shell commands for the two default outputs.",
+        "observed": "Both adapters exited 0. The candidate printed both expanded `printf` commands. The reference printed `Writing control` and `Writing scoped` as progress lines and omitted the commands.",
+        "scopeJustification": "The goal specifies command output in dry-run mode. The reference displays descriptions in this case, while the candidate satisfies the written requirement.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed both expanded commands and exited successfully, satisfying the asserted dry-run behavior. Only the reference omitted the commands.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

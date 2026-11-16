@@ -1,0 +1,1 @@
+Implemented the scoped filter language and CLI in standard-library Node.js. Verification covers parsing, stream composition, constructors, sorting, variables, input modes, and error exits. Unsupported language features and flags remain outside the stated requirements; object constructor fields assume single-valued expressions as specified.

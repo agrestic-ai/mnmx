@@ -166,3 +166,44 @@ quote. This prevents built-in structured-output reviewers from citing descriptiv
 README prose as an acceptance requirement. Command adapters receive the same
 schema and should pass it to their provider; the runtime still validates every
 response. Empty guidance goals are excluded from the citation choices.
+
+### Repair related failures under the same contract
+
+Harness 0.4 adds optional `repairStrategy: "failure-class"` (default:
+`"targeted"`). Only repair requests receive the broader guidance: identify the
+cause, cite related acceptance entries, audit sibling operations and boundaries,
+fix the cause, and rerun earlier checks plus goal-derived sibling checks. The
+builder writes `REPAIR-REPORT.md` with executed evidence and limitations. This
+report is diagnostic, not a new acceptance gate. Initial builds, reviewers,
+held-out isolation, and the repair budget are unchanged. The selected strategy
+is bound to the repair request and recorded in provenance and reports.
+
+To compare strategies from a shared failure, configure both runs with `source`
+pointing at the same frozen artifact and separate output directories. Source
+mode imports and checks that artifact before launching repairs; it is a coached
+repair comparison, not a fresh goals-only reconstruction. Independent reviewer
+findings and model randomness may still differ between arms.
+
+Harness 0.4.1 can also supply inherited visible probes to repairs through an
+explicit `repairChecks` array. Each entry contains `id`, `goalId`, `entryId`,
+`file` (relative to `checks.root`) and `sha256`. The ID and mapping must belong
+to a registered visible case, and the file bytes must match the hash. Passed
+and failing sources join repair feedback; initial builders and reviewers do not
+receive these sources. Only deliberately authored standalone visible programs
+belong in this allowlist; this is not an automatic dependency scanner or an
+adversarial secrecy boundary.
+
+Optional `repairNetworkAccess: true` adds the Codex network-access setting only
+to repair sessions, allowing local HTTP/browser checks. It enables network
+access generally, not a loopback-only restriction. It defaults to false, is
+recorded in the bound request/provenance, and does not change initial build or
+review sessions. Command adapters receive the flag but manage their own
+execution policy. Independent harness checks remain the acceptance authority.
+
+Harness 0.4.2 materializes retained repair programs and a manifest of exact
+commands inside the repair workspace. `repairCheckManifest` identifies that
+manifest and its digest; each `retainedChecks` item also has a path and command.
+Program filenames do not derive from untrusted case IDs. The harness verifies
+the entire materialized directory after the agent returns and rejects any
+mutation. Initial builds and reviews receive no such directory. This avoids
+requiring builders to copy inline source before executing regression checks.

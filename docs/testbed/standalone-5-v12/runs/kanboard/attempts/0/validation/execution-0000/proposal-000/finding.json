@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "permissions",
+  "requirementQuote": "createUser(username,password,name=\"\",email=\"\",role=\"app-user\") returns id. addProjectUser(project_id,user_id,role=\"project-member\") grants explicit membership. An authenticated project member may read and create project tasks; a project-viewer may read but may not create tasks; a nonmember may not read project tasks. Denied calls return a JSON-RPC error and do not mutate state.",
+  "expected": "An application-authenticated createUser call with only {\"password\":\"missing-username-password\"} returns a JSON-RPC error without a user id.",
+  "observed": "Both targets returned id 2 for the control with username and password. For the call omitting username, the candidate returned result 3 and the reference returned JSON-RPC error -32602.",
+  "scopeJustification": "The named signature requires username and password and declares defaults for the other fields. This probe isolates omission of username while supplying password.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The named createUser signature requires username and password. The candidate returned a user ID with username omitted, where JSON-RPC requires an error for missing required parameters. The probe uses the documented entry point and API for either target via argv[2].\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "create-user-missing-username.mjs"
+}

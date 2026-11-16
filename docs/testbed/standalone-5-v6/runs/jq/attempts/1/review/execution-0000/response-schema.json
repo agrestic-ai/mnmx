@@ -1,0 +1,543 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requestHash": {
+      "type": "string",
+      "const": "32b66dabafd92e16906bf527b396b44656f6283424fa7b27a07c3ebaf803c27c"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "input-output"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Accept a single jq filter argument and whitespace-separated JSON values on stdin. Apply the filter independently to each input and emit each result as JSON. -c selects compact one-JSON-value-per-line output. -r emits string results unquoted, retaining JSON for nonstrings. Default pretty-print whitespace is unspecified. A filter beginning with unary minus is an expression, not an unrecognized option; for example a negative literal or negated property access is a valid filter argument."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "access"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "streams"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Array iteration .[] emits elements in order. Comma emits the left expression stream followed by the right expression stream for each input. Pipe sends every result on its left independently through the expression on its right. Parentheses group expressions."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "construction"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Array construction [expr] collects the result stream of expr. Object construction {name: expr, other: expr} evaluates its values against the input. Required constructors have single-valued fields and identifier or quoted keys; object shorthand and Cartesian-product fields are excluded."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "select-map"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "map(expr) maps each array element and collects results. select(predicate) emits its input only when the predicate is neither false nor null; zero, empty strings, arrays, and objects are truthy. Numeric and string comparisons ==, !=, >, >=, <, <= and boolean and/or work; same-type scalar comparisons only. Boolean and/or produce booleans and short-circuit independently for each left-hand result: false/null and RHS does not evaluate RHS, and truthy or RHS does not evaluate RHS. Compare strings lexicographically by Unicode scalar code point, not UTF-16 code unit. Chained comparisons such as 1 < 2 < 3 require explicit parentheses; an unparenthesized chain is invalid syntax."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "arithmetic"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit. Unary minus negates a numeric expression, including a property access. Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22. Ordinary precedence places multiplication/division above addition/subtraction and unary minus above them."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "collection-builtins"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "fallback-variables"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "expr // fallback yields left-stream results other than false/null, or fallback if no such result exists. --arg name value binds a string and --argjson name JSON binds a JSON value, referenced as $name. Bindings can be used in constructors and arithmetic."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "input-modes"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "-s slurps all input JSON values into one array before evaluation; -n supplies one null input without requiring stdin. Both may combine with -c or -r. Input file operands, streaming-parser mode, raw input, and modules are excluded."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "jq-cli"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "exit-errors"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestHash",
+    "summary",
+    "verdict",
+    "findings"
+  ]
+}

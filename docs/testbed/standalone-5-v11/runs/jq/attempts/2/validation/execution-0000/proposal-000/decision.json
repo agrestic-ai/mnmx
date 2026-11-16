@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "access",
+    "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+    "expected": "With `-c --argjson items '[{\"score\":7},{\"score\":12}]'` and stdin `{\"items\":[{\"score\":7},{\"score\":12}]}`, both `[.items.[-1].score, $items.[0].[\"score\"]]` and `[.items. [-1].score, $items. [0]. [\"score\"]]` should exit 0 and emit `[12,7]`.",
+    "observed": "The candidate exited 2 with empty stdout and `jq: expected adjacent property` for both filters. The reference exited 0 and emitted `[12,7]` for both. Both adapters passed the control `[.items[-1].score, $items[0][\"score\"]]`.",
+    "scopeJustification": "The README permits dot access after a variable or another access. These filters compose that access with ordinary integer indices and a quoted bracket key. The adjacency rule applies to `.name`, and the spaced variant separates complete tokens.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract supports chaining bracket access and dot property access but leaves the extra dot before a postfix bracket unspecified. The whitespace rule applies between complete tokens and does not establish that either extra-dot form is valid.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "postfix-dot-bracket.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

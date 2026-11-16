@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-b0d87b68a12612ed326521c7",
+        "goalId": "ninja-build",
+        "entryId": "depfile",
+        "scenario": "Two edges copy `src` into their outputs and each writes a Make-style depfile selected by an edge binding. `control.d` should list `src` for `control`, and `.ninja-rebuild-state.json` should list `src` for `out`. Both depfiles and output contents should remain intact after an unchanged invocation.",
+        "expected": "Two edges copy `src` into their outputs and each writes a Make-style depfile selected by an edge binding. `control.d` should list `src` for `control`, and `.ninja-rebuild-state.json` should list `src` for `out`. Both depfiles and output contents should remain intact after an unchanged invocation.",
+        "observed": {
+          "id": "retained-review-b0d87b68a12612ed326521c7",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "fail",
+          "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"format\\\":\\\"ninja-rebuild-state-v1\\\",\\\"edges\\\":{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}}\"},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"format\\\":\\\"ninja-rebuild-state-v1\\\",\\\"edges\\\":{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}}\"}]"
+        }
+      }
+    ],
+    "reviewFindings": [],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement."
+  },
+  "repairStrategy": "failure-class",
+  "requestHash": "c018af0f28333083a63a994604e69f2181f58968a887c9a8d9989c62997b8411"
+}

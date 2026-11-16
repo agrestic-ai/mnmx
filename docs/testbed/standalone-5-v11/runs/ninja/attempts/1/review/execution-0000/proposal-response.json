@@ -1,0 +1,27 @@
+{
+  "requestHash": "6651361f2d4e806e7163931f897af73b8a91c8ed709478fc7ef06863ddce1ac8",
+  "summary": "One confirmed defect and one variable-scope ambiguity. The new probe failed twice against the candidate and passed twice against the pinned reference. All supplied regression results passed. The earlier quarantine for compact dependency separators remains applicable.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "A generator writes `payload` to `.rebuild-ninja-state.json`, and its dependent copies those exact bytes into `result`. Both files retain `payload` across the unchanged second invocation, matching the `plain` and `control` files in the parallel fixture branch.",
+      "observed": "Both candidate invocations exited 0. The candidate replaced the declared output with build-state JSON, and `result` contained build-state JSON after both invocations. The `plain` and `control` files contained `payload`. The reference exited 0 and preserved `payload` in all four files across both invocations.",
+      "scopeJustification": "The declared output is a permitted ASCII relative filename. The requirements make file contents and command side effects observable and reserve no such filename. Persisting build state must preserve the declared output and the bytes available to its consumer.",
+      "classification": "explicit",
+      "probe": "declared-output-state-collision.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "Under the reference's assignment semantics, with global `stem = global` and edge binding `stem = ${stem}-local`, the command `printf \"%s\" \"X${stem}Y\" > $out` writes `Xglobal-localY` for the bound edge and `XglobalY` for the unbound control.",
+      "observed": "Both CLIs exited 0 and wrote `XglobalY` for the control. The candidate wrote `X-localY` for the bound edge, and the reference wrote `Xglobal-localY`.",
+      "scopeJustification": "The override rule governs lookup when a binding is used. The requirements leave the evaluation scope of an edge assignment's own right-hand side unspecified and limit dollars in scoped variable values. The reference outcome alone does not establish a repair requirement.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

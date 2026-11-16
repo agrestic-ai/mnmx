@@ -1,0 +1,27 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "449fc5c4bd94bfa3d0fc55c2861dcd73765e5b159188b441a5df2e03b521e255",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "After `cp src out && echo attempted >> attempts && grep -q good src` overwrites a previously successful output with `bad` and exits nonzero, a subsequent invocation should retry the command and exit nonzero again.",
+          "observed": "In two fresh fixtures per adapter, the initial build with `good` exited 0 and wrote one execution marker. An unchanged invocation exited 0 and left one marker. Replacing `src` with newer `bad` input caused a rebuild that overwrote `out`, wrote a second marker, and exited 1. The next invocation exited 0 on both adapters, leaving `out` containing `bad` and the marker count at two.",
+          "scopeJustification": "This revisits quarantine-1b28213bfd7966a19a676266. Fresh executions confirmed that the reference also skips the retry after the failed overwrite. The explicit finding is withdrawn as an actionable claim and classified as a shared baseline discrepancy under the review rules. No candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The reported failed rebuild overwrote the previously successful output. By skipping the retry and exiting successfully, the candidate treated the failed rebuild's output as up to date, violating the incremental requirement. The reference's identical behavior and the finding's withdrawal of its repair request leave the reported violation intact. The missing runnable probe requires an evidence repair.\",\"duplicateOf\":\"quarantine-1b28213bfd7966a19a676266\",\"actionable\":true}",
+          "classification": "explicit",
+          "probe": null
+        },
+        "reason": "invalid-probe",
+        "detail": "Probe must name a relative .mjs file",
+        "blocksAcceptance": true
+      }
+    ],
+    "complete": false,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

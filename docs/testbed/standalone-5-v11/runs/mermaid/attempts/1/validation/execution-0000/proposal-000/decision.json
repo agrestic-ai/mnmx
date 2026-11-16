@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-6764db68c98ee8fc48b8d791",
+  "attempt": 1,
+  "index": 0,
+  "goalId": "mermaid-renderer",
+  "entryId": "notes",
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "notes",
+    "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+    "expected": "The full 80-character note fits within the SVG viewport.",
+    "observed": "A sequence with `participant A as Sender`, `participant B as Receiver`, and `A->>B: Deliver` ends with `Note right of B:` followed by three words of 27, 27, and 24 uppercase W characters separated by single spaces. Two candidate text lines extend to x=827.13 while the SVG ends at x=808. The reference fits the complete label, and the `Ready` control fits on both targets.",
+    "scopeJustification": "The note uses the specified right-side syntax and meets the explicit 80-character limit. The probe measures viewport containment with wrapping and font choice unconstrained. The supplied right-note regression passed with smaller measured text bounds.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The right-side note uses supported syntax and contains exactly 80 characters, including the two spaces. The contract requires the entire label to fit within the SVG viewport. The reported candidate text extends about 19 pixels past the right edge, and the measurement accommodates wrapped text without prescribing a font or placement.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "right-note-wide-glyphs.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "3333a4dc8cb4b839be39385ee2d9a0f2a624a3ef5be0dd4407844d255108a392"
+}

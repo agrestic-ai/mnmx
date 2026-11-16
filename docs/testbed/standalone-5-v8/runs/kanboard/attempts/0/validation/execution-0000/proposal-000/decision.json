@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-efa92853c8c9739bd33872c0",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+    "expected": "An authenticated POST to /jsonrpc.php with the literal JSON body null returns a JSON-RPC 2.0 error object with a null id because the body contains no request object or id.",
+    "observed": "The authenticated getAllProjects control returned a result with id 71 on both targets. The candidate then returned HTTP 200 with the plain-text body \"Internal error\" for null. The original returned HTTP 200 with a JSON-RPC error object and id null.",
+    "scopeJustification": "The requirement to serve JSON-RPC 2.0 governs the response to a body that contains no request object. The probe accepts any integer error code and string message. The retained invalid-request check already received a structured error, while this input produces plain text.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The requirement to serve JSON-RPC 2.0 requires a structured error response with a null id for the literal JSON value null, which is an invalid request with no detectable id. The reported plain-text response violates that requirement. The probe uses the documented startup command through argv[2], confirms authenticated access, and tests the same public endpoint on both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "null-rpc-request.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "5b37de7bd669699b0f17ee8245d17d19833d237ca2dfd659ee29d082e74bcc0e"
+}

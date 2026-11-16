@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "flow",
+    "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+    "expected": "Both `A --> B` and `A-->B` connect the previously declared `Origin` and `Destination` nodes with one directed edge.",
+    "observed": "For `flowchart LR\\nA[Origin]\\nB[Destination]\\nA-->B`, the candidate rejected the render with `Error: Invalid edge`. The spaced control rendered both labels and one end marker. The reference rendered both labels and one end marker in both cases.",
+    "scopeJustification": "The compact spelling uses the scoped `-->` token between two valid node IDs. The requirement specifies the arrow token and imposes no surrounding whitespace requirement.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies the spaced form `A --> B` and leaves whitespace around the arrow unspecified. The candidate reportedly renders the spaced form and rejects `A-->B`. The reference's acceptance of the compact form does not establish that the written grammar requires it.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "compact-arrow.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

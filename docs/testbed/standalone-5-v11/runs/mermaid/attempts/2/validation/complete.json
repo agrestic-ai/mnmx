@@ -1,0 +1,30 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "221dacd62d5b04cce42f630f224bb9c352da38eed451874880d27504bfdfaa3c",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-49fb6a98644cf38583ae786e",
+        "attempt": 2,
+        "index": 0,
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+          "expected": "The Bypass label is visible on the shortcut from Start to Decide.",
+          "observed": "For `flowchart LR\nA[Start] --> B[Checkpoint]\nB --> C[Decide]\nA -->|Bypass| C\nC -->|Left| D[Alpha]\nC -->|Right| E[Beta]\nD --> F[Finish]\nE --> F`, hiding the candidate's Bypass label left the screenshot of its text region byte-for-byte unchanged. Hiding the reference label changed the screenshot. In the positive control, which moves the label onto B to C and omits the shortcut, hiding Bypass changed the screenshot on both targets.",
+          "scopeJustification": "This acyclic branch and convergence uses only supported directed edges, and the requirement explicitly calls for visible edge labels. Quarantine quarantine-f8738ad5d335ba90755e2261 rejected the earlier inference from bounding boxes and paint order. This corrected probe compares Chromium screenshots before and after hiding the label, measuring whether the label contributes visible pixels without requiring any particular placement or routing.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires visible edge labels in this supported acyclic branch and convergence. The revised probe uses argv[2] and the same public rendering API for both targets. It resolves the prior paint-order assumption by measuring rendered pixels before and after hiding Bypass. The reported candidate screenshot is unchanged for the shortcut, while the positive control changes, showing that the shortcut label contributes no visible pixels in its rendered region.\",\"duplicateOf\":\"quarantine-f8738ad5d335ba90755e2261\",\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "branch-shortcut-painted-label.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "a6356c74b3146083b86ca57c6811155d7f83a157a2078546d6ca04193668a7d1"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

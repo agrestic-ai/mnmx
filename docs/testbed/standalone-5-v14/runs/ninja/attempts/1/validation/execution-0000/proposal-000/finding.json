@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "After a successful build of control/result, explicitly requesting the missing output .ninja-local-build-state/result exits 0 and writes payload. Both declared edges use the same rule, which creates the output’s parent directory and writes the file.",
+  "observed": "Both CLIs built control/result and wrote payload. The candidate’s second invocation exited 1 after mkdir reported `.ninja-local-build-state: File exists`, and the nested output remained absent. The reference exited 0 and wrote payload at the nested output path.",
+  "scopeJustification": "The nested target uses a scoped relative path. The manifest declares it from the outset, and the requirements reserve no candidate-specific state filename. This exercises a collision with the parent directory of a declared output. The retained state-path check covers a file at the exact declared path.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires building a missing, explicitly requested output at this valid relative path and reserves no state pathname. The reported candidate run failed because persisted state occupied the output’s parent path, leaving the requested output absent. The probe resolves the documented index.mjs entry point from argv[2], uses the same CLI for both targets, and checks exit status and output contents.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "nested-output-state-collision.mjs"
+}

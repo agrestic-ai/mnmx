@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "tasks",
+  "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+  "expected": "Creating a task titled Large description with the ASCII string 0123456789 repeated 100,010 times returns a positive integer ID. Calling getTask with that ID returns the same description.",
+  "observed": "Both targets created and read back a short control task. For the larger request, the candidate closed the connection without an HTTP response. The client reported UND_ERR_SOCKET with “other side closed,” and the adapter had no recorded exit or stderr. The reference returned task ID 2 and read back all 1,000,100 bytes exactly.",
+  "scopeJustification": "The task contract accepts a description and requires a positive integer ID on creation. The requirements specify no description length limit that excludes this input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The task contract requires storing and returning descriptions, but it does not establish that the JSON-RPC endpoint must accept a request containing a 1,000,100-byte description. The probe uses the public API and reports a disconnect after a successful short control, but the reference's success does not establish a required request size.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "large-task-description.mjs"
+}

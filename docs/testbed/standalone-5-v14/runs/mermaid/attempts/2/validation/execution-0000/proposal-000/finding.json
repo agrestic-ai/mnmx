@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "sequence",
+  "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+  "expected": "In `sequenceDiagram\nparticipant A as Sender\nparticipant B as Receiver\nA->>B: Deliver\nB->>B: WWWWWWWWWWWWWWWWWWWW`, the entire self-message text is visible.",
+  "observed": "The candidate clipped part of the self-message text at the SVG's right edge. Allowing overflow revealed glyph pixels beyond that edge; hiding the label removed those pixels. The shorter `B->>B: Ready` control showed no clipping on either target. The reference showed no clipping for the 20-character label.",
+  "scopeJustification": "The sequence goal explicitly requires self messages to display their text. The probe checks actual clipped glyph pixels and imposes no fixed width, position, or line count. This is a distinct behavior from the previously quarantined participant heading issue.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires self messages to display their text and the SVG to visibly contain the supplied labels. The reported screenshot comparison shows that the SVG boundary clips actual glyph pixels from the self-message label. The probe uses argv[2] and the same public API for both targets, and treats an unsuccessful label lookup as an infrastructure result. The prior sequence quarantine concerns a participant heading.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "self-message-label-clipping.mjs"
+}

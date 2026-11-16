@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+    "expected": "If decimal strings are accepted as numeric request values, column_id \"0\" selects the first column just as numeric column_id 0 does.",
+    "observed": "Numeric 0 created a task in the first column on both targets. With string \"0\", the candidate returned false and the reference created a second task in the first column.",
+    "scopeJustification": "The requirements explicitly allow decimal strings in returned objects. They leave string representations of numeric request sentinels unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The task contract specifies numeric column_id 0 for the first-column default, which the candidate reportedly honors. The allowance for decimal strings applies to returned objects and does not establish coercion of the request string \\\"0\\\".\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

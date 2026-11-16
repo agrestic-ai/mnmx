@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-fd23184c24eec3e12eb805b8",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "mermaid-renderer",
+  "entryId": "api",
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "api",
+    "requirementQuote": "A locally served root index.html exposes window.mermaid.initialize(config) and asynchronous window.mermaid.render(id, source), resolving to an object with svg text. The returned SVG is self-contained, parses in a browser, has positive nonzero dimensions, and visibly contains the supplied diagram labels. No external network or Mermaid implementation dependency is required at runtime.",
+    "expected": "Chromium parses the returned SVG and finds both the short loop label and the enclosed message.",
+    "observed": "With `sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Until confirmed\\nA->>B: Deliver\\nend`, Chromium's SVG XML parser rejected the candidate output. The loop label element has duplicate `text-anchor` attributes. The same message without the loop parsed successfully. The reference returned valid SVG containing `Until confirmed` and `Deliver`.",
+    "scopeJustification": "The API explicitly requires browser-parseable SVG, and the notes requirement includes loops. The short label isolates malformed SVG from the retained long-label clipping failure.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires browser-parseable SVG for loops and requires both the loop label and enclosed message to appear. The reported duplicate attribute causes Chromium to reject the SVG before the probe checks label text. The label check permits a loop prefix or bracket decoration.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "loop-svg-xml.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "a079c2d1be9965d7f7fa8925b928d6d636da18cc4b95a284a565ef51af619126"
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 2,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 1,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "ninja-build",
+        "entryId": "command-change",
+        "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+        "expected": "In one working directory, invoke the CLI with `-f alpha.ninja`, then `-f beta.ninja`, then `-f alpha.ninja` again. Each manifest defines the same inputless `out` edge with a command that writes its respective word. The output should contain `alpha`, `beta`, and `alpha` after those invocations.",
+        "observed": "All invocations exited 0. The candidate produced `alpha`, `beta`, and `beta` in both trials. The reference produced `alpha`, `beta`, and `alpha` in both trials.",
+        "scopeJustification": "Each invocation reads one manifest through the supported `-f` option and builds the same output in the same working directory. The expanded command in the third invocation differs from the last successful command that built `out`.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"Each invocation selects a single manifest through the supported -f option. The last successful command for out wrote beta, so returning to the alpha manifest changes the expanded command and must rebuild out. The candidate left beta in place. The probe uses the documented CLI via argv[2] and checks the resulting output.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "alternate-manifest-command.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [
+      {
+        "id": "review-7c9dc5852ee3bd685ed051b4",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "status": "pass",
+        "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}",
+        "introducedAt": 0
+      }
+    ],
+    "retainedChecks": [
+      {
+        "id": "review-7c9dc5852ee3bd685ed051b4",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync, unlinkSync, utimesSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst target = resolve(process.argv[2], 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-review-'));\nconst write = (file, content) => writeFileSync(join(cwd, file), content);\nconst read = file => {\n  try { return readFileSync(join(cwd, file), 'utf8'); }\n  catch (error) { if (error.code === 'ENOENT') return null; throw error; }\n};\nfunction run() {\n  const result = spawnSync(process.execPath, [target], { cwd, encoding: 'utf8', timeout: 5000 });\n  if (result.error) throw result.error;\n  return result.status;\n}\nlet result;\ntry {\n  write('build.ninja', 'rule copy\\n  command = cp $in $out && test -f guard\\nbuild result: copy input\\n');\n  write('input', 'first');\n  write('guard', '');\n  const initial = run();\n  const first = read('result');\n  unlinkSync(join(cwd, 'guard'));\n  await new Promise(resolve => setTimeout(resolve, 1100));\n  write('input', 'second');\n  utimesSync(join(cwd, 'result'), 1, 1);\n  const failed = run();\n  const partial = read('result');\n  const retry = run();\n  write('guard', '');\n  const recovered = run();\n  const recovery = read('result');\n  const pass = initial === 0 && first === 'first' && failed > 0 &&\n    partial === 'second' && retry > 0 && recovered === 0 && recovery === 'second';\n  result = { status: pass ? 'pass' : 'fail', detail: JSON.stringify({\n    initial, first, failed, partial, retry, recovered, recovery\n  }) };\n} catch (error) {\n  result = { status: 'infrastructure', detail: String(error) };\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(result));\n",
+        "failing": false
+      },
+      {
+        "id": "review-db20bc18a8e03868e7220a42",
+        "goalId": "ninja-build",
+        "entryId": "command-change",
+        "source": "import {mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\nimport {spawnSync} from 'node:child_process';\n\nconst entry = join(resolve(process.argv[2]), 'index.mjs');\nfunction check() {\n  if (!existsSync(entry)) return {status:'fail', detail:'Missing index.mjs'};\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-manifest-switch-'));\n  try {\n    for (const value of ['alpha', 'beta']) {\n      writeFileSync(join(cwd, value + '.ninja'),\n        'rule write\\n  command = echo ' + value + ' > $out\\nbuild out: write\\n');\n    }\n    const steps = [];\n    for (const value of ['alpha', 'beta', 'alpha']) {\n      const run = spawnSync(process.execPath, [entry, '-f', value + '.ninja'], {\n        cwd, encoding:'utf8', timeout:5000, killSignal:'SIGKILL'\n      });\n      if (run.error && run.error.code !== 'ETIMEDOUT') throw run.error;\n      const output = join(cwd, 'out');\n      steps.push({manifest:value, exit:run.status, signal:run.signal,\n        content:existsSync(output) ? readFileSync(output, 'utf8').trim() : null,\n        stderr:run.stderr});\n    }\n    const pass = steps.every(step => step.exit === 0 && step.content === step.manifest);\n    return {status:pass ? 'pass' : 'fail', detail:JSON.stringify(steps)};\n  } finally {\n    rmSync(cwd, {recursive:true, force:true});\n  }\n}\nlet result;\ntry { result = check(); }\ncatch (error) { result = {status:'infrastructure', detail:String(error)}; }\nconsole.log(JSON.stringify(result));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement."
+  },
+  "repairStrategy": "failure-class",
+  "requestHash": "f16a5386d3bd00bddb8fe026ffcb1aea50842dd554278e21c2681b37446d0666"
+}

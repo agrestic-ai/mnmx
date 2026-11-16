@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-0b2792acc31d22e0b11a3ad9",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "order-only",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "order-only",
+    "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+    "expected": "With `build alias: phony || stage` and `build out: finish alias`, deleting `stage` regenerates it and leaves `out` with one line.",
+    "observed": "Both CLIs built the fixture and performed a no-op on the unchanged invocation. After deleting `stage`, both regenerated it and exited 0. The candidate appended a second line to `out`, while the reference left one line.",
+    "scopeJustification": "The order-only relationship is on the phony edge. Regenerating `stage` alone must leave that edge clean for consumers. The retained failure covers a direct order-only input on the command edge.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The order-only input must be regenerated before the phony edge, but its regeneration alone cannot dirty the already-built output through that edge. The reported second line shows that the candidate reran the consumer. The probe exercises the documented CLI and observes fixture files and command side effects.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "phony-order-only.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "a66e67d3e80d3f353f063b55338642582fa3b00d9f8770a995b1f4209701b73d"
+}

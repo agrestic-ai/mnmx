@@ -1,0 +1,23 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+        "expected": "In a sequence with participants A and B, `Note right of A: Ready ->> next: handoff` displays the complete note label `Ready ->> next: handoff`, followed by the message from `A->>B: Deliver`.",
+        "observed": "The candidate displayed `Note right of A: Ready` and `next` as extra participant headings and `handoff` as a message. The complete note label was absent. Both targets rendered the plain-note control, and the reference displayed the full note and the subsequent `Deliver` message.",
+        "scopeJustification": "The line begins with the explicitly supported `Note right of A:` form, and the text after that delimiter is an ordinary note label within the 80-character limit. This is a parsing failure distinct from the existing note viewport failure.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The supported note syntax makes the text after the first colon the note label, so treating its embedded arrow as a separate message would violate the contract. But the probe requires the whole label, as well as each control label, to match the textContent of a single SVG text element. A compliant renderer can split visible text across elements, so the probe must check the displayed label without requiring that DOM structure.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "sequence-note-arrow-text.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

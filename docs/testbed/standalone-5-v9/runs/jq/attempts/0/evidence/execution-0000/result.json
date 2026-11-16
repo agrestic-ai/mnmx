@@ -1,0 +1,50 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "On input {\"items\":[4,9]}, each of .[\"items\"][-1], .[\"items\"][(-1)], and .[(\"items\")][-1] emits the JSON number 9 and exits 0.",
+        "observed": "The candidate passed the ungrouped control and rejected both grouped filters with exit 2, empty stdout, and stderr `error: expected literal`. The pinned reference emitted 9 and exited 0 for all three filters.",
+        "scopeJustification": "The streams entry says “Parentheses group expressions.” The README requires support for parentheses and combinations within the listed subset. Each grouped bracket operand remains a literal quoted key or a single negative integer index.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires quoted bracket keys, single integer indices, and parentheses for grouping expressions. It leaves open whether bracket operands are expression positions that must accept parenthesized keys or indices. The candidate passed the required ungrouped form.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "grouped-access.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+        "expected": "With `-c .` and stdin `01`, report malformed JSON on stderr and exit nonzero.",
+        "observed": "The candidate exited 2 with a JSON parse diagnostic. The pinned reference exited 0 and emitted `1`.",
+        "scopeJustification": "A leading zero in `01` makes it a malformed JSON number. The candidate satisfies the written requirement, so the reference's acceptance of this input does not call for a candidate change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate rejected `01` with a nonzero exit and a stderr diagnostic, as required for malformed JSON. The reported discrepancy is the reference's acceptance of that input.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ]
+}

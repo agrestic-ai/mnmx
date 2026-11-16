@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "movement",
+  "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+  "expected": "With Second closed at position 1 in Done, move First from Backlog to position 1 in Done, then reopen Second. First remains at position 1 and Second remains at position 2.",
+  "observed": "Both targets returned true for close, move, and reopen. The candidate listed First at position 1 and Second at position 2 in Done. The reference listed both at position 1.",
+  "scopeJustification": "The candidate satisfies the written invariant. Only the reference diverged in this move-and-reopen sequence. The earlier quarantine covers compaction after deletion.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Insertion at position 1 must shift the closed task to position 2, and reopening must preserve both positions. The candidate reportedly did so; only the reference produced duplicate positions. The prior quarantine concerns compaction after deletion, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

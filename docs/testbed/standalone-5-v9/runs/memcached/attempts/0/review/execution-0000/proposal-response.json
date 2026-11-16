@@ -1,0 +1,17 @@
+{
+  "requestHash": "cb1e1b49f0e83b74c30d01568d4544c26c659f58d9564756cfbc30613d072d9b",
+  "summary": "The candidate satisfied the written requirements exercised in the additional TCP checks. One counter-input discrepancy with the reference was observed. No actionable candidate violation was found.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+      "expected": "After `set x 3 0 2\\r\\n1\\n\\r\\n` returns `STORED\\r\\n`, `incr x 1\\r\\n` returns `CLIENT_ERROR cannot increment or decrement non-numeric value\\r\\n` because the stored LF is part of the two-byte value.",
+      "observed": "Both targets returned `STORED\\r\\n`. The candidate returned the specified nonnumeric error on increment. The reference returned `2\\r\\n`. In the same pipeline, both targets incremented a digit-only maximum unsigned 64-bit value to `0\\r\\n`.",
+      "scopeJustification": "The contract defines counter values as unsigned decimal integer data and preserves the exact stored bytes. The candidate applied the specified error to a value containing LF. The reference accepts that value as numeric, so this is a baseline discrepancy without a candidate repair request.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

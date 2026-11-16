@@ -1,0 +1,58 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/kanboard/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "28834cfb953e15bf09c3a8108176107f22963dd7d50c359267ea561807ea02b3",
+      "index.mjs": "95b2affb03d0c80e4ef74c77ebd28709b857adc2de42bcbaaecceba48f1f27c7"
+    },
+    "archiveSha256": "d75773b476de10869c837fdcc14ce3ec0878418151f96eea0c3c13508bbfba9a"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/kanboard/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/kanboard/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "An authenticated JSON-RPC 2.0 getTask request with params {\"task_id\":1} and an explicitly supplied id of null returns the stored task in result and echoes id:null.",
+        "observed": "Both targets returned task 1, titled Seed, and echoed the numeric id 0 in the control request. With the same method and params and an explicit id of null, the candidate returned HTTP 200 with the stored task and id:null. The reference returned HTTP 200 with an empty body.",
+        "scopeJustification": "JSON-RPC 2.0 permits a null request id, and the candidate follows the written success and id-echo requirements. The reference's empty response is a baseline discrepancy. This request is a JSON-RPC object with an explicit null id. The retained check sends a body consisting solely of JSON null.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned the stored task in result and echoed the explicit null id, satisfying the written success requirements. Only the reference returned an empty body.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-efa92853c8c9739bd33872c0",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "Authenticated getAllProjects returned a result for id 71. POST body null returned HTTP 200 with body \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Invalid request\\\"}}\"\nAuthenticated getAllProjects returned a result for id 71. POST body null returned HTTP 200 with body \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Invalid request\\\"}}\"",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

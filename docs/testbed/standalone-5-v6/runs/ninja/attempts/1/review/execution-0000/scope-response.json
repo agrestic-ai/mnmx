@@ -1,0 +1,26 @@
+{
+  "requestHash": "6b736fa4665ebfec43030cab2724a3c0aa4faa1b0ed1abc3f16634ad4604f3ef",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "Each invocation selects a single manifest through the supported -f option. The last successful command for out wrote beta, so returning to the alpha manifest changes the expanded command and must rebuild out. The candidate left beta in place. The probe uses the documented CLI via argv[2] and checks the resulting output."
+    },
+    {
+      "index": 1,
+      "kind": "baseline-defect",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The candidate printed the expanded command, exited successfully, and created no output, as required. Only the reference displayed the description in place of the command."
+    },
+    {
+      "index": 2,
+      "kind": "baseline-defect",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The candidate accounted for the deleted discovered dependency by failing with a diagnostic, as the general rule for missing inputs without producers requires. The depfile requirement provides no exception that requires rerunning the consumer to refresh the depfile. Only the reference retried."
+    }
+  ]
+}

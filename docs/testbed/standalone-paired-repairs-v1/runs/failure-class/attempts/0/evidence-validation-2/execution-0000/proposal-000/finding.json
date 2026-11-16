@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "After `cp src out && echo attempted >> attempts && grep -q good src` overwrites a previously successful output with `bad` and exits nonzero, the next invocation should retry the command, append a third execution marker, and exit nonzero.",
+  "observed": "Both runs on each adapter produced the same sequence. The initial build exited 0, wrote `good` to `out`, and appended one marker. The unchanged invocation exited 0 with one marker. A newer `bad` input triggered an overwrite and a second marker before exit 1. The next invocation exited 0 with `bad` still in `out` and only two markers.",
+  "scopeJustification": "The runnable probe supplies the missing evidence for quarantine-d092cda275f5c2937d9d21fe. The reference also skips the retry after the failed overwrite. Under the evidence rules, this shared baseline discrepancy is classified as ambiguous and the candidate repair claim is withdrawn.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The failed rebuild overwrote the previously successful output. The candidate then exited zero without a third execution marker, treating the failed build as up to date in violation of the incremental requirement. The reference's matching behavior and the withdrawal in the finding leave the reported candidate violation intact. The supplied probe addresses the missing evidence by taking the target directory from argv[2], invoking the documented index.mjs CLI in a temporary fixture, and checking exit status, output content, and execution markers.\",\"duplicateOf\":\"quarantine-d092cda275f5c2937d9d21fe\",\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "failed-rebuild-retry.mjs"
+}

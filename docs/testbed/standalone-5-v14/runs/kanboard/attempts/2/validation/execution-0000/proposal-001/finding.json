@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "movement",
+  "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+  "expected": "With Alpha, Beta, and Gamma in one column at positions 1, 2, and 3, closing Beta, removing Alpha, and reopening Beta leaves Beta and Gamma at positions 1 and 2.",
+  "observed": "Both targets returned true for closeTask({\"task_id\":2}), removeTask({\"task_id\":1}), and openTask({\"task_id\":2}). Afterward getAllTasks({\"project_id\":1}) returned Beta and Gamma in column 5 at positions 1 and 2 on the candidate and at positions 2 and 3 on the reference. Both preserved task IDs and descriptions.",
+  "scopeJustification": "The goal requires a contiguous stored order across both statuses, and reopening preserves the stored position. The candidate maintained that invariant through deletion and reopening. The reference discrepancy calls for no candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned Beta and Gamma at positions 1 and 2 after Alpha’s removal and Beta’s reopening, consistent with the single contiguous order across both statuses. The reference alone left a gap.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

@@ -1,0 +1,543 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requestHash": {
+      "type": "string",
+      "const": "6651361f2d4e806e7163931f897af73b8a91c8ed709478fc7ef06863ddce1ac8"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "manifest"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "graph"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge. A phony output does not have to exist on disk. An inputless phony edge whose output is absent is always dirty and dirties its consumers on every invocation. An existing file not declared as an output is not an explicit build target and an explicit request for it fails."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "incremental"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "command-change"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "implicit"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "order-only"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "depfile"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "parallel"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "-j N limits simultaneously running commands to N for positive integers. Independent ready commands may run concurrently; with -j 2 and at least two independent nontrivial commands, both can be active at once. A dependent command cannot start before all its producing dependencies complete."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "failure"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "A failing command causes a nonzero CLI exit and prevents dependent commands from running. Missing inputs without a producer, unknown explicit targets, and dependency cycles fail nonzero with a nonempty stderr or stdout diagnostic. Exact wording, progress display, and behavior of unrelated already-running commands after failure are unspecified. A graph consisting entirely of a cycle and no root outputs must fail even when neither default nor explicit targets are supplied."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "ninja-build"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "dry-run"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestHash",
+    "summary",
+    "verdict",
+    "findings"
+  ]
+}

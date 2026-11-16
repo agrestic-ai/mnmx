@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "An authenticated POST whose entire body is `{` returns JSON-RPC error code -32700 with a null id.",
+  "observed": "Both targets passed the valid getAllProjects control. For the incomplete JSON body, the candidate returned -32600 Invalid Request and the reference returned -32700 Parse error.",
+  "scopeJustification": "JSON-RPC 2.0 assigns -32700 to syntactically invalid JSON. The existing regression uses `null`, which is valid JSON and is correctly classified as an invalid request.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"JSON-RPC 2.0 requires a parse error (-32700) with a null ID when the body cannot be parsed as JSON. The probe sends an incomplete JSON body through the documented endpoint after a successful control. The reported -32600 is for an invalid request and does not satisfy the parse-error requirement.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "rpc-parse-error.mjs"
+}

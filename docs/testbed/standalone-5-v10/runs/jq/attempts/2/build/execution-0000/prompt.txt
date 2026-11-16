@@ -1,0 +1,159 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 2,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 1,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "With -c and input [{\"score\":7},{\"score\":12}], both .[-1].score and .[(-1)].score emit 12 and exit 0.",
+        "observed": "Both targets emitted 12 and exited 0 for .[-1].score. For .[(-1)].score, the candidate exited 2 with empty stdout and stderr \"jq: expected num\\n\". The reference emitted 12 and exited 0.",
+        "scopeJustification": "The access entry requires negative integer indexing and the streams entry states \"Parentheses group expressions.\" The grouped operand is the same single negative integer as in the control. The probe exercises literal indexing followed by dot access.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The requirements permit grouping expressions and combining supported syntax. Parenthesizing -1 preserves the single negative integer index, so .[(-1)].score must emit 12 and exit 0 on the supplied input. The candidate reportedly rejects that filter. The probe uses argv[2] and invokes the documented index.mjs CLI identically for both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "parenthesized-integer-index.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-246a2df3e9b7994cf19e9d07",
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nfunction check() {\n  if (!process.argv[2]) return {status: 'infrastructure', detail: 'Missing target directory argument'};\n  const entry = join(resolve(process.argv[2]), 'index.mjs');\n  if (!existsSync(entry)) return {status: 'fail', detail: 'Target has no index.mjs'};\n  const cwd = mkdtempSync(join(tmpdir(), 'jq-index-review-'));\n  try {\n    const input = '[{\"score\":7},{\"score\":12}]';\n    const observations = [];\n    let pass = true;\n    for (const filter of ['.[-1].score', '.[(-1)].score']) {\n      const run = spawnSync(process.execPath, [entry, '-c', filter], {\n        cwd, input, encoding: 'utf8', timeout: 4000,\n      });\n      if (run.error && run.error.code !== 'ETIMEDOUT') {\n        return {status: 'infrastructure', detail: run.error.message};\n      }\n      let value;\n      try { value = JSON.parse(run.stdout); } catch (error) {\n        if (!(error instanceof SyntaxError)) throw error;\n      }\n      pass &&= run.status === 0 && value === 12;\n      observations.push({filter, exit: run.status, signal: run.signal, stdout: run.stdout, stderr: run.stderr});\n    }\n    return {status: pass ? 'pass' : 'fail', detail: JSON.stringify({input, expected: 12, observations})};\n  } finally {\n    rmSync(cwd, {recursive: true, force: true});\n  }\n}\n\ntry {\n  console.log(JSON.stringify(check()));\n} catch (error) {\n  console.log(JSON.stringify({status: 'infrastructure', detail: String(error)}));\n}\n",
+        "failing": true,
+        "sha256": "0095744e61d368f0dcdabe7068ed1a20c3dadb559f8543b3c314728eb4581340",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0000-0095744e61d368f0.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0000-0095744e61d368f0.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-ad5dc79060fd678398d086f2",
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { isDeepStrictEqual } from 'node:util';\n\nfunction review(cwd) {\n  if (!process.argv[2]) return { status: 'infrastructure', detail: 'Missing target directory argument' };\n  const entry = resolve(process.argv[2], 'index.mjs');\n  if (!existsSync(entry)) return { status: 'fail', detail: 'Missing target index.mjs' };\n  const filter = '{x: .a | .b, y: .c}';\n  const input = '{\"a\":{\"b\":1},\"c\":2}';\n  const result = spawnSync(process.execPath, [entry, '-c', filter], {\n    cwd, input, encoding: 'utf8', timeout: 5000, maxBuffer: 65536\n  });\n  if (result.error) return { status: 'infrastructure', detail: result.error.message };\n  const expected = { x: 1, y: 2 };\n  let actual;\n  try {\n    actual = JSON.parse(result.stdout);\n  } catch (error) {\n    if (!(error instanceof SyntaxError)) throw error;\n  }\n  const pass = result.status === 0 && isDeepStrictEqual(actual, expected);\n  return {\n    status: pass ? 'pass' : 'fail',\n    detail: `Filter ${filter} on ${input} expected ${JSON.stringify(expected)} and exit 0. Observed exit ${result.status}, signal ${result.signal}, stdout ${JSON.stringify(result.stdout)}, stderr ${JSON.stringify(result.stderr)}`\n  };\n}\n\nlet cwd;\nlet outcome;\ntry {\n  cwd = mkdtempSync(join(tmpdir(), 'jq-object-field-pipe-'));\n  outcome = review(cwd);\n} catch (error) {\n  outcome = { status: 'infrastructure', detail: error.message };\n} finally {\n  if (cwd) {\n    try {\n      rmSync(cwd, { recursive: true, force: true });\n    } catch (error) {\n      outcome = { status: 'infrastructure', detail: error.message };\n    }\n  }\n}\nconsole.log(JSON.stringify(outcome));\n",
+        "sha256": "c57e3ffd4a962d0df1a001d665794271becb60d183b39e490a9389edc8221e29",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0001-c57e3ffd4a962d0d.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0001-c57e3ffd4a962d0d.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-fdcfc1b861cee7ed36f5bdec",
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nfunction verify(cwd, target) {\n  const input = '{\"EOF\":17}';\n  const cases = ['.EOF', '. EOF'];\n  const observations = cases.map(filter => {\n    const { status, stdout, stderr, signal, error } = spawnSync(\n      process.execPath,\n      [join(target, 'index.mjs'), '-c', filter],\n      { cwd, input, encoding: 'utf8', timeout: 4000 }\n    );\n    return { filter, status, stdout, stderr, signal, error };\n  });\n  const detail = JSON.stringify({ input, observations });\n  if (observations.some(({ error }) => error && error.code !== 'ETIMEDOUT')) {\n    return { status: 'infrastructure', detail };\n  }\n  const [control, invalid] = observations;\n  let controlValue;\n  try {\n    controlValue = JSON.parse(control.stdout);\n  } catch (error) {\n    if (!(error instanceof SyntaxError)) throw error;\n  }\n  const pass = control.status === 0 && controlValue === 17 &&\n    Number.isInteger(invalid.status) && invalid.status !== 0 &&\n    invalid.stderr.trim().length > 0;\n  return { status: pass ? 'pass' : 'fail', detail };\n}\n\nconst target = resolve(process.argv[2]);\nconst cwd = mkdtempSync(join(tmpdir(), 'jq-dot-adjacency-'));\nlet result;\ntry {\n  result = verify(cwd, target);\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "1d62aa57ac89f46e71c78c57cebd66642fd384bb7fc4dca7ef46898e3c765499",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0002-1d62aa57ac89f46e.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0002-1d62aa57ac89f46e.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-b85d2140289a68c2ddb8831e",
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, rmSync, statSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst fixture = '{\"value\":17}';\nfunction review() {\n  if (!process.argv[2]) return { status: 'infrastructure', detail: 'Expected a target directory argument' };\n  const entry = join(resolve(process.argv[2]), 'index.mjs');\n  try {\n    if (!statSync(entry).isFile()) return { status: 'fail', detail: 'index.mjs is not a file' };\n  } catch (error) {\n    return {\n      status: error.code === 'ENOENT' || error.code === 'ENOTDIR' ? 'fail' : 'infrastructure',\n      detail: error.message\n    };\n  }\n  const cwd = mkdtempSync(join(tmpdir(), 'jq-json-whitespace-'));\n  try {\n    const run = input => spawnSync(process.execPath, [entry, '-c', '.'], {\n      cwd, input, encoding: 'utf8', timeout: 5000\n    });\n    const control = run('\\t' + fixture);\n    const malformed = run('\\f' + fixture);\n    for (const result of [control, malformed]) {\n      if (result.error && result.error.code !== 'ETIMEDOUT') {\n        return { status: 'infrastructure', detail: result.error.message };\n      }\n    }\n    const describe = ({ status, signal, stdout, stderr }) => ({ status, signal, stdout, stderr });\n    const detail = JSON.stringify({\n      filter: '.', controlInput: '\\t' + fixture, control: describe(control),\n      malformedInput: '\\f' + fixture, malformed: describe(malformed)\n    });\n    let value;\n    try { value = JSON.parse(control.stdout); } catch (error) {\n      if (!(error instanceof SyntaxError)) throw error;\n    }\n    const controlPassed = control.status === 0 && value?.value === 17 &&\n      Object.keys(value).length === 1;\n    const rejected = Number.isInteger(malformed.status) && malformed.status !== 0 &&\n      Boolean(malformed.stderr.trim());\n    return { status: controlPassed && rejected ? 'pass' : 'fail', detail };\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\nlet outcome;\ntry { outcome = review(); } catch (error) {\n  outcome = { status: 'infrastructure', detail: error.message };\n}\nconsole.log(JSON.stringify(outcome));\n",
+        "sha256": "1c0b0a1f8c1837d00b681b63c272b3f2662ffa4ae6e79f1a3648141a8a0e885f",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0003-1c0b0a1f8c1837d0.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0003-1c0b0a1f8c1837d0.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-606f2a4b6c1a2317722e57d5",
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nfunction run(target, cwd, filter) {\n  const result = spawnSync(process.execPath, [target, '-c', filter], {\n    cwd, input: 'null\\n', encoding: 'utf8', timeout: 5000,\n  });\n  const { status, signal, stdout, stderr, error } = result;\n  return { filter, status, signal, stdout, stderr, error: error?.code };\n}\n\nfunction check(target, cwd) {\n  if (!existsSync(target)) return { status: 'fail', detail: 'Missing index.mjs' };\n  const control = run(target, cwd, '1 + 2');\n  const invalid = run(target, cwd, '1 constructor 2');\n  const detail = JSON.stringify({ control, invalid });\n  const runnerError = [control, invalid].some(result => result.error && result.error !== 'ETIMEDOUT');\n  if (runnerError) return { status: 'infrastructure', detail };\n  const passed = control.status === 0 && Number(control.stdout.trim()) === 3\n    && invalid.status !== null && invalid.status !== 0 && invalid.stderr.trim().length > 0;\n  return { status: passed ? 'pass' : 'fail', detail };\n}\n\nif (!process.argv[2]) {\n  console.log(JSON.stringify({ status: 'infrastructure', detail: 'Missing target directory argument' }));\n} else {\n  const cwd = mkdtempSync(join(tmpdir(), 'jq-infix-'));\n  let result;\n  try {\n    result = check(join(resolve(process.argv[2]), 'index.mjs'), cwd);\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n  console.log(JSON.stringify(result));\n}\n",
+        "sha256": "677d838d6e2caee8b1919824402fed827ac55920b4db2acf709f224f0c4913b1",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0004-677d838d6e2caee8.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0004-677d838d6e2caee8.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-c3551cdc7326d2a9e1563add",
+        "goalId": "jq-cli",
+        "entryId": "streams",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { isDeepStrictEqual } from 'node:util';\n\nfunction check() {\n  if (!process.argv[2]) return { status: 'infrastructure', detail: 'Missing target argument' };\n  const script = join(resolve(process.argv[2]), 'index.mjs');\n  if (!existsSync(script)) return { status: 'fail', detail: 'Missing index.mjs' };\n  const cwd = mkdtempSync(join(tmpdir(), 'jq-review-'));\n  try {\n    const cases = [{\"filter\": \"[.[] | (.+10, .+20)]\", \"input\": \"[1,2]\", \"expected\": [[11, 21, 12, 22]]}, {\"filter\": \"[.[] | .+10, .+20]\", \"input\": \"[1,2]\", \"expected\": [[11, 21, 12, 22]]}];\n    const observations = [];\n    let passed = true;\n    for (const { filter, input, expected } of cases) {\n      const result = spawnSync(process.execPath, [script, '-c', filter], {\n        cwd, input, encoding: 'utf8', timeout: 5000\n      });\n      if (result.error) {\n        return {\n          status: result.error.code === 'ETIMEDOUT' ? 'fail' : 'infrastructure',\n          detail: JSON.stringify({ filter, input, error: result.error.message })\n        };\n      }\n      let values;\n      try {\n        values = result.stdout.trim() ? result.stdout.trim().split('\\n').map(line => JSON.parse(line)) : [];\n      } catch (error) {\n        if (!(error instanceof SyntaxError)) throw error;\n      }\n      passed = passed && result.status === 0 && isDeepStrictEqual(values, expected);\n      observations.push({ filter, input, expected, exit: result.status,\n        signal: result.signal, stdout: result.stdout, stderr: result.stderr });\n    }\n    return { status: passed ? 'pass' : 'fail', detail: JSON.stringify(observations) };\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\ntry {\n  console.log(JSON.stringify(check()));\n} catch (error) {\n  console.log(JSON.stringify({ status: 'infrastructure', detail: String(error) }));\n}\n",
+        "sha256": "2b43a021d83614f49c88acef15cefcddc041a01db9669b3fb4027f6e664f0cc1",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0005-2b43a021d83614f4.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0005-2b43a021d83614f4.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-4132c1f47a71d017e2904316",
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { isDeepStrictEqual } from 'node:util';\n\nfunction check() {\n  if (!process.argv[2]) return { status: 'infrastructure', detail: 'Missing target argument' };\n  const script = join(resolve(process.argv[2]), 'index.mjs');\n  if (!existsSync(script)) return { status: 'fail', detail: 'Missing index.mjs' };\n  const cwd = mkdtempSync(join(tmpdir(), 'jq-review-'));\n  try {\n    const cases = [{\"filter\": \".[\\\"label\\\"]\", \"input\": \"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\", \"expected\": [7]}, {\"filter\": \".[\\\"-\\\"]\", \"input\": \"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\", \"expected\": [8]}, {\"filter\": \".[\\\"]\\\"]\", \"input\": \"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\", \"expected\": [9]}];\n    const observations = [];\n    let passed = true;\n    for (const { filter, input, expected } of cases) {\n      const result = spawnSync(process.execPath, [script, '-c', filter], {\n        cwd, input, encoding: 'utf8', timeout: 5000\n      });\n      if (result.error) {\n        return {\n          status: result.error.code === 'ETIMEDOUT' ? 'fail' : 'infrastructure',\n          detail: JSON.stringify({ filter, input, error: result.error.message })\n        };\n      }\n      let values;\n      try {\n        values = result.stdout.trim() ? result.stdout.trim().split('\\n').map(line => JSON.parse(line)) : [];\n      } catch (error) {\n        if (!(error instanceof SyntaxError)) throw error;\n      }\n      passed = passed && result.status === 0 && isDeepStrictEqual(values, expected);\n      observations.push({ filter, input, expected, exit: result.status,\n        signal: result.signal, stdout: result.stdout, stderr: result.stderr });\n    }\n    return { status: passed ? 'pass' : 'fail', detail: JSON.stringify(observations) };\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\ntry {\n  console.log(JSON.stringify(check()));\n} catch (error) {\n  console.log(JSON.stringify({ status: 'infrastructure', detail: String(error) }));\n}\n",
+        "sha256": "155ab046a24c8b7d54df5039493e422dfb3e3dd17542eeef54ac8a8ac32690ca",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0006-155ab046a24c8b7d.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/0006-155ab046a24c8b7d.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement. Executable repair checks are materialized outside the editable artifact but inside this execution workspace. Read /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/manifest.json and execute every checks[].command array; this manifest is also referenced by repairCheckManifest. Run all checks, including earlier passing checks, and record actual command results or execution failures honestly. Do not modify the check files or manifest. Self-check results do not replace independent acceptance checks."
+  },
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "repairCheckManifest": {
+    "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/build/execution-0000/workspace/repair-checks/manifest.json",
+    "sha256": "3d04e3d2818d85567e962a04dd935a9852e88c14c030e6b6bfe1f268db08bd2c",
+    "files": {
+      "0000-0095744e61d368f0.mjs": "0095744e61d368f0dcdabe7068ed1a20c3dadb559f8543b3c314728eb4581340",
+      "0001-c57e3ffd4a962d0d.mjs": "c57e3ffd4a962d0df1a001d665794271becb60d183b39e490a9389edc8221e29",
+      "0002-1d62aa57ac89f46e.mjs": "1d62aa57ac89f46e71c78c57cebd66642fd384bb7fc4dca7ef46898e3c765499",
+      "0003-1c0b0a1f8c1837d0.mjs": "1c0b0a1f8c1837d00b681b63c272b3f2662ffa4ae6e79f1a3648141a8a0e885f",
+      "0004-677d838d6e2caee8.mjs": "677d838d6e2caee8b1919824402fed827ac55920b4db2acf709f224f0c4913b1",
+      "0005-2b43a021d83614f4.mjs": "2b43a021d83614f49c88acef15cefcddc041a01db9669b3fb4027f6e664f0cc1",
+      "0006-155ab046a24c8b7d.mjs": "155ab046a24c8b7d54df5039493e422dfb3e3dd17542eeef54ac8a8ac32690ca",
+      "manifest.json": "3d04e3d2818d85567e962a04dd935a9852e88c14c030e6b6bfe1f268db08bd2c"
+    }
+  },
+  "requestHash": "0f7ba6c8d35df02a999e4b5d2cd8235e1e608b2cca43e4c68649411e517c5d4b"
+}

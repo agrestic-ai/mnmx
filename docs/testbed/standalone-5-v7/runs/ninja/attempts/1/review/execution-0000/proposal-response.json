@@ -1,0 +1,47 @@
+{
+  "requestHash": "4939142040f35188130075bc1ebe49208322b29a213fb3ac359bb4155a2aeeba",
+  "summary": "All supplied checks passed. Two new probes exposed dependency separator parsing failures. Each probe passed twice on the reference and failed twice on the candidate. Two other CLI differences are ambiguous under the written goals.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "`build out: copy src|header` succeeds with both inputs present. With `command = cp $in $out`, `out` contains the contents of `src`.",
+      "observed": "The candidate exited 1 with `Missing input: src|header` and created no output. The reference exited 0 and wrote `payload\\n` to `out`. Both passed the spaced control `src | header`.",
+      "scopeJustification": "`|` is the declared separator on a build line. The fixture uses plain filenames and exercises the separator without any path escaping.",
+      "classification": "explicit",
+      "probe": "adjacent-implicit.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+      "expected": "`build out: copy src||header` succeeds with both inputs present. With `command = cp $in $out`, `out` contains the contents of `src`.",
+      "observed": "The candidate exited 1 with `Missing input: src||header` and created no output. The reference exited 0 and wrote `payload\\n` to `out`. Both passed the spaced control `src || header`.",
+      "scopeJustification": "`||` is the declared separator on a build line. This probe covers parsing, while the prior accepted order-only probe covers incremental behavior through a phony edge.",
+      "classification": "explicit",
+      "probe": "adjacent-order-only.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a dirty edge with `command = cp $in $out` and `description = BUILDING`, `-n` prints the expanded command and creates no output artifact.",
+      "observed": "The candidate printed `cp src out`. The reference printed `[1/1] BUILDING`. Both exited 0 and left `out` absent.",
+      "scopeJustification": "The candidate satisfies the literal command-printing requirement. The pinned reference substitutes the rule description in its progress display, whose exact text is excluded.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "The reference uses the edge-level `command = echo edge > out` when the associated rule also defines `command = echo rule > $out`. The written goal leaves precedence between these two bindings unspecified.",
+      "observed": "Both CLIs exited 0. The candidate wrote `rule\\n` to `out`, and the reference wrote `edge\\n`.",
+      "scopeJustification": "The documented override applies to a global binding. This fixture instead defines `command` on the rule and on the edge.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

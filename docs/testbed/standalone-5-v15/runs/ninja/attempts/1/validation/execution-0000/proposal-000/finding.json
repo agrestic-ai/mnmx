@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "After a successful control build, `printf payload > $out && printf side-effect > .ninja-rebuild-cache-0.json` leaves `out` containing `payload` and the second file containing `side-effect`. Both contents survive an unchanged invocation.",
+  "observed": "The control and both requested builds exited 0 on both targets. In two candidate trials, `out` contained `payload` and `.ninja-rebuild-cache-0.json` contained build-state JSON after both invocations. In two reference trials, both files retained the bytes written by the shell command.",
+  "scopeJustification": "The bundle explicitly states “File contents and command side effects are observable”. This fixture exercises persistence when a command writes a secondary file that is absent from the manifest’s output list. The filename is a scoped relative path. Earlier passing checks covered declared paths and existing inputs. This file is written by the shell command during execution.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract makes command side effects observable and specifies no reserved state filename. The reported candidate overwrites a file the successful command wrote at a valid relative path. The probe invokes the documented CLI through argv[2] and checks fixture file contents without requiring any particular state file or format.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "preserve-command-side-effect.mjs"
+}

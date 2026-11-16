@@ -1,0 +1,26 @@
+{
+  "requestHash": "cfba69ebe3ef11f7c0b0e2c0c2e60b29cf7d2984456cf4aef96a798122a8fa32",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The written JSON-RPC 2.0 requirement covers batches of valid calls and requires each response to preserve its request ID. The probe uses the documented launch command and public endpoint and accepts either response order. The reported single invalid-request error fails that requirement. The probe checks that both results are arrays but does not check that they are empty; that omission does not affect the reported rejection of the batch."
+    },
+    {
+      "index": 1,
+      "kind": "probe-assumption",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "An omitted ID makes this call a JSON-RPC 2.0 notification, so the reported result object with a null ID violates the contract. However, the probe also requires a 2xx HTTP status and an empty or whitespace-only body. The written contract does not prescribe that HTTP representation; the probe should test for the absence of a JSON-RPC response rather than enforce those extra conditions."
+    },
+    {
+      "index": 2,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "JSON-RPC 2.0 requires a parse error (-32700) with a null ID when the body cannot be parsed as JSON. The probe sends an incomplete JSON body through the documented endpoint after a successful control. The reported -32600 is for an invalid request and does not satisfy the parse-error requirement."
+    }
+  ]
+}

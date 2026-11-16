@@ -31,6 +31,8 @@ export function normalize(input,base){
  if(!c.bundle)throw Error('bundle required');
  if(!c.checks||typeof c.checks.root!=='string')throw Error('checks.root required');c.checks.root=realpathSync(resolve(base,c.checks.root));
  c.maxRepairs??=2;c.agentTimeoutMs??=1200000;c.checkTimeoutMs??=30000;
+ c.repairStrategy??='targeted';if(!['targeted','failure-class'].includes(c.repairStrategy))throw Error('Invalid repairStrategy: expected targeted or failure-class');
+ if(c.repairNetworkAccess===undefined)c.repairNetworkAccess=false;if(typeof c.repairNetworkAccess!=='boolean')throw Error('repairNetworkAccess must be boolean');
  for(const key of ['maxRepairs','agentTimeoutMs','checkTimeoutMs'])if(!Number.isSafeInteger(c[key])||c[key]<(key==='maxRepairs'?0:1))throw Error('Invalid '+key);
  if(c.reviewerProbes){
   const p=c.reviewerProbes;
@@ -50,6 +52,17 @@ export function normalize(input,base){
   if(suites.length)validateCases(bundle.acceptanceGoals,c.checks[split].flatMap(s=>read(join(c.checks.root,s.cases))),true);
  }
  validateCases(bundle.goals,all);
+ if(c.repairChecks!==undefined){
+  if(!Array.isArray(c.repairChecks))throw Error('repairChecks must be an array');
+  const visible=c.checks.visible.flatMap(s=>read(join(c.checks.root,s.cases))),seen=new Set();
+  c.repairChecks=c.repairChecks.map(p=>{
+   if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!['id','goalId','entryId','file','sha256'].includes(k))||['id','goalId','entryId','file','sha256'].some(k=>typeof p[k]!=='string'||!p[k]))throw Error('Invalid repairChecks entry');
+   const registered=visible.find(v=>v.id===p.id);if(!registered||registered.goalId!==p.goalId||registered.entryId!==p.entryId||seen.has(p.id))throw Error('repairChecks requires unique matching visible case IDs');seen.add(p.id);
+   if(isAbsolute(p.file))throw Error('repairChecks file must be relative to checks.root');const path=realpathSync(resolve(c.checks.root,p.file)),rel=relative(c.checks.root,path);if(rel==='..'||rel.startsWith('../')||isAbsolute(rel))throw Error('repairChecks file escapes checks.root');
+   if(!/^[a-f0-9]{64}$/.test(p.sha256)||hash(readFileSync(path))!==p.sha256)throw Error('repairChecks source hash mismatch');return {...p,file:rel};
+  });
+ }
+
  for(const role of ['builder','reviewer']){
   const a=c.agents?.[role];if(!a||!['codex','command'].includes(a.type))throw Error('agents.'+role+' requires codex or command adapter');
   if(a.type==='command'){argv(a.command,{});if(!a.command.some(x=>x.includes('{request}')))throw Error('Command adapter requires {request}');}

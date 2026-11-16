@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+    "expected": "Omitting column_id or supplying numeric 0 selects the first column. The contract leaves coercion of the string \"0\" unspecified.",
+    "observed": "After moving Work in progress to position 1, both targets created tasks there when column_id was omitted or numeric 0. With column_id set to the string \"0\", the candidate returned false and the reference created task 3 in column 3, Work in progress.",
+    "scopeJustification": "The README permits decimal strings for numbers in returned objects. It does not define coercion of this request parameter. The candidate satisfied both defined default-column controls, so this discrepancy calls for no candidate change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate selected the first column for both written default cases, omission and numeric zero. The finding alleges no candidate failure on those cases. The decimal-string allowance applies to returned objects and leaves request coercion unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

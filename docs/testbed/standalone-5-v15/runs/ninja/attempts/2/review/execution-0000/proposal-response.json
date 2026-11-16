@@ -1,0 +1,37 @@
+{
+  "requestHash": "5f394ac4769b7b61745fd4a650280d51a026b07431a733bf69ce6aad5ba775bc",
+  "summary": "Two compact dependency separator probes each passed twice on the reference and failed twice on the candidate. A dry-run discrepancy concerns the reference only. The earlier quarantine decisions on command binding precedence and edge assignment expansion timing still apply.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "With `build compact: consume src|header`, build `header` from `header.seed` before running `test -f header && cp $in $out`. Exit 0 and write `payload\\n` to `compact` using only `src` in `$in`.",
+      "observed": "Both targets passed the spaced control `src | header`. In both compact trials, the candidate exited 1 with `missing input src|header` and produced no output. The reference exited 0 and wrote `payload\\n` in both trials.",
+      "scopeJustification": "The goal specifies `|` as the implicit input separator and imposes no whitespace requirement around it. Both filenames are simple relative paths and the fixture uses no escaping.",
+      "classification": "explicit",
+      "probe": "compact-implicit.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+      "expected": "With `build compact: consume src||header`, build `header` from `header.seed` before running `test -f header && cp $in $out`. Exit 0 and write `payload\\n` to `compact` using only `src` in `$in`.",
+      "observed": "Both targets passed the spaced control `src || header`. In both compact trials, the candidate exited 1 with `missing input src||header` and produced no output. The reference exited 0 and wrote `payload\\n` in both trials.",
+      "scopeJustification": "The goal specifies `||` as the order-only input separator and imposes no whitespace requirement around it. Both filenames are simple relative paths and the fixture uses no escaping.",
+      "classification": "explicit",
+      "probe": "compact-order-only.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a rule with `command = cp src out` and `description = COPY`, `-n` reports the command, exits 0, and leaves `out` absent.",
+      "observed": "Without a description, both targets printed `cp src out`. With the description, the candidate still printed `cp src out` and the reference printed `[1/1] COPY`. Both exited 0 and left `out` absent.",
+      "scopeJustification": "The candidate satisfies the written requirement to print the command. The reference substitutes the description, making this a baseline discrepancy.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

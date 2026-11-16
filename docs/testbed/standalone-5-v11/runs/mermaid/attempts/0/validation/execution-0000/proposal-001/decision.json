@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-4ef7c80e38fd5dd4833839ce",
+  "attempt": 0,
+  "index": 1,
+  "goalId": "mermaid-renderer",
+  "entryId": "flow",
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "flow",
+    "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+    "expected": "Render `Check [draft] --> final` as literal node-label text and `Done` as the destination label.",
+    "observed": "`flowchart LR\\nA[\"Check [draft] --> final\"] --> B[Done]` rejected with `Error: Invalid node` on the candidate. Removing the inner square brackets produced both labels on the candidate, and the reference rendered both labels with the inner brackets intact.",
+    "scopeJustification": "The square brackets occur inside an explicitly supported double-quoted label. The outer node delimiters are balanced, and the arrow inside the quotes is literal text.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract supports double-quoted node labels, treats the quoted arrow token as literal text, and limits the cited malformed-bracket rule to unquoted syntax. The inner brackets are part of the quoted label and the outer node delimiters are balanced. The reported public render call rejects before the probe checks either label.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "quoted-brackets.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+  "sha256": "f0ece21f9af559ccb46572abd83387f36fa9510dd4819ce50b85f1b12c2da267"
+}

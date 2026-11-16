@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+    "expected": "With arguments `-ce '1/.'` and stdin `1 0 2`, the division by zero triggers a nonzero exit and a diagnostic on stderr.",
+    "observed": "The candidate emitted `1`, wrote `jq: division by zero` to stderr, and exited 2. The reference emitted `1` and `0.5`, wrote a division-by-zero diagnostic to stderr, and exited 0.",
+    "scopeJustification": "The written division-by-zero rule supports the candidate's nonzero exit. The reference continued to the third input and returned success under `-e`. The contract does not specify recovery across inputs after a runtime error, so this baseline discrepancy does not support a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate exited 2 and produced a nonempty stderr diagnostic, satisfying the division-by-zero requirement. The contract leaves recovery after a runtime error unspecified. Only the reference returned a success status.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

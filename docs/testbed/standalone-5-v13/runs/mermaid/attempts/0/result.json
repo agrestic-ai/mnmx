@@ -1,0 +1,49 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "3fa21356bd430867350a3984d058fd926cda7414efa583f2aa227b8bba2c7d17"
+    },
+    "archiveSha256": "eff7374b03d9702dfa19a79f28272a763cda340a340c1995ed646f469f8414a8"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "pass",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "sequence",
+        "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+        "expected": "With source `sequenceDiagram\\nparticipant A as Worker\\nA->>A: WWWWWWWWWWWWWWWWWWWWWWWW`, the full 24-character self-message text is visible inside the mounted SVG.",
+        "observed": "The short `Work` control was fully visible on both targets. For the 24-character message, the candidate text reached x=392.90 px while its SVG ended at x=368 px, leaving about 25 px outside the viewport. The reference text ended at x=402.59 px inside its viewport, which ended at x=470 px.",
+        "scopeJustification": "The contract explicitly requires self messages and requires messages to display their text. The probe checks visibility without imposing a font, line break, or layout.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the full self-message text to be visible. The probe requires a single SVG text element and treats its bounding rectangle as proof of clipping. A rectangle extending past the SVG viewport does not establish that glyphs were clipped because SVG overflow can be visible. Verify actual clipping in the mounted output and allow the label to span multiple elements.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "self-message-visibility.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

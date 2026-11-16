@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "branches",
+  "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+  "expected": "The Shortcut edge label is visible alongside the Start, Middle, Other, and Finish nodes.",
+  "observed": "For `flowchart LR\nA[Start] --> B[Middle]\nA --> C[Other]\nB --> D[Finish]\nC --> D\nA -->|Shortcut| D`, the candidate includes Shortcut in the SVG but draws Middle over it. Chromium hit testing found the label exposed at 0 of 171 points across its bounds. The positive control, with Shortcut on A → B and the direct A → D edge removed, exposed the label at all 171 points. The reference exposed the label at all 171 points in both diagrams.",
+  "scopeJustification": "The input combines the required acyclic branch and convergence with a supported labeled directed edge. The requirement explicitly calls for visible edge labels and leaves placement and styling to the implementation.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the Shortcut label to be visible in this acyclic branch. The probe uses argv[2] and the specified localhost API, but equates visibility with hit-test ownership by a single text or foreignObject element. Visible text can be skipped by hit testing or sit beneath a transparent hit target. The positive control shows that the control label receives hits, while zero hits on Shortcut leaves its visual occlusion unverified. The prior quarantine concerns self-message clipping, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "branch-label-occlusion.mjs"
+}

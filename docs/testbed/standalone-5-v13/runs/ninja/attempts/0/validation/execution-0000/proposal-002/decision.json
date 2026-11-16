@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-5e2e465b2139ec34327c83ec",
+  "attempt": 0,
+  "index": 2,
+  "goalId": "ninja-build",
+  "entryId": "depfile",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "depfile",
+    "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+    "expected": "For `build out: consume || generated` with depfile `out: generated`, the initial build appends `old` and the unchanged build leaves it intact. After changing the seed, the producer rewrites `generated` to `new` and the consumer appends it, yielding `oldnew` even though the producer sets `generated` to the same past mtime.",
+    "observed": "Both targets exited 0 at every stage, left `out` unchanged on the second invocation, and rewrote `generated` to `new` after the seed changed. The candidate left `out` at `old`. The reference produced `oldnew`.",
+    "scopeJustification": "The depfile independently discovers the producer output. The consumer rebuild is triggered by the producer changing that output, with no mtime change on the order-only path.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The depfile independently establishes a discovered dependency and requires the producer’s changed output to propagate to the consumer. The reported producer rewrote generated from old to new, but the candidate skipped the consumer and left out at old.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "depfile-promotes-order-only.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/ninja/attempts/0/validation/execution-0000/proposal-002/source.mjs",
+  "sha256": "dfd70e96b699edd7914f459832cd1f13edc714c27e9d3ca96660174776e2ffed"
+}

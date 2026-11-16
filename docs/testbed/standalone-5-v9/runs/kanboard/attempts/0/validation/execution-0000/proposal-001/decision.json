@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "status",
+    "requirementQuote": "closeTask(task_id) and openTask(task_id) return true, set is_active to 0/1, and change membership of getAllTasks(project_id,status_id) without losing description or identity. Closing and reopening do not change any stored task position or column. Reopening a moved closed task preserves its new position; it does not append or sort it again. Active-only getAllTasks filtering may therefore expose gaps in position numbers, but the combined active-and-closed column order remains contiguous.",
+    "expected": "After closing the first of three tasks in Ready, creating a fourth should leave combined positions 1, 2, 3, 4. Deleting the second task should leave positions 1, 2, 3, and reopening the first should preserve those positions and its description.",
+    "observed": "With tasks 1–3 in Ready, both targets closed task 1 and created task 4. The candidate stored positions 1, 2, 3, 4 by task id. The reference stored 1, 2, 3, 3. After deleting task 2 and reopening task 1, surviving tasks 1, 3, and 4 had positions 1, 2, 3 on the candidate and 1, 3, 3 on the reference. Both preserved task 1's description \"Keep\".",
+    "scopeJustification": "The candidate satisfies the written combined-order invariant. The duplicate positions are a baseline discrepancy in a create, delete, and reopen sequence.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate maintained contiguous combined positions after creation and deletion, and reopening preserved those positions and the task description. Only the reference produced duplicate positions.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

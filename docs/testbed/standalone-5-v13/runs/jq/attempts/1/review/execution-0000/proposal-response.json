@@ -1,0 +1,17 @@
+{
+  "requestHash": "0bff5b4e7d43fa52e00d30986fe792d5007da41b1ee58c768da0e4a8e45c8811",
+  "summary": "All supplied regression results passed. Additional CLI comparisons covered stream ordering, short-circuiting, constructor composition, variable access, Unicode length, and exit status across multiple inputs. The review found one baseline discrepancy and no actionable candidate violation.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With arguments `-ce '1/.'` and stdin `1 0 2`, the division by zero triggers a nonzero exit and a diagnostic on stderr.",
+      "observed": "The candidate emitted `1`, wrote `jq: division by zero` to stderr, and exited 2. The reference emitted `1` and `0.5`, wrote a division-by-zero diagnostic to stderr, and exited 0.",
+      "scopeJustification": "The written division-by-zero rule supports the candidate's nonzero exit. The reference continued to the third input and returned success under `-e`. The contract does not specify recovery across inputs after a runtime error, so this baseline discrepancy does not support a candidate repair.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

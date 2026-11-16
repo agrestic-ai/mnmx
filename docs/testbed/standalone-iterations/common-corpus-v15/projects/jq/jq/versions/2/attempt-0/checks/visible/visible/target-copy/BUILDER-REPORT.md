@@ -1,0 +1,1 @@
+Implemented a standalone Node.js filter parser and stream evaluator, including the requested CLI modes and builtins. Verified representative access, stream, arithmetic, construction, and input-mode cases with Node. Behavior outside the specified subset is not supported.

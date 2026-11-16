@@ -1,0 +1,10 @@
+{
+  "goalId": "jq-cli",
+  "entryId": "exit-errors",
+  "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+  "expected": "With -c, filter `(1,2) | 1/(2-.)` on input `[]` must exit nonzero with a division-by-zero diagnostic. Whether the earlier result `1` must appear on stdout is unspecified.",
+  "observed": "The candidate exited 2 with a division-by-zero diagnostic and empty stdout. The reference emitted `1`, then exited 5 with a division-by-zero diagnostic.",
+  "scopeJustification": "Both adapters meet the explicit error requirements. The stream and error requirements do not settle whether already computed results must be written before a later evaluation error.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate exited nonzero and produced a division-by-zero diagnostic on stderr, satisfying the stated expectation. The contract leaves output preservation before a later evaluation error unspecified, so the reference's earlier stdout result establishes no candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

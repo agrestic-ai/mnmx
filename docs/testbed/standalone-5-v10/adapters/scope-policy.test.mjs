@@ -1,0 +1,10 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {applyScope} from './scope-policy.mjs';
+const finding={classification:'ambiguous',scopeJustification:'basis',probe:null};
+const proposal={requestHash:'hash',summary:'review',verdict:'fail',findings:[finding]};
+const request={requestHash:'hash',priorQuarantines:[]};
+const decision=(overrides={})=>({requestHash:'hash',decisions:[{index:0,kind:'none',actionable:true,duplicateOf:null,reason:'scope',...overrides}]});
+test('candidate-correct baseline discrepancy never becomes an actionable defect',()=>{assert.equal(applyScope(proposal,decision({actionable:false}),request).findings[0].classification,'ambiguous');assert.equal(applyScope(proposal,decision({kind:'baseline-defect'}),request).findings[0].classification,'ambiguous');});
+test('same goal ambiguity stays quarantined across fresh judge decisions',()=>{const q=applyScope(proposal,decision({kind:'goal-ambiguity',actionable:false}),request).findings[0];const next={...request,priorQuarantines:[{id:'q1',finding:q}]};assert.equal(applyScope(proposal,decision({duplicateOf:'q1'}),next).findings[0].classification,'ambiguous');});
+test('corrected overspecific probe may become eligible without changing a goal',()=>{const q=applyScope(proposal,decision({kind:'probe-assumption',actionable:false}),request).findings[0];const next={...request,priorQuarantines:[{id:'q1',finding:q}]};assert.equal(applyScope(proposal,decision({duplicateOf:'q1'}),next).findings[0].classification,'explicit');});
+test('missing executable for a real explicit defect remains eligible for evidence correction',()=>{const f=applyScope(proposal,decision(),request).findings[0];assert.equal(f.classification,'explicit');assert.equal(f.probe,null);});
+test('unbound and unknown prior decisions are rejected',()=>{assert.throws(()=>applyScope(proposal,{...decision(),requestHash:'wrong'},request));assert.throws(()=>applyScope(proposal,decision({duplicateOf:'unknown'}),request));});

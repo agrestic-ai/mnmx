@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+    "expected": "With both src and header present, `build compact: copy src|header` should exit 0 and write only the contents of src through `cat $in > $out`, just like the spaced control.",
+    "observed": "The candidate built the spaced control correctly, then exited 1 for the compact form with `ninja: Missing input: src|header` and produced no compact output. The reference exited 0 and wrote the source payload for both forms.",
+    "scopeJustification": "The goal defines `|` as a build-line delimiter and imposes no surrounding whitespace requirement. Both filenames are simple relative paths within scope. The probe uses literal separator syntax without escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies how implicit inputs behave after a recognized `|` separator but leaves tokenization when `|` touches both filenames unspecified. The probe uses the public CLI and the reported spaced control satisfies the implicit-input requirement. The reference's acceptance of the compact spelling does not establish a written requirement for that spelling.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "compact-implicit-separator.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

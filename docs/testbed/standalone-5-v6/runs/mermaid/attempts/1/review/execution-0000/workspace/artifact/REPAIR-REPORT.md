@@ -1,0 +1,9 @@
+# Repair report
+
+- `mermaid-renderer / flow`: statement splitting ignored quoted decision braces, treating a semicolon inside a label as a delimiter. Split only at top-level semicolons outside quotes and both bracket types. Audited quoted square and diamond labels, literal arrow tokens, and multiple statements.
+- `mermaid-renderer / notes`: note sizing estimated glyphs too narrowly, allowing wide glyphs to extend past the viewport. Wrap notes at 17 characters and size their boxes using a conservative 13-pixel character estimate. Audited right-of and over notes, and loop labels; loop labels now wrap to 24 characters and reserve vertical space.
+- `mermaid-renderer / errors` and `isolation`: audited malformed bracket rejection followed by a successful independent render.
+
+Executed evidence: `node --check artifact/renderer.js` passed. A Node VM assertion script invoking the public API passed for both quoted decision examples, quoted arrow and semicolon labels in both shapes, multiple statements, 80-character wide-glyph right-of and over notes and loop labels using conservative computed horizontal bounds, malformed input rejection, and subsequent successful render. An initial version of the assertion script incorrectly treated start-anchored loop text as centered; the corrected assertion passed.
+
+Browser verification was attempted with Playwright. The supplied HTTP approach failed with `listen EPERM`; a direct page approach could not launch because the configured Chromium executable was unavailable. Thus actual browser glyph bounds and the exact retained probe remain unverified in this environment. No earlier passing probes were supplied beyond the failing retained check. The width calculation assumes a 13-pixel upper bound per glyph at the 13-pixel Arial font size; browser measurement was unavailable to confirm it.

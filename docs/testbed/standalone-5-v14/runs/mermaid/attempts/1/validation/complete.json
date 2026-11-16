@@ -1,0 +1,63 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "4549ecddc8d451000904688d0e82156b6d0cf5e2477bf0036e2ec308f1a461e2",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-a6166b25ed01260530d2d7a5",
+        "attempt": 1,
+        "index": 2,
+        "goalId": "mermaid-renderer",
+        "entryId": "direction",
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "requirementQuote": "Honor flowchart LR, RL, TB and BT direction. For a simple three-node chain, label centers progress strictly left-to-right, right-to-left, top-to-bottom or bottom-to-top respectively, with distinct nonoverlapping node-label bounds. Labels up to 80 characters must remain fully within the SVG viewport and not overlap other node labels; wrapping or enlarging geometry is allowed.",
+          "expected": "In `flowchart TB\\nA[Start] --> B[漢×24]\\nA --> C[字×24]\\nB --> D[Done]\\nC --> D`, where ×24 denotes repetition, the two 24-character node labels remain visible without overlap.",
+          "observed": "The candidate produced intersecting character bounds at y=239.63–255.63 px. The two labels' overall horizontal bounds overlapped by 59.73 px. The reference left about 110 px of horizontal clearance. The same branch with `Draft` and `Review` passed on both targets.",
+          "scopeJustification": "This is a corrected probe for quarantine-12d58852807b604b29f3fe8a. It tests intersections between individual browser text ranges, so wrapped runs can interleave vertically without a false failure from their enclosing rectangles. It supports native SVG text and HTML text inside SVG. An unavailable text lookup produces an infrastructure result. The explicit length and nonoverlap requirements apply to both sibling labels.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract expressly forbids overlap between these 24-character node labels, and the reported candidate character bounds intersect. The revised probe compares individual character ranges across wrapped runs in SVG or embedded HTML and treats an unavailable lookup as an infrastructure result. This removes the prior dependence on finding whole SVG text elements and comparing their enclosing rectangles.\",\"duplicateOf\":\"quarantine-12d58852807b604b29f3fe8a\",\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "unicode.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/mermaid/attempts/1/validation/execution-0000/proposal-002/source.mjs",
+        "sha256": "120c248c6a2103745076037039c761a03c8926201210f90247614eca0e9de411"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "requirementQuote": "A locally served root index.html exposes window.mermaid.initialize(config) and asynchronous window.mermaid.render(id, source), resolving to an object with svg text. The returned SVG is self-contained, parses in a browser, has positive nonzero dimensions, and visibly contains the supplied diagram labels. No external network or Mermaid implementation dependency is required at runtime.",
+          "expected": "In `sequenceDiagram\\nparticipant A as Customer support Customer support Customer support Customer support Customer support\\nparticipant B as Receiver\\nA->>B: Deliver`, the full participant alias is visible inside the SVG.",
+          "observed": "The candidate wrapped the alias into five lines. The first line's character bounds started at y=1.63 px, 6.37 px above the SVG viewport. The reference displayed the full alias inside the viewport. The short-alias control passed on both targets.",
+          "scopeJustification": "The sequence grammar explicitly includes participant aliases, and the API requires visible diagram labels. The assertion allows wrapping and any placement within the viewport.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The participant alias must be visible. The probe can fail solely because a character range extends beyond the SVG rectangle, even if the painted alias remains fully visible. It can also fail on an intersection between the alias and message character ranges without establishing obscuration. The probe should verify the reported clipping of the rendered alias.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": "heading.mjs"
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+          "expected": "Both edge labels remain readable in `flowchart TB\\nA[Start] -->|Accept this request| B[Approve]\\nA -->|Reject this request| C[Decline]\\nB --> D[Done]\\nC --> D`.",
+          "observed": "The candidate drew the two labels on the same baseline with intersecting character bounds. The later label's white background obscured part of the earlier label. The horizontal bounds overlapped by about 40 px. The reference left about 28 px between the labels, and the same branch with `Yes` and `No` passed on both targets.",
+          "scopeJustification": "This is an acyclic branch with two destinations and a converging node. The requirement explicitly calls for all edge labels to remain visible.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The branch contract requires both edge labels to remain visible, and the reported background occlusion would violate it. The probe checks character-range intersections and never checks whether the background covers rendered text. Intersecting ranges can occur while both labels remain readable.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": "edges.mjs"
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

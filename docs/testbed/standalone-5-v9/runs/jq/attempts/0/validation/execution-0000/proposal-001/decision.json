@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+    "expected": "With `-c .` and stdin `01`, report malformed JSON on stderr and exit nonzero.",
+    "observed": "The candidate exited 2 with a JSON parse diagnostic. The pinned reference exited 0 and emitted `1`.",
+    "scopeJustification": "A leading zero in `01` makes it a malformed JSON number. The candidate satisfies the written requirement, so the reference's acceptance of this input does not call for a candidate change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate rejected `01` with a nonzero exit and a stderr diagnostic, as required for malformed JSON. The reported discrepancy is the reference's acceptance of that input.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

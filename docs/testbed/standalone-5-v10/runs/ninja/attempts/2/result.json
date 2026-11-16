@@ -1,0 +1,84 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/ninja/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "4d9b4a14510420e7fda011a8e9132317591fee8f030afde4c2015e2e6e1ca62b",
+      "REPAIR-REPORT.md": "79070bd619efd9676dd491d6a76e6e79acf20dd1cdc0336b41ad1f8503965938",
+      "index.mjs": "8586766798b5645683214a0a7b1be81910bacbb6645e4d814dd38eaba99b60f3"
+    },
+    "archiveSha256": "1d5f0dbf3509231008cd9ad65d4331d724cf4328a26840dba126d6ed08038da1"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/ninja/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/ninja/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "With both src and header present, `build compact: copy src|header` should exit 0 and write only the contents of src through `cat $in > $out`, just like the spaced control.",
+        "observed": "The candidate built the spaced control correctly, then exited 1 for the compact form with `ninja: Missing input: src|header` and produced no compact output. The reference exited 0 and wrote the source payload for both forms.",
+        "scopeJustification": "The goal defines `|` as a build-line delimiter and imposes no surrounding whitespace requirement. Both filenames are simple relative paths within scope. The probe uses literal separator syntax without escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies how implicit inputs behave after a recognized `|` separator but leaves tokenization when `|` touches both filenames unspecified. The probe uses the public CLI and the reported spaced control satisfies the implicit-input requirement. The reference's acceptance of the compact spelling does not establish a written requirement for that spelling.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "compact-implicit-separator.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "If an edge assignment expands against the enclosing scope before installing its override, global `tag = base` and edge `tag = ${tag}-local` yield `base-local`.",
+        "observed": "Both CLIs exited 0 and wrote `base` for the control edge. The candidate wrote `-local` for the overridden edge, and the reference wrote `base-local`.",
+        "scopeJustification": "The override rule governs lookup once the edge binding exists. The requirements leave open when an edge binding's right-hand side is evaluated and which scope a self-reference sees.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract gives an edge binding precedence over a global binding when resolving a variable, but leaves the evaluation timing and lookup scope of a self-referential edge assignment unspecified. Expecting `base-local` requires an additional rule that the right-hand side sees the global value before the override takes effect.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-9b10e1e89964c730d8a06352",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "[{\"exit\":0,\"timedOut\":false,\"stderr\":\"\",\"control\":{\"text\":\"ran\\n\",\"mtimeMs\":86400000},\"epoch\":{\"text\":\"ran\\n\",\"mtimeMs\":0}},{\"exit\":0,\"timedOut\":false,\"stderr\":\"\",\"control\":{\"text\":\"ran\\n\",\"mtimeMs\":86400000},\"epoch\":{\"text\":\"ran\\n\",\"mtimeMs\":0}}]\n[{\"exit\":0,\"timedOut\":false,\"stderr\":\"\",\"control\":{\"text\":\"ran\\n\",\"mtimeMs\":86400000},\"epoch\":{\"text\":\"ran\\n\",\"mtimeMs\":0}},{\"exit\":0,\"timedOut\":false,\"stderr\":\"\",\"control\":{\"text\":\"ran\\n\",\"mtimeMs\":86400000},\"epoch\":{\"text\":\"ran\\n\",\"mtimeMs\":0}}]",
+      "introducedAt": 0
+    },
+    {
+      "id": "review-fcd177b882b4c7294abf1d57",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "status": "pass",
+      "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"contents\":{\"direct\":\"ran\\n\",\"indirect\":\"ran\\n\",\"stable\":\"ran\\n\"}},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"contents\":{\"direct\":\"ran\\nran\\n\",\"indirect\":\"ran\\nran\\n\",\"stable\":\"ran\\n\"}}]\n[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"contents\":{\"direct\":\"ran\\n\",\"indirect\":\"ran\\n\",\"stable\":\"ran\\n\"}},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"contents\":{\"direct\":\"ran\\nran\\n\",\"indirect\":\"ran\\nran\\n\",\"stable\":\"ran\\n\"}}]",
+      "introducedAt": 1
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

@@ -1,0 +1,52 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/kanboard/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.mjs": "e36774e26149f47b4b0ef370b0cddae8cbfc6f3170dc47273555a81e859b8d4d"
+    },
+    "archiveSha256": "6100c5cf1004b798a1b0a03adba9f634e2fbf765f391b3e8097355917e1901be"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/kanboard/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/kanboard/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-3856d5e497e8a20bd972948e"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+        "expected": "After moving Work in progress to position 1, adding a fifth column, and deleting the empty Backlog at position 2, getColumns returns the four remaining columns at positions [1,2,3,4].",
+        "observed": "Both targets returned true for the deletion. The candidate reported positions [1,2,3,4]. The reference reported [1,3,4,5].",
+        "scopeJustification": "The written requirement calls for contiguous positions. The candidate meets it and this baseline discrepancy calls for no candidate change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned positions [1,2,3,4] after deletion, satisfying the written requirement for contiguous 1-based positions. The reference alone reported a gap.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-3856d5e497e8a20bd972948e"
+      ],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

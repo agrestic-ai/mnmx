@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "bundle": "./goals",
+  "checks": {
+    "root": "./checks",
+    "visible": [
+      {
+        "id": "visible",
+        "cases": "visible-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/visible.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "retained-visible",
+        "cases": "retained-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/retained.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "heldout": [
+      {
+        "id": "heldout",
+        "cases": "heldout-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/heldout.mjs",
+          "{candidate}"
+        ]
+      }
+    ]
+  },
+  "agents": {
+    "builder": {
+      "type": "codex",
+      "model": "gpt-6.1-terra",
+      "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    },
+    "reviewer": {
+      "type": "command",
+      "command": [
+        "{node}",
+        "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v15/adapters/review-with-scope.mjs",
+        "mermaid",
+        "{request}"
+      ]
+    }
+  },
+  "maxRepairs": 2,
+  "agentTimeoutMs": 1800000,
+  "checkTimeoutMs": 180000,
+  "reviewerProbes": {
+    "original": "./original-adapter",
+    "timeoutMs": 60000,
+    "repetitions": 2,
+    "evidenceRetries": 2
+  },
+  "repairStrategy": "failure-class",
+  "repairChecks": [
+    {
+      "id": "retained-review-061568efeda4cfaed727dabd",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "file": "retained-probes/review-061568efeda4cfaed727dabd.mjs",
+      "sha256": "6c6cd58958908828472eb47947db9923e2960780de6d41c721242d1a3b11d63d"
+    },
+    {
+      "id": "retained-review-04ab97badab7a5e2fc0d0e1a",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "file": "retained-probes/review-04ab97badab7a5e2fc0d0e1a.mjs",
+      "sha256": "356cecbe488cb1e094191569ffd7f9d39e51031508d47b9f5ca387911443720c"
+    },
+    {
+      "id": "retained-review-c45874a31f5393dd8af93cab",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "file": "retained-probes/review-c45874a31f5393dd8af93cab.mjs",
+      "sha256": "607b308727c190cd745f6b477fdec18377905278380e623ada63f87bff7222eb"
+    },
+    {
+      "id": "retained-review-37e57521b3036701cd555c5c",
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "file": "retained-probes/review-37e57521b3036701cd555c5c.mjs",
+      "sha256": "93cdf72e76969aaba027ac445a8102a6b60d63aa36dc8f5bfc7d1a4350773925"
+    },
+    {
+      "id": "retained-review-3319c4d306bfbb1ca2ddbfb9",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "file": "retained-probes/review-3319c4d306bfbb1ca2ddbfb9.mjs",
+      "sha256": "1b46360ac56edf068fa687f2bb74c78f09dada7a4b72d8d139e6f6bd036663e4"
+    },
+    {
+      "id": "retained-review-b9420b8da0caf59ead82e45f",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "file": "retained-probes/review-b9420b8da0caf59ead82e45f.mjs",
+      "sha256": "1da48de93b50bda099c23c6e667dc8d2808bee211b1de1d1fe9b5b5144f84775"
+    },
+    {
+      "id": "retained-review-748bd7cba19ed0e2a77b382e",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "file": "retained-probes/review-748bd7cba19ed0e2a77b382e.mjs",
+      "sha256": "18deb3f8283cd6953d379749fdf03540dc42dcfefaa3500fbf54208b99fa6ce1"
+    },
+    {
+      "id": "retained-review-3274a864dee6f7b92e4cae36",
+      "goalId": "mermaid-renderer",
+      "entryId": "errors",
+      "file": "retained-probes/review-3274a864dee6f7b92e4cae36.mjs",
+      "sha256": "58a8f3288477ffd57dce38320919c4f4ab4c19e92295e7d218a2f95b4944abcf"
+    },
+    {
+      "id": "retained-review-fd23184c24eec3e12eb805b8",
+      "goalId": "mermaid-renderer",
+      "entryId": "api",
+      "file": "retained-probes/review-fd23184c24eec3e12eb805b8.mjs",
+      "sha256": "a079c2d1be9965d7f7fa8925b928d6d636da18cc4b95a284a565ef51af619126"
+    },
+    {
+      "id": "retained-review-4ef7c80e38fd5dd4833839ce",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "file": "retained-probes/review-4ef7c80e38fd5dd4833839ce.mjs",
+      "sha256": "f0ece21f9af559ccb46572abd83387f36fa9510dd4819ce50b85f1b12c2da267"
+    },
+    {
+      "id": "retained-review-6764db68c98ee8fc48b8d791",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "file": "retained-probes/review-6764db68c98ee8fc48b8d791.mjs",
+      "sha256": "3333a4dc8cb4b839be39385ee2d9a0f2a624a3ef5be0dd4407844d255108a392"
+    },
+    {
+      "id": "retained-review-49fb6a98644cf38583ae786e",
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "file": "retained-probes/review-49fb6a98644cf38583ae786e.mjs",
+      "sha256": "a6356c74b3146083b86ca57c6811155d7f83a157a2078546d6ca04193668a7d1"
+    },
+    {
+      "id": "retained-review-55061542fe13d4f521867d2c",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "file": "retained-probes/review-55061542fe13d4f521867d2c.mjs",
+      "sha256": "56b8d5f84f9db0ee346dac4a53a86b931a713bf2414c7ff1f46a49ae543dde6c"
+    },
+    {
+      "id": "retained-review-094ba4d03c9ff2c84da0f6fd",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "file": "retained-probes/review-094ba4d03c9ff2c84da0f6fd.mjs",
+      "sha256": "46aafca675615afaa1f01b165cab1127594a6cb417626bd7e809da424a4673eb"
+    }
+  ],
+  "repairNetworkAccess": true
+}

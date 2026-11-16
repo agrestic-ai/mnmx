@@ -1,0 +1,37 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "f593aa0f60c09c2ea1ac6d3fdd104ccd2b5a1518727f78d74c4159c80ea473db",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "memcached-text",
+          "entryId": "counters",
+          "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+          "expected": "After `set x 3 0 2\\r\\n1\\n\\r\\n` returns `STORED\\r\\n`, `incr x 1\\r\\n` returns `CLIENT_ERROR cannot increment or decrement non-numeric value\\r\\n` because the stored LF is part of the two-byte value.",
+          "observed": "Both targets returned `STORED\\r\\n`. The candidate returned the specified nonnumeric error on increment. The reference returned `2\\r\\n`. In the same pipeline, both targets incremented a digit-only maximum unsigned 64-bit value to `0\\r\\n`.",
+          "scopeJustification": "The contract defines counter values as unsigned decimal integer data and preserves the exact stored bytes. The candidate applied the specified error to a value containing LF. The reference accepts that value as numeric, so this is a baseline discrepancy without a candidate repair request.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract preserves the LF as part of the stored payload and requires the nonnumeric counter error for that value. The candidate returned the required error. Only the reference treated the payload as numeric.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      }
+    ],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [],
+        "quarantineCount": 1
+      }
+    ]
+  }
+}

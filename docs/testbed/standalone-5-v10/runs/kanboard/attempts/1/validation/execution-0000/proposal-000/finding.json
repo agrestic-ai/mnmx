@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "tasks",
+  "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+  "expected": "Numeric column_id 0 creates a task in the first column. If decimal strings are accepted for this input, column_id \"0\" would also create a task in the first column and return a positive integer ID.",
+  "observed": "In a fresh Release project, both targets returned task ID 1 for createTask with title A and numeric column_id 0. For title B and string column_id \"0\", the candidate returned false and the reference returned task ID 2. Both targets also used the newly first column when the numeric-zero control was repeated after moving Done to position 1.",
+  "scopeJustification": "The task signature specifies numeric zero. The README permits decimal strings for numbers in returned objects and leaves input coercion unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The candidate uses the first column for numeric zero as required. The README permits decimal strings in returned objects and leaves coercion of the request value \\\"0\\\" unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

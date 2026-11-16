@@ -1,0 +1,26 @@
+{
+  "requestHash": "8dd2c18a59e27f645741cd0d89404101caf61a134da896d983ebf8b9e0e73ca7",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The implicit-input entry defines the role of | and its effect on $in, but leaves separator tokenization unspecified when | touches both filenames. The spaced control exercises the required behavior. The reference's acceptance of src|header does not establish that the compact spelling is required."
+    },
+    {
+      "index": 1,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The failed rebuild overwrote the output, so the prior success no longer establishes that the current output is up to date. The reported candidate skip treats the failed rebuild as up to date, violating the incremental requirement even though the reference also skips. The finding needs a runnable probe to substantiate the reported sequence."
+    },
+    {
+      "index": 2,
+      "kind": "baseline-defect",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The candidate exited successfully and printed the command required by the dry-run entry. The reference's description-only output is the sole reported discrepancy."
+    }
+  ]
+}

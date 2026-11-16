@@ -1,0 +1,39 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "On stdin {\"a\":{\"b\":[2,3]}}, `.a.[\"b\"]` emits [2,3] and `.a.b.[-1]` emits 3. Both exit 0.",
+        "observed": "The candidate exited 2 with `jq: invalid property` and empty stdout for both filters. The reference emitted the expected values with exit 0. Both adapters emitted 3 for the control `.a[\"b\"][-1]`.",
+        "scopeJustification": "The README says “Dot access can follow a variable or another access.” These filters chain the explicitly listed quoted bracket access and negative integer indexing forms after dot properties.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires composable dot properties, quoted bracket keys, and negative array indices. It leaves open whether bracket access can begin with an extra dot after an existing access. The reported successful control exercises the required operations together.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "bracket-access-after-dot.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+        "expected": "The written constructor requirement supports reading `{x: .a | .b + 1}` on stdin {\"a\":{\"b\":2}} as a single-valued piped expression that emits {\"x\":3} with exit 0.",
+        "observed": "The candidate emitted {\"x\":3} with exit 0. The reference exited 3 and reported a syntax error at `+`. Both adapters emitted {\"x\":3} for `{x: .a | (.b + 1)}`.",
+        "scopeJustification": "The constructor requirement permits piped combinations of supported operators and leaves the reference's field-specific parenthesis restriction unstated. This is a baseline grammar discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract permits piped combinations of supported operators in single-valued constructor fields. The candidate emitted the expected object and exited successfully. Only the reference rejected the filter.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

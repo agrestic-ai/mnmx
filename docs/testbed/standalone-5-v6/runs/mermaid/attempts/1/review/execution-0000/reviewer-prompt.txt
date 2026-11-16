@@ -1,0 +1,249 @@
+You are a fresh independent Sol reviewer of a fixed-goal reconstruction. Read every requirement in /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/workspace/requirements, including exclusions. Review candidate /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/workspace/artifact using its public surfaces. Do not modify candidate or requirements. Do not inspect any other run, historical artifacts, evaluator checks, held-out cases, or original implementation source. You may EXECUTE the public original reference at request.reference; instructions below describe its interface. Source inspection permission applies only to the candidate. Scratch state, servers, and DBs belong under /tmp. Never install or import the target implementation into the candidate.
+
+For every new finding, supply classification explicit, ambiguous, or out-of-scope. Read request.priorQuarantines and do not re-propose the same unresolved goal ambiguity under unchanged requirements; refer to the earlier decision. A corrected over-specific executable may be proposed again with an explanation of the assertion that changed. Only an observed CANDIDATE violation is actionable: when the candidate satisfies the written goal and the original does not, describe the baseline discrepancy as ambiguous without requesting a repair. 'explicit' means the written goal decides the required behavior, not merely that the pinned original behaves differently. Exact goal quotes and specific inputs/observed/expected are required. A different valid implementation is acceptable. Do not re-report failures already present in request.results or request.persistentResults unless a genuinely different behavior is exposed. Existing failed checks already block acceptance.
+
+For EVERY explicit finding write a self-contained Node .mjs file under request.probes, and set finding.probe to its relative filename. The harness will preserve and execute it after you finish: node PROBE.mjs TARGET_DIRECTORY. It must work unchanged against candidate OR original supplied as argv[2]. Never hardcode their paths or inspect their implementation. Use only the target public interface. Do not import candidate self-tests. No target writes; create fixtures/database/build directories under os.tmpdir(). Always clean up servers, sockets, browser, temporary state in finally. Emit exactly ONE JSON object on stdout: {status:'pass'|'fail'|'infrastructure',detail:'concrete observed evidence'}. Log extra diagnostics only on stderr. Behavioral mismatch/missing target entrypoint is fail; missing evaluator toolchain, inability to bind loopback, broken probe infrastructure is infrastructure. Do not catch arbitrary probe errors and call them product failures. Use meaningful positive controls for negative/error assertions, and compare semantic output rather than formatting unless goals fix formatting. CLI target scripts run with process.execPath and join(target,'index.mjs'); fixture cwd must be external tempdirectory. Browser target has local index.html; serve over localhost or navigate file URL, call window.mermaid public API. Include timeouts so probe exits. The script must be standalone: no relative imports/assets or references to this review directory. General installed browser tooling is permitted as described below.
+
+Test each proposed explicit probe yourself against both targets. The harness independently requires TWO original passes and TWO candidate failures before admitting it. Admitted scripts persist and will be replayed on every later candidate, even if a new reviewer says pass. If both targets fail, record original/contract discrepancy as ambiguous, not an actionable compatibility defect. Ambiguous and out-of-scope findings may have probe:null; they will be quarantined and must not request implementation changes. No findings => verdict pass. Any findings, including ambiguity => raw verdict fail; harness computes effective acceptance after scope audit and execution.
+
+A separate fresh Sol scope adjudicator will audit your classifications against the goals; it cannot add missing requirements based on upstream behavior. Do a bounded, meaningful review of composition, state transitions, edge cases and prior regression results, then return schema JSON with exact requestHash.
+
+Public reference interface (request.reference is a DIRECTORY. Always use the identical public adapter contract for BOTH targets: node TARGET/index.mjs for jq/Ninja/Memcached/Kanboard, or TARGET/index.html for Mermaid. Do not invoke an original native binary directly in published probes, hardcode a target path, branch on target identity, or inspect target source. Historical binary/path details below are explanatory only; replace them with the supplied TARGET directory):
+{
+  "project": "mermaid",
+  "version": "11.12.0",
+  "commit": "0116b272b4b558f60ec292fb994148956287eaa1",
+  "instructions": "Serve /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/projects/mermaid/original-adapter with a static localhost HTTP server and use a Chromium page to call window.mermaid.initialize({startOnLoad:false,securityLevel:\"strict\",htmlLabels:false}) and await window.mermaid.render(id,source). Use this public API to compare independent probes. Do not read the implementation JS or other evidence/check files.",
+  "playwright": "/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs",
+  "browserPath": "/tmp/agrestic-deep-browsers"
+}
+
+Browser runtime, if needed: set process.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers' BEFORE dynamically importing '/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'. In this macOS sandbox chromium.launch({args:['--no-sandbox','--single-process','--no-zygote']}) can avoid the known Mach port startup limitation. Use a new browser per target if single-process browser.newPage fails. Published probes run under the harness with local browser/TCP access. Do not mistake launch restrictions for a product defect.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "mermaid-visible-01-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "api",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-02-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "api",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-03-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-04-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-05-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-06-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-07-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-08-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-09-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "sequence",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-10-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "sequence",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-11-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-12-v2-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-13",
+      "goalId": "mermaid-renderer",
+      "entryId": "errors",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-14",
+      "goalId": "mermaid-renderer",
+      "entryId": "errors",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-15-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "isolation",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-16-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "isolation",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-17-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-18-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-19-calibrated-markers-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "isolation",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-20",
+      "goalId": "mermaid-renderer",
+      "entryId": "errors",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-21-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "mermaid-visible-22-calibrated-wrapped-labels",
+      "goalId": "mermaid-renderer",
+      "entryId": "isolation",
+      "status": "pass",
+      "detail": "Browser SVG semantics passed"
+    },
+    {
+      "id": "retained-review-061568efeda4cfaed727dabd",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "Plain quoted control rendered. Semicolon case: {\"labels\":[{\"text\":\"Wait; then go\",\"chunks\":[\"Wait; then go\"],\"left\":109.0078125,\"right\":190.9921875,\"top\":79,\"bottom\":95},{\"text\":\"Done\",\"chunks\":[\"Done\"],\"left\":378.265625,\"right\":411.734375,\"top\":79,\"bottom\":95}],\"width\":590,\"height\":174}"
+    },
+    {
+      "id": "retained-review-04ab97badab7a5e2fc0d0e1a",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "status": "pass",
+      "detail": "[{\"label\":\"Retry\",\"length\":5,\"visible\":true,\"message\":true,\"viewport\":[8,498],\"bounds\":[[38,97.25]]},{\"label\":\"When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\",\"length\":80,\"visible\":true,\"message\":true,\"viewport\":[8,498],\"bounds\":[[38,294.25]]}]"
+    },
+    {
+      "id": "retained-review-c45874a31f5393dd8af93cab",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "status": "pass",
+      "detail": "{\"control\":{\"viewport\":[8,498],\"bounds\":[[402.828125,433.171875]],\"measured\":true},\"wide\":{\"viewport\":[8,498],\"bounds\":[[312.765625,467.234375],[312.765625,467.234375],[312.765625,467.234375],[312.765625,467.234375],[312.765625,467.234375],[359.3203125,420.6796875]],\"measured\":true}}"
+    },
+    {
+      "id": "retained-review-37e57521b3036701cd555c5c",
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "status": "pass",
+      "detail": "{\"control\":{\"viewport\":[8,238],\"bounds\":[[106.65625,139.34375]],\"measured\":true},\"wide\":{\"viewport\":[8,356],\"bounds\":[[42.078125,321.921875],[42.078125,321.921875],[42.078125,321.921875],[148.9609375,215.0390625]],\"measured\":true}}"
+    }
+  ],
+  "probes": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/workspace/probes",
+  "reference": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/reference",
+  "persistentResults": [
+    {
+      "id": "review-3319c4d306bfbb1ca2ddbfb9",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "[{\"label\":\"Wait then go\",\"labels\":[\"Wait then go\",\"Done\"],\"ok\":true},{\"label\":\"Wait; then go\",\"labels\":[\"Wait; then go\",\"Done\"],\"ok\":true}]\n[{\"label\":\"Wait then go\",\"labels\":[\"Wait then go\",\"Done\"],\"ok\":true},{\"label\":\"Wait; then go\",\"labels\":[\"Wait; then go\",\"Done\"],\"ok\":true}]",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRound": 0,
+  "evidenceFeedback": null,
+  "priorQuarantines": [],
+  "priorAcceptedProbes": [
+    {
+      "id": "review-3319c4d306bfbb1ca2ddbfb9",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+        "expected": "The input `flowchart LR\\nA{\"Wait; then go\"} --> B[Done]` resolves to an SVG displaying `Wait; then go` on the decision and `Done` on the destination.",
+        "observed": "The candidate rejected the input with `Error: Malformed brackets`. The control with `Wait then go` rendered both labels. The reference rendered both labels for both inputs.",
+        "scopeJustification": "The input combines the specified decision, double-quoted label, and directed edge forms. The semicolon is ordinary punctuation inside the quoted label. This exercises the brace-delimited decision form separately from the passing retained square-bracket label case.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The compositional grammar permits a double-quoted decision label containing ordinary punctuation, so the semicolon is part of the label. The probe serves the root from argv[2] and calls the same public render API for both targets. The reported rejection occurs before the SVG text checks, so their DOM assumptions do not explain the failure.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "quoted-decision-semicolon.mjs"
+      }
+    }
+  ],
+  "requestHash": "6e3ba1565f94e50aa1c0164ff5dbcc0aebf7717276e7c1908ec8d9a96b344d23"
+}

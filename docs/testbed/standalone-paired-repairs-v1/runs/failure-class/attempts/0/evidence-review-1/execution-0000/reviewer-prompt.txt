@@ -1,0 +1,387 @@
+EVIDENCE CORRECTION ROUND 1: correct only the blocking evidence in request.evidenceFeedback. The candidate is unchanged. Do not ask a builder to fix probe syntax, missing files, runtime launch or invalid assumptions. Write corrected standalone probes, execute them on both targets, or explicitly withdraw a mistaken candidate claim as ambiguous/out-of-scope with the concrete reason. Earlier accepted probes remain enforced and cannot be removed. Avoid expanding this round into unrelated new findings.
+
+You are a fresh independent Sol reviewer of a fixed-goal reconstruction. Read every requirement in /Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/0/evidence-review-1/execution-0000/workspace/requirements, including exclusions. Review candidate /Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/0/evidence-review-1/execution-0000/workspace/artifact using its public surfaces. Do not modify candidate or requirements. Do not inspect any other run, historical artifacts, evaluator checks, held-out cases, or original implementation source. You may EXECUTE the public original reference at request.reference; instructions below describe its interface. Source inspection permission applies only to the candidate. Scratch state, servers, and DBs belong under /tmp. Never install or import the target implementation into the candidate.
+
+For every new finding, supply classification explicit, ambiguous, or out-of-scope. Read request.priorQuarantines and do not re-propose the same unresolved goal ambiguity under unchanged requirements; refer to the earlier decision. A corrected over-specific executable may be proposed again with an explanation of the assertion that changed. Only an observed CANDIDATE violation is actionable: when the candidate satisfies the written goal and the original does not, describe the baseline discrepancy as ambiguous without requesting a repair. 'explicit' means the written goal decides the required behavior, not merely that the pinned original behaves differently. Exact goal quotes and specific inputs/observed/expected are required. A different valid implementation is acceptable. Do not re-report failures already present in request.results or request.persistentResults unless a genuinely different behavior is exposed. Existing failed checks already block acceptance.
+
+For EVERY explicit finding write a self-contained Node .mjs file under request.probes, and set finding.probe to its relative filename. The harness will preserve and execute it after you finish: node PROBE.mjs TARGET_DIRECTORY. It must work unchanged against candidate OR original supplied as argv[2]. Never hardcode their paths or inspect their implementation. Use only the target public interface. Do not import candidate self-tests. No target writes; create fixtures/database/build directories under os.tmpdir(). Always clean up servers, sockets, browser, temporary state in finally. Emit exactly ONE JSON object on stdout: {status:'pass'|'fail'|'infrastructure',detail:'concrete observed evidence'}. Log extra diagnostics only on stderr. Behavioral mismatch/missing target entrypoint is fail; missing evaluator toolchain, inability to bind loopback, broken probe infrastructure is infrastructure. Do not catch arbitrary probe errors and call them product failures. Use meaningful positive controls for negative/error assertions, and compare semantic output rather than formatting unless goals fix formatting. CLI target scripts run with process.execPath and join(target,'index.mjs'); fixture cwd must be external tempdirectory. Browser target has local index.html; serve over localhost or navigate file URL, call window.mermaid public API. Include timeouts so probe exits. The script must be standalone: no relative imports/assets or references to this review directory. General installed browser tooling is permitted as described below.
+
+Test each proposed explicit probe yourself against both targets. The harness independently requires TWO original passes and TWO candidate failures before admitting it. Admitted scripts persist and will be replayed on every later candidate, even if a new reviewer says pass. If both targets fail, record original/contract discrepancy as ambiguous, not an actionable compatibility defect. Ambiguous and out-of-scope findings may have probe:null; they will be quarantined and must not request implementation changes. No findings => verdict pass. Any findings, including ambiguity => raw verdict fail; harness computes effective acceptance after scope audit and execution.
+
+A separate fresh Sol scope adjudicator will audit your classifications against the goals; it cannot add missing requirements based on upstream behavior. Do a bounded, meaningful review of composition, state transitions, edge cases and prior regression results, then return schema JSON with exact requestHash.
+
+Public reference interface (request.reference is a DIRECTORY. Always use the identical public adapter contract for BOTH targets: node TARGET/index.mjs for jq/Ninja/Memcached/Kanboard, or TARGET/index.html for Mermaid. Do not invoke an original native binary directly in published probes, hardcode a target path, branch on target identity, or inspect target source. Historical binary/path details below are explanatory only; replace them with the supplied TARGET directory):
+{
+  "project": "ninja",
+  "version": "1.12.1",
+  "commit": "2daa09ba270b0a43e1929d29b073348aa985dfaa",
+  "candidateCommand": [
+    "node",
+    "<candidate>/index.mjs"
+  ],
+  "instructions": "For every additional review probe, execute the same scoped public CLI invocation against the candidate and this pinned original adapter. Do not inspect original source, the evaluator checks, or held-out data. A mismatch with a clear goal may be a product defect; when both original and candidate show the same outcome, label it baseline behavior/goal ambiguity rather than an upstream compatibility regression. Exact unspecified formatting is not a failure. Create a separate disposable build fixture for each implementation. Set cwd to that fixture; do not run Ninja inside either source/artifact tree. Side effects belong only in disposable fixtures.",
+  "command": [
+    "node",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/projects/ninja/original/index.mjs"
+  ]
+}
+
+Browser runtime, if needed: set process.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers' BEFORE dynamically importing '/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'. In this macOS sandbox chromium.launch({args:['--no-sandbox','--single-process','--no-zygote']}) can avoid the known Mach port startup limitation. Use a new browser per target if single-process browser.newPage fails. Published probes run under the harness with local browser/TCP access. Do not mistake launch restrictions for a product defect.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 0,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/0/evidence-review-1/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/0/evidence-review-1/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/0/evidence-review-1/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/0/evidence-review-1/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "ninja-visible-01",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-02",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-03",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-04",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-05",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-06",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-07",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-08",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-09",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-10",
+      "goalId": "ninja-build",
+      "entryId": "command-change",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-11",
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-12",
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-13",
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-14",
+      "goalId": "ninja-build",
+      "entryId": "parallel",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-15",
+      "goalId": "ninja-build",
+      "entryId": "parallel",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-16",
+      "goalId": "ninja-build",
+      "entryId": "failure",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-17-v2",
+      "goalId": "ninja-build",
+      "entryId": "failure",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-18-v2",
+      "goalId": "ninja-build",
+      "entryId": "failure",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-19-v2",
+      "goalId": "ninja-build",
+      "entryId": "failure",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-20",
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-v2-21",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-v2-22",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-v2-23",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-v2-24",
+      "goalId": "ninja-build",
+      "entryId": "failure",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-v2-25",
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "ninja-visible-v2-26",
+      "goalId": "ninja-build",
+      "entryId": "failure",
+      "status": "pass",
+      "detail": "Executed build graph and checked side effects"
+    },
+    {
+      "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "Initial content first; after updating source through two phony aliases, exit 0 and out contains \"second\""
+    },
+    {
+      "id": "retained-review-f02901a8ae51170c1d79e6af",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "status": "pass",
+      "detail": "Exit 0; global-output=\"global\", edge-output=\"local\". "
+    },
+    {
+      "id": "retained-review-d005c38fec9d94a6302b2222",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\n\""
+    },
+    {
+      "id": "retained-review-aad9376f8c1da3b752fa1cde",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "After deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"second\""
+    },
+    {
+      "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "status": "pass",
+      "detail": "Initial build wrote first to mid and one line to final. Rebuild exit 0, mid=\"second\", final=\"ran\\n\""
+    },
+    {
+      "id": "retained-review-137e236524291c06fcdc84fe",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "{\"exits\":[0,0],\"initial\":[\"payload\",\"payload\"],\"after\":[\"payload\",\"payload\"],\"stderr\":[\"\",\"\"]}"
+    },
+    {
+      "id": "retained-review-8ebade53661f13018e73795c",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "Initial final=\"ran\\n\". Unchanged rebuild exit 0, final=\"ran\\n\". Only a is an input of final and a is older than final. b is newer than final."
+    },
+    {
+      "id": "retained-review-538b098d836005e9519c7696",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "{\"unchangedContents\":\"ran\\n\",\"inputNewerBySeconds\":20,\"exit\":0,\"after\":\"ran\\nran\\n\",\"stderr\":\"\"}"
+    },
+    {
+      "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "[{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"},{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"}]"
+    },
+    {
+      "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "status": "pass",
+      "detail": "{\"initial\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"unchanged\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"missing\":{\"exit\":1,\"diagnostic\":\"Missing input header\",\"output\":\"ran\\n\"}}"
+    },
+    {
+      "id": "retained-review-b0d87b68a12612ed326521c7",
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "status": "fail",
+      "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"format\\\":\\\"ninja-rebuild-state-v1\\\",\\\"edges\\\":{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}}\"},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"format\\\":\\\"ninja-rebuild-state-v1\\\",\\\"edges\\\":{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}}\"}]"
+    }
+  ],
+  "probes": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/0/evidence-review-1/execution-0000/workspace/probes",
+  "reference": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/reference",
+  "persistentResults": [],
+  "evidenceRound": 1,
+  "evidenceFeedback": {
+    "round": 0,
+    "blocking": [
+      {
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "After `cp src out && echo attempted >> attempts && grep -q good src` rebuilds a previously successful output with bad input and exits nonzero, the following invocation retries the command and exits nonzero again.",
+          "observed": "Both targets succeeded with `good`, skipped an unchanged invocation, and failed after a newer `bad` input caused the command to overwrite out. Both then exited 0 without appending a third execution marker.",
+          "scopeJustification": "The failed command changed the output while a prior successful record existed for the same command. Both implementations skipped the retry in that state, so this is a shared baseline discrepancy with no repair requested.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The failed rebuild overwrote the output, so the prior success no longer establishes that the current output is up to date. The reported candidate skip treats the failed rebuild as up to date, violating the incremental requirement even though the reference also skips. The finding needs a runnable probe to substantiate the reported sequence.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": null
+        },
+        "reason": "invalid-probe",
+        "detail": "Probe must name a relative .mjs file",
+        "source": null
+      }
+    ],
+    "instructions": "Correct only reviewer evidence for these findings. Candidate and goals are unchanged. Withdraw unsupported claims explicitly; do not change artifact code or expand the review."
+  },
+  "priorQuarantines": [
+    {
+      "id": "quarantine-5a47ce3c5e1bb05204a9a04b",
+      "attempt": 0,
+      "round": 0,
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "With src and header present, `build adjacent: copy src|header` succeeds and copies only src through `$in`.",
+        "observed": "The spaced control `src | header` produced `payload\\n` on both targets. For `src|header`, the candidate exited 1 with `Missing input src|header` and produced no output. The reference exited 0 and produced `payload\\n`.",
+        "scopeJustification": "The goal defines `|` as the implicit-input separator and imposes no surrounding whitespace requirement. Both filenames are in scope and require no escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The implicit-input entry defines the role of | and its effect on $in, but leaves separator tokenization unspecified when | touches both filenames. The spaced control exercises the required behavior. The reference's acceptance of src|header does not establish that the compact spelling is required.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "adjacent-implicit-separator.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    },
+    {
+      "id": "quarantine-1b28213bfd7966a19a676266",
+      "attempt": 0,
+      "round": 0,
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "After `cp src out && echo attempted >> attempts && grep -q good src` rebuilds a previously successful output with bad input and exits nonzero, the following invocation retries the command and exits nonzero again.",
+        "observed": "Both targets succeeded with `good`, skipped an unchanged invocation, and failed after a newer `bad` input caused the command to overwrite out. Both then exited 0 without appending a third execution marker.",
+        "scopeJustification": "The failed command changed the output while a prior successful record existed for the same command. Both implementations skipped the retry in that state, so this is a shared baseline discrepancy with no repair requested.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The failed rebuild overwrote the output, so the prior success no longer establishes that the current output is up to date. The reported candidate skip treats the failed rebuild as up to date, violating the incremental requirement even though the reference also skips. The finding needs a runnable probe to substantiate the reported sequence.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": null
+      },
+      "reason": "invalid-probe",
+      "detail": "Probe must name a relative .mjs file",
+      "blocksAcceptance": true
+    },
+    {
+      "id": "quarantine-1d9316a6f8e758f47c4f102f",
+      "attempt": 0,
+      "round": 0,
+      "index": 2,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "For a dirty rule with command `cp src out && grep -q good src` and description `Building out`, `-n` exits 0 and prints the command.",
+        "observed": "Both adapters exited 0. The candidate printed `cp src out && grep -q good src`. The reference printed only `[1/1] Building out`.",
+        "scopeJustification": "The candidate output satisfies the written command-printing requirement. The reference substitutes the description, so no candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate exited successfully and printed the command required by the dry-run entry. The reference's description-only output is the sole reported discrepancy.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "priorAcceptedProbes": [],
+  "requestHash": "0562a63b2be45e13c222c3c510decb82ffbe50ce3b4b1a7f5c759c375cfb871c"
+}

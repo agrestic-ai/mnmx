@@ -1,0 +1,58 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/targeted/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "779e7d10466d9c990818c3cb1dbcab4e371a0f68b3eb241ab67f3c99a7ca1a3c",
+      "index.mjs": "10c3268801b26eadde05d98b90309e6e1527c69b0817ac79668bb10a6b04e0b9"
+    },
+    "archiveSha256": "7013b290bee098c9bf795abc432c0fb5223e2e3ab00739dddc0e16a780fea086"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/targeted/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/targeted/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "For `build out: consume src|header`, build the declared `header` producer before `consume` and expand `$in` to `src`. The command `test -f header && cat $in > $out` should exit successfully and write one copy of `payload\\n` to `out`, as it does with `src | header`.",
+        "observed": "Both targets passed the spaced control. With `src|header`, the candidate exited 1 with `Missing input src|header` and created neither `header` nor `out`. The reference exited 0 and wrote `payload\\n` to both files. Each outcome repeated on a second run.",
+        "scopeJustification": "The requirement identifies `|` as the implicit-input separator. Both filenames are simple relative paths, and the fixture uses the separator directly without any escaping or special characters in either filename.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines how implicit inputs behave after a recognized `|` separator, but does not specify whether the separator can touch adjacent filenames. Excluding shell metacharacters from filenames does not require the parser to accept `src|header` as valid syntax. The candidate passed the spaced control, and the reference's acceptance of the adjacent form does not establish that requirement.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "adjacent-implicit-separator.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-32ee371358300e2e39f9b961",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "status": "pass",
+      "detail": "{\"control\":{\"exit\":0,\"signal\":null,\"timedOut\":false,\"content\":\"payload\\n\",\"diagnostic\":\"\"},\"alias\":{\"exit\":0,\"signal\":null,\"timedOut\":false,\"content\":\"payload\\n\",\"diagnostic\":\"\"}}\n{\"control\":{\"exit\":0,\"signal\":null,\"timedOut\":false,\"content\":\"payload\\n\",\"diagnostic\":\"\"},\"alias\":{\"exit\":0,\"signal\":null,\"timedOut\":false,\"content\":\"payload\\n\",\"diagnostic\":\"\"}}",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

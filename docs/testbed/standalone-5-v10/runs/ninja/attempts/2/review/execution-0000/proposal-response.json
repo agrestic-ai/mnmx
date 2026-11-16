@@ -1,0 +1,27 @@
+{
+  "requestHash": "4e8576345a305499af0ee8c62f23a65b7ceecd24affa5b3db77811cb15e2bb94",
+  "summary": "All supplied regression results passed. The new implicit-separator probe failed twice on the candidate and passed twice on the reference. Edge-variable evaluation timing also differed, and the requirements leave that behavior unspecified.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "With both src and header present, `build compact: copy src|header` should exit 0 and write only the contents of src through `cat $in > $out`, just like the spaced control.",
+      "observed": "The candidate built the spaced control correctly, then exited 1 for the compact form with `ninja: Missing input: src|header` and produced no compact output. The reference exited 0 and wrote the source payload for both forms.",
+      "scopeJustification": "The goal defines `|` as a build-line delimiter and imposes no surrounding whitespace requirement. Both filenames are simple relative paths within scope. The probe uses literal separator syntax without escaping.",
+      "classification": "explicit",
+      "probe": "compact-implicit-separator.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "If an edge assignment expands against the enclosing scope before installing its override, global `tag = base` and edge `tag = ${tag}-local` yield `base-local`.",
+      "observed": "Both CLIs exited 0 and wrote `base` for the control edge. The candidate wrote `-local` for the overridden edge, and the reference wrote `base-local`.",
+      "scopeJustification": "The override rule governs lookup once the edge binding exists. The requirements leave open when an edge binding's right-hand side is evaluated and which scope a self-reference sees.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

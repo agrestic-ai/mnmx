@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+    "expected": "`build out: copy src|header` succeeds with both inputs present. With `command = cp $in $out`, `out` contains the contents of `src`.",
+    "observed": "The candidate exited 1 with `Missing input: src|header` and created no output. The reference exited 0 and wrote `payload\\n` to `out`. Both passed the spaced control `src | header`.",
+    "scopeJustification": "`|` is the declared separator on a build line. The fixture uses plain filenames and exercises the separator without any path escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines implicit input semantics after `|` but leaves whitespace around the separator unspecified. The candidate passed the spaced control, and the reported failure depends on treating `src|header` as three tokens.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "adjacent-implicit.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

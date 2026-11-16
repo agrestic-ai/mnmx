@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 2,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "permissions",
+    "requirementQuote": "createUser(username,password,name=\"\",email=\"\",role=\"app-user\") returns id. addProjectUser(project_id,user_id,role=\"project-member\") grants explicit membership. An authenticated project member may read and create project tasks; a project-viewer may read but may not create tasks; a nonmember may not read project tasks. Denied calls return a JSON-RPC error and do not mutate state.",
+    "expected": "If addProjectUser replaces an existing membership, a second call assigning project-viewer should preserve read access and deny task creation. The goal leaves the outcome of a repeated grant unspecified.",
+    "observed": "The first grant allowed task creation on both targets. A second grant for the same user and project with role project-viewer returned true on the candidate, which then allowed getTask and denied createTask. The reference returned false for the second grant and continued to allow task creation under the original membership.",
+    "scopeJustification": "The goal defines permissions once a role is assigned and leaves repeated grant semantics open. The candidate enforced viewer permissions after assigning the viewer role.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate assigned the viewer role and enforced its required permissions by allowing reads and denying task creation. The reference differed only in its handling of the repeated grant, which the contract leaves unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

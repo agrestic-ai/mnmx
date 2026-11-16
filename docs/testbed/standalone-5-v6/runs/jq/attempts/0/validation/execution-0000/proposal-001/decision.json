@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+    "expected": "For `-ce '1, (1/0)'` on `null`, the written error requirement calls for a nonzero exit and a nonempty stderr diagnostic. It leaves stdout on the failing invocation unspecified.",
+    "observed": "The candidate exited 2 with a division-by-zero diagnostic and empty stdout. The reference emitted `1` before exiting 5 with a division-by-zero diagnostic.",
+    "scopeJustification": "Both adapters satisfy the specified error behavior. The goals do not settle whether results preceding a runtime error must be written to stdout.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate exited nonzero and emitted a diagnostic on stderr, satisfying the division-by-zero requirement. The reported difference concerns stdout before an error, which the written contract leaves unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

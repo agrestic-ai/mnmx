@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-db20bc18a8e03868e7220a42",
+  "attempt": 1,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "command-change",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "command-change",
+    "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+    "expected": "In one working directory, invoke the CLI with `-f alpha.ninja`, then `-f beta.ninja`, then `-f alpha.ninja` again. Each manifest defines the same inputless `out` edge with a command that writes its respective word. The output should contain `alpha`, `beta`, and `alpha` after those invocations.",
+    "observed": "All invocations exited 0. The candidate produced `alpha`, `beta`, and `beta` in both trials. The reference produced `alpha`, `beta`, and `alpha` in both trials.",
+    "scopeJustification": "Each invocation reads one manifest through the supported `-f` option and builds the same output in the same working directory. The expanded command in the third invocation differs from the last successful command that built `out`.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"Each invocation selects a single manifest through the supported -f option. The last successful command for out wrote beta, so returning to the alpha manifest changes the expanded command and must rebuild out. The candidate left beta in place. The probe uses the documented CLI via argv[2] and checks the resulting output.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "alternate-manifest-command.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "71885bb5649bbe8062f84e8ba2ae7cf6b93b3a66c27476c0b5371558b7f5331c"
+}

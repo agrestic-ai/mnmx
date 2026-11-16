@@ -1,0 +1,26 @@
+{
+  "accepted": [
+    {
+      "id": "review-50ec236bdb48f8de634c61de",
+      "attempt": 2,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "When `build directory: make_dir` produces a directory and `build result: check_dir directory/` consumes it, building the default target `result` recreates the directory if absent and writes `ready\\n` to `result`. The explicit CLI target `directory/` also resolves to the declared output.",
+        "observed": "On both adapters, the positive control `./directory` exited 0 and created the directory. After the probe removed it, the candidate default build exited 1 with `Missing input directory/` and produced no result. An explicit request for `directory/` then exited 1 with `Unknown target directory/`. The reference default build exited 0 and wrote `ready\\n`, and its explicit request exited 0. Each adapter reproduced its outcome in two fresh fixtures.",
+        "scopeJustification": "The manifest requirement covers ordinary relative path aliases. For an output that is a directory, `directory` and `directory/` designate the same path without involving absolute paths, symlinks, or parent traversal. The probe checks graph identity through dependency resolution and CLI target selection.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The manifest requires ordinary relative path aliases to map to the same graph node. The trailing slash in `directory/` designates the same directory declared as `directory`, so the reported missing-input and unknown-target failures violate that requirement. The probe uses argv[2] to invoke the documented CLI and checks dependency resolution and explicit target selection through exit status and fixture output.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "directory-path-alias.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "b00cbfd98fa8a65045fc9b5484f7e344193d6a2e5332fb4f3504cc0d6a92975e"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

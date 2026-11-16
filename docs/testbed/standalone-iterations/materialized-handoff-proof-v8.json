@@ -1,0 +1,91 @@
+{
+  "cohort": 8,
+  "harness": "0.4.2",
+  "records": [
+    {
+      "project": "jq",
+      "checkCount": 6,
+      "manifestSha256": "c3f6076bc013a0a22e9093bc510386920df9bd92c33f96f1fd9ab85170e3fa40",
+      "filesUnchanged": true,
+      "repairNetworkAccess": true,
+      "executionCommands": [
+        {
+          "command": "/bin/zsh -lc \"python3 - <<'PY'\np='artifact/index.mjs'\ns=open(p).read(); s=s.replace(\\\"while(/\\\\\\\\s/.test(s[i]||'')&&i<s.length)i++\\\", \\\"while(i<s.length&&/[ \\\\\\\\t\\\\\\\\r\\\\\\\\n]/.test(s[i]))i++\\\").replace(\\\"while(i<s.length&&\"'!/'\"\\\\\\\\s/.test(s[i]))i++\\\", \\\"while(i<s.length&&\"'!/[ '\"\\\\\\\\t\\\\\\\\r\\\\\\\\n]/.test(s[i]))i++\\\")\nopen(p,'w').write(s)\nPY\nnode - <<'JS'\nconst {spawnSync}=require('child_process');const m=require('./repair-checks/manifest.json');for(const c of m.checks){const r=spawnSync(c.command[0],c.command.slice(1),{encoding:'utf8'});console.log(c.file, 'exit',r.status, r.stdout.trim(),r.stderr.trim())}\nJS\nnode - <<'JS'\nconst {spawnSync}=require('child_process');for(const [name,input,flags] of [['valid whitespace',' \\\\t\\\\r\\\\n1 \\\\t\\\\r\\\\n2',[]],['form feed prefix','\\\\f{}',[]],['vertical tab separator','1\\\\v2',[]],['form feed suffix','{}\\\\f',[]],['form feed inside object','{\\\"x\\\":\\\\f1}',[]],['slurp invalid','1\\\\f2',['-s']],['escaped form feed','\\\"\\\\\\\\f\\\"',[]],['after failure valid','\\\\t{\\\"x\\\":1}',[]]]){let r=spawnSync(process.execPath,['artifact/index.mjs','-c',...flags,'.'],{input,encoding:'utf8'}); console.log(name,JSON.stringify({status:r.status,stdout:r.stdout,stderr:r.stderr}));}\nJS\"",
+          "exitCode": 0,
+          "outputSha256": "5d4c62ed59bcc81ea7bbf3827782634de1e4697508be90c5e8156f1748244c01",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/jq/attempts/1/build/execution-0000/stdout.log"
+        },
+        {
+          "command": "/bin/zsh -lc \"cat > artifact/REPAIR-REPORT.md <<'EOF'\n# Repair report\n\nFailure class: the stdin JSON stream scanner used JavaScript's broader \"'`'\"\\\\s\"'` character class as a separator, accepting characters such as form feed that JSON does not permit as whitespace. The scanner now recognizes only space, tab, carriage return, and line feed both before values and at scalar boundaries; JSON.parse continues to validate each value.\n\nScope audited: jq-cli / input-output (whitespace-separated inputs), jq-cli / input-modes (slurp), and jq-cli / exit-errors (malformed input and diagnostics). Checked invalid characters before, between, after, and inside values; valid JSON whitespace and escaped control characters; and a subsequent independent invocation after failure. The CLI parses stdin before evaluation, so the checked malformed inputs produced no output. No claim is made about unspecified partial-output behavior.\n\nExecuted checks: ran every command in repair-checks/manifest.json using Node spawnSync. All six commands exited 0 and reported pass: 0000-c57e3ffd4a962d0d.mjs, 0001-1d62aa57ac89f46e.mjs, 0002-1c0b0a1f8c1837d0.mjs, 0003-677d838d6e2caee8.mjs, 0004-2b43a021d83614f4.mjs, and 0005-155ab046a24c8b7d.mjs.\n\nAlso executed a Node spawnSync sibling-case script against `node artifact/index.mjs -c .` (with `-s` for the slurp case): space/tab/CR/LF separated values succeeded; form feed prefix, suffix and inside an object, vertical tab between numbers, and form feed between slurped numbers failed with diagnostics; an escaped form feed string and a valid invocation after failure succeeded.\n\nLimitations: these checks cover the reported scanner failure class and retained probes, not every possible JSON or filter combination. Other behavior remains subject to the supplied requirements and existing builder report.\nEOF'",
+          "exitCode": 0,
+          "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/jq/attempts/1/build/execution-0000/stdout.log"
+        }
+      ]
+    },
+    {
+      "project": "ninja",
+      "checkCount": 20,
+      "manifestSha256": "2796a84d06dcef6b75bfc24bb843947e66e937abdff31062a0599c1dfa3c9645",
+      "filesUnchanged": true,
+      "repairNetworkAccess": true,
+      "executionCommands": [
+        {
+          "command": "/bin/zsh -lc \"node -e 'const fs=require(\\\"fs\\\"),cp=require(\\\"child_process\\\"); for(const c of JSON.parse(fs.readFileSync(\\\"repair-checks/manifest.json\\\")).checks){const r=cp.spawnSync(c.command[0],c.command.slice(1),{encoding:\\\"utf8\\\",timeout:30000}); console.log(c.file, r.status, (r.stdout||\\\"\\\").trim(), (r.stderr||\\\"\\\").trim());}'\"",
+          "exitCode": 0,
+          "outputSha256": "1d952a4e08d1ee3952a43e9d8dae193ce45c3f8278bc8fed83b4346f8e583cc4",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/1/build/execution-0000/stdout.log"
+        },
+        {
+          "command": "/bin/zsh -lc \"cat > artifact/REPAIR-REPORT.md <<'EOF'\n# Repair report\n\nFailure classes and scope audited (all goal \"'`ninja-build`):\n\n- `manifest`, `incremental`, `command-change`: prototype-bearing objects confused arbitrary variable and output names with inherited properties. Globals, rule/edge bindings, and persisted state now use prototype-free dictionaries. Audited both variable lookup and command identity persistence.\n- `manifest`, `graph`, `order-only`: path normalization retained a trailing slash, splitting aliases at graph lookup. Normalization now removes it for all graph paths, including CLI targets and all input classes.\n- `graph`, `failure`, `dry-run`: recursive validation and scheduling overflowed on deep graphs. Iterative postorder validates cycles and constructs dependency promises without recursion; ordering and dry-run validation use the same graph.\n- `incremental`, `graph`, `order-only`, `depfile`: dirty propagation ignored an executed producer when its timestamp was restored, while phony timestamps combined sibling outputs and omitted existing phony files. Results now propagate execution through normal dependencies, calculate phony timestamps per named output, and exclude order-only dependencies from dirtiness.\n- `implicit`, `depfile`, `failure`: discovered dependency membership masked a missing declared input. Validation now distinguishes declared inputs from discovered-only dependencies even when both name the same path.\n- `incremental`, `command-change`, `failure`: prior successful state survived a later failed command. The prior record is invalidated and saved before execution, and replaced only after success.\n\nExecuted evidence: the commands in `repair-checks/manifest.json` were each executed via a Node `spawnSync` loop; checks 0000 through 0019 all exited 0 and reported `pass`. An additional Node fixture tested a `constructor` variable and output state over two invocations, cycle rejection, and dry-run rejection of a missing input; all passed. These checks are evidence for the exercised cases, not proof of every possible graph.\n\nLimitations: scope and exclusions remain those in the requirements. State uses `.rebuild-state.json` in the build directory; a fixture using that exact path for its own data may conflict with the implementation. No further independent acceptance checks were available.\nEOF'",
+          "exitCode": 0,
+          "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/1/build/execution-0000/stdout.log"
+        }
+      ]
+    },
+    {
+      "project": "kanboard",
+      "checkCount": 11,
+      "manifestSha256": "4bbfaf977d250b7f67b3f3f9ac160fde57a0a379a6c65604bfa36c4523203b82",
+      "filesUnchanged": true,
+      "repairNetworkAccess": true,
+      "executionCommands": [
+        {
+          "command": "/bin/zsh -lc \"node - <<'JS'\nconst {checks}=require('./repair-checks/manifest.json'); const {spawnSync}=require('child_process'); for(const c of checks){const r=spawnSync(c.command[0],c.command.slice(1),{encoding:'utf8',timeout:20000}); console.log(c.file, 'exit='+r.status, r.stdout.trim(), r.stderr.trim());}\nJS\"",
+          "exitCode": 0,
+          "outputSha256": "9df2999bba075d6e783fcd33bdf60b9b8dc40ffa93bdfc850eed4e6c4cc8e41a",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/kanboard/attempts/1/build/execution-0000/stdout.log"
+        },
+        {
+          "command": "/bin/zsh -lc \"cat > artifact/REPAIR-REPORT.md <<'EOF'\n# Repair report\n\n## Failure classes and scope\n\n- \"'`kanboard-workflow/authentication`: Basic scheme matching was case-sensitive, and malformed JSON values could cause the error handler itself to throw. Scheme parsing is now case-insensitive and request shape is checked before dispatch; error responses safely handle null requests.\n- `kanboard-workflow/tasks`: Per-chunk UTF-8 conversion corrupted characters spanning chunks. Request bodies now use Node'\"'s streaming UTF-8 decoder, also covering browser form bodies.\n- \"'`kanboard-workflow/tasks`, `projects-columns`, `permissions`, and `movement`: Required named arguments were not checked centrally before invoking mutations, allowing missing fields to return false or alter state. Dispatch now validates required arguments for all scoped API methods before invocation. Optional arguments remain optional, including partial task updates and column metadata defaults.\n\nAudited related operations against the signatures in these entries: project and column reads and mutations, task reads, updates, status and removal, user creation and membership, and movement. Required-field checks occur before any operation or persistence, so missing arguments cannot partially modify state. The authentication entry also covers invalid request shapes and named parameter containers. This audit does not assert behavior for argument types or values beyond the stated scope.\n\n## Executed evidence\n\n- `node --check artifact/index.mjs`: passed.\n- Executed every `checks[].command` from `repair-checks/manifest.json` using Node `spawnSync` in manifest order. Checks 0000 through 0010 all exited 0 and reported `pass`, including the previously passing 0003 check.\n- Executed a standalone Node sibling check against a fresh server: mixed-case Basic scheme, null/scalar/array requests, array params, omitted optional column metadata reset, omitted task update id without mutation, and omitted movement swimlane without movement all passed. Command was `node --input-type=module` with an inline script using HTTP requests and `node:assert/strict`.\n\n## Limitations\n\nThe checks above are local evidence, not independent acceptance. The sibling check does not exhaust all possible malformed values, concurrent requests, or persistence scenarios; those were not newly modified by this repair.\nEOF'",
+          "exitCode": 0,
+          "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/kanboard/attempts/1/build/execution-0000/stdout.log"
+        }
+      ]
+    },
+    {
+      "project": "mermaid",
+      "checkCount": 6,
+      "manifestSha256": "4df0f9041b6a8bdbf93fe7b70d3a6a030ba9b9f60a12abb2db70772f5dfd376f",
+      "filesUnchanged": true,
+      "repairNetworkAccess": true,
+      "executionCommands": [
+        {
+          "command": "/bin/zsh -lc \"python3 - <<'PY'\np='artifact/renderer.js'\ns=open(p).read(); s=s.replace(\\\"for (const word of part.split(/\\\\\\\\s+/)) { if (\"'!word) continue;\", \"for (let word of part.split(/'\"\\\\\\\\s+/)) { if (\"'!word) continue;\")\ns=s.replace(\"while(word.length>max) {if(line){out.push(line);line='\"'';} out.push(word.slice(0,max));word=word.slice(max);}\\\",\\\"while(Array.from(word).length>max) {if(line){out.push(line);line='';} const chars=Array.from(word);out.push(chars.slice(0,max).join(''));word=chars.slice(max).join('');}\\\")\nopen(p,'w').write(s)\nPY\nnode -e 'const m=require(\\\"./repair-checks/manifest.json\\\"); const {spawnSync}=require(\\\"child_process\\\"); for(const c of m.checks){const r=spawnSync(c.command[0],c.command.slice(1),{encoding:\\\"utf8\\\",timeout:30000}); console.log(c.id, \\\"exit\\\",r.status, r.stdout.trim(),r.stderr.trim(),r.error||\\\"\\\")}'\"",
+          "exitCode": 0,
+          "outputSha256": "314beb1349d13372140b64ecec1f95dfd4c4184c591345500a8d2088b933c109",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/mermaid/attempts/1/build/execution-0000/stdout.log"
+        },
+        {
+          "command": "/bin/zsh -lc \"cat > artifact/REPAIR-REPORT.md <<'EOF'\n# Repair report\n\n## Failure class and scope\n\nThe common text wrapper attempted to reassign a \"'`const` loop variable when a word exceeded the wrapping width, rejecting valid diagrams. Its UTF-16 slicing also risked splitting surrogate pairs at a line boundary. Both reported failures share this path: `mermaid-renderer` / `direction` requires long labels to remain visible in directional chains, and `mermaid-renderer` / `flow` requires ordinary Unicode labels to be retained.\n\nChanged the loop binding to allow consuming a word and split long words by Unicode code points. The shared wrapper is also used by `mermaid-renderer` / `sequence` messages and `mermaid-renderer` / `notes` notes and loop labels. Audited those paths as well as independent subsequent renders after rejection (`mermaid-renderer` / `errors`, `isolation`). No new grammar is implied by this repair.\n\n## Executed evidence\n\n- Executed every `checks[].command` from `repair-checks/manifest.json` using Node `spawnSync`, with the artifact path from the manifest. All six exited 0 and reported `pass`: `0000-6c6cd58958908828.mjs`, `0001-356cecbe488cb1e0.mjs`, `0002-607b308727c190cd.mjs`, `0003-93cdf72e76969aab.mjs`, `0004-1b46360ac56edf06.mjs`, and `0005-1da48de93b50bda0.mjs`.\n- Executed an inline Node VM assertion against `artifact/renderer.js`: 80-code-point unbroken labels including an emoji in LR, RL, TB and BT chains retained their text and had ordered centers; long sequence message, note and loop text was retained; malformed bracket input rejected and a later valid render succeeded. Result: pass. This checks generated markup and coordinates, not browser-measured bounds.\n\n## Limitations\n\nThe supplied browser probes cover viewport visibility for their specific examples; the additional VM assertions do not independently measure visual bounds. No claim is made about excluded Mermaid syntax or features.\nEOF'",
+          "exitCode": 0,
+          "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "logPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/mermaid/attempts/1/build/execution-0000/stdout.log"
+        }
+      ]
+    }
+  ],
+  "qualification": "Provider command logs demonstrate execution. Self-check output is diagnostic; independent outer checks establish acceptance."
+}

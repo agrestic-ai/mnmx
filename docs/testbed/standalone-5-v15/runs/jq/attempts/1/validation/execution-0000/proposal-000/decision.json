@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "access",
+    "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+    "expected": "With -c and stdin {\"outer\":[{\"name\":\"first\"},{\"name\":\"last\"}]}, filter .outer.[-1].[\"name\"] exits 0 and emits the single JSON string \"last\".",
+    "observed": "The candidate exited 2 with empty stdout and stderr `jq: invalid property`. The reference exited 0 and emitted \"last\". Both targets passed the control `.outer[-1][\"name\"]` on the same input.",
+    "scopeJustification": "The filter chains dot property access, a single negative integer index, and a quoted bracket key. Each access form is explicitly supported, and the README requires arbitrary composition within the listed subset. The dots before the brackets introduce bracket accesses, so the dot-property adjacency rule still holds.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires composing property access, negative indexing, and quoted bracket access, but leaves the grammar for an extra dot before a bracket suffix unspecified. Both targets passed the direct chain `.outer[-1][\\\"name\\\"]`. The candidate’s rejection of `.outer.[-1].[\\\"name\\\"]` therefore does not establish a written contract violation.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "chained-dot-bracket-access.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

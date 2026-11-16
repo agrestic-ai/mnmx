@@ -1,0 +1,48 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.mjs": "dd82f6caada62ed2c16a582d8716f2bfaf625c29aec8f0f6097fd7284c8c5d94"
+    },
+    "archiveSha256": "da1c74dc9f777f842810dfdbaa0090f1530eca44efe5b05c18da973a81c86904"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "pass",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+        "expected": "After a valid move to column 2 using the swimlane ID returned by getTask, a second move to column 3 with position 1 and no swimlane_id returns a JSON-RPC error and leaves the task in column 2 at position 1.",
+        "observed": "Both targets accepted the valid control move. For {\"project_id\":1,\"task_id\":1,\"column_id\":3,\"position\":1}, the candidate returned result:true and getTask showed column 3 at position 1. The reference returned an invalid-params error and getTask showed column 2 at position 1.",
+        "scopeJustification": "The written signature requires swimlane_id and declares no default for it. The requirement bundle directs callers to use the default swimlane ID returned by getTask when moving tasks. This probe supplies position and isolates the omitted swimlane_id, distinct from the retained check for an omitted position.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The movement signature lists swimlane_id, and the README requires support for moves that supply the default swimlane ID from getTask. The requirements leave the behavior on omission unspecified. The probe isolates that omission through the public API, but the reference's rejection does not establish that the candidate must return an error and leave the task in place.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "move-requires-swimlane.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

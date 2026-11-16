@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-3274a864dee6f7b92e4cae36",
+  "attempt": 2,
+  "index": 0,
+  "goalId": "mermaid-renderer",
+  "entryId": "errors",
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "errors",
+    "requirementQuote": "Reject an unknown diagram kind and malformed flowchart bracket syntax with an asynchronous error instead of returning a successful diagram. Exact error text is unspecified. Unmatched opening or closing brackets/braces in unquoted node syntax are malformed; accepting the remainder as one node label is not valid recovery.",
+    "expected": "Rendering `flowchart LR\\nA[\"Start\"}[\"Extra\"] --> B[\"Finish\"]` rejects asynchronously. The valid control `flowchart LR\\nA[\"Start\"] --> B[\"Finish\"]` renders both labels.",
+    "observed": "The candidate resolved the malformed input with SVG labels `Start\"}[\"Extra` and `Finish`. The reference rejected it asynchronously. Both rendered `Start` and `Finish` for the valid control.",
+    "scopeJustification": "The closing brace lies outside the quoted fragments and has no matching opening brace. The written requirement explicitly requires asynchronous rejection. This probe exercises mixed delimiters between quoted fragments.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The closing brace after the quoted Start label is outside the quotes and has no matching opening brace. The contract requires asynchronous rejection, and the candidate reportedly resolved with SVG. The probe serves the root from argv[2], calls the same public API for both targets, and distinguishes promise rejection from a synchronous throw.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "flow-mismatched-delimiters.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/mermaid/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "58a8f3288477ffd57dce38320919c4f4ab4c19e92295e7d218a2f95b4944abcf"
+}

@@ -1,0 +1,26 @@
+{
+  "accepted": [
+    {
+      "id": "review-3319c4d306bfbb1ca2ddbfb9",
+      "attempt": 0,
+      "index": 0,
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+        "expected": "The input `flowchart LR\\nA{\"Wait; then go\"} --> B[Done]` resolves to an SVG displaying `Wait; then go` on the decision and `Done` on the destination.",
+        "observed": "The candidate rejected the input with `Error: Malformed brackets`. The control with `Wait then go` rendered both labels. The reference rendered both labels for both inputs.",
+        "scopeJustification": "The input combines the specified decision, double-quoted label, and directed edge forms. The semicolon is ordinary punctuation inside the quoted label. This exercises the brace-delimited decision form separately from the passing retained square-bracket label case.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The compositional grammar permits a double-quoted decision label containing ordinary punctuation, so the semicolon is part of the label. The probe serves the root from argv[2] and calls the same public render API for both targets. The reported rejection occurs before the SVG text checks, so their DOM assumptions do not explain the failure.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "quoted-decision-semicolon.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "1b46360ac56edf068fa687f2bb74c78f09dada7a4b72d8d139e6f6bd036663e4"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

@@ -1,0 +1,33 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "For `build out: consume src|header`, build the declared `header` producer before `consume` and expand `$in` to `src`. The command `test -f header && cat $in > $out` should exit successfully and write one copy of `payload\\n` to `out`, as it does with `src | header`.",
+        "observed": "Both targets passed the spaced control. With `src|header`, the candidate exited 1 with `Missing input src|header` and created neither `header` nor `out`. The reference exited 0 and wrote `payload\\n` to both files. Each outcome repeated on a second run.",
+        "scopeJustification": "The requirement identifies `|` as the implicit-input separator. Both filenames are simple relative paths, and the fixture uses the separator directly without any escaping or special characters in either filename.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines how implicit inputs behave after a recognized `|` separator, but does not specify whether the separator can touch adjacent filenames. Excluding shell metacharacters from filenames does not require the parser to accept `src|header` as valid syntax. The candidate passed the spaced control, and the reference's acceptance of the adjacent form does not establish that requirement.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "adjacent-implicit-separator.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ]
+}

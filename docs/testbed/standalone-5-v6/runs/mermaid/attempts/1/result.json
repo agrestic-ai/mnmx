@@ -1,0 +1,59 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "31be3a5dfba718e969759352ea019805546c06d368f84a82ad797def6eb9306b",
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "77a3b59c861299ad243cd0593b5c01711592da8fed7776e6399fd3d09be6e1a7"
+    },
+    "archiveSha256": "447edda327afaffcca3e5a10b843be422f1ae5ccb99838f4198a6dc6c121dfe7"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+        "expected": "For `flowchart LR\\nA[Start] --> B[Middle] --> C[Finish]\\nA -->|Shortcut| C`, the three node labels and the `Shortcut` edge label are visible.",
+        "observed": "The candidate returned SVG containing `Shortcut`, but the opaque `Middle` rectangle fully enclosed its text bounds and painted over it. All nine browser hit-test samples were covered. Both targets displayed `Shortcut` in the control, where it labels the edge from Start to Middle. The reference also displayed it in the converging branch.",
+        "scopeJustification": "Start branches to Middle and Finish, and both paths converge at Finish. The written goal explicitly requires visible edge labels for this acyclic topology and leaves edge routing and label placement open.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The branch requirement explicitly requires the Shortcut label to be visible. The probe equates visibility with sampled hit-test results on a text or foreignObject element. It can fail when visible text is absent from the hit-test stack, and containment by a rectangle's bounding box does not establish that its painted fill covers the glyphs. It also checks node labels only for DOM presence. The reported occlusion would violate the contract if established by a check of the painted output.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "shortcut-edge-label.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-3319c4d306bfbb1ca2ddbfb9",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "[{\"label\":\"Wait then go\",\"labels\":[\"Wait then go\",\"Done\"],\"ok\":true},{\"label\":\"Wait; then go\",\"labels\":[\"Wait; then go\",\"Done\"],\"ok\":true}]\n[{\"label\":\"Wait then go\",\"labels\":[\"Wait then go\",\"Done\"],\"ok\":true},{\"label\":\"Wait; then go\",\"labels\":[\"Wait; then go\",\"Done\"],\"ok\":true}]",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

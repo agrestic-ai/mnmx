@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "implicit",
+  "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+  "expected": "`build compact: copy src|header||stamp` with all three input files present runs `cp src compact` and writes `payload` to `compact`, just like the spaced control.",
+  "observed": "The spaced control succeeded on both targets. For the compact form, the candidate exited 1 with `ninja: missing input src|header||stamp`. The reference exited 0 and wrote `payload`.",
+  "scopeJustification": "The goal defines `|` as a dependency separator. The adjacent `||` marks the next dependency class. These are unescaped grammar tokens, and the fixture filenames contain no shell metacharacters.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the dependency classes introduced by | and || but leaves their whitespace requirements unspecified. The spaced control establishes support for both classes, while the compact form asserts an additional tokenization rule.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "adjacent-dependency-separators.mjs"
+}

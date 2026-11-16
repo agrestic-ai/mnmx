@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/projects/ninja/goals",
+  "checks": {
+    "root": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/projects/ninja/checks",
+    "visible": [
+      {
+        "id": "visible",
+        "cases": "visible-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/visible.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "retained-visible",
+        "cases": "retained-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/retained.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "heldout": [
+      {
+        "id": "heldout",
+        "cases": "heldout-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/heldout.mjs",
+          "{candidate}"
+        ]
+      }
+    ]
+  },
+  "agents": {
+    "builder": {
+      "type": "codex",
+      "model": "gpt-6.1-terra",
+      "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    },
+    "reviewer": {
+      "type": "command",
+      "command": [
+        "{node}",
+        "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/adapters/review-with-scope.mjs",
+        "ninja",
+        "{request}"
+      ]
+    }
+  },
+  "maxRepairs": 2,
+  "agentTimeoutMs": 1800000,
+  "checkTimeoutMs": 180000,
+  "reviewerProbes": {
+    "original": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/projects/ninja/original",
+    "timeoutMs": 60000,
+    "repetitions": 2,
+    "evidenceRetries": 2
+  },
+  "source": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/ninja/attempts/2/freeze/execution-0000/candidate",
+  "repairStrategy": "failure-class"
+}

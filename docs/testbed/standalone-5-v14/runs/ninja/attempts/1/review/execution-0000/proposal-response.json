@@ -1,0 +1,17 @@
+{
+  "requestHash": "a47301a8c9ceb18d438e0a9caaf913dcefb9c5bc9afb62313eed9ffd8ea3bba1",
+  "summary": "The candidate’s persisted state blocks a valid nested output path. The new probe failed twice against the candidate and passed twice against the reference. Both CLIs passed a separate composition check combining an alternate manifest, parallel jobs, a description-only change, and implicit and order-only producers. The three prior quarantines remain unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "After a successful build of control/result, explicitly requesting the missing output .ninja-local-build-state/result exits 0 and writes payload. Both declared edges use the same rule, which creates the output’s parent directory and writes the file.",
+      "observed": "Both CLIs built control/result and wrote payload. The candidate’s second invocation exited 1 after mkdir reported `.ninja-local-build-state: File exists`, and the nested output remained absent. The reference exited 0 and wrote payload at the nested output path.",
+      "scopeJustification": "The nested target uses a scoped relative path. The manifest declares it from the outset, and the requirements reserve no candidate-specific state filename. This exercises a collision with the parent directory of a declared output. The retained state-path check covers a file at the exact declared path.",
+      "classification": "explicit",
+      "probe": "nested-output-state-collision.mjs"
+    }
+  ]
+}

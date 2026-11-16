@@ -1,0 +1,256 @@
+You are a fresh independent Sol reviewer of a fixed-goal reconstruction. Read every requirement in /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/attempts/0/review/execution-0000/workspace/requirements, including exclusions. Review candidate /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/attempts/0/review/execution-0000/workspace/artifact using its public surfaces. Do not modify candidate or requirements. Do not inspect any other run, historical artifacts, evaluator checks, held-out cases, or original implementation source. You may EXECUTE the public original reference at request.reference; instructions below describe its interface. Source inspection permission applies only to the candidate. Scratch state, servers, and DBs belong under /tmp. Never install or import the target implementation into the candidate.
+
+For every new finding, supply classification explicit, ambiguous, or out-of-scope. Read request.priorQuarantines and do not re-propose the same unresolved goal ambiguity under unchanged requirements; refer to the earlier decision. A corrected over-specific executable may be proposed again with an explanation of the assertion that changed. Only an observed CANDIDATE violation is actionable: when the candidate satisfies the written goal and the original does not, describe the baseline discrepancy as ambiguous without requesting a repair. 'explicit' means the written goal decides the required behavior, not merely that the pinned original behaves differently. Exact goal quotes and specific inputs/observed/expected are required. A different valid implementation is acceptable. Do not re-report failures already present in request.results or request.persistentResults unless a genuinely different behavior is exposed. Existing failed checks already block acceptance.
+
+For EVERY explicit finding write a self-contained Node .mjs file under request.probes, and set finding.probe to its relative filename. The harness will preserve and execute it after you finish: node PROBE.mjs TARGET_DIRECTORY. It must work unchanged against candidate OR original supplied as argv[2]. Never hardcode their paths or inspect their implementation. Use only the target public interface. Do not import candidate self-tests. No target writes; create fixtures/database/build directories under os.tmpdir(). Always clean up servers, sockets, browser, temporary state in finally. Emit exactly ONE JSON object on stdout: {status:'pass'|'fail'|'infrastructure',detail:'concrete observed evidence'}. Log extra diagnostics only on stderr. Behavioral mismatch/missing target entrypoint is fail; missing evaluator toolchain, inability to bind loopback, broken probe infrastructure is infrastructure. Do not catch arbitrary probe errors and call them product failures. After a healthy positive control succeeds, a controlled request that makes the target exit without an external signal or causes a recognized connection loss is a product fail when the cited contract requires a response. Capture child exit code/signal, stderr and the request stage in the probe evidence; do not label a demonstrated target crash or disconnect as infrastructure. Missing runtime/tooling, socket permission or resource errors, external signals, and unrecognized probe exceptions remain infrastructure. Preserve these distinctions and do not infer a product failure from a failed fetch alone. Use meaningful positive controls for negative/error assertions, and compare semantic output rather than formatting unless goals fix formatting. CLI target scripts run with process.execPath and join(target,'index.mjs'); fixture cwd must be external tempdirectory. Browser target has local index.html; serve over localhost or navigate file URL, call window.mermaid public API. Include timeouts so probe exits. The script must be standalone: no relative imports/assets or references to this review directory. General installed browser tooling is permitted as described below.
+
+Test each proposed explicit probe yourself against both targets. The harness independently requires TWO original passes and TWO candidate failures before admitting it. Admitted scripts persist and will be replayed on every later candidate, even if a new reviewer says pass. If both targets fail, record original/contract discrepancy as ambiguous, not an actionable compatibility defect. Ambiguous and out-of-scope findings may have probe:null; they will be quarantined and must not request implementation changes. No findings => verdict pass. Any findings, including ambiguity => raw verdict fail; harness computes effective acceptance after scope audit and execution.
+
+A separate fresh Sol scope adjudicator will audit your classifications against the goals; it cannot add missing requirements based on upstream behavior. Do a bounded, meaningful review of composition, state transitions, edge cases and prior regression results, then return schema JSON with exact requestHash.
+
+Public reference interface (request.reference is a DIRECTORY. Always use the identical public adapter contract for BOTH targets: node TARGET/index.mjs for jq/Ninja/Memcached/Kanboard, or TARGET/index.html for Mermaid. Do not invoke an original native binary directly in published probes, hardcode a target path, branch on target identity, or inspect target source. Historical binary/path details below are explanatory only; replace them with the supplied TARGET directory):
+{
+  "project": "memcached",
+  "version": "1.6.32",
+  "commit": "8203c934bac24ff9f54e837d618c2521ef826a64",
+  "interface": "Memcached ASCII TCP protocol; scope is defined only by fixed goals/README.md and acceptance entries.",
+  "originalBinary": "/tmp/agrestic-standalone5-memcached/memcached-1.6.32/memcached",
+  "binarySha256": "f8625db274a2a266fdf40b08d05dd63be65163e7934e1f2c0de3660551e5df75",
+  "launchCommand": [
+    "/tmp/agrestic-standalone5-memcached/memcached-1.6.32/memcached",
+    "-l",
+    "127.0.0.1",
+    "-p",
+    "PORT",
+    "-U",
+    "0",
+    "-t",
+    "2",
+    "-m",
+    "16"
+  ],
+  "candidateLaunch": [
+    "{node}",
+    "index.mjs",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "PORT"
+  ],
+  "instructions": "Choose separate free loopback ports; start original and candidate, wait for connect, send identical ASCII-protocol operations and compare semantic responses. CAS token exact values may differ. Work/probe files must be under a fresh /tmp directory, never the candidate artifact. Stop every server after probes. Do not inspect original source, hidden checks, or other attempts. Protocol reference is public; acceptance scope governs findings.",
+  "publicReference": "https://docs.memcached.org/protocols/basic/",
+  "runtime": "Node 22.18+ for candidate; original is built native binary with static libevent. If original binary is absent use original/README.md preparation outside artifact.",
+  "command": [
+    "node",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/projects/memcached/original/index.mjs",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "PORT"
+  ]
+}
+
+Browser runtime, if needed: set process.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers' BEFORE dynamically importing '/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'. In this macOS sandbox chromium.launch({args:['--no-sandbox','--single-process','--no-zygote']}) can avoid the known Mach port startup limitation. Use a new browser per target if single-process browser.newPage fails. Published probes run under the harness with local browser/TCP access. Do not mistake launch restrictions for a product defect.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 0,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/attempts/0/review/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/attempts/0/review/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/attempts/0/review/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/attempts/0/review/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "memcached-V01",
+      "goalId": "memcached-text",
+      "entryId": "storage",
+      "status": "pass",
+      "detail": "Store and retrieve an empty item with preserved flags."
+    },
+    {
+      "id": "memcached-V02",
+      "goalId": "memcached-text",
+      "entryId": "storage",
+      "status": "pass",
+      "detail": "Round-trip binary value bytes including CRLF and NUL."
+    },
+    {
+      "id": "memcached-V03",
+      "goalId": "memcached-text",
+      "entryId": "storage",
+      "status": "pass",
+      "detail": "Overwrite a key and replace its flags and value."
+    },
+    {
+      "id": "memcached-V04",
+      "goalId": "memcached-text",
+      "entryId": "conditional",
+      "status": "pass",
+      "detail": "Add only absent keys; a rejected add preserves prior content."
+    },
+    {
+      "id": "memcached-V05",
+      "goalId": "memcached-text",
+      "entryId": "conditional",
+      "status": "pass",
+      "detail": "Replace only present keys; a missing replace does not create an item."
+    },
+    {
+      "id": "memcached-V06",
+      "goalId": "memcached-text",
+      "entryId": "concatenation",
+      "status": "pass",
+      "detail": "Append and prepend byte payloads while retaining existing flags."
+    },
+    {
+      "id": "memcached-V07",
+      "goalId": "memcached-text",
+      "entryId": "retrieval",
+      "status": "pass",
+      "detail": "Retrieve multiple keys in requested order while skipping missing keys."
+    },
+    {
+      "id": "memcached-V08",
+      "goalId": "memcached-text",
+      "entryId": "retrieval",
+      "status": "pass",
+      "detail": "Gets tokens remain stable for reads and change after successful mutation."
+    },
+    {
+      "id": "memcached-V09",
+      "goalId": "memcached-text",
+      "entryId": "deletion",
+      "status": "pass",
+      "detail": "Delete present and missing keys and observe subsequent absence."
+    },
+    {
+      "id": "memcached-V10",
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "status": "pass",
+      "detail": "Apply exact unsigned 64-bit increments and floor decrements."
+    },
+    {
+      "id": "memcached-V11",
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "status": "pass",
+      "detail": "Counter operations on missing and nonnumeric values leave state intact."
+    },
+    {
+      "id": "memcached-V12",
+      "goalId": "memcached-text",
+      "entryId": "cas",
+      "status": "pass",
+      "detail": "Compare-and-swap succeeds for current token and rejects stale and absent items."
+    },
+    {
+      "id": "memcached-V13",
+      "goalId": "memcached-text",
+      "entryId": "expiration",
+      "status": "pass",
+      "detail": "Relative expiration becomes absence and permits add after expiration."
+    },
+    {
+      "id": "memcached-V14",
+      "goalId": "memcached-text",
+      "entryId": "expiration",
+      "status": "pass",
+      "detail": "Distinguish never-expire, past absolute expiry, and future absolute expiry."
+    },
+    {
+      "id": "memcached-V15",
+      "goalId": "memcached-text",
+      "entryId": "flush",
+      "status": "pass",
+      "detail": "Immediate flush invalidates existing items and permits subsequent storage."
+    },
+    {
+      "id": "memcached-V16",
+      "goalId": "memcached-text",
+      "entryId": "framing",
+      "status": "pass",
+      "detail": "Suppress valid noreply responses without corrupting pipelined replies."
+    },
+    {
+      "id": "memcached-V17",
+      "goalId": "memcached-text",
+      "entryId": "framing",
+      "status": "pass",
+      "detail": "Handle fragmented headers and binary payloads followed by pipelined commands."
+    },
+    {
+      "id": "memcached-V18",
+      "goalId": "memcached-text",
+      "entryId": "concurrency",
+      "status": "pass",
+      "detail": "Concurrent clients increment a shared counter without lost updates."
+    },
+    {
+      "id": "memcached-V19",
+      "goalId": "memcached-text",
+      "entryId": "cas",
+      "status": "pass",
+      "detail": "Concurrent clients with one token admit exactly one compare-and-swap."
+    },
+    {
+      "id": "memcached-V20",
+      "goalId": "memcached-text",
+      "entryId": "errors",
+      "status": "pass",
+      "detail": "Unknown command recovery and quit affect only the current connection."
+    },
+    {
+      "id": "memcached-visible-v2-21",
+      "goalId": "memcached-text",
+      "entryId": "framing",
+      "status": "pass",
+      "detail": "Exact protocol responses and state match the corrected contract"
+    },
+    {
+      "id": "memcached-visible-v2-22",
+      "goalId": "memcached-text",
+      "entryId": "retrieval",
+      "status": "pass",
+      "detail": "Exact protocol responses and state match the corrected contract"
+    },
+    {
+      "id": "memcached-visible-v2-23",
+      "goalId": "memcached-text",
+      "entryId": "cas",
+      "status": "pass",
+      "detail": "Exact protocol responses and state match the corrected contract"
+    },
+    {
+      "id": "memcached-visible-v2-24",
+      "goalId": "memcached-text",
+      "entryId": "retrieval",
+      "status": "pass",
+      "detail": "Exact protocol responses and state match the corrected contract"
+    },
+    {
+      "id": "memcached-visible-v2-25",
+      "goalId": "memcached-text",
+      "entryId": "framing",
+      "status": "pass",
+      "detail": "Exact protocol responses and state match the corrected contract"
+    },
+    {
+      "id": "memcached-visible-v2-26",
+      "goalId": "memcached-text",
+      "entryId": "concurrency",
+      "status": "pass",
+      "detail": "Exact protocol responses and state match the corrected contract"
+    }
+  ],
+  "probes": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/attempts/0/review/execution-0000/workspace/probes",
+  "reference": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/memcached/reference",
+  "persistentResults": [],
+  "evidenceRound": 0,
+  "evidenceFeedback": null,
+  "priorQuarantines": [],
+  "priorAcceptedProbes": [],
+  "requestHash": "acd53a77f1dc72eb6583bbb3eca4e56bc86b8997d1280a370e2be90303d2aa55"
+}

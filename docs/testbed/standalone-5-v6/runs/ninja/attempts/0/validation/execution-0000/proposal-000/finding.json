@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "After an initial successful build, a newer input triggers the same command again. If it copies the input to the output and then fails because an undeclared guard file is absent, the next invocation must retry and fail while the guard remains absent. Restoring the guard allows the build to succeed.",
+  "observed": "With `cp $in $out && test -f guard`, both adapters initially wrote `first` and exited 0. After removing the guard and updating the input, both wrote `second` and exited 1. With the guard still absent, the candidate exited 0 and the reference exited 1. Both exited 0 after the guard was restored.",
+  "scopeJustification": "The requirement forbids treating a failed build as up to date. This case tests a failed rerun with an existing successful record for the same expanded command.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The candidate reportedly exited successfully on the invocation after a failed command overwrote its output. With the guard still absent, rerunning that command would fail. The earlier successful build cannot make the failed rebuild up to date. The reported overwrite establishes the scenario, and the unexpected successful retry establishes the violation.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "retry-failed-overwrite.mjs"
+}

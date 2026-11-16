@@ -1,0 +1,41 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "786f8851fbeee496636fb911d8aadc98a5f17b8438ca7acd8a57231a66bcae81",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-316f2802f221e63737484835",
+        "attempt": 0,
+        "index": 0,
+        "goalId": "jq-cli",
+        "entryId": "construction",
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "construction",
+          "requirementQuote": "Array construction [expr] collects the result stream of expr. Object construction {name: expr, other: expr} evaluates its values against the input. Required constructors have single-valued fields and identifier or quoted keys; object shorthand and Cartesian-product fields are excluded.",
+          "expected": "With -n -c and empty stdin, `{string: 11, number: 10}` exits 0 and emits {\"string\":11,\"number\":10}.",
+          "observed": "The candidate exited 0 and emitted {\"undefined\":11,\"number\":10}. The pinned reference exited 0 and emitted the expected object.",
+          "scopeJustification": "Both keys are identifiers and both fields have single-valued expressions. The written goal covers this constructor, and the failure occurs without a pipe.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The constructor has two identifier keys and single-valued fields, so the written contract requires the literal keys string and number. The reported candidate output replaces string with undefined. The probe uses argv[2] to invoke the documented index.mjs CLI for either target and checks exit status and parsed JSON without depending on key order.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "identifier-constructor-key.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "ca7bfb95c838743a32750f415e3d51a7b18ef3840b4ad31038f20ea1b305b3f0"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [
+          "review-316f2802f221e63737484835"
+        ],
+        "quarantineCount": 0
+      }
+    ]
+  }
+}

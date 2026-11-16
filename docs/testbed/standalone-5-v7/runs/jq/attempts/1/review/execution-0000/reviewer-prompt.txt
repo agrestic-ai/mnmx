@@ -1,0 +1,334 @@
+You are a fresh independent Sol reviewer of a fixed-goal reconstruction. Read every requirement in /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/attempts/1/review/execution-0000/workspace/requirements, including exclusions. Review candidate /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/attempts/1/review/execution-0000/workspace/artifact using its public surfaces. Do not modify candidate or requirements. Do not inspect any other run, historical artifacts, evaluator checks, held-out cases, or original implementation source. You may EXECUTE the public original reference at request.reference; instructions below describe its interface. Source inspection permission applies only to the candidate. Scratch state, servers, and DBs belong under /tmp. Never install or import the target implementation into the candidate.
+
+For every new finding, supply classification explicit, ambiguous, or out-of-scope. Read request.priorQuarantines and do not re-propose the same unresolved goal ambiguity under unchanged requirements; refer to the earlier decision. A corrected over-specific executable may be proposed again with an explanation of the assertion that changed. Only an observed CANDIDATE violation is actionable: when the candidate satisfies the written goal and the original does not, describe the baseline discrepancy as ambiguous without requesting a repair. 'explicit' means the written goal decides the required behavior, not merely that the pinned original behaves differently. Exact goal quotes and specific inputs/observed/expected are required. A different valid implementation is acceptable. Do not re-report failures already present in request.results or request.persistentResults unless a genuinely different behavior is exposed. Existing failed checks already block acceptance.
+
+For EVERY explicit finding write a self-contained Node .mjs file under request.probes, and set finding.probe to its relative filename. The harness will preserve and execute it after you finish: node PROBE.mjs TARGET_DIRECTORY. It must work unchanged against candidate OR original supplied as argv[2]. Never hardcode their paths or inspect their implementation. Use only the target public interface. Do not import candidate self-tests. No target writes; create fixtures/database/build directories under os.tmpdir(). Always clean up servers, sockets, browser, temporary state in finally. Emit exactly ONE JSON object on stdout: {status:'pass'|'fail'|'infrastructure',detail:'concrete observed evidence'}. Log extra diagnostics only on stderr. Behavioral mismatch/missing target entrypoint is fail; missing evaluator toolchain, inability to bind loopback, broken probe infrastructure is infrastructure. Do not catch arbitrary probe errors and call them product failures. Use meaningful positive controls for negative/error assertions, and compare semantic output rather than formatting unless goals fix formatting. CLI target scripts run with process.execPath and join(target,'index.mjs'); fixture cwd must be external tempdirectory. Browser target has local index.html; serve over localhost or navigate file URL, call window.mermaid public API. Include timeouts so probe exits. The script must be standalone: no relative imports/assets or references to this review directory. General installed browser tooling is permitted as described below.
+
+Test each proposed explicit probe yourself against both targets. The harness independently requires TWO original passes and TWO candidate failures before admitting it. Admitted scripts persist and will be replayed on every later candidate, even if a new reviewer says pass. If both targets fail, record original/contract discrepancy as ambiguous, not an actionable compatibility defect. Ambiguous and out-of-scope findings may have probe:null; they will be quarantined and must not request implementation changes. No findings => verdict pass. Any findings, including ambiguity => raw verdict fail; harness computes effective acceptance after scope audit and execution.
+
+A separate fresh Sol scope adjudicator will audit your classifications against the goals; it cannot add missing requirements based on upstream behavior. Do a bounded, meaningful review of composition, state transitions, edge cases and prior regression results, then return schema JSON with exact requestHash.
+
+Public reference interface (request.reference is a DIRECTORY. Always use the identical public adapter contract for BOTH targets: node TARGET/index.mjs for jq/Ninja/Memcached/Kanboard, or TARGET/index.html for Mermaid. Do not invoke an original native binary directly in published probes, hardcode a target path, branch on target identity, or inspect target source. Historical binary/path details below are explanatory only; replace them with the supplied TARGET directory):
+{
+  "project": "jq",
+  "version": "1.7.1",
+  "commit": "71c2ab509a8628dbbad4bc7b3f98a64aa90d3297",
+  "candidateCommand": [
+    "node",
+    "<candidate>/index.mjs"
+  ],
+  "instructions": "For every additional review probe, execute the same scoped public CLI invocation against the candidate and this pinned original adapter. Do not inspect original source, the evaluator checks, or held-out data. A mismatch with a clear goal may be a product defect; when both original and candidate show the same outcome, label it baseline behavior/goal ambiguity rather than an upstream compatibility regression. Exact unspecified formatting is not a failure. Pass the jq filter/flags as ordinary argv and JSON on stdin.",
+  "command": [
+    "node",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/projects/jq/original/index.mjs"
+  ]
+}
+
+Browser runtime, if needed: set process.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers' BEFORE dynamically importing '/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'. In this macOS sandbox chromium.launch({args:['--no-sandbox','--single-process','--no-zygote']}) can avoid the known Mach port startup limitation. Use a new browser per target if single-process browser.newPage fails. Published probes run under the harness with local browser/TCP access. Do not mistake launch restrictions for a product defect.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/attempts/1/review/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/attempts/1/review/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/attempts/1/review/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/attempts/1/review/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "jq-visible-01",
+      "goalId": "jq-cli",
+      "entryId": "input-output",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-02",
+      "goalId": "jq-cli",
+      "entryId": "input-output",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-03",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-04",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-05",
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-06",
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-07",
+      "goalId": "jq-cli",
+      "entryId": "construction",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-08",
+      "goalId": "jq-cli",
+      "entryId": "construction",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-09",
+      "goalId": "jq-cli",
+      "entryId": "select-map",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-10",
+      "goalId": "jq-cli",
+      "entryId": "select-map",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-11",
+      "goalId": "jq-cli",
+      "entryId": "arithmetic",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-12",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-13",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-14",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-15",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-16",
+      "goalId": "jq-cli",
+      "entryId": "fallback-variables",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-17",
+      "goalId": "jq-cli",
+      "entryId": "fallback-variables",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-18",
+      "goalId": "jq-cli",
+      "entryId": "input-modes",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-19",
+      "goalId": "jq-cli",
+      "entryId": "input-modes",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-20",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-21",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-22-v2",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-23-v2",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-24-v2",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-v2-25",
+      "goalId": "jq-cli",
+      "entryId": "select-map",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-v2-26",
+      "goalId": "jq-cli",
+      "entryId": "arithmetic",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-v2-27",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-v2-28",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-v2-29",
+      "goalId": "jq-cli",
+      "entryId": "arithmetic",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "jq-visible-v2-30",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "Executed CLI assertion"
+    },
+    {
+      "id": "retained-review-ad5dc79060fd678398d086f2",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "status": "pass",
+      "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 0, signal null, stdout \"{\\\"x\\\":1,\\\"y\\\":2}\\n\", stderr \"\""
+    },
+    {
+      "id": "retained-review-fdcfc1b861cee7ed36f5bdec",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "status": "pass",
+      "detail": "{\"input\":\"{\\\"EOF\\\":17}\",\"observations\":[{\"filter\":\".EOF\",\"status\":0,\"stdout\":\"17\\n\",\"stderr\":\"\",\"signal\":null},{\"filter\":\". EOF\",\"status\":2,\"stdout\":\"\",\"stderr\":\"jq: property requires adjacency\\n\",\"signal\":null}]}"
+    },
+    {
+      "id": "retained-review-b85d2140289a68c2ddb8831e",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "{\"filter\":\".\",\"controlInput\":\"\\t{\\\"value\\\":17}\",\"control\":{\"status\":0,\"signal\":null,\"stdout\":\"{\\\"value\\\":17}\\n\",\"stderr\":\"\"},\"malformedInput\":\"\\f{\\\"value\\\":17}\",\"malformed\":{\"status\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: Unexpected token '\\f', \\\"\\f\\\" is not valid JSON\\n\"}}"
+    },
+    {
+      "id": "retained-review-606f2a4b6c1a2317722e57d5",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "status": "pass",
+      "detail": "{\"control\":{\"filter\":\"1 + 2\",\"status\":0,\"signal\":null,\"stdout\":\"3\\n\",\"stderr\":\"\"},\"invalid\":{\"filter\":\"1 constructor 2\",\"status\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: unexpected token\\n\"}}"
+    }
+  ],
+  "probes": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/attempts/1/review/execution-0000/workspace/probes",
+  "reference": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/jq/reference",
+  "persistentResults": [
+    {
+      "id": "review-c3551cdc7326d2a9e1563add",
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "status": "pass",
+      "detail": "[{\"filter\":\"[.[] | (.+10, .+20)]\",\"input\":\"[1,2]\",\"expected\":[[11,21,12,22]],\"exit\":0,\"signal\":null,\"stdout\":\"[11,21,12,22]\\n\",\"stderr\":\"\"},{\"filter\":\"[.[] | .+10, .+20]\",\"input\":\"[1,2]\",\"expected\":[[11,21,12,22]],\"exit\":0,\"signal\":null,\"stdout\":\"[11,21,12,22]\\n\",\"stderr\":\"\"}]\n[{\"filter\":\"[.[] | (.+10, .+20)]\",\"input\":\"[1,2]\",\"expected\":[[11,21,12,22]],\"exit\":0,\"signal\":null,\"stdout\":\"[11,21,12,22]\\n\",\"stderr\":\"\"},{\"filter\":\"[.[] | .+10, .+20]\",\"input\":\"[1,2]\",\"expected\":[[11,21,12,22]],\"exit\":0,\"signal\":null,\"stdout\":\"[11,21,12,22]\\n\",\"stderr\":\"\"}]",
+      "introducedAt": 0
+    },
+    {
+      "id": "review-4132c1f47a71d017e2904316",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "status": "pass",
+      "detail": "[{\"filter\":\".[\\\"label\\\"]\",\"input\":\"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\",\"expected\":[7],\"exit\":0,\"signal\":null,\"stdout\":\"7\\n\",\"stderr\":\"\"},{\"filter\":\".[\\\"-\\\"]\",\"input\":\"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\",\"expected\":[8],\"exit\":0,\"signal\":null,\"stdout\":\"8\\n\",\"stderr\":\"\"},{\"filter\":\".[\\\"]\\\"]\",\"input\":\"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\",\"expected\":[9],\"exit\":0,\"signal\":null,\"stdout\":\"9\\n\",\"stderr\":\"\"}]\n[{\"filter\":\".[\\\"label\\\"]\",\"input\":\"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\",\"expected\":[7],\"exit\":0,\"signal\":null,\"stdout\":\"7\\n\",\"stderr\":\"\"},{\"filter\":\".[\\\"-\\\"]\",\"input\":\"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\",\"expected\":[8],\"exit\":0,\"signal\":null,\"stdout\":\"8\\n\",\"stderr\":\"\"},{\"filter\":\".[\\\"]\\\"]\",\"input\":\"{\\\"label\\\":7,\\\"-\\\":8,\\\"]\\\":9}\",\"expected\":[9],\"exit\":0,\"signal\":null,\"stdout\":\"9\\n\",\"stderr\":\"\"}]",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRound": 0,
+  "evidenceFeedback": null,
+  "priorQuarantines": [],
+  "priorAcceptedProbes": [
+    {
+      "id": "review-c3551cdc7326d2a9e1563add",
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "streams",
+        "requirementQuote": "Array iteration .[] emits elements in order. Comma emits the left expression stream followed by the right expression stream for each input. Pipe sends every result on its left independently through the expression on its right. Parentheses group expressions.",
+        "expected": "On stdin [1,2], `-c '[.[] | .+10, .+20]'` exits 0 and emits [11,21,12,22].",
+        "observed": "The candidate exited 0 and emitted [11,12,\"1,220\"]. Both adapters emitted [11,21,12,22] with the parenthesized control `[.[] | (.+10, .+20)]`. The reference also emitted that array with the unparenthesized filter.",
+        "scopeJustification": "The requirements README explicitly calls for “the usual jq precedence (pipe/comma, logical operators, comparisons, arithmetic, access).” Comma binds more tightly than pipe, so both additions apply to each iterated number.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The README expressly requires usual jq precedence for pipe and comma. Comma binds more tightly, so each iterated number feeds both additions before the next number is processed. The reported unparenthesized result violates the required order and values. The probe invokes the documented CLI through argv[2] and checks parsed compact output.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "pipe-comma-precedence.mjs"
+      }
+    },
+    {
+      "id": "review-4132c1f47a71d017e2904316",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "On stdin {\"label\":7,\"-\":8,\"]\":9}, `.[\"-\"]` emits 8 and `.[\"]\"]` emits 9. Both exit 0.",
+        "observed": "The candidate exited 2 for both filters, reporting `jq: invalid index` and `jq: unexpected token` respectively. The reference returned 8 and 9 with exit 0. Both adapters returned 7 for the control `.[\"label\"]`.",
+        "scopeJustification": "The goal explicitly requires quoted bracket property access on ordinary JSON objects. Both keys are valid JSON strings.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires quoted bracket access on ordinary JSON objects. Both punctuation keys are valid JSON strings and are present in the input, so the reported syntax failures violate the contract. The probe uses the documented CLI through argv[2] and checks exit status and returned JSON values.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "quoted-punctuation-key.mjs"
+      }
+    }
+  ],
+  "requestHash": "0c0d214eae92ae2db7ee964d3efafc0b2ae266d0fc3f9c5676c9a34bd3e1d08e"
+}

@@ -1,0 +1,23 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+        "expected": "Both outgoing edge labels remain fully visible in `flowchart TB\nA{Review} -->|Approved by the regional review committee| B[Send]\nA -->|Rejected by the regional review committee| C[Return]\nB --> D[Archive]\nC --> D`.",
+        "observed": "Both targets displayed the short control labels `Yes` and `No` separately. With the longer labels, the candidate placed both strings on the same baseline with 167 pixels of horizontal overlap, and the second label's opaque background covered part of the first. The reference wrapped both labels into separate columns. Each result reproduced twice.",
+        "scopeJustification": "The diagram uses a decision with two labelled outgoing edges and one converging node. The requirement explicitly calls for all edge labels to remain visible. The probe measures rendered text bounds and allows wrapping or repositioning.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The reported opaque background covering part of an edge label would violate the written visibility requirement. But the probe fails on intersecting text bounds alone, which can occur without any text being obscured, and nonempty bounds do not establish visibility. The probe needs to detect the reported occlusion in the rendered output.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "branch-label-overlap.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

@@ -1,0 +1,27 @@
+{
+  "requestHash": "b6824e97b3f66d7e792ff28e089e36e639c40ad39d174e50209e69372af196fa",
+  "summary": "Found two new candidate violations. Each standalone probe failed twice against the candidate and passed twice against the pinned reference. The previously reported failures remain acceptance blockers.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "After an initial successful build, a newer input triggers the same command again. If it copies the input to the output and then fails because an undeclared guard file is absent, the next invocation must retry and fail while the guard remains absent. Restoring the guard allows the build to succeed.",
+      "observed": "With `cp $in $out && test -f guard`, both adapters initially wrote `first` and exited 0. After removing the guard and updating the input, both wrote `second` and exited 1. With the guard still absent, the candidate exited 0 and the reference exited 1. Both exited 0 after the guard was restored.",
+      "scopeJustification": "The requirement forbids treating a failed build as up to date. This case tests a failed rerun with an existing successful record for the same expanded command.",
+      "classification": "explicit",
+      "probe": "retry-failed-overwrite.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "For two edges using a rule with `command = echo rule > $out`, the control edge writes `rule` and the edge with its own `command = echo edge > overridden` writes `edge`.",
+      "observed": "Both adapters exited 0. The candidate wrote `rule` to both outputs. The reference wrote `rule` to `control` and `edge` to `overridden`.",
+      "scopeJustification": "The manifest contract supports indented edge bindings, and the requirements README says a rule binding is evaluated with edge context when used. The fixture uses only the scoped command binding and ordinary shell commands.",
+      "classification": "explicit",
+      "probe": "edge-command-binding.mjs"
+    }
+  ]
+}

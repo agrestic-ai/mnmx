@@ -1,0 +1,43 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "4a4d476383cd88857d124750c49d63173c4f7179c1f4344d435406e601121538",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+          "expected": "If removing the `depfile` binding retires previously discovered inputs, removing `header` and changing the command to `echo second > out` should produce `second` and exit 0.",
+          "observed": "Both CLIs initially exited 0 and wrote `first` to `out` using a rule whose `out.d` contained `out: header`. After the binding and `header` were removed and the command changed, the candidate exited 1 with `ninja: missing input header` and left `out` at `first`. The reference exited 0 and wrote `second`.",
+          "scopeJustification": "The requirement establishes that discovered dependencies affect future incremental builds. It leaves their lifetime after removal of the depfile binding unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires discovered dependencies to affect future incremental builds but does not say whether removing the depfile binding retires them. The command change requires a rebuild only if graph validation succeeds; it does not settle whether the missing header still belongs to the graph.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+          "expected": "After successfully building `out` from `build out: r a | b || stamp`, an unchanged `-n` should succeed. After deleting the producerless order-only input `stamp`, `-n` should fail with a diagnostic under the graph validation and missing-input requirements.",
+          "observed": "Both CLIs built `a`, `b`, and `out` successfully and reported no commands to run on an unchanged dry run. After deleting `stamp`, the candidate exited 1 with `ninja: missing input stamp`. The reference exited 0 and printed `ninja: no work to do.`",
+          "scopeJustification": "The candidate validates the selected graph and diagnoses the missing input as required. The divergence is a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Dry-run must validate the selected graph, and a missing input without a producer must cause a nonzero exit with a diagnostic. The candidate did both after stamp was deleted; only the reference diverged. The prior dry-run quarantine concerned command display, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "requestHash": "98095cd427f970523e39970aa36274e5a43953d6186c8624d19f232615e84ffa",
+  "summary": "The candidate renders compact dashed sequence messages as solid arrows from an unintended participant. The probe failed twice on the candidate and passed twice on the public reference. All supplied regression results passed.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "sequence",
+      "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+      "expected": "For `sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nA-->>B: Dispatch`, display Dispatch on a dashed directed arrow from Sender to Receiver.",
+      "observed": "The candidate displays Sender, Receiver, an extra participant A-, and Dispatch. The SVG contains zero dashed arrow-bearing strokes. The public reference displays one dashed arrow-bearing stroke. The otherwise identical solid control `A->>B: Dispatch` rendered on both targets with zero dashed arrow-bearing strokes.",
+      "scopeJustification": "The requirement explicitly shows the compact `A-->>B: Text` form and requires that `-->>` be dashed. The probe checks the rendered stroke without relying on SVG classes or path geometry.",
+      "classification": "explicit",
+      "probe": "compact-dashed.mjs"
+    }
+  ]
+}

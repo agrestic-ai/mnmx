@@ -1,0 +1,71 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/mermaid/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "a638b59ebf853612e814642193faeebcb5e8030f7e0b05a081daedee962fc1a7",
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "15bcf7b1df6e03b168095aeb797aa4f178b65ac37024623d3ace26a3d884dae2"
+    },
+    "archiveSha256": "61e232665b7c3303edd9f952d555f11e9bdcd7fdce5cc644e54aeeeb40b52020"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/mermaid/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/mermaid/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-a6166b25ed01260530d2d7a5"
+  ],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "api",
+        "requirementQuote": "A locally served root index.html exposes window.mermaid.initialize(config) and asynchronous window.mermaid.render(id, source), resolving to an object with svg text. The returned SVG is self-contained, parses in a browser, has positive nonzero dimensions, and visibly contains the supplied diagram labels. No external network or Mermaid implementation dependency is required at runtime.",
+        "expected": "In `sequenceDiagram\\nparticipant A as Customer support Customer support Customer support Customer support Customer support\\nparticipant B as Receiver\\nA->>B: Deliver`, the full participant alias is visible inside the SVG.",
+        "observed": "The candidate wrapped the alias into five lines. The first line's character bounds started at y=1.63 px, 6.37 px above the SVG viewport. The reference displayed the full alias inside the viewport. The short-alias control passed on both targets.",
+        "scopeJustification": "The sequence grammar explicitly includes participant aliases, and the API requires visible diagram labels. The assertion allows wrapping and any placement within the viewport.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The participant alias must be visible. The probe can fail solely because a character range extends beyond the SVG rectangle, even if the painted alias remains fully visible. It can also fail on an intersection between the alias and message character ranges without establishing obscuration. The probe should verify the reported clipping of the rendered alias.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "heading.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+        "expected": "Both edge labels remain readable in `flowchart TB\\nA[Start] -->|Accept this request| B[Approve]\\nA -->|Reject this request| C[Decline]\\nB --> D[Done]\\nC --> D`.",
+        "observed": "The candidate drew the two labels on the same baseline with intersecting character bounds. The later label's white background obscured part of the earlier label. The horizontal bounds overlapped by about 40 px. The reference left about 28 px between the labels, and the same branch with `Yes` and `No` passed on both targets.",
+        "scopeJustification": "This is an acyclic branch with two destinations and a converging node. The requirement explicitly calls for all edge labels to remain visible.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The branch contract requires both edge labels to remain visible, and the reported background occlusion would violate it. The probe checks character-range intersections and never checks whether the background covers rendered text. Intersecting ranges can occur while both labels remain readable.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "edges.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-a6166b25ed01260530d2d7a5"
+      ],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

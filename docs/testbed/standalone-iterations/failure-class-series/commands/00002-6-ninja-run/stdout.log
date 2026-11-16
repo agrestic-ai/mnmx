@@ -1,0 +1,1701 @@
+{
+  "schemaVersion": 1,
+  "output": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja",
+  "status": "pass",
+  "goalsFixed": true,
+  "repairStrategy": "failure-class",
+  "liveAccepted": true,
+  "heldoutComplete": true,
+  "totalAttempts": 3,
+  "liveRepairSuccess": true,
+  "repairSuccess": true,
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "visible": {
+        "repaired": [
+          "retained-review-f02901a8ae51170c1d79e6af",
+          "retained-review-d005c38fec9d94a6302b2222",
+          "retained-review-137e236524291c06fcdc84fe",
+          "retained-review-20c53cfd83f8c99d0f1c78ea",
+          "retained-review-b0d87b68a12612ed326521c7"
+        ],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      },
+      "probes": {
+        "repaired": [
+          "review-7c9dc5852ee3bd685ed051b4"
+        ],
+        "regressed": [
+          "review-db20bc18a8e03868e7220a42"
+        ]
+      }
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "visible": {
+        "repaired": [],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      },
+      "probes": {
+        "repaired": [
+          "review-db20bc18a8e03868e7220a42"
+        ],
+        "regressed": []
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 0,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/0/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "BUILDER-REPORT.md": "73ffab5dbf858b9720cc39f36cc30ecfc642e80ebaea3af2438d506683db7cd9",
+          "index.mjs": "ec20d6134a422568f670b17273e6f090f9b38a01ba555e71baf1bfcfa3bec1fc"
+        },
+        "archiveSha256": "fa8aa9d6698b743f00d333e0c408df419299d10646c82939f880ab5a346e8ed2"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/0/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/0/review/execution-0000/response.json",
+      "mechanicalVerdict": "fail",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [
+        "review-7c9dc5852ee3bd685ed051b4"
+      ],
+      "quarantined": [
+        {
+          "index": 1,
+          "finding": {
+            "goalId": "ninja-build",
+            "entryId": "manifest",
+            "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+            "expected": "For two edges using a rule with `command = echo rule > $out`, the control edge writes `rule` and the edge with its own `command = echo edge > overridden` writes `edge`.",
+            "observed": "Both adapters exited 0. The candidate wrote `rule` to both outputs. The reference wrote `rule` to `control` and `edge` to `overridden`.",
+            "scopeJustification": "The manifest contract supports indented edge bindings, and the requirements README says a rule binding is evaluated with edge context when used. The fixture uses only the scoped command binding and ordinary shell commands.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract makes edge bindings override global bindings and evaluates rule bindings in edge context. It leaves precedence between an edge-local command binding and the rule's command binding unspecified. The reference output shows its choice of precedence but does not establish a candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": "edge-command-binding.mjs"
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [
+            "review-7c9dc5852ee3bd685ed051b4"
+          ],
+          "quarantineCount": 1
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "ninja-visible-01",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-02",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-03",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-04",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-05",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-06",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-07",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-08",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-09",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-10",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-11",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-12",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-13",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-14",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-15",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-16",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-17-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-18-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-19-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-20",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-21",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-22",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-23",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-24",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-25",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-26",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial content first; after updating source through two phony aliases, exit 0 and out contains \"second\""
+        },
+        {
+          "id": "retained-review-f02901a8ae51170c1d79e6af",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "fail",
+          "detail": "Exit 0; global-output=\"[object Object]\", edge-output=\"[object Object]\". "
+        },
+        {
+          "id": "retained-review-d005c38fec9d94a6302b2222",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\nran\\n\""
+        },
+        {
+          "id": "retained-review-aad9376f8c1da3b752fa1cde",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "After deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"second\""
+        },
+        {
+          "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Initial build wrote first to mid and one line to final. Rebuild exit 0, mid=\"second\", final=\"ran\\n\""
+        },
+        {
+          "id": "retained-review-137e236524291c06fcdc84fe",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "{\"exits\":[0,0],\"initial\":[\"payload\",\"{\\\"ordinary\\\":{\\\"command\\\":\\\"printf payload >> ordinary\\\",\\\"deps\\\":[]},\\\".ninja-rebuild-state.json\\\":{\\\"command\\\":\\\"printf payload >> .ninja-rebuild-state.json\\\",\\\"deps\\\":[]}}\"],\"after\":[\"payload\",\"{\\\"ordinary\\\":{\\\"command\\\":\\\"printf payload >> ordinary\\\",\\\"deps\\\":[]},\\\".ninja-rebuild-state.json\\\":{\\\"command\\\":\\\"printf payload >> .ninja-rebuild-state.json\\\",\\\"deps\\\":[]}}\"],\"stderr\":[\"\",\"\"]}"
+        },
+        {
+          "id": "retained-review-8ebade53661f13018e73795c",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial final=\"ran\\n\". Unchanged rebuild exit 0, final=\"ran\\n\". Only a is an input of final and a is older than final. b is newer than final."
+        },
+        {
+          "id": "retained-review-538b098d836005e9519c7696",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"unchangedContents\":\"ran\\n\",\"inputNewerBySeconds\":20,\"exit\":0,\"after\":\"ran\\nran\\n\",\"stderr\":\"\"}"
+        },
+        {
+          "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "[{\"exit\":0,\"signal\":null,\"input\":\"{\\\"out\\\":{\\\"command\\\":\\\"cp .ninja-rebuild-state.json out\\\",\\\"deps\\\":[]}}\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"},{\"exit\":0,\"signal\":null,\"input\":\"{\\\"out\\\":{\\\"command\\\":\\\"cp .ninja-rebuild-state.json out\\\",\\\"deps\\\":[]}}\",\"output\":\"{\\\"out\\\":{\\\"command\\\":\\\"cp .ninja-rebuild-state.json out\\\",\\\"deps\\\":[]}}\",\"stderr\":\"\"}]"
+        },
+        {
+          "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "{\"initial\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"unchanged\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"missing\":{\"exit\":1,\"diagnostic\":\"ninja: missing input: header\",\"output\":\"ran\\n\"}}"
+        },
+        {
+          "id": "retained-review-b0d87b68a12612ed326521c7",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "fail",
+          "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}\"},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}\"}]"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "ninja-heldout-01",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-02",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-03",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-04",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-05",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-06",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-07",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-08",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-09",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-10",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-11",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-12",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-13",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-14",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-15",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-16",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-17-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-18-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-19-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-20",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-21",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-22",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-23",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-24",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-25",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-26",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-7c9dc5852ee3bd685ed051b4",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "fail",
+          "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":0,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":0,\"recovered\":0,\"recovery\":\"second\"}",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-db20bc18a8e03868e7220a42",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]\n[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": false
+    },
+    {
+      "attempt": 1,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "BUILDER-REPORT.md": "73ffab5dbf858b9720cc39f36cc30ecfc642e80ebaea3af2438d506683db7cd9",
+          "REPAIR-REPORT.md": "1a90a7e69d983f4ca3fe4ad372a27d4265dd7f0e959b64e7a2531919f7ae887e",
+          "index.mjs": "3e90b1fce62a19a83602fd7a23c422d8debc52b0063d359dc4f27f591e6ed6ca"
+        },
+        "archiveSha256": "a625ae87ba92dda7173532183c0b241c17c7f31258e5c14218bf1b41192849d2"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "fail",
+      "passed": false,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [
+        "review-db20bc18a8e03868e7220a42"
+      ],
+      "quarantined": [
+        {
+          "index": 1,
+          "finding": {
+            "goalId": "ninja-build",
+            "entryId": "dry-run",
+            "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+            "expected": "For a dirty edge with expanded command `echo ran >> out` and description `STATUS`, `-n` prints the command and exits 0 without creating `out`.",
+            "observed": "The candidate exited 0 and printed `echo ran >> out`. The reference exited 0 and printed `[1/1] STATUS`. Neither created `out`.",
+            "scopeJustification": "The candidate satisfies the written dry-run contract. The pinned reference displays the rule description instead, so the difference establishes a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and created no output, as required. Only the reference displayed the description in place of the command.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        },
+        {
+          "index": 2,
+          "finding": {
+            "goalId": "ninja-build",
+            "entryId": "depfile",
+            "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+            "expected": "After an initial build discovers `hdr` through `out.d`, deleting `hdr` must affect the next build. The depfile requirement leaves open whether a previously discovered input with no producer can trigger a command rerun to refresh the depfile.",
+            "observed": "The fixture used `echo ran >> $out && echo out: hdr > out.d` with no manifest inputs. Both targets initially exited 0 and wrote one line to `out`. After deleting `hdr`, the candidate exited 1 with `missing input: hdr` and left one line. The reference reran the command, exited 0, and left two lines.",
+            "scopeJustification": "The general missing-input failure rule supports the candidate's diagnostic. The depfile requirement does not establish an exception for stale discovered inputs, so the reference's retry behavior does not establish a candidate violation.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate accounted for the deleted discovered dependency by failing with a diagnostic, as the general rule for missing inputs without producers requires. The depfile requirement provides no exception that requires rerunning the consumer to refresh the depfile. Only the reference retried.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [
+        {
+          "id": "review-7c9dc5852ee3bd685ed051b4",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}",
+          "introducedAt": 0
+        }
+      ],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [
+            "review-db20bc18a8e03868e7220a42"
+          ],
+          "quarantineCount": 2
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "ninja-visible-01",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-02",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-03",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-04",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-05",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-06",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-07",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-08",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-09",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-10",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-11",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-12",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-13",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-14",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-15",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-16",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-17-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-18-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-19-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-20",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-21",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-22",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-23",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-24",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-25",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-26",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial content first; after updating source through two phony aliases, exit 0 and out contains \"second\""
+        },
+        {
+          "id": "retained-review-f02901a8ae51170c1d79e6af",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Exit 0; global-output=\"global\", edge-output=\"local\". "
+        },
+        {
+          "id": "retained-review-d005c38fec9d94a6302b2222",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\n\""
+        },
+        {
+          "id": "retained-review-aad9376f8c1da3b752fa1cde",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "After deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"second\""
+        },
+        {
+          "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Initial build wrote first to mid and one line to final. Rebuild exit 0, mid=\"second\", final=\"ran\\n\""
+        },
+        {
+          "id": "retained-review-137e236524291c06fcdc84fe",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"exits\":[0,0],\"initial\":[\"payload\",\"payload\"],\"after\":[\"payload\",\"payload\"],\"stderr\":[\"\",\"\"]}"
+        },
+        {
+          "id": "retained-review-8ebade53661f13018e73795c",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial final=\"ran\\n\". Unchanged rebuild exit 0, final=\"ran\\n\". Only a is an input of final and a is older than final. b is newer than final."
+        },
+        {
+          "id": "retained-review-538b098d836005e9519c7696",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"unchangedContents\":\"ran\\n\",\"inputNewerBySeconds\":20,\"exit\":0,\"after\":\"ran\\nran\\n\",\"stderr\":\"\"}"
+        },
+        {
+          "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "[{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"},{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"}]"
+        },
+        {
+          "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "{\"initial\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"unchanged\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"missing\":{\"exit\":1,\"diagnostic\":\"ninja: missing input: header\",\"output\":\"ran\\n\"}}"
+        },
+        {
+          "id": "retained-review-b0d87b68a12612ed326521c7",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"out: src\\n\"},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"out: src\\n\"}]"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "ninja-heldout-01",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-02",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-03",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-04",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-05",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-06",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-07",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-08",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-09",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-10",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-11",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-12",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-13",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-14",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-15",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-16",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-17-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-18-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-19-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-20",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-21",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-22",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-23",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-24",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-25",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-26",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-7c9dc5852ee3bd685ed051b4",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-db20bc18a8e03868e7220a42",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "fail",
+          "detail": "[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"}]\n[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"}]",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": false
+    },
+    {
+      "attempt": 2,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "BUILDER-REPORT.md": "73ffab5dbf858b9720cc39f36cc30ecfc642e80ebaea3af2438d506683db7cd9",
+          "REPAIR-REPORT.md": "175502214ee7cde0f515029bcb8535dbea9a9f5dd98ef1c52ccb60c925b50025",
+          "index.mjs": "562f282d0872f2a97889b6dd15dab8f0bd1bc3768c22f83821a1863c79e2d64f"
+        },
+        "archiveSha256": "b92288f89b8b30e8bc5f1055e1927d23e06b31cd67bf1c61a1f9f2520ddab225"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "pass",
+      "passed": true,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [
+        {
+          "index": 0,
+          "finding": {
+            "goalId": "ninja-build",
+            "entryId": "command-change",
+            "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+            "expected": "Run pair.ninja twice, then single.ninja, then pair.ninja again, using -f in the same fixture directory. The pair edge builds a and b with `echo ran >> a && echo pair > b`. The unchanged second invocation leaves one line in a. The single edge then writes `single` to b. The final pair invocation must restore `pair` in b and append exactly one additional `ran` line to a.",
+            "observed": "Every invocation exited 0 on both targets. Both targets passed the initial build, unchanged rebuild, and single-output build. On the final pair invocation, the candidate left a with one `ran` line and b containing `single`. The reference left a with two `ran` lines and b containing `pair`. Both trials reproduced these results.",
+            "scopeJustification": "Each invocation selects one manifest with the supported -f option. The final edge produces b, whose last successful command was the single-output command. The retained alternate-manifest probe changes the command for the same sole output. This case changes the command for only the secondary output while the first output still has a matching build history.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires a rebuild when an edge’s expanded command changes. The two-output edge returns with the same command, and the intervening manifest builds b through a single-output edge. The probe uses the public CLI and checks observable outputs, but its final assertion depends on command history following each output across changes in edge membership. The written contract leaves that behavior unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": "multi-output-command-history.mjs"
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [
+        {
+          "id": "review-7c9dc5852ee3bd685ed051b4",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-db20bc18a8e03868e7220a42",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]\n[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]",
+          "introducedAt": 1
+        }
+      ],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [],
+          "quarantineCount": 1
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "ninja-visible-01",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-02",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-03",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-04",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-05",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-06",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-07",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-08",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-09",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-10",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-11",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-12",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-13",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-14",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-15",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-16",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-17-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-18-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-19-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-20",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-21",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-22",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-23",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-24",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-25",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-visible-v2-26",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial content first; after updating source through two phony aliases, exit 0 and out contains \"second\""
+        },
+        {
+          "id": "retained-review-f02901a8ae51170c1d79e6af",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Exit 0; global-output=\"global\", edge-output=\"local\". "
+        },
+        {
+          "id": "retained-review-d005c38fec9d94a6302b2222",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\n\""
+        },
+        {
+          "id": "retained-review-aad9376f8c1da3b752fa1cde",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "After deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"second\""
+        },
+        {
+          "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Initial build wrote first to mid and one line to final. Rebuild exit 0, mid=\"second\", final=\"ran\\n\""
+        },
+        {
+          "id": "retained-review-137e236524291c06fcdc84fe",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"exits\":[0,0],\"initial\":[\"payload\",\"payload\"],\"after\":[\"payload\",\"payload\"],\"stderr\":[\"\",\"\"]}"
+        },
+        {
+          "id": "retained-review-8ebade53661f13018e73795c",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Initial final=\"ran\\n\". Unchanged rebuild exit 0, final=\"ran\\n\". Only a is an input of final and a is older than final. b is newer than final."
+        },
+        {
+          "id": "retained-review-538b098d836005e9519c7696",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"unchangedContents\":\"ran\\n\",\"inputNewerBySeconds\":20,\"exit\":0,\"after\":\"ran\\nran\\n\",\"stderr\":\"\"}"
+        },
+        {
+          "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "[{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"},{\"exit\":0,\"signal\":null,\"input\":\"user-owned input\\n\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"}]"
+        },
+        {
+          "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "{\"initial\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"unchanged\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"missing\":{\"exit\":1,\"diagnostic\":\"ninja: missing input: header\",\"output\":\"ran\\n\"}}"
+        },
+        {
+          "id": "retained-review-b0d87b68a12612ed326521c7",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"out: src\\n\"},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"out: src\\n\"}]"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "ninja-heldout-01",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-02",
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-03",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-04",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-05",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-06",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-07",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-08",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-09",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-10",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-11",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-12",
+          "goalId": "ninja-build",
+          "entryId": "order-only",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-13",
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-14",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-15",
+          "goalId": "ninja-build",
+          "entryId": "parallel",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-16",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-17-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-18-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-19-v2",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-20",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-21",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-22",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-23",
+          "goalId": "ninja-build",
+          "entryId": "implicit",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-24",
+          "goalId": "ninja-build",
+          "entryId": "failure",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-25",
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        },
+        {
+          "id": "ninja-heldout-v2-26",
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "status": "pass",
+          "detail": "Executed build graph and checked side effects"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [
+        {
+          "id": "review-7c9dc5852ee3bd685ed051b4",
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "status": "pass",
+          "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}",
+          "introducedAt": 0
+        },
+        {
+          "id": "review-db20bc18a8e03868e7220a42",
+          "goalId": "ninja-build",
+          "entryId": "command-change",
+          "status": "pass",
+          "detail": "[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]\n[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]",
+          "introducedAt": 1
+        }
+      ],
+      "corpusPassed": true
+    }
+  ],
+  "acceptancePolicy": "visible + heldout + validated persistent probes; ambiguous findings quarantined",
+  "acceptedProbes": [
+    {
+      "id": "review-7c9dc5852ee3bd685ed051b4",
+      "attempt": 0,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "After an initial successful build, a newer input triggers the same command again. If it copies the input to the output and then fails because an undeclared guard file is absent, the next invocation must retry and fail while the guard remains absent. Restoring the guard allows the build to succeed.",
+        "observed": "With `cp $in $out && test -f guard`, both adapters initially wrote `first` and exited 0. After removing the guard and updating the input, both wrote `second` and exited 1. With the guard still absent, the candidate exited 0 and the reference exited 1. Both exited 0 after the guard was restored.",
+        "scopeJustification": "The requirement forbids treating a failed build as up to date. This case tests a failed rerun with an existing successful record for the same expanded command.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The candidate reportedly exited successfully on the invocation after a failed command overwrote its output. With the guard still absent, rerunning that command would fail. The earlier successful build cannot make the failed rebuild up to date. The reported overwrite establishes the scenario, and the unexpected successful retry establishes the violation.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "retry-failed-overwrite.mjs"
+      },
+      "sha256": "d5440e43d9cd1c6e3900520f0336003d147d4484a3ea993e70d2114937604c95",
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs"
+    },
+    {
+      "id": "review-db20bc18a8e03868e7220a42",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "command-change",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "command-change",
+        "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+        "expected": "In one working directory, invoke the CLI with `-f alpha.ninja`, then `-f beta.ninja`, then `-f alpha.ninja` again. Each manifest defines the same inputless `out` edge with a command that writes its respective word. The output should contain `alpha`, `beta`, and `alpha` after those invocations.",
+        "observed": "All invocations exited 0. The candidate produced `alpha`, `beta`, and `beta` in both trials. The reference produced `alpha`, `beta`, and `alpha` in both trials.",
+        "scopeJustification": "Each invocation reads one manifest through the supported `-f` option and builds the same output in the same working directory. The expanded command in the third invocation differs from the last successful command that built `out`.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"Each invocation selects a single manifest through the supported -f option. The last successful command for out wrote beta, so returning to the alpha manifest changes the expanded command and must rebuild out. The candidate left beta in place. The probe uses the documented CLI via argv[2] and checks the resulting output.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "alternate-manifest-command.mjs"
+      },
+      "sha256": "71885bb5649bbe8062f84e8ba2ae7cf6b93b3a66c27476c0b5371558b7f5331c",
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/validation/execution-0000/proposal-000/source.mjs"
+    }
+  ],
+  "quarantineCount": 4,
+  "pendingEvidence": [],
+  "evidenceRetries": 0,
+  "qualification": "Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.",
+  "corpusComplete": true
+}

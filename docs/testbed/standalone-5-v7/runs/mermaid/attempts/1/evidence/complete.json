@@ -1,0 +1,41 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "e729c827a1b01c1cd7826f041d2d5ee7f25bd8904e89b731ed596a9b3461fb6b",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-b9420b8da0caf59ead82e45f",
+        "attempt": 1,
+        "index": 0,
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+          "expected": "For `flowchart LR\\nA[abcdefghijklmnopqrstu😀End] --> B[Done]`, both labels retain their supplied characters across any line breaks.",
+          "observed": "After UTF-8 serialization, the candidate produced the label fragments `abcdefghijklmnopqrstu�` and `�End`. The reference produced `abcdefghijklmnopqrstu😀E` and `nd`, preserving the emoji. Both targets preserved `Done` and the shorter control label `Short😀End`.",
+          "scopeJustification": "The label is within the explicit 80-character Unicode limit. The corrected probe for quarantine-e3b20f51403f082ac30f6b65 joins SVG label text fragments in document order, allowing wrapping across multiple elements without requiring a specific element, line break, or geometry.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires readable labels up to 80 Unicode characters. The reported candidate output replaces the supplied emoji with two replacement characters, violating that requirement. The revised probe uses argv[2] and the same public browser API for both targets. It joins SVG label text fragments in document order, so a label can pass across line breaks and multiple elements.\",\"duplicateOf\":\"quarantine-e3b20f51403f082ac30f6b65\",\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "unicode-codepoint.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/mermaid/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "1da48de93b50bda099c23c6e667dc8d2808bee211b1de1d1fe9b5b5144f84775"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [
+          "review-b9420b8da0caf59ead82e45f"
+        ],
+        "quarantineCount": 0
+      }
+    ]
+  }
+}

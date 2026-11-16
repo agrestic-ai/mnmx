@@ -1,0 +1,57 @@
+{
+  "requestHash": "3ddb7dafce9e677ae2691b0ac4dd40205a12104a9c129fed6b8565f286e603a0",
+  "summary": "Found three new candidate violations. Each probe failed twice on the candidate and passed twice on the pinned reference. Two additional observations are ambiguous. Existing failed checks still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "With global `stem = global` and `build $stem.txt: write` followed by edge binding `stem = local`, requesting `local.txt` exits 0 and writes `local` to that file.",
+      "observed": "Both targets built the literal control target with content `global`. The candidate then exited 1 with `ninja: unknown target local.txt`. The reference exited 0 and wrote `local` to `local.txt`.",
+      "scopeJustification": "The manifest requirement specifies edge binding precedence and explicitly uses `$stem.txt` to define interpolation before a literal suffix. Both expanded paths are simple relative filenames.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines where $stem ends and gives edge bindings precedence in edge context. It does not specify whether a build line’s output path is expanded in that context or in the enclosing scope before the indented bindings are applied.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "edge-override-path.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "`build compact: copy src|header||stamp` with all three input files present runs `cp src compact` and writes `payload` to `compact`, just like the spaced control.",
+      "observed": "The spaced control succeeded on both targets. For the compact form, the candidate exited 1 with `ninja: missing input src|header||stamp`. The reference exited 0 and wrote `payload`.",
+      "scopeJustification": "The goal defines `|` as a dependency separator. The adjacent `||` marks the next dependency class. These are unescaped grammar tokens, and the fixture filenames contain no shell metacharacters.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the dependency classes introduced by | and || but leaves their whitespace requirements unspecified. The spaced control establishes support for both classes, while the compact form asserts an additional tokenization rule.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "adjacent-dependency-separators.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+      "expected": "For `build out: consume || generated` with depfile `out: generated`, the initial build appends `old` and the unchanged build leaves it intact. After changing the seed, the producer rewrites `generated` to `new` and the consumer appends it, yielding `oldnew` even though the producer sets `generated` to the same past mtime.",
+      "observed": "Both targets exited 0 at every stage, left `out` unchanged on the second invocation, and rewrote `generated` to `new` after the seed changed. The candidate left `out` at `old`. The reference produced `oldnew`.",
+      "scopeJustification": "The depfile independently discovers the producer output. The consumer rebuild is triggered by the producer changing that output, with no mtime change on the order-only path.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The depfile independently establishes a discovered dependency and requires the producer’s changed output to propagate to the consumer. The reported producer rewrote generated from old to new, but the candidate skipped the consumer and left out at old.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "depfile-promotes-order-only.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "If the right-hand side of an edge assignment sees the previous binding, global `stem = old` followed by edge `stem = $stem.txt` yields `old.txt` when the command writes `$stem`.",
+      "observed": "Both builds exited 0. The reference wrote `old.txt` and the candidate wrote `.txt`.",
+      "scopeJustification": "The goals specify override precedence and variable delimiters. They leave evaluation timing and the lookup scope of a self-referential assignment unresolved.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Override precedence and variable delimiters do not determine which binding a self-reference resolves to while evaluating the edge assignment’s right-hand side.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "`-n` prints `printf token > out` for a rule with that expanded command and `description = DESC`, exits 0, and leaves `out` absent.",
+      "observed": "The candidate printed `printf token > out`. The reference printed `[1/1] DESC`. Both exited 0 and left `out` absent.",
+      "scopeJustification": "The candidate satisfies the written command display requirement. The pinned reference uses the description for this dry-run display.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the command, exited successfully, and created no output artifact, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

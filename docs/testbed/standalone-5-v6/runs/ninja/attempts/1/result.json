@@ -1,0 +1,80 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "73ffab5dbf858b9720cc39f36cc30ecfc642e80ebaea3af2438d506683db7cd9",
+      "REPAIR-REPORT.md": "1a90a7e69d983f4ca3fe4ad372a27d4265dd7f0e959b64e7a2531919f7ae887e",
+      "index.mjs": "3e90b1fce62a19a83602fd7a23c422d8debc52b0063d359dc4f27f591e6ed6ca"
+    },
+    "archiveSha256": "a625ae87ba92dda7173532183c0b241c17c7f31258e5c14218bf1b41192849d2"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-db20bc18a8e03868e7220a42"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "For a dirty edge with expanded command `echo ran >> out` and description `STATUS`, `-n` prints the command and exits 0 without creating `out`.",
+        "observed": "The candidate exited 0 and printed `echo ran >> out`. The reference exited 0 and printed `[1/1] STATUS`. Neither created `out`.",
+        "scopeJustification": "The candidate satisfies the written dry-run contract. The pinned reference displays the rule description instead, so the difference establishes a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and created no output, as required. Only the reference displayed the description in place of the command.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 2,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "depfile",
+        "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+        "expected": "After an initial build discovers `hdr` through `out.d`, deleting `hdr` must affect the next build. The depfile requirement leaves open whether a previously discovered input with no producer can trigger a command rerun to refresh the depfile.",
+        "observed": "The fixture used `echo ran >> $out && echo out: hdr > out.d` with no manifest inputs. Both targets initially exited 0 and wrote one line to `out`. After deleting `hdr`, the candidate exited 1 with `missing input: hdr` and left one line. The reference reran the command, exited 0, and left two lines.",
+        "scopeJustification": "The general missing-input failure rule supports the candidate's diagnostic. The depfile requirement does not establish an exception for stale discovered inputs, so the reference's retry behavior does not establish a candidate violation.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate accounted for the deleted discovered dependency by failing with a diagnostic, as the general rule for missing inputs without producers requires. The depfile requirement provides no exception that requires rerunning the consumer to refresh the depfile. Only the reference retried.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-7c9dc5852ee3bd685ed051b4",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-db20bc18a8e03868e7220a42"
+      ],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

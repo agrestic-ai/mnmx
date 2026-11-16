@@ -1,0 +1,59 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "817a5e4b9f71529d89261022bdb74c89c054ed6142d0b27a541eafffa1819a0d",
+      "REPAIR-REPORT.md": "eecc312d5d3b99ca922c7a9f466429fd6f5bc84a0fe2674fb25d7d5fe7f9ad03",
+      "index.mjs": "f7c768378a54812f3cc1903f149e063d11829547a1e8cf2308abcb4f01084509"
+    },
+    "archiveSha256": "d481c1d7500a304b0ce653104b28c244570b2a0e71b1c80d29ce2aa2a0d4ac84"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "With -c and input {\"items\":[{\"score\":7},{\"score\":12}]}, both `.items.[-1].[\"score\"]` and `.items . [ -1 ] . [ \"score\" ]` emit 12 and exit 0, as does the control `.items[-1][\"score\"]`.",
+        "observed": "The candidate emitted 12 and exited 0 for the control. For both filters with dots before the brackets, it exited 2 with empty stdout and stderr `jq: expected id`. The reference emitted 12 and exited 0 for all three filters.",
+        "scopeJustification": "The filters compose dot access, negative integer indexing, and quoted bracket access on ordinary JSON. The adjacency rule applies to dot property names; a bracket begins a separate token and is not a property name. This is distinct from the retained parenthesized-index regression because neither failing filter uses parentheses.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The requirements establish chained bracket access as used in the passing control, but leave open whether an extra dot may introduce a bracket access after another access. The whitespace rule applies to complete tokens and does not establish that the extra dot is valid in that position. The probe uses the documented CLI for both targets, but reference acceptance does not settle the grammar.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "chained-dot-bracket-access.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-246a2df3e9b7994cf19e9d07",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "status": "pass",
+      "detail": "{\"input\":\"[{\\\"score\\\":7},{\\\"score\\\":12}]\",\"expected\":12,\"observations\":[{\"filter\":\".[-1].score\",\"exit\":0,\"signal\":null,\"stdout\":\"12\\n\",\"stderr\":\"\"},{\"filter\":\".[(-1)].score\",\"exit\":0,\"signal\":null,\"stdout\":\"12\\n\",\"stderr\":\"\"}]}\n{\"input\":\"[{\\\"score\\\":7},{\\\"score\\\":12}]\",\"expected\":12,\"observations\":[{\"filter\":\".[-1].score\",\"exit\":0,\"signal\":null,\"stdout\":\"12\\n\",\"stderr\":\"\"},{\"filter\":\".[(-1)].score\",\"exit\":0,\"signal\":null,\"stdout\":\"12\\n\",\"stderr\":\"\"}]}",
+      "introducedAt": 1
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

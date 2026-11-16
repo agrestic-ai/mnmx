@@ -1,0 +1,17 @@
+{
+  "requestHash": "e03b80ca611e623531376c35b137a000a5e583e598187910ab49d6d902a7b1ae",
+  "summary": "The bounded CLI review found one reference discrepancy and no actionable candidate violations. Both adapters agreed on Unicode grouping, arithmetic stream order, fallback and selection, and last-result exit status across multiple inputs. The two prior quarantines remain unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+      "expected": "With -c and stdin {\"a\":{\"b\":1},\"c\":2}, the filter `{x: .a | .b + 1, y: .c}` emits {\"x\":2,\"y\":2} and exits 0.",
+      "observed": "The candidate emitted {\"x\":2,\"y\":2} and exited 0. The reference emitted no result and exited 3 with a syntax diagnostic at `+`. Both adapters emitted the expected object and exited 0 with the control `{x: .a | (.b + 1), y: .c}`.",
+      "scopeJustification": "The written goal allows piped combinations of supported operators in constructor expressions. The candidate evaluates this single-valued field as specified. The reference requires extra parentheses around the addition in this position. No candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract permits piped combinations of supported operators in single-valued constructor fields. The candidate emitted the expected object and exited 0. Only the reference rejected the unparenthesized addition.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

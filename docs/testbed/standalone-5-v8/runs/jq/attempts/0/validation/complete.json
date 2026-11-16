@@ -1,0 +1,43 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "3f41a695d6db6a70bc5430c669b4b9c58899dc29e2a9a63a3e66c5bcb1193475",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+          "expected": "With -c and input {\"outer key\":{\"inner key\":42}}, the filter .[\"outer key\"].[\"inner key\"] emits 42 and exits 0.",
+          "observed": "The candidate exits 2 with `jq: invalid property` on stderr and empty stdout. The reference emits 42 and exits 0. The control .[\"outer key\"][\"inner key\"] emits 42 and exits 0 on both targets.",
+          "scopeJustification": "The filter chains two quoted bracket accesses on ordinary JSON objects. The requirements explicitly include quoted bracket access, and the README requires composition of supported expressions.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires quoted bracket access and composition, but leaves unspecified whether a dot may intervene before a second bracket accessor. The candidate accepts the direct chain .[\\\"outer key\\\"][\\\"inner key\\\"]. Reference acceptance of the extra-dot spelling does not establish that the spelling is required.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": "chained-dot-bracket.mjs"
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin. Apply the filter independently to each input and emit each result as JSON. -c selects compact one-JSON-value-per-line output. -r emits string results unquoted, retaining JSON for nonstrings. Default pretty-print whitespace is unspecified. A filter beginning with unary minus is an expression, not an unrecognized option; for example a negative literal or negated property access is a valid filter argument.",
+          "expected": "With argv [-c, -length] and stdin [1,2], evaluate unary minus on the array length, emit -2, and exit 0.",
+          "observed": "The candidate emits -2 and exits 0. The reference adapter prints jq help and exits 0.",
+          "scopeJustification": "Unary minus and length on arrays are supported and composable. The candidate satisfies the written goal. This discrepancy belongs to the public baseline.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract supports unary-minus filter arguments and length on arrays. The candidate emits -2 and exits successfully as expected. Only the reference adapter prints help.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

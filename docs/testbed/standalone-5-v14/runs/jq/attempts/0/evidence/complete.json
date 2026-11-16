@@ -1,0 +1,37 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "086366260238b88b858a8dd464561dbfed06bf68287192dc679bd12f481ebcaf",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+          "expected": "The pinned reference rejects the one-argument call `length(1)` with a nonzero exit and a diagnostic. The written goal leaves rejection of unsupported built-in arities unspecified.",
+          "observed": "With `-c` and `[]` on stdin, the candidate ran `length(1)`, printed `0`, and exited 0 with empty stderr. The reference exited 3 and reported `length/1 is not defined`.",
+          "scopeJustification": "The goals require `length` on arrays, strings, and objects and require errors for invalid filter syntax. They do not say whether a syntactically formed call with an unsupported arity must be rejected. The reference's diagnostic identifies an undefined overload.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires length on arrays, strings, and objects, but does not specify how to handle an argument supplied to length. The reference reports an undefined overload, which does not establish that length(1) is invalid filter syntax under the written contract. The candidate's successful execution therefore does not establish a violation.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      }
+    ],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [],
+        "quarantineCount": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "depfile",
+  "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+  "expected": "After an initial build discovers `hdr` through `out.d`, deleting `hdr` must affect the next build. The depfile requirement leaves open whether a previously discovered input with no producer can trigger a command rerun to refresh the depfile.",
+  "observed": "The fixture used `echo ran >> $out && echo out: hdr > out.d` with no manifest inputs. Both targets initially exited 0 and wrote one line to `out`. After deleting `hdr`, the candidate exited 1 with `missing input: hdr` and left one line. The reference reran the command, exited 0, and left two lines.",
+  "scopeJustification": "The general missing-input failure rule supports the candidate's diagnostic. The depfile requirement does not establish an exception for stale discovered inputs, so the reference's retry behavior does not establish a candidate violation.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate accounted for the deleted discovered dependency by failing with a diagnostic, as the general rule for missing inputs without producers requires. The depfile requirement provides no exception that requires rerunning the consumer to refresh the depfile. Only the reference retried.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

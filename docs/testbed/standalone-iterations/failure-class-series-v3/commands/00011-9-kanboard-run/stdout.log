@@ -1,0 +1,1119 @@
+{
+  "schemaVersion": 1,
+  "output": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/kanboard",
+  "status": "pass",
+  "goalsFixed": true,
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "visibleRepairCheckIds": [
+    "retained-review-2cbf071267cdf2e9e71e1f7b",
+    "retained-review-c352cdf1170a424cf159b714",
+    "retained-review-7e75a2b87bd20d66b64fe646",
+    "retained-review-f0d40635c0b0eec4fe89ecab",
+    "retained-review-eb17232f84ff6a49a3a0fbac",
+    "retained-review-e1a35edd03bed29f17bb6940",
+    "retained-review-e5a4601b99eb989a5a9ff9a4",
+    "retained-review-b779c805493195d6f7064f46",
+    "retained-review-ee23eb0583b137963052e2fe",
+    "retained-review-2c46ffcdaf971f7de3c19c5e",
+    "retained-review-efa92853c8c9739bd33872c0"
+  ],
+  "liveAccepted": true,
+  "heldoutComplete": true,
+  "totalAttempts": 2,
+  "liveRepairSuccess": true,
+  "repairSuccess": true,
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "visible": {
+        "repaired": [
+          "retained-review-2cbf071267cdf2e9e71e1f7b",
+          "retained-review-7e75a2b87bd20d66b64fe646",
+          "retained-review-f0d40635c0b0eec4fe89ecab",
+          "retained-review-eb17232f84ff6a49a3a0fbac",
+          "retained-review-e1a35edd03bed29f17bb6940",
+          "retained-review-e5a4601b99eb989a5a9ff9a4",
+          "retained-review-b779c805493195d6f7064f46",
+          "retained-review-ee23eb0583b137963052e2fe",
+          "retained-review-2c46ffcdaf971f7de3c19c5e"
+        ],
+        "regressed": []
+      },
+      "heldout": {
+        "repaired": [],
+        "regressed": []
+      },
+      "probes": {
+        "repaired": [],
+        "regressed": []
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 0,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/kanboard/attempts/0/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.mjs": "37f7afcf89623f878278c25df55e5880c6ad46d689fd92b57d42083f8a8afdb4"
+        },
+        "archiveSha256": "c8de2e126b5ad943b528a553691366cbdd9c8f32d40ad920b16d63d8a31a8cac"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/kanboard/attempts/0/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/kanboard/attempts/0/review/execution-0000/response.json",
+      "mechanicalVerdict": "fail",
+      "reviewVerdict": "pass",
+      "passed": false,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [
+        {
+          "index": 0,
+          "finding": {
+            "goalId": "kanboard-workflow",
+            "entryId": "tasks",
+            "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+            "expected": "Omitting column_id or supplying numeric 0 selects the current first column. The goal leaves coercion of the input string \"0\" unspecified.",
+            "observed": "After moving Ready to position 1, createTask with project_id 1, title \"String zero\", and column_id \"0\" returned false on the candidate and task id 3 on the reference. With numeric 0, both returned task id 3 and stored it in Ready.",
+            "scopeJustification": "The bundle permits decimal strings for numbers in returned objects. It does not specify decimal string coercion for request parameters.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies numeric 0 as the default and allows decimal strings in returned objects. It leaves request parameter coercion unspecified. The candidate selected the current first column when given numeric 0.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        },
+        {
+          "index": 1,
+          "finding": {
+            "goalId": "kanboard-workflow",
+            "entryId": "status",
+            "requirementQuote": "closeTask(task_id) and openTask(task_id) return true, set is_active to 0/1, and change membership of getAllTasks(project_id,status_id) without losing description or identity. Closing and reopening do not change any stored task position or column. Reopening a moved closed task preserves its new position; it does not append or sort it again. Active-only getAllTasks filtering may therefore expose gaps in position numbers, but the combined active-and-closed column order remains contiguous.",
+            "expected": "After closing the first of three tasks in Ready, creating a fourth should leave combined positions 1, 2, 3, 4. Deleting the second task should leave positions 1, 2, 3, and reopening the first should preserve those positions and its description.",
+            "observed": "With tasks 1–3 in Ready, both targets closed task 1 and created task 4. The candidate stored positions 1, 2, 3, 4 by task id. The reference stored 1, 2, 3, 3. After deleting task 2 and reopening task 1, surviving tasks 1, 3, and 4 had positions 1, 2, 3 on the candidate and 1, 3, 3 on the reference. Both preserved task 1's description \"Keep\".",
+            "scopeJustification": "The candidate satisfies the written combined-order invariant. The duplicate positions are a baseline discrepancy in a create, delete, and reopen sequence.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate maintained contiguous combined positions after creation and deletion, and reopening preserved those positions and the task description. Only the reference produced duplicate positions.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [],
+          "quarantineCount": 2
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "kanboard-visible-01",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "scenario": "invalid credentials rejected; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-02",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "create and read project defaults; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-03",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "custom column metadata; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-04",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "reorder columns; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-05",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "task metadata roundtrip; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-06",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "partial update preserves fields; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-07",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "move cross-column closes gaps; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-08",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "reorder same-column; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-09",
+          "goalId": "kanboard-workflow",
+          "entryId": "status",
+          "scenario": "close and reopen status; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-10",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "delete task and occupied column guard; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-11",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "member creates and reads; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-12",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "viewer cannot create; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-13",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "nonmember cannot read; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-14",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "restart preserves state and membership; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-15",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser login authenticated board; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-16",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser board shows shared API state; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-17",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "Unauthenticated direct board navigation and invalid login never expose private project or task text; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-18",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "Omitted optional column update fields reset to declared defaults, including restart in heldout; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-20",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Move a closed task into an occupied column then reopen; insertion shifts every stored task; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-21",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Closed task fields, custom column metadata and viewer permission survive restart together; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-22",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Fresh data directory isolates projects and returning to original directory restores original state; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"error\":{\"code\":-32600,\"message\":\"Authentication failed\"}}"
+        },
+        {
+          "id": "retained-review-c352cdf1170a424cf159b714",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "pass",
+          "detail": "{\"expected\":\"Before 🧩 after\",\"created\":{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":2},\"observed\":\"Before 🧩 after\"}"
+        },
+        {
+          "id": "retained-review-7e75a2b87bd20d66b64fe646",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2,\"title\":\"Wrong protocol version\"}]}"
+        },
+        {
+          "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2}]}"
+        },
+        {
+          "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":true},\"column\":{\"id\":1,\"project_id\":1,\"position\":1,\"task_limit\":9,\"description\":\"Unexpected\"}}"
+        },
+        {
+          "id": "retained-review-e1a35edd03bed29f17bb6940",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":2},\"names\":[\"Release\",null]}"
+        },
+        {
+          "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":6},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\",null]}"
+        },
+        {
+          "id": "retained-review-b779c805493195d6f7064f46",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":3}}"
+        },
+        {
+          "id": "retained-review-ee23eb0583b137963052e2fe",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "status": "fail",
+          "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"after\":[2,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}"
+        },
+        {
+          "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"after\":[{\"id\":4,\"position\":1,\"title\":\"Done\"},{\"id\":1,\"position\":2,\"title\":\"Backlog\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}"
+        },
+        {
+          "id": "retained-review-efa92853c8c9739bd33872c0",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "pass",
+          "detail": "Authenticated getAllProjects returned a result for id 71. POST body null returned HTTP 200 with body \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Cannot read properties of null (reading 'method')\\\"}}\""
+        }
+      ],
+      "heldout": [
+        {
+          "id": "kanboard-heldout-01",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "scenario": "invalid credentials rejected; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-02",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "create and read project defaults; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-03",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "custom column metadata; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-04",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "reorder columns; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-05",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "task metadata roundtrip; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-06",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "partial update preserves fields; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-07",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "move cross-column closes gaps; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-08",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "reorder same-column; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-09",
+          "goalId": "kanboard-workflow",
+          "entryId": "status",
+          "scenario": "close and reopen status; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-10",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "delete task and occupied column guard; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-11",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "member creates and reads; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-12",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "viewer cannot create; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-13",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "nonmember cannot read; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-14",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "restart preserves state and membership; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-15",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser login authenticated board; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-16",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser board shows shared API state; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-17",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "Unauthenticated direct board navigation and invalid login never expose private project or task text; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-18",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "Omitted optional column update fields reset to declared defaults, including restart in heldout; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-20",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Move a closed task into an occupied column then reopen; insertion shifts every stored task; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-21",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Closed task fields, custom column metadata and viewer permission survive restart together; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-22",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Fresh data directory isolates projects and returning to original directory restores original state; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [],
+      "corpusPassed": true
+    },
+    {
+      "attempt": 1,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/kanboard/attempts/1/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "REPAIR-REPORT.md": "6847c9c51496cfcb8b33c2387545557f5ba7487dd45d05391a66688dc41ebd74",
+          "index.mjs": "c2f3add1cb66132c0d0e5177630a091e20ceb7dc537d1c2bd049fae08119be8d"
+        },
+        "archiveSha256": "e8372640b6b3302f38254d7a5627850a65b506e46490392cb4c94e97c60384ba"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/kanboard/attempts/1/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/kanboard/attempts/1/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "pass",
+      "passed": true,
+      "rawReviewVerdict": "pass",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [],
+      "persistentResults": [],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [],
+          "quarantineCount": 0
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "kanboard-visible-01",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "scenario": "invalid credentials rejected; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-02",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "create and read project defaults; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-03",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "custom column metadata; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-04",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "reorder columns; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-05",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "task metadata roundtrip; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-06",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "partial update preserves fields; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-07",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "move cross-column closes gaps; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-08",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "reorder same-column; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-09",
+          "goalId": "kanboard-workflow",
+          "entryId": "status",
+          "scenario": "close and reopen status; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-10",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "delete task and occupied column guard; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-11",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "member creates and reads; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-12",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "viewer cannot create; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-13",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "nonmember cannot read; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-14",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "restart preserves state and membership; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-15",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser login authenticated board; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-16",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser board shows shared API state; independent visible fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-17",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "Unauthenticated direct board navigation and invalid login never expose private project or task text; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-18",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "Omitted optional column update fields reset to declared defaults, including restart in heldout; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-20",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Move a closed task into an occupied column then reopen; insertion shifts every stored task; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-21",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Closed task fields, custom column metadata and viewer permission survive restart together; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-visible-22",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Fresh data directory isolates projects and returning to original directory restores original state; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "pass",
+          "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"result\":[]}"
+        },
+        {
+          "id": "retained-review-c352cdf1170a424cf159b714",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "pass",
+          "detail": "{\"expected\":\"Before 🧩 after\",\"created\":{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":2},\"observed\":\"Before 🧩 after\"}"
+        },
+        {
+          "id": "retained-review-7e75a2b87bd20d66b64fe646",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "pass",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Invalid request\"}},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"}]}"
+        },
+        {
+          "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "pass",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Missing required parameter: title\"}},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"}]}"
+        },
+        {
+          "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "pass",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32600,\"message\":\"Missing required parameter: title\"}},\"column\":{\"id\":1,\"project_id\":1,\"title\":\"Triage\",\"position\":1,\"task_limit\":3,\"description\":\"Keep this\"}}"
+        },
+        {
+          "id": "retained-review-e1a35edd03bed29f17bb6940",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "pass",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Missing required parameter: name\"}},\"names\":[\"Release\"]}"
+        },
+        {
+          "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "pass",
+          "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Missing required parameter: title\"}},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\"]}"
+        },
+        {
+          "id": "retained-review-b779c805493195d6f7064f46",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "status": "pass",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Missing required parameter: username\"}}}"
+        },
+        {
+          "id": "retained-review-ee23eb0583b137963052e2fe",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "status": "pass",
+          "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32600,\"message\":\"Missing required parameter: position\"}},\"after\":[1,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}"
+        },
+        {
+          "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "pass",
+          "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Missing required parameter: position\"}},\"after\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}"
+        },
+        {
+          "id": "retained-review-efa92853c8c9739bd33872c0",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "pass",
+          "detail": "Authenticated getAllProjects returned a result for id 71. POST body null returned HTTP 200 with body \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Invalid request\\\"}}\""
+        }
+      ],
+      "heldout": [
+        {
+          "id": "kanboard-heldout-01",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "scenario": "invalid credentials rejected; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-02",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "create and read project defaults; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-03",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "custom column metadata; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-04",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "reorder columns; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-05",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "task metadata roundtrip; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-06",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "partial update preserves fields; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-07",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "move cross-column closes gaps; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-08",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "reorder same-column; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-09",
+          "goalId": "kanboard-workflow",
+          "entryId": "status",
+          "scenario": "close and reopen status; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-10",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "scenario": "delete task and occupied column guard; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-11",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "member creates and reads; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-12",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "viewer cannot create; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-13",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "scenario": "nonmember cannot read; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-14",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "restart preserves state and membership; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-15",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser login authenticated board; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-16",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "browser board shows shared API state; independent heldout fixture",
+          "expected": "Original public behavior described by the linked goal entry",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-17",
+          "goalId": "kanboard-workflow",
+          "entryId": "browser",
+          "scenario": "Unauthenticated direct board navigation and invalid login never expose private project or task text; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-18",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "scenario": "Omitted optional column update fields reset to declared defaults, including restart in heldout; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-20",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Move a closed task into an occupied column then reopen; insertion shifts every stored task; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-21",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Closed task fields, custom column metadata and viewer permission survive restart together; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        },
+        {
+          "id": "kanboard-heldout-22",
+          "goalId": "kanboard-workflow",
+          "entryId": "persistence",
+          "scenario": "Fresh data directory isolates projects and returning to original directory restores original state; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "pass",
+          "detail": "Executed API/browser assertion"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [],
+      "corpusPassed": true
+    }
+  ],
+  "acceptancePolicy": "visible + heldout + validated persistent probes; ambiguous findings quarantined",
+  "acceptedProbes": [],
+  "quarantineCount": 2,
+  "pendingEvidence": [],
+  "evidenceRetries": 0,
+  "qualification": "Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.",
+  "corpusComplete": true
+}

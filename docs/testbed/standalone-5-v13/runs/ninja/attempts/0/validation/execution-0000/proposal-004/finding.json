@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "dry-run",
+  "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+  "expected": "`-n` prints `printf token > out` for a rule with that expanded command and `description = DESC`, exits 0, and leaves `out` absent.",
+  "observed": "The candidate printed `printf token > out`. The reference printed `[1/1] DESC`. Both exited 0 and left `out` absent.",
+  "scopeJustification": "The candidate satisfies the written command display requirement. The pinned reference uses the description for this dry-run display.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the command, exited successfully, and created no output artifact, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

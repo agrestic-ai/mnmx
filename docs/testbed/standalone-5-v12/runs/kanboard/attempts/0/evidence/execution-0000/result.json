@@ -1,0 +1,55 @@
+{
+  "accepted": [
+    {
+      "id": "review-3856d5e497e8a20bd972948e",
+      "attempt": 0,
+      "index": 0,
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "permissions",
+        "requirementQuote": "createUser(username,password,name=\"\",email=\"\",role=\"app-user\") returns id. addProjectUser(project_id,user_id,role=\"project-member\") grants explicit membership. An authenticated project member may read and create project tasks; a project-viewer may read but may not create tasks; a nonmember may not read project tasks. Denied calls return a JSON-RPC error and do not mutate state.",
+        "expected": "An application-authenticated createUser call with only {\"password\":\"missing-username-password\"} returns a JSON-RPC error without a user id.",
+        "observed": "Both targets returned id 2 for the control with username and password. For the call omitting username, the candidate returned result 3 and the reference returned JSON-RPC error -32602.",
+        "scopeJustification": "The named signature requires username and password and declares defaults for the other fields. This probe isolates omission of username while supplying password.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The named createUser signature requires username and password. The candidate returned a user ID with username omitted, where JSON-RPC requires an error for missing required parameters. The probe uses the documented entry point and API for either target via argv[2].\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "create-user-missing-username.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "8929cbbdc0b3df0cf33cce7c9e91f06c47dc2fe727690d2a4724edcacdaf2a37"
+    }
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+        "expected": "After moving Work in progress to position 1, adding a fifth column, and deleting the empty Backlog at position 2, getColumns returns the four remaining columns at positions [1,2,3,4].",
+        "observed": "Both targets returned true for the deletion. The candidate reported positions [1,2,3,4]. The reference reported [1,3,4,5].",
+        "scopeJustification": "The written requirement calls for contiguous positions. The candidate meets it and this baseline discrepancy calls for no candidate change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned positions [1,2,3,4] after deletion, satisfying the written requirement for contiguous 1-based positions. The reference alone reported a gap.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-3856d5e497e8a20bd972948e"
+      ],
+      "quarantineCount": 1
+    }
+  ]
+}

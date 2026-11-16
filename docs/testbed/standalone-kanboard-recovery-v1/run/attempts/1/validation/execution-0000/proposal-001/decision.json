@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "movement",
+    "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+    "expected": "With A, B and C created in that order in one column, closing B, moving C to position 1 within the same column, then reopening B leaves C at 1, A at 2 and B at 3. Any later task remains after B.",
+    "observed": "Both targets returned true for close, move and reopen. The candidate reported C at 1, A at 2 and B at 3. The reference reported C at 1, A and B both at 2, and its additional task created by the string-zero request at 3.",
+    "scopeJustification": "The candidate maintained the required contiguous order across the same-column move and reopen. The duplicate position on the reference is an instance of the mixed-status baseline discrepancy explicitly covered by the requirements. No repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate preserved one contiguous order across active and closed tasks, with C, A and B at positions 1, 2 and 3 after the move and reopen. Only the reference reported duplicate positions.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

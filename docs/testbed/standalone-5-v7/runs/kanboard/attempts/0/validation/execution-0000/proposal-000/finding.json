@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "An authenticated JSON-RPC 2.0 batch containing getProjectById for the newly created project with request ID 41 and getProjectByName for Batch project with request ID 42 returns two result objects that echo those IDs and identify the same project.",
+  "observed": "The standalone lookup returned Batch project. The candidate returned one Method not found error with id null for the batch. The reference returned the project in both responses with IDs 41 and 42.",
+  "scopeJustification": "The goal names JSON-RPC 2.0, whose batch request format applies to the same endpoint and named-parameter methods. Both calls use required methods and valid application credentials.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The scoped requirements specify a single JSON-RPC request object and require successful responses to echo its ID. They do not clearly require accepting an array of requests in one POST. The probe uses the documented startup command and public endpoint, but the reported reference behavior does not establish batch support as a candidate obligation.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "jsonrpc-read-batch.mjs"
+}

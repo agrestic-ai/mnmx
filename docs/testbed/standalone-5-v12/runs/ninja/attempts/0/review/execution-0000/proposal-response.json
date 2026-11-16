@@ -1,0 +1,27 @@
+{
+  "requestHash": "6bfcbd25aa040862898dc6bd10d1293e416c422e0b4f20456222e64b42e3e43f",
+  "summary": "The candidate lost the global value when expanding an edge override. The new probe failed twice on the candidate and passed twice on the reference. A separate dry-run case exposed a discrepancy between the written requirement and the reference. Existing failed checks still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "Given global `stem = global` and edge binding `stem = ${stem}-local`, the rule `command = printf %s $stem > $out` writes `global` for the control edge and `global-local` for the scoped edge.",
+      "observed": "Both candidate invocations exited 0. The control output contained `global` and the scoped output contained `-local`. The reference wrote `global` and `global-local`.",
+      "scopeJustification": "The manifest requires braced variable expansion and edge-local overrides. `${stem}` supplies the existing global value while the override is being defined. The resulting literal value `global-local` is then used in the edge's command.",
+      "classification": "explicit",
+      "probe": "edge-binding-global-expansion.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "On a fresh fixture with `description = Writing $out`, `-n` prints the expanded shell commands for the two default outputs.",
+      "observed": "Both adapters exited 0. The candidate printed both expanded `printf` commands. The reference printed `Writing control` and `Writing scoped` as progress lines and omitted the commands.",
+      "scopeJustification": "The goal specifies command output in dry-run mode. The reference displays descriptions in this case, while the candidate satisfies the written requirement.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

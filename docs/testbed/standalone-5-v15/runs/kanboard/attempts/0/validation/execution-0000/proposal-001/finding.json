@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "movement",
+  "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+  "expected": "After closing and deleting the first task in a column, the remaining tasks start at position 1 and occupy contiguous positions.",
+  "observed": "Both targets accepted closeTask and removeTask on the task at position 1. The candidate compacted the remaining task to position 1. The reference left its surviving tasks at positions 2 and 3.",
+  "scopeJustification": "The candidate preserves the stated contiguous-order invariant. This is a reference discrepancy and requires no candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate moved the surviving task to position 1 after deletion, preserving the required contiguous order. Only the reference reportedly left a gap.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

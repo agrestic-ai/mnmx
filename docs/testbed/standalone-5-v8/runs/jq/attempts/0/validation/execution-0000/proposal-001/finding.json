@@ -1,0 +1,10 @@
+{
+  "goalId": "jq-cli",
+  "entryId": "input-output",
+  "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin. Apply the filter independently to each input and emit each result as JSON. -c selects compact one-JSON-value-per-line output. -r emits string results unquoted, retaining JSON for nonstrings. Default pretty-print whitespace is unspecified. A filter beginning with unary minus is an expression, not an unrecognized option; for example a negative literal or negated property access is a valid filter argument.",
+  "expected": "With argv [-c, -length] and stdin [1,2], evaluate unary minus on the array length, emit -2, and exit 0.",
+  "observed": "The candidate emits -2 and exits 0. The reference adapter prints jq help and exits 0.",
+  "scopeJustification": "Unary minus and length on arrays are supported and composable. The candidate satisfies the written goal. This discrepancy belongs to the public baseline.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract supports unary-minus filter arguments and length on arrays. The candidate emits -2 and exits successfully as expected. Only the reference adapter prints help.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

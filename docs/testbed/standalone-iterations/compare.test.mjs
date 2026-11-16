@@ -38,3 +38,8 @@ test('mutating a suite target is infrastructure and cannot contaminate the next 
 test('unqualified original stops comparison and preserves raw failure evidence',t=>{
  const f=fixture(t,{badBaseline:true}),prior=snapshot(f.prior),final=snapshot(f.final);assert.throws(()=>compare(f.final,f.output,[f.prior,f.final]),/baseline does not qualify/);assert.equal(read(join(f.output,'comparison.json')).status,'failed');assert.equal(read(join(f.output,'jq/baseline/visible/visible/results.json'))[0].status,'fail');assert.deepEqual(snapshot(f.prior),prior);assert.deepEqual(snapshot(f.final),final);
 });
+
+test('project filtering isolates selected sources and rejects invalid subsets before writing evidence',t=>{
+ const f=fixture(t);save(join(f.final,'runs/jq/status.json'),{status:'running'});const report=compare(f.final,f.output,[f.prior,f.final],{projects:['ninja']});assert.deepEqual(report.selectedProjects,['ninja']);assert.deepEqual(report.projects.map(p=>p.project),['ninja']);assert.equal(report.summaries[0].initialAccepted,1);assert.equal(report.summaries[0].finalAccepted,0);assert.equal(report.summaries[0].regressedTransitions,2);
+ for(const projects of [[],['unknown'],['jq','jq'],'jq',null])assert.throws(()=>compare(f.final,f.output+'-invalid',[f.prior,f.final],{projects}),/nonempty, unique subset/);
+});

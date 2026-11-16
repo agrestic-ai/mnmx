@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+    "expected": "After `cp src out && echo attempted >> attempts && grep -q good src` rebuilds a previously successful output with bad input and exits nonzero, the following invocation retries the command and exits nonzero again.",
+    "observed": "Both targets succeeded with `good`, skipped an unchanged invocation, and failed after a newer `bad` input caused the command to overwrite out. Both then exited 0 without appending a third execution marker.",
+    "scopeJustification": "The failed command changed the output while a prior successful record existed for the same command. Both implementations skipped the retry in that state, so this is a shared baseline discrepancy with no repair requested.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The failed rebuild overwrote the output, so the prior success no longer establishes that the current output is up to date. The reported candidate skip treats the failed rebuild as up to date, violating the incremental requirement even though the reference also skips. The finding needs a runnable probe to substantiate the reported sequence.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": null
+  },
+  "reason": "invalid-probe",
+  "detail": "Probe must name a relative .mjs file",
+  "blocksAcceptance": true
+}

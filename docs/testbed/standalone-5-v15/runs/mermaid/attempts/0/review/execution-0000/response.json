@@ -1,0 +1,17 @@
+{
+  "requestHash": "8aa632f7ffddf2a223c76aa75421b2aea1a3d22ed06d0810dcf99d2fa9ffa473",
+  "summary": "One new explicit defect. The candidate clips a 79-character sequence loop label. The probe failed twice against the candidate and passed twice against the reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+      "expected": "In `sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop LABEL\\nA->>B: Deliver\\nend`, the enclosed message and the full loop label should be visible when LABEL is eight copies of `漢字漢字漢字漢字漢` joined by single spaces.",
+      "observed": "The candidate displayed the `Retry handoff` control and the enclosed `Deliver` message. With the 79-character label, the first text line reached x=1006.34 while the SVG viewport ended at x=958. The reference wrapped the same label within its viewport.",
+      "scopeJustification": "The label is within the explicit 80-character limit. The probe measures text bounds against the SVG viewport and accepts wrapping, a loop prefix, and different SVG text structures.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires ordinary loop labels up to 80 characters to fit fully within the SVG viewport. The reported 79-character label extends 48.34 pixels beyond the candidate's right viewport edge. The probe uses the documented browser API for both targets via argv[2] and checks viewport containment without requiring a specific wrapping pattern or a standalone label element.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "unicode-loop-viewport.mjs"
+    }
+  ]
+}

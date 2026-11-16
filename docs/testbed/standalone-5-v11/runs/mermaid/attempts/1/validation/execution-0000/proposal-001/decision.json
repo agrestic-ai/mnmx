@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "branches",
+    "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+    "expected": "The Bypass edge label stays visible on the shortcut from Start to Decide.",
+    "observed": "For `flowchart LR\\nA[Start] --> B[Checkpoint]\\nB --> C[Decide]\\nA -->|Bypass| C\\nC -->|Left| D[Alpha]\\nC -->|Right| E[Beta]\\nD --> F[Finish]\\nE --> F`, the candidate paints the opaque Checkpoint rectangle over the entire Bypass label. The label occupies x=373.40–422.60 and y=179.39–196.55, within the later-painted rectangle at x=338–458 and y=162.5–216.5. The reference leaves Bypass visible. Putting Bypass on B to C is a passing control on both targets.",
+    "scopeJustification": "The chart composes supported directed edges and a labelled shortcut with an acyclic branch and convergence. The requirement explicitly calls for visible edge labels. The probe checks complete occlusion without constraining edge routing or label placement.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the shortcut label to be visible. The probe infers complete occlusion from a later rectangle's bounding box and its own computed styles. Those checks can report a cover even if ancestor opacity, clipping, or stacking changes what is painted. The assertion needs evidence that the rendered label is actually obscured.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "branch-shortcut-label.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

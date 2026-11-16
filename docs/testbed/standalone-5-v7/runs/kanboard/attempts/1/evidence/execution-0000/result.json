@@ -1,0 +1,33 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+        "expected": "Create First and Second at positions 1 and 2 in the same column. Close and remove First. The sole remaining task, Second, should retain its ID and occupy position 1.",
+        "observed": "Both targets returned true for closeTask and removeTask, and getTask returned null for First after deletion. For Second, getTask returned column_id 5 with position 1 on the candidate and column_id 5 with position 2 on the reference.",
+        "scopeJustification": "The written invariant requires a contiguous one-based order across stored tasks. The candidate satisfies it after deleting a closed task. The reference leaves a gap, so this baseline discrepancy requires no candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate places the sole remaining task at position 1 after deleting the closed task, satisfying the contiguous one-based column order. Only the reference leaves the remaining task at position 2.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ]
+}

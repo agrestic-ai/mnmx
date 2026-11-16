@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// Bounded local cohort runner. Models are dispatched exclusively by the pinned harness.
+import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync,realpathSync,lstatSync,cpSync,openSync,closeSync,renameSync,unlinkSync} from 'node:fs';
+import {resolve,join,dirname,relative,basename,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash,randomUUID} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {hostname} from 'node:os';
+const names=['jq','ninja','memcached','kanboard','mermaid'];
+const here=dirname(fileURLToPath(import.meta.url));
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
+function save(p,v){mkdirSync(dirname(p),{recursive:true});const tmp=p+'.'+randomUUID();writeFileSync(tmp,JSON.stringify(v,null,2)+'\n');renameSync(tmp,p);}
+const inside=(a,b)=>b===a||b.startsWith(a+sep);
+function files(root){const out={};if(!existsSync(root))return out;function walk(d){for(const e of readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const p=join(d,e.name);if(lstatSync(p).isSymbolicLink())throw Error('Symlink not supported: '+p);if(e.isDirectory())walk(p);else if(e.isFile())out[relative(root,p)]=sha(p);else throw Error('Nonregular file: '+p);}}walk(root);return out;}
+function same(a,b,label){if(JSON.stringify(Object.entries(a).sort())!==JSON.stringify(Object.entries(b).sort()))throw Error('Identity changed: '+label);}
+function verify(root,pins){for(const [p,h] of Object.entries(pins)){const f=resolve(root,p);if(!inside(root,f)||sha(f)!==h)throw Error('Pinned input changed: '+f);}}
+function alive(record){if(record.host!==hostname()||!Number.isSafeInteger(record.pid)||record.pid<1)throw Error('Cannot establish process ownership/liveness');try{process.kill(record.pid,0);return true;}catch(e){if(e.code==='ESRCH')return false;if(e.code==='EPERM')return true;throw e;}}
+function acquire(output){const p=join(output,'.runner-lock.json');if(existsSync(p)){const old=read(p);if(alive(old))throw Error('Series runner is already live: '+old.pid);unlinkSync(p);}const value={host:hostname(),pid:process.pid,token:randomUUID(),startedAt:new Date().toISOString()};writeFileSync(p,JSON.stringify(value),{flag:'wx'});return()=>{if(existsSync(p)&&read(p).token===value.token)unlinkSync(p);};}
+function canonical(p){return realpathSync(resolve(p));}
+function optionsOf(input){const o={prior:canonical(input.prior),output:resolve(input.output),prefix:resolve(input.prefix),start:Number(input.start),cycles:Number(input.cycles),cli:canonical(input.cli),harness:canonical(input.harness),engine:canonical(input.engine),strategy:input.strategy??'failure-class'};if(!Number.isSafeInteger(o.cycles)||o.cycles<1||o.cycles>10)throw Error('cycles must be an explicit integer from 1 to 10');if(!Number.isSafeInteger(o.start)||o.start<1)throw Error('start must be a positive integer');if(!['targeted','failure-class'].includes(o.strategy))throw Error('Invalid repair strategy');if(basename(o.harness)===basename(o.engine))throw Error('Runtime archives need different filenames');for(let n=o.start;n<o.start+o.cycles;n++){const c=o.prefix+n;if(inside(o.prior,c)||inside(c,o.prior)||inside(c,o.output)||inside(o.output,c))throw Error('Prior, batch output and cycle directories must be separate');}return o;}
+function runtimePins(o){const trees={};if(basename(dirname(o.cli))==='src')trees[dirname(o.cli)]=files(dirname(o.cli));const engine=resolve(dirname(dirname(o.cli)),'../engine');if(existsSync(engine))trees[engine]=files(engine);return {files:{[o.cli]:sha(o.cli),[o.harness]:sha(o.harness),[o.engine]:sha(o.engine),[join(here,'advance.mjs')]:sha(join(here,'advance.mjs')),[fileURLToPath(import.meta.url)]:sha(fileURLToPath(import.meta.url))},trees};}
+function verifyRuntime(pins){for(const [p,h] of Object.entries(pins.files))if(sha(p)!==h)throw Error('Pinned runtime/helper changed: '+p);for(const [p,h] of Object.entries(pins.trees))same(files(p),h,p);}
+function assertNoLiveCommands(output){const root=join(output,'commands');if(!existsSync(root))return;for(const name of readdirSync(root)){const d=join(root,name);if(!lstatSync(d).isDirectory()||existsSync(join(d,'exit.json')))continue;const p=join(d,'process.json');if(!existsSync(p))throw Error('Uncertain spawn window; inspect before resuming: '+d);if(alive(read(p)))throw Error('Recorded child is still live; do not duplicate dispatch: '+d);}}
+function backup(source,destination){if(!existsSync(destination))cpSync(source,destination);}
+function configureCycle(o,cycle,prior,pins){
+ const add=join(cycle,'runtime/series-setup');mkdirSync(add,{recursive:true});if(existsSync(join(add,'complete.json'))){verify(cycle,read(join(add,'complete.json')).files);return;}
+ if(existsSync(join(cycle,'runs')))throw Error('Cannot patch a cycle after model dispatch');
+ backup(join(cycle,'config-manifest.json'),join(add,'original-config-manifest.json'));backup(join(cycle,'preparation.json'),join(add,'original-preparation.json'));
+ const preparation=read(join(add,'original-preparation.json'));if(preparation.status!=='ready')throw Error('Original preparation did not qualify baselines');const manifest=read(join(add,'original-config-manifest.json'));
+ const frozen={};
+ for(const name of names){const p=join(cycle,'projects',name),b=join(add,name);mkdirSync(b,{recursive:true});for(const f of ['config.json','run-input-hashes.json'])backup(join(p,f),join(b,f));backup(join(p,'evidence/freeze.json'),join(b,'freeze.json'));
+  same(files(join(p,'goals')),files(join(prior,'projects',name,'goals')),'unchanged goals '+name);const config=read(join(b,'config.json'));if(config.source)throw Error('Fresh cycle cannot have source');config.repairStrategy=o.strategy;config.maxRepairs=2;config.reviewerProbes.evidenceRetries=2;save(join(p,'config.json'),config);
+  const freeze=read(join(b,'freeze.json'));verify(p,freeze.files);freeze.files['config.json']=sha(join(p,'config.json'));freeze.note+=' Pre-dispatch repair strategy configured; config included in this refreshed freeze.';save(join(p,'evidence/freeze.json'),freeze);
+  const runPins=read(join(b,'run-input-hashes.json'));runPins['projects/'+name+'/config.json']=sha(join(p,'config.json'));save(join(p,'run-input-hashes.json'),runPins);verify(cycle,runPins);
+  const item={project:name,configPath:join(p,'config.json'),configSha256:sha(join(p,'config.json')),inputManifestSha256:sha(join(p,'run-input-hashes.json'))};Object.assign(preparation.projects.find(x=>x.project===name),item);Object.assign(manifest.projects.find(x=>x.project===name),item);for(const f of ['config.json','run-input-hashes.json','evidence/freeze.json'])frozen['projects/'+name+'/'+f]=sha(join(p,f));
+ }
+ for(const source of [o.harness,o.engine]){const target=join(cycle,'runtime',basename(source));if(existsSync(target)){if(sha(target)!==sha(source))throw Error('Archive collision');}else cpSync(source,target);frozen['runtime/'+basename(source)]=sha(target);}
+ const summarySource=join(prior,'summarize.mjs');if(!existsSync(summarySource))throw Error('Prior summarizer required');cpSync(summarySource,join(cycle,'summarize.mjs'));frozen['summarize.mjs']=sha(join(cycle,'summarize.mjs'));
+ const provenance={version:1,cli:o.cli,repairStrategy:o.strategy,maxRepairs:2,engineArchive:basename(o.engine),harnessArchive:basename(o.harness),runtimePins:pins,adapters:files(join(cycle,'adapters')),goalsUnchanged:true};save(join(cycle,'runtime/provenance.json'),provenance);frozen['runtime/provenance.json']=sha(join(cycle,'runtime/provenance.json'));
+ const addendum={repairStrategy:o.strategy,maxRepairs:2,goalsUnchanged:true,checksUnchanged:true,priorBaselinesPreserved:true,configuredAt:new Date().toISOString(),originalPreparation:'runtime/series-setup/original-preparation.json',originalConfigManifest:'runtime/series-setup/original-config-manifest.json'};save(join(add,'addendum.json'),addendum);preparation.seriesSetup='runtime/series-setup/addendum.json';manifest.seriesSetup=preparation.seriesSetup;save(join(cycle,'preparation.json'),preparation);save(join(cycle,'config-manifest.json'),manifest);frozen['preparation.json']=sha(join(cycle,'preparation.json'));frozen['config-manifest.json']=sha(join(cycle,'config-manifest.json'));save(join(add,'complete.json'),{files:frozen});
+}
+function runStatus(cycle,name){const p=join(cycle,'runs',name,'status.json');return existsSync(p)?read(p):null;}
+function telemetry(cycle,name){const status=runStatus(cycle,name),root=join(cycle,'runs',name,'attempts');const attempts=existsSync(root)?readdirSync(root).filter(n=>/^\d+$/.test(n)).sort((a,b)=>Number(a)-Number(b)):[];const last=attempts.at(-1),stages=last===undefined?[]:readdirSync(join(root,last)).filter(p=>existsSync(join(root,last,p,'complete.json')));return {status:status?.status??'not-started',error:status?.error??null,attempts:attempts.length,lastAttempt:last===undefined?null:Number(last),completedStages:stages};}
+export async function runSeries(input,{resume=false}={}){
+ const o=optionsOf(input),statePath=join(o.output,'series-state.json');let state;
+ if(resume){if(!existsSync(statePath))throw Error('No saved series to resume');state=read(statePath);if(JSON.stringify(state.options)!==JSON.stringify(o))throw Error('Resume options differ from fixed series');verifyRuntime(state.runtimePins);}else{if(existsSync(o.output))throw Error('Batch output exists; use --resume or a new directory');for(let n=o.start;n<o.start+o.cycles;n++)if(existsSync(o.prefix+n))throw Error('Cycle output already exists: '+o.prefix+n);mkdirSync(o.output,{recursive:true});state={version:1,status:'ready',options:o,runtimePins:runtimePins(o),startedAt:new Date().toISOString(),cycles:[],commandCount:0};save(statePath,state);}
+ const unlock=acquire(o.output),children=new Set();let timer,stopping=false;
+ const persist=()=>{state.updatedAt=new Date().toISOString();save(statePath,state);};
+ const stop=()=>{stopping=true;for(const c of children)try{if(process.platform==='win32')c.kill('SIGTERM');else process.kill(-c.pid,'SIGTERM');}catch{}};
+ process.on('SIGINT',stop);process.on('SIGTERM',stop);
+ async function command(argv,label){verifyRuntime(state.runtimePins);if(stopping)throw Error('Runner interrupted');const d=join(o.output,'commands',String(state.commandCount++).padStart(5,'0')+'-'+label);mkdirSync(d,{recursive:true});save(join(d,'invocation.json'),{argv,cwd:process.cwd(),host:hostname(),startedAt:new Date().toISOString()});persist();const out=openSync(join(d,'stdout.log'),'wx'),err=openSync(join(d,'stderr.log'),'wx');return await new Promise(resolveCommand=>{const c=spawn(argv[0],argv.slice(1),{stdio:['ignore',out,err],detached:process.platform!=='win32'});children.add(c);if(c.pid)save(join(d,'process.json'),{pid:c.pid,host:hostname(),runner:process.pid});let error;c.on('error',e=>{error=e.message;});c.on('close',(code,signal)=>{children.delete(c);closeSync(out);closeSync(err);save(join(d,'exit.json'),{code,signal,error:error??null,finishedAt:new Date().toISOString()});resolveCommand({code,signal,error,logDirectory:d});});});}
+ try{assertNoLiveCommands(o.output);if(state.status==='complete')return state;state.status='running';delete state.error;persist();
+  for(let i=0;i<o.cycles;i++){
+   let entry=state.cycles[i];if(entry?.status==='complete')continue;
+   if((state.stopAfterCurrent||existsSync(join(o.output,'STOP_AFTER_CURRENT')))&&(!entry||['planned','prepared'].includes(entry.status))){state.status='stopped';state.stopReason='Requested stop before next cycle; no convergence claim';persist();return state;}
+   const number=o.start+i,cycle=o.prefix+number,prior=i?o.prefix+(number-1):o.prior;if(!entry){entry={number,path:cycle,prior,status:'planned',projects:Object.fromEntries(names.map(n=>[n,{resumeCount:0}]))};state.cycles.push(entry);persist();}
+   verifyRuntime(state.runtimePins);
+   if(!existsSync(cycle)){entry.status='preparing';persist();const result=await command([process.execPath,join(here,'advance.mjs'),prior,cycle],'prepare-'+number);if(result.code!==0)throw Error('Preparation failed; preserved logs: '+result.logDirectory);}else if(!existsSync(join(cycle,'preparation.json'))||read(join(cycle,'preparation.json')).status!=='ready')throw Error('Partial/failed preparation retained; not safe to overwrite: '+cycle);
+   configureCycle(o,cycle,prior,state.runtimePins);entry.status='prepared';persist();
+   if(!existsSync(join(cycle,'runs'))&&(state.stopAfterCurrent||existsSync(join(o.output,'STOP_AFTER_CURRENT')))){state.status='stopped';state.stopReason='Requested stop before dispatch; no convergence claim';persist();return state;}
+   entry.status='running';persist();timer=setInterval(()=>{for(const n of names)Object.assign(entry.projects[n],telemetry(cycle,n));persist();},5000);
+   const results=await Promise.allSettled(names.map(async name=>{
+    const record=entry.projects[name],output=join(cycle,'runs',name);let current=runStatus(cycle,name);
+    if(!current){if(existsSync(output))throw Error('Unclassified partial run; inspect before resume: '+output);record.dispatches=(record.dispatches??0)+1;persist();await command([process.execPath,o.cli,'run',join(cycle,'projects',name,'config.json'),'--output',output],number+'-'+name+'-run');current=runStatus(cycle,name);}
+    if(!current)throw Error('Harness produced no status: '+name);
+    if(!['pass','exhausted'].includes(current.status)){
+     if(!['interrupted','evidence-incomplete','running','incomplete'].includes(current.status)||record.resumeCount>=1)throw Error('Project remains incomplete after bounded dispatch: '+name+' '+current.status);
+     if(existsSync(join(output,'.lock')))throw Error('Harness run lock remains; inspect without deleting it: '+output);
+     record.resumeCount++;persist();await command([process.execPath,o.cli,'resume',output],number+'-'+name+'-resume');current=runStatus(cycle,name);
+    }
+    Object.assign(record,telemetry(cycle,name));persist();if(!current||!['pass','exhausted'].includes(current.status))throw Error('Project did not reach terminal report after bounded retry: '+name);return current;
+   }));clearInterval(timer);timer=null;
+   const failures=results.flatMap((r,i)=>r.status==='rejected'?[{project:names[i],error:r.reason.message}]:[]);if(failures.length){entry.status='blocked';entry.failures=failures;persist();throw Error('Cycle stopped with incomplete projects: '+JSON.stringify(failures));}
+   for(const name of names){verify(cycle,read(join(cycle,'projects',name,'run-input-hashes.json')));same(files(join(cycle,'projects',name,'goals')),files(join(o.prior,'projects',name,'goals')),'fixed original goals '+name);}
+   const summarized=await command([process.execPath,join(cycle,'summarize.mjs')],number+'-summarize');if(summarized.code!==0)throw Error('Summary failed: '+summarized.logDirectory);
+   const summary={cycle:number,repairStrategy:o.strategy,goalsUnchanged:true,projects:names.map(name=>{const report=runStatus(cycle,name);return {project:name,status:report.status,attempts:report.totalAttempts,repairSuccess:report.repairSuccess,acceptedProbes:report.acceptedProbes?.length,quarantineCount:report.quarantineCount,evidenceRetries:report.evidenceRetries,statusSha256:sha(join(cycle,'runs',name,'status.json'))};})};save(join(cycle,'cycle-summary.json'),summary);entry.status='complete';entry.summary=summary;entry.completedAt=new Date().toISOString();persist();
+   if(state.stopAfterCurrent||existsSync(join(o.output,'STOP_AFTER_CURRENT'))){state.status='stopped';state.stopReason='Requested stop after completed cycle; no convergence claim';persist();return state;}
+  }
+  state.status='complete';state.finishedAt=new Date().toISOString();persist();return state;
+ }catch(e){state.status='blocked';state.error=e.message;persist();throw e;}finally{if(timer)clearInterval(timer);process.off('SIGINT',stop);process.off('SIGTERM',stop);unlock();}
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const args=process.argv.slice(2),o={};let resume=false;try{for(let i=0;i<args.length;i++){if(args[i]==='--resume'){resume=true;continue;}if(!['--prior','--output','--prefix','--start','--cycles','--cli','--harness','--engine','--strategy'].includes(args[i])||!args[i+1])throw Error('Unknown/incomplete argument: '+args[i]);o[args[i].slice(2)]=args[++i];}for(const k of ['prior','output','prefix','start','cycles','cli','harness','engine'])if(o[k]===undefined)throw Error('Missing --'+k);const result=await runSeries(o,{resume});console.log(JSON.stringify({status:result.status,cycles:result.cycles.map(c=>({number:c.number,status:c.status,projects:c.summary?.projects}))},null,2));}catch(e){console.error(e.stack);process.exitCode=2;}}

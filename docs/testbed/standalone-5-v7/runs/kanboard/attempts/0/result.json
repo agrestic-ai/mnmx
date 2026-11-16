@@ -1,0 +1,65 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/kanboard/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.mjs": "35afec4bcb1c42930e1556d0403e90525bbb97713291f8aab38f18f2c586b491"
+    },
+    "archiveSha256": "61f071e94448ed668d1a89bdd2b4af66784f75c03281cf324b47fd4fa8bb90dd"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/kanboard/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/kanboard/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "pass",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "An authenticated JSON-RPC 2.0 batch containing getProjectById for the newly created project with request ID 41 and getProjectByName for Batch project with request ID 42 returns two result objects that echo those IDs and identify the same project.",
+        "observed": "The standalone lookup returned Batch project. The candidate returned one Method not found error with id null for the batch. The reference returned the project in both responses with IDs 41 and 42.",
+        "scopeJustification": "The goal names JSON-RPC 2.0, whose batch request format applies to the same endpoint and named-parameter methods. Both calls use required methods and valid application credentials.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The scoped requirements specify a single JSON-RPC request object and require successful responses to echo its ID. They do not clearly require accepting an array of requests in one POST. The probe uses the documented startup command and public endpoint, but the reported reference behavior does not establish batch support as a candidate obligation.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "jsonrpc-read-batch.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+        "expected": "If decimal strings are accepted as numeric request values, column_id \"0\" selects the first column just as numeric column_id 0 does.",
+        "observed": "Numeric 0 created a task in the first column on both targets. With string \"0\", the candidate returned false and the reference created a second task in the first column.",
+        "scopeJustification": "The requirements explicitly allow decimal strings in returned objects. They leave string representations of numeric request sentinels unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The task contract specifies numeric column_id 0 for the first-column default, which the candidate reportedly honors. The allowance for decimal strings applies to returned objects and does not establish coercion of the request string \\\"0\\\".\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

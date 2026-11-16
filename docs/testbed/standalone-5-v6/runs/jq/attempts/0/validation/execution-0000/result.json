@@ -1,0 +1,39 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "On {\"items\":[{\"name\":\"first\"},{\"name\":\"last\"}]}, the filter `[.items.[0].[\"name\"], .items.[-1].[\"name\"], .items.[2]]` emits [\"first\",\"last\",null] and exits 0.",
+        "observed": "The candidate exited 2 with `invalid property` on stderr and no stdout. The reference emitted the expected array and exited 0. Both passed the control `[.items[0][\"name\"], .items[-1][\"name\"], .items[2]]`.",
+        "scopeJustification": "The README says, “Dot access can follow a variable or another access.” This filter chains the required dot and bracket access forms with quoted keys and single integer indices.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract supports chaining dot properties and bracket access, but does not specify the extra dot before a bracket in `.items.[0]` or `[0].[\\\"name\\\"]`. The candidate passed the control that chains the specified forms, and reference acceptance does not establish the alternate syntax as required.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "chained-bracket-access.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "exit-errors",
+        "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+        "expected": "For `-ce '1, (1/0)'` on `null`, the written error requirement calls for a nonzero exit and a nonempty stderr diagnostic. It leaves stdout on the failing invocation unspecified.",
+        "observed": "The candidate exited 2 with a division-by-zero diagnostic and empty stdout. The reference emitted `1` before exiting 5 with a division-by-zero diagnostic.",
+        "scopeJustification": "Both adapters satisfy the specified error behavior. The goals do not settle whether results preceding a runtime error must be written to stdout.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate exited nonzero and emitted a diagnostic on stderr, satisfying the division-by-zero requirement. The reported difference concerns stdout before an error, which the written contract leaves unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

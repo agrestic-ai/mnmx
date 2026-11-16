@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+// Read-only common-corpus evaluation split across five independent project workers.
+import {readFileSync,writeFileSync,mkdirSync,existsSync,realpathSync,readdirSync,lstatSync,cpSync,openSync,closeSync,renameSync} from 'node:fs';
+import {resolve,join,dirname,basename,sep} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createHash,randomUUID} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {hostname} from 'node:os';
+import {selectProjects} from './compare.mjs';
+const here=dirname(fileURLToPath(import.meta.url));
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
+const inside=(root,p)=>p===root||p.startsWith(root+sep);
+function save(p,v){const tmp=p+'.'+randomUUID();writeFileSync(tmp,JSON.stringify(v,null,2)+'\n');renameSync(tmp,p);}
+function tree(root){const out={};function visit(d){for(const e of readdirSync(d,{withFileTypes:true})){const p=join(d,e.name);if(lstatSync(p).isSymbolicLink())throw Error('Source tree contains a symlink: '+p);if(e.isDirectory())visit(p);else if(e.isFile())out[p.slice(root.length+1)]=sha(p);else throw Error('Nonregular source: '+p);}}visit(root);return out;}
+function verifyIdentities(reference){if(!reference||sha(reference.path)!==reference.sha256)throw Error('Worker source identity manifest changed');const pins=read(reference.path);for(const [p,h] of Object.entries(pins.files))if(sha(p)!==h)throw Error('Source changed after worker completion: '+p);for(const t of pins.trees)if(JSON.stringify(Object.entries(tree(t.path)).sort())!==JSON.stringify(Object.entries(t.files).sort()))throw Error('Source tree changed after worker completion: '+t.path);}
+function summaries(projects,series){return series.map(s=>{const versions=projects.map(p=>p.versions.find(v=>v.series===s));if(versions.some(v=>!v))throw Error('Missing series in worker project report');return {series:s,initialAccepted:versions.filter(v=>v.initialAccepted).length,finalAccepted:versions.filter(v=>v.finalAccepted).length,initiallyFailing:versions.filter(v=>!v.initialAccepted).length,repairedProjects:projects.filter(p=>p.versions.find(v=>v.series===s).repaired).map(p=>p.project),fixedTransitions:versions.flatMap(v=>v.transitions).reduce((n,t)=>n+t.fixed.length,0),regressedTransitions:versions.flatMap(v=>v.transitions).reduce((n,t)=>n+t.regressed.length,0),infrastructureTransitions:versions.flatMap(v=>v.transitions).reduce((n,t)=>n+t.infrastructureTransitions.length,0)};});}
+export async function compareParallel(finalPath,outputPath,seriesPaths){
+ const final=realpathSync(finalPath),series=[...new Set(seriesPaths.map(p=>realpathSync(p)))];if(!series.includes(final))series.push(final);
+ const out=resolve(realpathSync(dirname(resolve(outputPath))),basename(outputPath));if(existsSync(out))throw Error('Output already exists: '+out);for(const s of series)if(inside(s,out)||inside(out,s))throw Error('Output must be outside every source series');
+ const names=selectProjects();mkdirSync(out);for(const d of ['projects','workers','orchestration'])mkdirSync(join(out,d));
+ const code={};for(const name of ['compare.mjs','compare-parallel.mjs']){const source=join(here,name),archive=join(out,'orchestration',name);cpSync(source,archive);code[name]={source,archive,sha256:sha(archive)};}save(join(out,'orchestration/manifest.json'),{files:code,node:process.execPath,host:hostname()});
+ const report={version:1,status:'running',startedAt:new Date().toISOString(),finalSeries:final,series,selectedProjects:names,execution:'Five parallel project workers using the archived comparer source; no model dispatch.',sourceCode:code,projects:[],workers:[]};const persist=()=>save(join(out,'comparison.json'),report);persist();
+ try{
+  const results=await Promise.all(names.map(async name=>{
+   const worker={project:name,status:'running',output:join(out,'projects',name),logs:join(out,'workers',name)};report.workers.push(worker);mkdirSync(worker.logs);persist();const argv=[process.execPath,code['compare.mjs'].archive,'--project',name,final,worker.output,...series];save(join(worker.logs,'invocation.json'),{argv,cwd:out,startedAt:new Date().toISOString(),comparerSha256:code['compare.mjs'].sha256});
+   const stdout=openSync(join(worker.logs,'stdout.log'),'wx'),stderr=openSync(join(worker.logs,'stderr.log'),'wx');
+   const execution=await new Promise(resolveWorker=>{const child=spawn(argv[0],argv.slice(1),{cwd:out,stdio:['ignore',stdout,stderr]});if(child.pid)save(join(worker.logs,'process.json'),{pid:child.pid,host:hostname()});let error;child.on('error',e=>{error=e.message;});child.on('close',(code,signal)=>{closeSync(stdout);closeSync(stderr);const exit={code,signal,error:error??null,finishedAt:new Date().toISOString()};save(join(worker.logs,'exit.json'),exit);resolveWorker(exit);});});
+   Object.assign(worker,{exitCode:execution.code,signal:execution.signal,error:execution.error,finishedAt:execution.finishedAt});const path=join(worker.output,'comparison.json');let childReport;
+   try{if(existsSync(path))childReport=read(path);if(execution.code!==0||execution.signal||execution.error)throw Error(childReport?.error??'Worker process failed');if(!childReport||childReport.status!=='complete'||childReport.sourceInputsUnchanged!==true)throw Error('Worker did not complete with unchanged source inputs');if(childReport.finalSeries!==final||JSON.stringify(childReport.series)!==JSON.stringify(series)||JSON.stringify(childReport.selectedProjects)!==JSON.stringify([name])||childReport.projects.length!==1||childReport.projects[0].project!==name)throw Error('Worker report identity mismatch');if(!childReport.projects[0].baseline.qualified)throw Error('Worker original baseline is not qualified');worker.status='complete';worker.reportPath=path;worker.reportSha256=sha(path);persist();return {worker,report:childReport};}catch(e){worker.status='failed';worker.error=e.message;worker.stderrTail=readFileSync(join(worker.logs,'stderr.log'),'utf8').slice(-4000);persist();return {worker,report:childReport};}
+  }));
+  for(const c of Object.values(code))if(sha(c.archive)!==c.sha256)throw Error('Archived comparer source changed');
+  report.projects=results.filter(r=>r.worker.status==='complete').map(r=>r.report.projects[0]);const failures=results.filter(r=>r.worker.status!=='complete');if(failures.length){report.failedWorkers=failures.map(r=>({project:r.worker.project,error:r.worker.error,logs:r.worker.logs,report:r.worker.output}));throw Error('Parallel comparison failed: '+report.failedWorkers.map(w=>w.project+': '+w.error).join('; '));}
+  for(const r of results)verifyIdentities(r.report.sourceIdentities);report.sourceIdentityManifests=results.map(r=>({project:r.worker.project,...r.report.sourceIdentities}));
+  const first=results[0].report;report.corpus=first.corpus;report.caveat=first.caveat;for(const r of results)if(r.report.corpus!==report.corpus||r.report.caveat!==report.caveat)throw Error('Worker corpus protocol mismatch');
+  report.sourceInputsUnchanged=results.every(r=>r.report.sourceInputsUnchanged===true);report.summaries=summaries(report.projects,series);report.status='complete';report.finishedAt=new Date().toISOString();persist();return report;
+ }catch(e){report.status='failed';report.error=e.message;report.finishedAt=new Date().toISOString();persist();throw e;}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){const [final,out,...series]=process.argv.slice(2);if(!final||!out||!series.length){console.error('Usage: node compare-parallel.mjs FINAL_SERIES NEW_OUTPUT_DIR SERIES [SERIES ...]');process.exitCode=2;}else try{const report=await compareParallel(final,out,series);console.log(JSON.stringify(report.summaries,null,2));}catch(e){console.error(e.stack);process.exitCode=1;}}

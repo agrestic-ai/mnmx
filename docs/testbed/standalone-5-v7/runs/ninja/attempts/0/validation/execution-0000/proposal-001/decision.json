@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-09915f7551020a5c9bbfda58",
+  "attempt": 0,
+  "index": 1,
+  "goalId": "ninja-build",
+  "entryId": "graph",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "requirementQuote": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge. A phony output does not have to exist on disk. An inputless phony edge whose output is absent is always dirty and dirties its consumers on every invocation. An existing file not declared as an output is not an explicit build target and an explicit request for it fails.",
+    "expected": "With `build present absent: phony`, a consumer of `absent` runs on both invocations even though `present` exists. The independent control consumer runs once.",
+    "observed": "Both CLIs wrote one line to each consumer output on the first invocation. On the second invocation the candidate left one line in `forced`, while the reference appended a second line. The independent control stayed at one line on both targets.",
+    "scopeJustification": "The graph goal supports multiple outputs per edge and explicitly requires an absent inputless phony output to force its consumers. The probe asserts only the behavior of the consumer of that absent output and the independent control.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The graph requirement makes an absent output of an inputless phony edge dirty on every invocation. The presence of a sibling output does not make the consumed output present. The candidate left the consumer at one line on the second invocation, where the public CLI probe should observe a second line.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "multi-output-phony.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/ninja/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+  "sha256": "1f40a6cb0bb806a5384e387208792615cd6a8ff8ec1a51b15fda987fafbbf466"
+}

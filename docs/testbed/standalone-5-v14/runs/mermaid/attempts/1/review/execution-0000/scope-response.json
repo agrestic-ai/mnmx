@@ -1,0 +1,26 @@
+{
+  "requestHash": "1b9747845cf6ef9fa0586331898e406693aa469e22bdc5bdf63c30f18bc4c230",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "probe-assumption",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The participant alias must be visible. The probe can fail solely because a character range extends beyond the SVG rectangle, even if the painted alias remains fully visible. It can also fail on an intersection between the alias and message character ranges without establishing obscuration. The probe should verify the reported clipping of the rendered alias."
+    },
+    {
+      "index": 1,
+      "kind": "probe-assumption",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The branch contract requires both edge labels to remain visible, and the reported background occlusion would violate it. The probe checks character-range intersections and never checks whether the background covers rendered text. Intersecting ranges can occur while both labels remain readable."
+    },
+    {
+      "index": 2,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": "quarantine-12d58852807b604b29f3fe8a",
+      "reason": "The contract expressly forbids overlap between these 24-character node labels, and the reported candidate character bounds intersect. The revised probe compares individual character ranges across wrapped runs in SVG or embedded HTML and treats an unavailable lookup as an infrastructure result. This removes the prior dependence on finding whole SVG text elements and comparing their enclosing rectangles."
+    }
+  ]
+}

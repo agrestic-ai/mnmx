@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-419c227c16237f16fa67ff04",
+  "attempt": 2,
+  "index": 1,
+  "goalId": "jq-cli",
+  "entryId": "exit-errors",
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+    "expected": "With `-c` and stdin `null`, `true or and` should exit nonzero with a nonempty stderr diagnostic.",
+    "observed": "The candidate exited 0, emitted `true`, and left stderr empty. The reference exited 3 with a syntax diagnostic identifying the unexpected `and`. Both adapters exited 0 and emitted `true` for the control `true or false`.",
+    "scopeJustification": "The bare binary operator `and` lacks both operands, so it cannot form an expression on the right of `or`. Short-circuiting applies to evaluation of a valid operand. The invalid-filter requirement applies to the entire filter.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written subset defines `and` as a binary operator and gives bare `and` no expression role. The right operand of `or` must be syntactically valid even when evaluation short-circuits. The probe checks the required nonzero exit and stderr diagnostic through the public CLI, and the reported candidate returned zero with empty stderr.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "reserved-operator-operand.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/jq/attempts/2/validation/execution-0000/proposal-001/source.mjs",
+  "sha256": "6322ebabbe7d6cbe464d15472ce358e18fdb604faacdbc095cd05be8362263cf"
+}

@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+    "expected": "If batch requests are in scope, a POST containing getProjectById and getProjectByName for the same stored project returns two results with request IDs 2 and 3.",
+    "observed": "The standalone getProjectById control succeeded. In two runs, the candidate returned a single error with code -32601 and a null ID for the batch. In two runs, the reference returned both project results with IDs 2 and 3.",
+    "scopeJustification": "The goal names JSON-RPC 2.0 and the bundle illustrates a single request object. The bundle leaves batch handling unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The scoped contract describes single-object requests and leaves batch handling unspecified. The reported batch error therefore does not establish a violation.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

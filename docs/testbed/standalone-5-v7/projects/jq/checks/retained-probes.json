@@ -1,0 +1,86 @@
+[
+  {
+    "id": "retained-review-ad5dc79060fd678398d086f2",
+    "priorProbeId": "review-ad5dc79060fd678398d086f2",
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "file": "retained-probes/review-ad5dc79060fd678398d086f2.mjs",
+    "sha256": "c57e3ffd4a962d0df1a001d665794271becb60d183b39e490a9389edc8221e29",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 0,
+    "finding": {
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "requirementQuote": "Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+      "expected": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+      "observed": "The candidate exited 2, emitted no stdout, and wrote `jq: expected }` to stderr. The reference emitted the expected object and exited 0. Both adapters accepted the control `{x: (.a | .b), y: .c}`.",
+      "scopeJustification": "The goal expressly allows piped constructor expressions. Each field emits one value and uses an identifier key, so the constructor satisfies the field restrictions.\nIndependent scope adjudication: The contract permits piped constructor expressions and single-valued fields with identifier keys. The pipe yields 1 for x, and y reads 2 from the constructor input. The probe uses argv[2] to invoke the documented CLI and checks the parsed object and zero exit status.",
+      "classification": "explicit",
+      "probe": "object-field-pipe.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/0/validation/execution-0000/proposal-000/comparison.json"
+  },
+  {
+    "id": "retained-review-fdcfc1b861cee7ed36f5bdec",
+    "priorProbeId": "review-fdcfc1b861cee7ed36f5bdec",
+    "goalId": "jq-cli",
+    "entryId": "access",
+    "file": "retained-probes/review-fdcfc1b861cee7ed36f5bdec.mjs",
+    "sha256": "1d62aa57ac89f46e71c78c57cebd66642fd384bb7fc4dca7ef46898e3c765499",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 1,
+    "finding": {
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "requirementQuote": "A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+      "expected": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr.",
+      "observed": "Both targets emitted `17` and exited 0 for `.EOF`. For `. EOF`, the candidate emitted `{\"EOF\":17}` and exited 0 with empty stderr. The reference emitted no result and exited 3 with a syntax diagnostic.",
+      "scopeJustification": "The access goal explicitly disallows whitespace between the dot and a property name. The exit-errors goal requires a nonzero exit and a diagnostic for invalid syntax.\nIndependent scope adjudication: The access requirement covers `.EOF` as ordinary property access and explicitly makes `. EOF` invalid syntax. The exit requirements call for status 0 on success and a nonzero status with a stderr diagnostic for invalid syntax. The probe uses argv[2] to invoke the same public CLI for either target and checks the result, statuses, and diagnostic presence.",
+      "classification": "explicit",
+      "probe": "dot-eof-adjacency.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v2/runs/jq/attempts/1/validation/execution-0000/proposal-000/comparison.json"
+  },
+  {
+    "id": "retained-review-b85d2140289a68c2ddb8831e",
+    "priorProbeId": "review-b85d2140289a68c2ddb8831e",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "file": "retained-probes/review-b85d2140289a68c2ddb8831e.mjs",
+    "sha256": "1c0b0a1f8c1837d00b681b63c272b3f2662ffa4ae6e79f1a3648141a8a0e885f",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 0,
+    "finding": {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With `-c .` and stdin `\\f{\"value\":17}` where `\\f` is a literal form feed, exit nonzero and emit a diagnostic on stderr. The same object preceded by a tab should succeed and emit the object.",
+      "observed": "The candidate exited 0, emitted `{\"value\":17}`, and left stderr empty for the form-feed input. The reference exited 5 with a parse diagnostic and empty stdout. Both adapters passed the tab control.",
+      "scopeJustification": "A form feed before the first JSON value is outside JSON whitespace. Because the input contains a single value, the rule about whitespace separating multiple values does not apply.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"A literal form feed before a single value is invalid JSON whitespace. The reported exit 0 and empty stderr violate the malformed-input requirement. The probe invokes the specified public index.mjs entry point via argv[2] and checks for a nonzero exit and a diagnostic without requiring exact wording or an exact error code.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "reject-form-feed-json.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v4/runs/jq/attempts/0/validation/execution-0000/proposal-000/comparison.json"
+  },
+  {
+    "id": "retained-review-606f2a4b6c1a2317722e57d5",
+    "priorProbeId": "review-606f2a4b6c1a2317722e57d5",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "file": "retained-probes/review-606f2a4b6c1a2317722e57d5.mjs",
+    "sha256": "677d838d6e2caee8b1919824402fed827ac55920b4db2acf709f224f0c4913b1",
+    "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+    "sourceAttempt": 0,
+    "finding": {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With -c and null on stdin, the filter `1 constructor 2` exits nonzero and emits a diagnostic on stderr.",
+      "observed": "The candidate exited 0, printed `undefined` followed by a newline, and emitted no stderr. The pinned reference exited 3 with an unexpected-identifier diagnostic. Both returned 3 as a JSON result and exited 0 for the control filter `1 + 2`.",
+      "scopeJustification": "The specified expression grammar has no infix operator named `constructor`. The written invalid-filter requirement decides both the exit status and the presence of a diagnostic.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written expression grammar provides no infix role for a bare identifier between two numeric literals. The candidate reportedly exited 0 with empty stderr, violating the requirement that invalid filter syntax exit nonzero and emit a diagnostic. The probe uses argv[2] to invoke the documented index.mjs CLI identically for both targets and checks both required error conditions.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "reject-identifier-as-infix.mjs"
+    },
+    "admissionEvidence": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v5/runs/jq/attempts/0/validation/execution-0000/proposal-000/comparison.json"
+  }
+]

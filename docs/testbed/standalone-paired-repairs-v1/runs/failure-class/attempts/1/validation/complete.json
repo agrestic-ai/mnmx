@@ -1,0 +1,30 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "60a5685443fef571823e2288dba886044ccca9460565b964558ccd31e0232417",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-c0ae44ca7dfee4dbb1d0d256",
+        "attempt": 1,
+        "index": 0,
+        "goalId": "ninja-build",
+        "entryId": "graph",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "graph",
+          "requirementQuote": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge. A phony output does not have to exist on disk. An inputless phony edge whose output is absent is always dirty and dirties its consumers on every invocation. An existing file not declared as an output is not an explicit build target and an explicit request for it fails.",
+          "expected": "With `src` containing `payload\\n`, `p0` depending on `src`, and `p1` through `p6000` each depending on the previous phony target, a default build of `out6000` depending on `p6000` should exit 0 and write `payload\\n` to `out6000`.",
+          "observed": "Both adapters passed the control ending at `p3`. In two runs of the longer chain, the candidate exited 1 with `Maximum call stack size exceeded` and produced no `out6000`. The reference exited 0 and wrote `payload\\n` in both runs.",
+          "scopeJustification": "The graph is acyclic and uses ordinary phony edges, one shell command and a declared default target. The goal sets no graph depth limit. The assertion checks successful graph execution and output contents without imposing a performance target.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written graph requirements cover acyclic phony dependencies and declared default targets without a depth limit. The candidate reportedly exited nonzero with a stack overflow and produced no output for this valid graph. The probe uses argv[2] to invoke the documented CLI for both targets and checks exit status and output contents. The reported failure concerns build completion, independent of the probe's timeout.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "deep-phony-chain.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "176d4f3823eea4a28da61dc9351ff3d2095abca093d1a3f09d1dd57944eab74e"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

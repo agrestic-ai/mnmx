@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "An authenticated getAllProjects request with empty named params and no id is a notification and produces no JSON-RPC response object.",
+  "observed": "Both targets returned a result for the control with id 71. After omitting the id, the candidate returned {\"jsonrpc\":\"2.0\",\"id\":null,\"result\":[]} and the reference returned an empty HTTP response body.",
+  "scopeJustification": "JSON-RPC 2.0 defines requests with an omitted id as notifications and requires servers to suppress JSON-RPC replies to them.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"An omitted ID makes this call a JSON-RPC 2.0 notification, so the reported result object with a null ID violates the contract. However, the probe also requires a 2xx HTTP status and an empty or whitespace-only body. The written contract does not prescribe that HTTP representation; the probe should test for the absence of a JSON-RPC response rather than enforce those extra conditions.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "rpc-notification.mjs"
+}

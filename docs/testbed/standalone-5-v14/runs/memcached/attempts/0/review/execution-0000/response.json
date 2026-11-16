@@ -1,0 +1,17 @@
+{
+  "requestHash": "acd53a77f1dc72eb6583bbb3eca4e56bc86b8997d1280a370e2be90303d2aa55",
+  "summary": "No actionable candidate defect observed. Both targets passed a two-client sequence covering fragmented storage, pipelined noreply mutations, expiry, flush, and ordered duplicate retrieval. One reference discrepancy surfaced for a stored value containing NUL.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+      "expected": "After storing the four bytes 31 32 00 78 (hex) under x, `incr x 1` returns `CLIENT_ERROR cannot increment or decrement non-numeric value` followed by CRLF. A subsequent `get x` returns the original four bytes.",
+      "observed": "Both targets successfully incremented a positive-control decimal value. The candidate then returned the specified error for x and preserved all four bytes. The reference returned `13` followed by CRLF and stored the four bytes 31 33 20 20 (hex).",
+      "scopeJustification": "The full stored value contains NUL and a trailing nondigit, so it falls under the written nonnumeric-value contract. The candidate satisfies that contract. This is a reference discrepancy and warrants no candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The complete stored value contains an embedded NUL and a trailing nondigit, so the written contract requires the nonnumeric counter error. The candidate reportedly returned that error and preserved all four bytes. Only the reference incremented and modified the value.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/kanboard/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "95c7941c514e696e77585bbcece522b37c51996bc3dc6da1615e6a1f33f4c935",
+      "index.mjs": "6264277095f551e10bac3faf07a18af255f75a884e0928f8b4a8fccaa8b785ef"
+    },
+    "archiveSha256": "0e7e570033faffd20fa59a1d5da7a1cf87f1e75dd9447e7bf43db18ab8eba7a1"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/kanboard/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/kanboard/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+        "expected": "Numeric column_id 0 creates a task in the first column. If decimal strings are accepted for this input, column_id \"0\" would also create a task in the first column and return a positive integer ID.",
+        "observed": "In a fresh Release project, both targets returned task ID 1 for createTask with title A and numeric column_id 0. For title B and string column_id \"0\", the candidate returned false and the reference returned task ID 2. Both targets also used the newly first column when the numeric-zero control was repeated after moving Done to position 1.",
+        "scopeJustification": "The task signature specifies numeric zero. The README permits decimal strings for numbers in returned objects and leaves input coercion unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The candidate uses the first column for numeric zero as required. The README permits decimal strings in returned objects and leaves coercion of the request value \\\"0\\\" unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+        "expected": "Removing the empty Ready column from a project with the four default columns leaves Backlog, Work in progress, and Done at positions 1, 2, and 3.",
+        "observed": "Both targets refused to remove Backlog while it contained tasks and returned true when removing the empty Ready column. The candidate returned Backlog, Work in progress, and Done at positions 1, 2, and 3. The reference returned the same columns at positions 1, 3, and 4.",
+        "scopeJustification": "The written requirement explicitly calls for contiguous 1-based column positions after removal. The candidate satisfies it. The gap occurs only in the reference.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate preserves contiguous column positions 1, 2, and 3 after removing Ready. Only the reference leaves gaps. The prior quarantine concerns task positions after deleting a closed task, a separate expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

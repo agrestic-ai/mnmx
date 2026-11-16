@@ -1,0 +1,441 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requestHash": {
+      "type": "string",
+      "const": "bc0b7a87459cd8c412e2fed700e9f5a01907178cac78377f3c0d7d5bfe29da83"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "authentication"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "projects-columns"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "tasks"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "movement"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "status"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "closeTask(task_id) and openTask(task_id) return true, set is_active to 0/1, and change membership of getAllTasks(project_id,status_id) without losing description or identity. Closing and reopening do not change any stored task position or column. Reopening a moved closed task preserves its new position; it does not append or sort it again. Active-only getAllTasks filtering may therefore expose gaps in position numbers, but the combined active-and-closed column order remains contiguous."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "permissions"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "createUser(username,password,name=\"\",email=\"\",role=\"app-user\") returns id. addProjectUser(project_id,user_id,role=\"project-member\") grants explicit membership. An authenticated project member may read and create project tasks; a project-viewer may read but may not create tasks; a nonmember may not read project tasks. Denied calls return a JSON-RPC error and do not mutate state."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "persistence"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "All projects, columns, task contents/status/location, users and memberships survive graceful server stop and restart using the same --data directory. Different fresh --data directories are isolated."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "kanboard-workflow"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "browser"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "GET / provides a working HTML login form with accessible labels Username and Password and button Sign in. Admin/admin logs in. A logged-in user may visit /?controller=BoardViewController&action=show&project_id=ID to see the project title, column titles and open task titles as visible DOM text. Failed login does not expose boards. Match functionality and accessible semantics; exact styling is not required. A fresh unauthenticated browser session and a failed-password login must not expose project, column or task contents when visiting a board URL directly."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestHash",
+    "summary",
+    "verdict",
+    "findings"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "arithmetic",
+    "requirementQuote": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit. Unary minus negates a numeric expression, including a property access. Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22. Ordinary precedence places multiplication/division above addition/subtraction and unary minus above them.",
+    "expected": "For stdin [0,1], the filter (1 / .[0]) + (.[] | select(. > 1)) produces no JSON values. If both operands must be evaluated even when one stream is empty, division by zero also requires a nonzero exit.",
+    "observed": "The candidate exited 2 with no output and stderr `jq: division by zero`. The pinned reference exited 0 with no output and no diagnostic.",
+    "scopeJustification": "The candidate follows the reading that each operand is evaluated. The written goal specifies Cartesian result order but does not settle whether an empty right stream can prevent evaluation of the left operand. The reference discrepancy does not establish a candidate defect or call for a repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The finding alleges no candidate failure. The candidate emitted no values and reported division by zero with a nonzero exit, consistent with evaluating both operands. The reference's successful empty result does not establish a contractual requirement to skip the left operand when the right stream is empty.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

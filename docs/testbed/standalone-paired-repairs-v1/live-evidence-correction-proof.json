@@ -1,0 +1,94 @@
+{
+  "initialFrozenIdentity": {
+    "files": {
+      "BUILDER-REPORT.md": "7305866cab73d1dda17820762f008ecf45a0c3fe7a544e9bc0a176d5715f341c",
+      "index.mjs": "5c284f38b60deb8a526081c0baa15c1f69c0a1513fcd1426bae56be3524f35b9"
+    },
+    "archiveSha256": "120fc0b2a77ab06e3a46f2f6e84b947d28ff5bcd1855661f0b0fa5438e79afab"
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "phase": "review",
+      "requestSha256": "4976d42eda0f5ddf76e7109c65c3431b274a5e069b02e9d83c3a19e2a7afda6b",
+      "candidateFilesMatchInitialFreeze": true,
+      "providerSessions": [
+        "01a1e27a-3edb-7c20-8f16-c701e61a9244",
+        "01a1e27b-875a-7500-ad88-c77628e45f99"
+      ],
+      "complete": false,
+      "admitted": 0,
+      "quarantined": 3,
+      "reasons": [
+        {
+          "reason": "ambiguous",
+          "blocksAcceptance": false,
+          "detail": "Finding is not explicitly required by the frozen goals"
+        },
+        {
+          "reason": "invalid-probe",
+          "blocksAcceptance": true,
+          "detail": "Probe must name a relative .mjs file"
+        },
+        {
+          "reason": "ambiguous",
+          "blocksAcceptance": false,
+          "detail": "Finding is not explicitly required by the frozen goals"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "phase": "evidence-review-1",
+      "requestSha256": "d52fc4c27b1b5cf53e53f94aeb4a6bb356e70617d375eb47dcc9fd60dc459b77",
+      "candidateFilesMatchInitialFreeze": true,
+      "providerSessions": [
+        "01a1e27b-c8d7-7693-a410-16f40d76403f",
+        "01a1e27c-b550-7780-9dc1-cd8140710d0c"
+      ],
+      "complete": false,
+      "admitted": 0,
+      "quarantined": 1,
+      "reasons": [
+        {
+          "reason": "invalid-probe",
+          "blocksAcceptance": true,
+          "detail": "Probe must name a relative .mjs file"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "phase": "evidence-review-2",
+      "requestSha256": "6f40ba6b87e8e93e06ed7bf9bff10ccf3b1b629fecd64f4fb6757e2d0f22569e",
+      "candidateFilesMatchInitialFreeze": true,
+      "providerSessions": [
+        "01a1e27c-f47c-7fd2-a927-970b87844385",
+        "01a1e27d-9cb0-74c1-9ffe-595fffcce475"
+      ],
+      "complete": true,
+      "admitted": 0,
+      "quarantined": 1,
+      "reasons": [
+        {
+          "reason": "original-failed",
+          "blocksAcceptance": false,
+          "detail": "The same executable did not pass on the pinned original"
+        }
+      ]
+    }
+  ],
+  "artifactAttemptDuringCorrection": 0,
+  "initialBuilderExecutionExists": false,
+  "firstRepairAttempt": 1,
+  "artifactRepairBudget": 2,
+  "evidenceAggregateComplete": true,
+  "supplementalFilesystemOrdering": {
+    "evidenceCompleteMtimeNs": 1794801260343860318,
+    "firstRepairRequestMtimeNs": 1794801260369805502,
+    "qualification": "Observed filesystem ordering supplements stage evidence; mtimes are not cryptographic timestamps."
+  },
+  "interpretation": "Two review-only correction rounds completed evidence on the same frozen source before the first artifact repair. The final executable assertion failed on the original and was quarantined; no candidate defect was admitted or repaired through this correction.",
+  "scopeQualification": "Both implementations skipped a retry after a failed rebuild overwrote a previously successful output. The goal forbids recording failed commands as successful/up-to-date; whether this exact prior-success overwrite sequence requires a retry remains an unresolved contract interpretation. A shared probe failure alone does not establish an original defect.",
+  "strategyConfound": "Repair strategy is not supplied to reviewers and had not run yet; these retries are not attributable to failure-class repair instructions."
+}

@@ -1,0 +1,445 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 2,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 1,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "A generator writes `payload` to `.rebuild-ninja-state.json`, and its dependent copies those exact bytes into `result`. Both files retain `payload` across the unchanged second invocation, matching the `plain` and `control` files in the parallel fixture branch.",
+        "observed": "Both candidate invocations exited 0. The candidate replaced the declared output with build-state JSON, and `result` contained build-state JSON after both invocations. The `plain` and `control` files contained `payload`. The reference exited 0 and preserved `payload` in all four files across both invocations.",
+        "scopeJustification": "The declared output is a permitted ASCII relative filename. The requirements make file contents and command side effects observable and reserve no such filename. Persisting build state must preserve the declared output and the bytes available to its consumer.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract makes command-produced file contents observable and permits this relative output filename. The probe uses argv[2] and the documented CLI for either target, then reads only declared fixture outputs. The reported overwrite changes the generator's output and the bytes its dependent copies, violating the contract regardless of the build-state format.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "declared-output-state-collision.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-7ecc45e25f51ab14c2f90e17",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import {spawnSync} from 'node:child_process';\nimport {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\n\nconst entry = resolve(process.argv[2], 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-output-collision-'));\ntry {\n  writeFileSync(join(cwd, 'build.ninja'), `rule generate\n  command = printf '%s' payload > $out\nrule copy\n  command = cat $in > $out\nbuild plain: generate\nbuild .rebuild-ninja-state.json: generate\nbuild control: copy plain\nbuild result: copy .rebuild-ninja-state.json\ndefault control result\n`);\n  const run = () => spawnSync(process.execPath, [entry], {cwd, encoding: 'utf8', timeout: 5000});\n  const read = file => existsSync(join(cwd, file)) ? readFileSync(join(cwd, file), 'utf8') : null;\n  const first = run();\n  const snapshot = () => Object.fromEntries(['control', 'result', 'plain', '.rebuild-ninja-state.json'].map(file => [file, read(file)]));\n  const before = snapshot();\n  const second = first.status === 0 ? run() : null;\n  const after = snapshot();\n  const infrastructure = [first, second].some(r => r?.error && r.error.code !== 'ETIMEDOUT');\n  const matches = first.status === 0 && second?.status === 0 &&\n    [before, after].every(files => Object.values(files).every(content => content === 'payload'));\n  console.log(JSON.stringify({\n    status: infrastructure ? 'infrastructure' : matches ? 'pass' : 'fail',\n    detail: JSON.stringify({exits: [first.status, second?.status], before, after, stderr: [first.stderr, second?.stderr], errors: [first.error?.message, second?.error?.message]}),\n  }));\n} finally {\n  rmSync(cwd, {recursive: true, force: true});\n}\n",
+        "failing": true,
+        "sha256": "fd964f956dab2eff21452f85b2a84280c3a02805bfef309c64a116a750ecfe5d",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0000-fd964f956dab2eff.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0000-fd964f956dab2eff.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import {mkdtempSync, writeFileSync, readFileSync, utimesSync, rmSync, existsSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\nimport {spawnSync} from 'node:child_process';\n\nconst fixture = mkdtempSync(join(tmpdir(), 'ninja-phony-'));\nlet result;\ntry {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  const run = () => {\n    const child = spawnSync(process.execPath, [entry], {cwd: fixture, encoding: 'utf8', timeout: 5000});\n    if (child.error) throw child.error;\n    return child;\n  };\n  const file = name => join(fixture, name);\n  const put = (name, data) => writeFileSync(file(name), data);\n  const stamp = (name, age) => {\n    const time = new Date(Date.now() - age);\n    utimesSync(file(name), time, time);\n  };\n  put('build.ninja', 'rule copy\\n  command = cp source out\\nbuild alias1: phony source\\nbuild alias2: phony alias1\\nbuild out: copy alias2\\n');\n  put('source', 'first');\n  stamp('source', 90000);\n  const initial = run();\n  if (initial.status !== 0 || !existsSync(file('out')) || readFileSync(file('out'), 'utf8') !== 'first') {\n    result = {status:'fail', detail:`Initial build failed to copy first content (exit ${initial.status}): ${initial.stderr}`};\n  } else {\n    stamp('out', 60000);\n    put('source', 'second');\n    stamp('source', 30000);\n    const changed = run();\n    const actual = existsSync(file('out')) ? readFileSync(file('out'), 'utf8') : null;\n    result = {status:changed.status === 0 && actual === 'second' ? 'pass' : 'fail', detail:`Initial content first; after updating source through two phony aliases, exit ${changed.status} and out contains ${JSON.stringify(actual)}`};\n  }\n} catch (error) {\n  result = {status:'infrastructure', detail:String(error)};\n} finally {\n  rmSync(fixture, {recursive:true, force:true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "217ee3f2d22cce8785d2edfd0fb4017b54093dc05371f98edd44566fc07641a9",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0001-217ee3f2d22cce87.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0001-217ee3f2d22cce87.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-f02901a8ae51170c1d79e6af",
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "source": "import {mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\nimport {spawnSync} from 'node:child_process';\n\nconst fixture = mkdtempSync(join(tmpdir(), 'ninja-variable-'));\nlet result;\ntry {\n  const manifest = [\n    '__proto__ = global',\n    'rule emit',\n    '  command = echo ${__proto__} > $out',\n    'build global-output: emit',\n    'build edge-output: emit',\n    '  __proto__ = local',\n    'default global-output edge-output',\n    '',\n  ].join('\\n');\n  writeFileSync(join(fixture, 'build.ninja'), manifest);\n  const entry = resolve(process.argv[2], 'index.mjs');\n  const child = spawnSync(process.execPath, [entry], {cwd: fixture, encoding:'utf8', timeout:5000});\n  if (child.error) throw child.error;\n  const output = name => {\n    const file = join(fixture, name);\n    return existsSync(file) ? readFileSync(file, 'utf8').trim() : null;\n  };\n  const global = output('global-output');\n  const edge = output('edge-output');\n  result = {\n    status: child.status === 0 && global === 'global' && edge === 'local' ? 'pass' : 'fail',\n    detail: `Exit ${child.status}; global-output=${JSON.stringify(global)}, edge-output=${JSON.stringify(edge)}. ${child.stderr.trim()}`,\n  };\n} catch (error) {\n  result = {status:'infrastructure', detail:String(error)};\n} finally {\n  rmSync(fixture, {recursive:true, force:true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "213f696b1e2dae4f259ad98888b4c4c8c200d80a6c678c648ff934d4f622291a",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0002-213f696b1e2dae4f.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0002-213f696b1e2dae4f.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-d005c38fec9d94a6302b2222",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nfunction judge() {\n  const entry = join(resolve(process.argv[2]), 'index.mjs');\n  if (!existsSync(entry)) return {status: 'fail', detail: 'Missing index.mjs'};\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-no-op-'));\n  try {\n    writeFileSync(join(cwd, 'build.ninja'), [\n      'rule stamp',\n      '  command = echo ran >> $out',\n      'build ordinary: stamp',\n      'build __proto__: stamp',\n      'default ordinary __proto__',\n      ''\n    ].join('\\n'));\n    const run = () => {\n      const result = spawnSync(process.execPath, [entry, '-j', '1'], {cwd, encoding: 'utf8', timeout: 5000});\n      if (result.error) throw result.error;\n      return result.status;\n    };\n    const read = name => existsSync(join(cwd, name)) ? readFileSync(join(cwd, name), 'utf8') : null;\n    const first = run();\n    const before = ['ordinary', '__proto__'].map(read);\n    if (first !== 0 || before.some(value => value !== 'ran\\n')) {\n      return {status: 'fail', detail: 'Initial build exit ' + first + ', outputs ' + JSON.stringify(before)};\n    }\n    const second = run();\n    const after = ['ordinary', '__proto__'].map(read);\n    return {\n      status: second === 0 && after.every(value => value === 'ran\\n') ? 'pass' : 'fail',\n      detail: 'Initial exit 0 with one line in each output. Unchanged rebuild exit ' + second +\n        ', ordinary=' + JSON.stringify(after[0]) + ', __proto__=' + JSON.stringify(after[1])\n    };\n  } finally {\n    rmSync(cwd, {recursive: true, force: true});\n  }\n}\n\nlet result;\ntry { result = judge(); } catch (error) { result = {status: 'infrastructure', detail: String(error)}; }\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "555853d87bbf434756b13df1f96c8c3e1579be4ed1fe8235abdfb0c460441882",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0003-555853d87bbf4347.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0003-555853d87bbf4347.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-aad9376f8c1da3b752fa1cde",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import fs from 'node:fs';\nimport os from 'node:os';\nimport path from 'node:path';\nimport { spawnSync } from 'node:child_process';\n\nconst target = path.resolve(process.argv[2], 'index.mjs');\nconst cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ninja-missing-output-'));\nconst file = name => path.join(cwd, name);\nconst read = name => fs.existsSync(file(name)) ? fs.readFileSync(file(name), 'utf8') : null;\nconst run = () => {\n  const result = spawnSync(process.execPath, [target, 'final'], {\n    cwd, encoding: 'utf8', timeout: 5000\n  });\n  if (result.error) throw result.error;\n  return result;\n};\nlet evidence;\ntry {\n  fs.writeFileSync(file('build.ninja'), `rule generate\n  command = cat payload > mid && touch -r stamp mid\nrule consume\n  command = cat mid > final\nbuild mid: generate\nbuild final: consume mid\n`);\n  fs.writeFileSync(file('payload'), 'first');\n  fs.writeFileSync(file('stamp'), '');\n  const old = new Date(Date.now() - 60_000);\n  fs.utimesSync(file('stamp'), old, old);\n  const initial = run();\n  const initialFinal = read('final');\n  if (initial.status !== 0 || initialFinal !== 'first') {\n    evidence = { status: 'fail', detail: `Initial exit ${initial.status}, final=${JSON.stringify(initialFinal)}, stderr=${initial.stderr.trim()}` };\n  } else {\n    fs.unlinkSync(file('mid'));\n    fs.writeFileSync(file('payload'), 'second');\n    const rebuilt = run();\n    const mid = read('mid');\n    const final = read('final');\n    evidence = {\n      status: rebuilt.status === 0 && mid === 'second' && final === 'second' ? 'pass' : 'fail',\n      detail: `After deleting mid, exit ${rebuilt.status}, regenerated mid=${JSON.stringify(mid)}, dependent final=${JSON.stringify(final)}`\n    };\n  }\n} catch (error) {\n  evidence = { status: 'infrastructure', detail: String(error) };\n} finally {\n  fs.rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(evidence));\n",
+        "sha256": "7a9729bb22c9ccd3f7e8cfcb8095a29115d447f6b188feaa739e24a2deb40656",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0004-7a9729bb22c9ccd3.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0004-7a9729bb22c9ccd3.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+        "goalId": "ninja-build",
+        "entryId": "order-only",
+        "source": "import fs from 'node:fs';\nimport os from 'node:os';\nimport path from 'node:path';\nimport { spawnSync } from 'node:child_process';\n\nfunction check() {\n  const target = path.resolve(process.argv[2], 'index.mjs');\n  if (!fs.existsSync(target)) return { status: 'fail', detail: 'Missing index.mjs' };\n  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ninja-order-'));\n  const file = name => path.join(cwd, name);\n  const read = name => fs.existsSync(file(name)) ? fs.readFileSync(file(name), 'utf8') : null;\n  try {\n    fs.writeFileSync(file('build.ninja'), [\n      'rule copy', '  command = cat src > $out',\n      'rule record', '  command = echo ran >> $out',\n      'build mid: copy src', 'build alias: phony || mid',\n      'build final: record alias', 'default final', ''\n    ].join('\\n'));\n    const run = () => spawnSync(process.execPath, [target], { cwd, encoding: 'utf8', timeout: 5000 });\n    fs.writeFileSync(file('src'), 'first');\n    const first = run();\n    if (first.error) return { status: 'infrastructure', detail: first.error.message };\n    if (first.status !== 0 || read('mid') !== 'first' || read('final') !== 'ran\\n') {\n      return { status: 'fail', detail: `Initial build exit ${first.status}, mid=${JSON.stringify(read('mid'))}, final=${JSON.stringify(read('final'))}, stderr=${first.stderr}` };\n    }\n    fs.writeFileSync(file('src'), 'second');\n    fs.utimesSync(file('mid'), 1, 1);\n    const second = run();\n    if (second.error) return { status: 'infrastructure', detail: second.error.message };\n    const mid = read('mid');\n    const final = read('final');\n    return {\n      status: second.status === 0 && mid === 'second' && final === 'ran\\n' ? 'pass' : 'fail',\n      detail: `Initial build wrote first to mid and one line to final. Rebuild exit ${second.status}, mid=${JSON.stringify(mid)}, final=${JSON.stringify(final)}`\n    };\n  } finally {\n    fs.rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\nlet result;\ntry {\n  result = check();\n} catch (error) {\n  result = { status: 'infrastructure', detail: error.message };\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "081d663cc01f62016d456024f7a2d5c457b12b92a2e7d94e6e48d3345d5968ef",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0005-081d663cc01f6201.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0005-081d663cc01f6201.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-137e236524291c06fcdc84fe",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import {mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync} from 'node:fs';\nimport {spawnSync} from 'node:child_process';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\n\nlet cwd;\nlet result;\ntry {\n  cwd = mkdtempSync(join(tmpdir(), 'ninja-output-'));\n  const entry = join(resolve(process.argv[2]), 'index.mjs');\n  const output = '.ninja-rebuild-state.json';\n  writeFileSync(join(cwd, 'build.ninja'), [\n    'rule render',\n    '  command = printf payload >> $out',\n    'build ordinary: render',\n    'build ' + output + ': render',\n    'default ordinary ' + output,\n    ''\n  ].join('\\n'));\n  const run = () => {\n    const invocation = spawnSync(process.execPath, [entry], {cwd, encoding: 'utf8', timeout: 5000});\n    if (invocation.error) throw invocation.error;\n    return invocation;\n  };\n  const contents = name => existsSync(join(cwd, name)) ? readFileSync(join(cwd, name), 'utf8') : null;\n  const first = run();\n  const initial = [contents('ordinary'), contents(output)];\n  const second = run();\n  const after = [contents('ordinary'), contents(output)];\n  const matches = values => values.every(value => value === 'payload');\n  result = {\n    status: first.status === 0 && second.status === 0 && matches(initial) && matches(after) ? 'pass' : 'fail',\n    detail: JSON.stringify({exits: [first.status, second.status], initial, after, stderr: [first.stderr, second.stderr]})\n  };\n} catch (error) {\n  result = {status: 'infrastructure', detail: String(error)};\n} finally {\n  if (cwd) rmSync(cwd, {recursive: true, force: true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "910bd4cc924fbc8f08fe4a7a128eeb226fe92c672e10223eedd72246298bc2ed",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0006-910bd4cc924fbc8f.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0006-910bd4cc924fbc8f.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-8ebade53661f13018e73795c",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst entry = join(resolve(process.argv[2]), 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-sibling-mtime-'));\nlet result;\ntry {\n  const run = () => spawnSync(process.execPath, [entry], {\n    cwd, encoding: 'utf8', timeout: 8000,\n  });\n  const read = name => existsSync(join(cwd, name)) ? readFileSync(join(cwd, name), 'utf8') : null;\n  const outcome = (status, detail) => ({ status, detail });\n  if (!existsSync(entry)) {\n    result = outcome('fail', 'Missing index.mjs');\n  } else {\n    writeFileSync(join(cwd, 'build.ninja'), [\n      'rule pair',\n      '  command = touch -t 202001010000 a && touch -t 202001030000 b',\n      'rule consumer',\n      '  command = echo ran >> final && touch -t 202001020000 final',\n      'build a b: pair',\n      'build final: consumer a',\n      'default final',\n      '',\n    ].join('\\n'));\n    const initial = run();\n    const first = read('final');\n    if (initial.error) {\n      result = outcome('infrastructure', initial.error.message);\n    } else if (initial.status !== 0 || first !== 'ran\\n' ||\n               !existsSync(join(cwd, 'a')) || !existsSync(join(cwd, 'b'))) {\n      result = outcome('fail', `Initial exit ${initial.status}, final=${JSON.stringify(first)}, stderr=${initial.stderr}`);\n    } else {\n      const repeat = run();\n      const after = read('final');\n      const detail = `Initial final=${JSON.stringify(first)}. Unchanged rebuild exit ${repeat.status}, final=${JSON.stringify(after)}. Only a is an input of final and a is older than final. b is newer than final.`;\n      result = repeat.error ? outcome('infrastructure', repeat.error.message)\n        : outcome(repeat.status === 0 && after === first ? 'pass' : 'fail', detail);\n    }\n  }\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "a625a01fcd22859db8d3c7ca338b6fd30ea9082344ecf64f1ae7b9c47db7f39c",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0007-a625a01fcd22859d.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0007-a625a01fcd22859d.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-538b098d836005e9519c7696",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { spawnSync } from 'node:child_process';\n\nconst target = resolve(process.argv[2], 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-phony-mtime-'));\nconst out = join(cwd, 'out');\nconst stamp = join(cwd, 'stamp');\nconst run = () => spawnSync(process.execPath, [target], { cwd, encoding: 'utf8', timeout: 5000 });\nconst contents = () => existsSync(out) ? readFileSync(out, 'utf8') : null;\nfunction check() {\n  writeFileSync(join(cwd, 'build.ninja'), 'rule append\\n  command = echo ran >> $out\\nbuild stamp: phony\\nbuild out: append stamp\\n');\n  writeFileSync(stamp, '');\n  const initial = run();\n  const before = contents();\n  if (initial.error || initial.status !== 0 || before !== 'ran\\n') {\n    return { status: 'fail', detail: JSON.stringify({ stage: 'initial build', exit: initial.status, before, stderr: initial.stderr }) };\n  }\n  const unchanged = run();\n  const unchangedContents = contents();\n  if (unchanged.error || unchanged.status !== 0 || unchangedContents !== before) {\n    return { status: 'fail', detail: JSON.stringify({ stage: 'unchanged control', exit: unchanged.status, unchangedContents, stderr: unchanged.stderr }) };\n  }\n  const newer = Math.floor(Date.now() / 1000) - 60;\n  utimesSync(out, newer - 20, newer - 20);\n  utimesSync(stamp, newer, newer);\n  const updated = run();\n  const after = contents();\n  return {\n    status: !updated.error && updated.status === 0 && after === 'ran\\nran\\n' ? 'pass' : 'fail',\n    detail: JSON.stringify({ unchangedContents, inputNewerBySeconds: 20, exit: updated.status, after, stderr: updated.stderr }),\n  };\n}\ntry {\n  console.log(JSON.stringify(check()));\n} catch (error) {\n  console.log(JSON.stringify({ status: 'infrastructure', detail: String(error) }));\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\n",
+        "sha256": "c711aeb37f22ad8c7d15692442a8a46dc8f15dd77ba59d1e4f94fec7aab625b0",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0008-c711aeb37f22ad8c.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0008-c711aeb37f22ad8c.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import {existsSync,mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join,resolve} from 'node:path';\nimport {spawnSync} from 'node:child_process';\n\nconst target = resolve(process.argv[2], 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-input-'));\nlet result;\ntry {\n  if (!existsSync(target)) result = {status:'fail',detail:'Missing index.mjs'};\n  else {\n    const source = '.ninja-rebuild-state.json';\n    const payload = 'user-owned input\\n';\n    writeFileSync(join(cwd, source), payload);\n    writeFileSync(join(cwd, 'build.ninja'), 'rule copy\\n  command = cp $in $out\\nbuild out: copy '+source+'\\n');\n    const runs = [];\n    for (let i=0;i<2;i++) {\n      const run = spawnSync(process.execPath,[target],{cwd,encoding:'utf8',timeout:5000});\n      if (run.error && run.error.code !== 'ETIMEDOUT') throw run.error;\n      const read = name => existsSync(join(cwd,name)) ? readFileSync(join(cwd,name),'utf8') : null;\n      runs.push({exit:run.status,signal:run.signal,input:read(source),output:read('out'),stderr:run.stderr});\n    }\n    result = {status:runs.every(r=>r.exit===0 && r.input===payload && r.output===payload)?'pass':'fail',detail:JSON.stringify(runs)};\n  }\n} catch (error) {\n  result = {status:'infrastructure',detail:String(error)};\n} finally {\n  rmSync(cwd,{recursive:true,force:true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "a44c42d05063797822aa2a4574a58de92ff8b8db668e69fe8baeecfff20ba89e",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0009-a44c42d050637978.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0009-a44c42d050637978.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "source": "import {existsSync,mkdtempSync,writeFileSync,readFileSync,unlinkSync,rmSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join,resolve} from 'node:path';\nimport {spawnSync} from 'node:child_process';\nconst target = resolve(process.argv[2], 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-missing-'));\nlet result;\ntry {\n  if (!existsSync(target)) result = {status:'fail',detail:'Missing index.mjs'};\n  else {\n    writeFileSync(join(cwd,'header'),'present');\n    writeFileSync(join(cwd,'build.ninja'), \"rule make\\n  command = printf 'ran\\\\n' >> $out && printf '$out: header\\\\n' > $out.d\\n  depfile = $out.d\\nbuild out: make | header\\n\");\n    const run = () => {\n      const r = spawnSync(process.execPath,[target],{cwd,encoding:'utf8',timeout:5000});\n      if (r.error && r.error.code !== 'ETIMEDOUT') throw r.error;\n      return {exit:r.status,diagnostic:(r.stdout+r.stderr).trim(),output:existsSync(join(cwd,'out'))?readFileSync(join(cwd,'out'),'utf8'):null};\n    };\n    const initial=run();\n    const unchanged=run();\n    unlinkSync(join(cwd,'header'));\n    const missing=run();\n    const ok=initial.exit===0 && initial.output==='ran\\n' && unchanged.exit===0 && unchanged.output==='ran\\n' && missing.exit>0 && missing.diagnostic.length>0 && missing.output==='ran\\n';\n    result={status:ok?'pass':'fail',detail:JSON.stringify({initial,unchanged,missing})};\n  }\n} catch (error) {\n  result={status:'infrastructure',detail:String(error)};\n} finally {\n  rmSync(cwd,{recursive:true,force:true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "e5f5beda63ae0b9a5a97263dc0370166a28f296b1ec8fd7709738ea5768f7088",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0010-e5f5beda63ae0b9a.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0010-e5f5beda63ae0b9a.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-b0d87b68a12612ed326521c7",
+        "goalId": "ninja-build",
+        "entryId": "depfile",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst target = resolve(process.argv[2]);\nconst depfile = '.ninja-rebuild-state.json';\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-generated-depfile-'));\nlet report;\ntry {\n  const write = (name, body) => writeFileSync(join(cwd, name), body);\n  const read = name => {\n    try {\n      return readFileSync(join(cwd, name), 'utf8');\n    } catch (error) {\n      if (error.code === 'ENOENT') return null;\n      throw error;\n    }\n  };\n  write('src', 'payload\\n');\n  write('build.ninja', [\n    'rule copy',\n    '  command = cat $in >> $out && echo $out: $in > $dep_path',\n    '  depfile = $dep_path',\n    'build control: copy src',\n    '  dep_path = control.d',\n    'build out: copy src',\n    '  dep_path = ' + depfile,\n    'default control out',\n    '',\n  ].join('\\n'));\n\n  const runs = Array.from({ length: 2 }, () => {\n    const run = spawnSync(process.execPath, [join(target, 'index.mjs')], {\n      cwd, encoding: 'utf8', timeout: 5000,\n    });\n    return {\n      exit: run.status,\n      error: run.error?.code,\n      signal: run.signal,\n      stderr: run.stderr?.trim(),\n      control: read('control'),\n      controlDepfile: read('control.d'),\n      out: read('out'),\n      depfile: read(depfile),\n    };\n  });\n  const listsSource = (value, name) => {\n    if (value === null) return false;\n    const fields = value.trim().split(':');\n    return fields.length === 2 && fields[0].trim() === name &&\n      fields[1].trim().split(/\\s+/).join(' ') === 'src';\n  };\n  const pass = runs.every(run => run.exit === 0 &&\n    run.control === 'payload\\n' && listsSource(run.controlDepfile, 'control') &&\n    run.out === 'payload\\n' && listsSource(run.depfile, 'out'));\n  report = {\n    status: runs.some(run => run.error && run.error !== 'ETIMEDOUT')\n      ? 'infrastructure' : pass ? 'pass' : 'fail',\n    detail: JSON.stringify(runs),\n  };\n} catch (error) {\n  report = { status: 'infrastructure', detail: String(error) };\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(report));\n",
+        "sha256": "b3ea8326dfcf024f758adcbe62bf91d1f5d1f65821e686f683109c83f9e397a0",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0011-b3ea8326dfcf024f.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0011-b3ea8326dfcf024f.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-7c9dc5852ee3bd685ed051b4",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync, unlinkSync, utimesSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst target = resolve(process.argv[2], 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-review-'));\nconst write = (file, content) => writeFileSync(join(cwd, file), content);\nconst read = file => {\n  try { return readFileSync(join(cwd, file), 'utf8'); }\n  catch (error) { if (error.code === 'ENOENT') return null; throw error; }\n};\nfunction run() {\n  const result = spawnSync(process.execPath, [target], { cwd, encoding: 'utf8', timeout: 5000 });\n  if (result.error) throw result.error;\n  return result.status;\n}\nlet result;\ntry {\n  write('build.ninja', 'rule copy\\n  command = cp $in $out && test -f guard\\nbuild result: copy input\\n');\n  write('input', 'first');\n  write('guard', '');\n  const initial = run();\n  const first = read('result');\n  unlinkSync(join(cwd, 'guard'));\n  await new Promise(resolve => setTimeout(resolve, 1100));\n  write('input', 'second');\n  utimesSync(join(cwd, 'result'), 1, 1);\n  const failed = run();\n  const partial = read('result');\n  const retry = run();\n  write('guard', '');\n  const recovered = run();\n  const recovery = read('result');\n  const pass = initial === 0 && first === 'first' && failed > 0 &&\n    partial === 'second' && retry > 0 && recovered === 0 && recovery === 'second';\n  result = { status: pass ? 'pass' : 'fail', detail: JSON.stringify({\n    initial, first, failed, partial, retry, recovered, recovery\n  }) };\n} catch (error) {\n  result = { status: 'infrastructure', detail: String(error) };\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "d5440e43d9cd1c6e3900520f0336003d147d4484a3ea993e70d2114937604c95",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0012-d5440e43d9cd1c6e.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0012-d5440e43d9cd1c6e.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-db20bc18a8e03868e7220a42",
+        "goalId": "ninja-build",
+        "entryId": "command-change",
+        "source": "import {mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\nimport {spawnSync} from 'node:child_process';\n\nconst entry = join(resolve(process.argv[2]), 'index.mjs');\nfunction check() {\n  if (!existsSync(entry)) return {status:'fail', detail:'Missing index.mjs'};\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-manifest-switch-'));\n  try {\n    for (const value of ['alpha', 'beta']) {\n      writeFileSync(join(cwd, value + '.ninja'),\n        'rule write\\n  command = echo ' + value + ' > $out\\nbuild out: write\\n');\n    }\n    const steps = [];\n    for (const value of ['alpha', 'beta', 'alpha']) {\n      const run = spawnSync(process.execPath, [entry, '-f', value + '.ninja'], {\n        cwd, encoding:'utf8', timeout:5000, killSignal:'SIGKILL'\n      });\n      if (run.error && run.error.code !== 'ETIMEDOUT') throw run.error;\n      const output = join(cwd, 'out');\n      steps.push({manifest:value, exit:run.status, signal:run.signal,\n        content:existsSync(output) ? readFileSync(output, 'utf8').trim() : null,\n        stderr:run.stderr});\n    }\n    const pass = steps.every(step => step.exit === 0 && step.content === step.manifest);\n    return {status:pass ? 'pass' : 'fail', detail:JSON.stringify(steps)};\n  } finally {\n    rmSync(cwd, {recursive:true, force:true});\n  }\n}\nlet result;\ntry { result = check(); }\ncatch (error) { result = {status:'infrastructure', detail:String(error)}; }\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "71885bb5649bbe8062f84e8ba2ae7cf6b93b3a66c27476c0b5371558b7f5331c",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0013-71885bb5649bbe80.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0013-71885bb5649bbe80.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-32ee371358300e2e39f9b961",
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst entry = resolve(process.argv[2], 'index.mjs');\n\nfunction build(input) {\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-dir-alias-'));\n  try {\n    writeFileSync(join(cwd, 'build.ninja'), `rule prepare\n  command = mkdir dir && echo payload > dir/source\nrule consume\n  command = cat dir/source > $out\nbuild dir: prepare\nbuild out: consume || ${input}\n`);\n    const result = spawnSync(process.execPath, [entry, 'out'], {\n      cwd, encoding: 'utf8', timeout: 5000, killSignal: 'SIGKILL',\n    });\n    if (result.error && result.error.code !== 'ETIMEDOUT') throw result.error;\n    const output = join(cwd, 'out');\n    return {\n      exit: result.status,\n      signal: result.signal,\n      timedOut: result.error?.code === 'ETIMEDOUT',\n      content: existsSync(output) ? readFileSync(output, 'utf8') : null,\n      diagnostic: result.stderr.trim(),\n    };\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\nlet result;\ntry {\n  if (!existsSync(entry)) {\n    result = { status: 'fail', detail: 'Missing public index.mjs entrypoint.' };\n  } else {\n    const control = build('dir');\n    const alias = build('dir/');\n    const succeeds = run => run.exit === 0 && run.content === 'payload\\n';\n    result = {\n      status: succeeds(control) && succeeds(alias) ? 'pass' : 'fail',\n      detail: JSON.stringify({ control, alias }),\n    };\n  }\n} catch (error) {\n  result = { status: 'infrastructure', detail: String(error) };\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "bf62e31b985d3b3ee1878641d9fc137efb30b35ca66c57f357c8a48709657318",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0014-bf62e31b985d3b3e.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0014-bf62e31b985d3b3e.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-c0ae44ca7dfee4dbb1d0d256",
+        "goalId": "ninja-build",
+        "entryId": "graph",
+        "source": "import {spawnSync} from 'node:child_process';\nimport {mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\n\nconst entrypoint = resolve(process.argv[2], 'index.mjs');\nlet cwd;\nlet result;\ntry {\n  cwd = mkdtempSync(join(tmpdir(), 'ninja-phony-chain-'));\n  const run = (depth) => {\n    const manifest = ['rule copy', '  command = cat src > $out', 'build p0: phony src'];\n    for (let i = 1; i <= depth; i++) manifest.push(`build p${i}: phony p${i - 1}`);\n    manifest.push(`build out${depth}: copy p${depth}`, `default out${depth}`, '');\n    writeFileSync(join(cwd, 'build.ninja'), manifest.join('\\n'));\n    const run = spawnSync(process.execPath, [entrypoint], {cwd, encoding: 'utf8', timeout: 20000});\n    if (run.error && run.error.code !== 'ETIMEDOUT') throw run.error;\n    const path = join(cwd, `out${depth}`);\n    return {exit: run.status, signal: run.signal, timeout: run.error?.code,\n      output: existsSync(path) ? readFileSync(path, 'utf8') : null,\n      diagnostic: run.stderr.trim().slice(0, 300)};\n  };\n  writeFileSync(join(cwd, 'src'), 'payload\\n');\n  const control = run(3);\n  const deep = run(6000);\n  const succeeded = (trial) => trial.exit === 0 && trial.output === 'payload\\n';\n  result = {status: succeeded(control) && succeeded(deep) ? 'pass' : 'fail',\n    detail: JSON.stringify({control, deep})};\n} catch (error) {\n  result = {status: 'infrastructure', detail: error.message};\n} finally {\n  if (cwd) rmSync(cwd, {recursive: true, force: true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "176d4f3823eea4a28da61dc9351ff3d2095abca093d1a3f09d1dd57944eab74e",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0015-176d4f3823eea4a2.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0015-176d4f3823eea4a2.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-50ec236bdb48f8de634c61de",
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "source": "import {spawnSync} from 'node:child_process';\nimport {existsSync, mkdtempSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\n\nfunction check() {\n  if (!process.argv[2]) return {status: 'infrastructure', detail: 'Missing target directory argument'};\n  const entry = join(resolve(process.argv[2]), 'index.mjs');\n  if (!existsSync(entry)) return {status: 'fail', detail: 'Missing public index.mjs entrypoint'};\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-directory-alias-'));\n  try {\n    writeFileSync(join(cwd, 'build.ninja'), [\n      'rule make_dir',\n      '  command = mkdir $out',\n      'rule check_dir',\n      '  command = test -d directory && echo ready > $out',\n      'build directory: make_dir',\n      'build result: check_dir directory/',\n      'default result',\n      '',\n    ].join('\\n'));\n    const run = (...args) => {\n      const result = spawnSync(process.execPath, [entry, ...args], {cwd, encoding: 'utf8', timeout: 5000});\n      if (result.error) throw result.error;\n      return {exit: result.status, signal: result.signal, diagnostic: result.stderr.trim()};\n    };\n    const directory = join(cwd, 'directory');\n    const control = run('./directory');\n    const madeDirectory = existsSync(directory) && statSync(directory).isDirectory();\n    if (control.exit !== 0 || !madeDirectory) {\n      return {status: 'fail', detail: JSON.stringify({control, madeDirectory})};\n    }\n    rmdirSync(directory);\n    const dependent = run();\n    const output = join(cwd, 'result');\n    const content = existsSync(output) ? readFileSync(output, 'utf8') : null;\n    const alias = run('directory/');\n    const pass = dependent.exit === 0 && content === 'ready\\n' && alias.exit === 0;\n    return {status: pass ? 'pass' : 'fail', detail: JSON.stringify({control, madeDirectory, dependent, content, alias})};\n  } finally {\n    rmSync(cwd, {recursive: true, force: true});\n  }\n}\n\nlet result;\ntry {\n  result = check();\n} catch (error) {\n  result = {status: 'infrastructure', detail: String(error)};\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "b00cbfd98fa8a65045fc9b5484f7e344193d6a2e5332fb4f3504cc0d6a92975e",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0016-b00cbfd98fa8a650.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0016-b00cbfd98fa8a650.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-0b2792acc31d22e0b11a3ad9",
+        "goalId": "ninja-build",
+        "entryId": "order-only",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst entry = join(resolve(process.argv[2]), 'index.mjs');\nfunction check() {\n  if (!existsSync(entry)) return { status: 'fail', detail: 'Missing index.mjs' };\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-phony-order-'));\n  try {\n    const run = (...args) => {\n      const result = spawnSync(process.execPath, [entry, ...args], { cwd, encoding: 'utf8', timeout: 10000 });\n      if (result.error) throw result.error;\n      return { exit: result.status, signal: result.signal, diagnostic: result.stderr.trim() };\n    };\n    const read = name => existsSync(join(cwd, name)) ? readFileSync(join(cwd, name), 'utf8') : null;\n    writeFileSync(join(cwd, 'build.ninja'), [\n      'rule stage',\n      '  command = printf stage > $out',\n      'rule finish',\n      \"  command = test -f stage && printf 'ran\\\\n' >> $out\",\n      'build stage: stage',\n      'build alias: phony || stage',\n      'build out: finish alias',\n      'default out',\n      '',\n    ].join('\\n'));\n    const initial = run();\n    const first = { stage: read('stage'), out: read('out') };\n    const unchanged = run();\n    const second = read('out');\n    if (initial.exit !== 0 || unchanged.exit !== 0 || first.stage !== 'stage' || first.out !== 'ran\\n' || second !== 'ran\\n') {\n      return { status: 'fail', detail: JSON.stringify({ initial, first, unchanged, second }) };\n    }\n    unlinkSync(join(cwd, 'stage'));\n    const rebuild = run();\n    const stage = read('stage');\n    const out = read('out');\n    return {\n      status: rebuild.exit === 0 && stage === 'stage' && out === 'ran\\n' ? 'pass' : 'fail',\n      detail: JSON.stringify({ initial, first, unchanged, second, rebuild, stage, out }),\n    };\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n}\ntry {\n  console.log(JSON.stringify(check()));\n} catch (error) {\n  console.log(JSON.stringify({ status: 'infrastructure', detail: String(error) }));\n}\n",
+        "sha256": "a66e67d3e80d3f353f063b55338642582fa3b00d9f8770a995b1f4209701b73d",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0017-a66e67d3e80d3f35.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0017-a66e67d3e80d3f35.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-09915f7551020a5c9bbfda58",
+        "goalId": "ninja-build",
+        "entryId": "graph",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nfunction check() {\n  const entry = join(resolve(process.argv[2]), 'index.mjs');\n  if (!existsSync(entry)) return { status: 'fail', detail: 'Missing index.mjs' };\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-multi-phony-'));\n  try {\n    const write = (name, data) => writeFileSync(join(cwd, name), data);\n    const read = name => existsSync(join(cwd, name)) ? readFileSync(join(cwd, name), 'utf8') : null;\n    write('present', 'existing file');\n    write('control', 'existing file');\n    write('build.ninja', [\n      'rule record',\n      \"  command = printf 'ran\\\\n' >> $out\",\n      'build present absent: phony',\n      'build control: phony',\n      'build stable: record control',\n      'build forced: record absent',\n      'default stable forced',\n      '',\n    ].join('\\n'));\n    const runs = [];\n    for (let i = 0; i < 2; i++) {\n      const result = spawnSync(process.execPath, [entry], { cwd, encoding: 'utf8', timeout: 10000 });\n      if (result.error) throw result.error;\n      runs.push({ exit: result.status, stable: read('stable'), forced: read('forced'), absent: read('absent'), diagnostic: result.stderr.trim() });\n    }\n    const [first, second] = runs;\n    const pass = runs.every(run => run.exit === 0 && run.stable === 'ran\\n' && run.absent === null)\n      && first.forced === 'ran\\n' && second.forced === 'ran\\nran\\n';\n    return { status: pass ? 'pass' : 'fail', detail: JSON.stringify(runs) };\n  } finally {\n    rmSync(cwd, { recursive: true, force: true });\n  }\n}\n\ntry {\n  console.log(JSON.stringify(check()));\n} catch (error) {\n  console.log(JSON.stringify({ status: 'infrastructure', detail: String(error) }));\n}\n",
+        "sha256": "1f40a6cb0bb806a5384e387208792615cd6a8ff8ec1a51b15fda987fafbbf466",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0018-1f40a6cb0bb806a5.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0018-1f40a6cb0bb806a5.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-579899773ba676c0702bd356",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-review-'));\nconst entry = resolve(process.argv[2], 'index.mjs');\nconst file = name => join(cwd, name);\nconst run = () => {\n  const result = spawnSync(process.execPath, [entry, 'out'], {\n    cwd, encoding: 'utf8', timeout: 5000\n  });\n  if (result.error && result.error.code !== 'ETIMEDOUT') throw result.error;\n  return {\n    exit: result.status, signal: result.signal,\n    diagnostic: result.stderr.trim(),\n    lines: existsSync(file('out')) ? readFileSync(file('out'), 'utf8').trim().split('\\n').length : 0\n  };\n};\nconst setTime = (name, time) => utimesSync(file(name), time, time);\nlet evidence;\ntry {\n  writeFileSync(file('build.ninja'), \"rule consume\\n  command = echo ran >> out\\nbuild stamp: phony\\nbuild out: consume stamp\\n\");\n  writeFileSync(file('stamp'), '');\n  setTime('stamp', Math.floor(Date.now() / 1000) - 90);\n  const first = run();\n  const steady = run();\n  const now = Math.floor(Date.now() / 1000);\n  setTime('out', now - 30);\n  setTime('stamp', now - 10);\n  const changed = run();\n  evidence = {\n    status: [first, steady, changed].every(r => r.exit === 0) &&\n      first.lines === 1 && steady.lines === 1 && changed.lines === 2 ? 'pass' : 'fail',\n    detail: JSON.stringify({ first, steady, changed })\n  };\n} catch (error) {\n  evidence = { status: 'infrastructure', detail: String(error) };\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(evidence));\n",
+        "sha256": "f80505f02a0c1b31f527128fff2df3a8dd5e91113c77186ac3c0e74fa9c51383",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0019-f80505f02a0c1b31.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0019-f80505f02a0c1b31.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-41ccc9442463fd2dbc07ae37",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-review-'));\nconst entry = resolve(process.argv[2], 'index.mjs');\nconst file = name => join(cwd, name);\nconst run = () => {\n  const result = spawnSync(process.execPath, [entry, 'out'], {\n    cwd, encoding: 'utf8', timeout: 5000\n  });\n  if (result.error && result.error.code !== 'ETIMEDOUT') throw result.error;\n  return {\n    exit: result.status, signal: result.signal,\n    diagnostic: result.stderr.trim(),\n    lines: existsSync(file('out')) ? readFileSync(file('out'), 'utf8').trim().split('\\n').length : 0\n  };\n};\nconst setTime = (name, time) => utimesSync(file(name), time, time);\nlet evidence;\ntry {\n  writeFileSync(file('build.ninja'), \"rule consume\\n  command = echo ran >> out\\nrule pair\\n  command = touch a b\\nbuild a b: pair source\\nbuild alias: phony b\\nbuild out: consume alias\\n\");\n  writeFileSync(file('source'), '');\n  setTime('source', Math.floor(Date.now() / 1000) - 90);\n  const first = run();\n  const steady = run();\n  const now = Math.floor(Date.now() / 1000);\n  setTime('out', now - 30);\n  setTime('b', now - 50);\n  setTime('a', now - 10);\n  const changed = run();\n  evidence = {\n    status: [first, steady, changed].every(r => r.exit === 0) &&\n      first.lines === 1 && steady.lines === 1 && changed.lines === 1 ? 'pass' : 'fail',\n    detail: JSON.stringify({ first, steady, changed })\n  };\n} catch (error) {\n  evidence = { status: 'infrastructure', detail: String(error) };\n} finally {\n  rmSync(cwd, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(evidence));\n",
+        "sha256": "57269f6e59bc661cb084993a455521e4daffd08195fd493cc17d2157e767613b",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0020-57269f6e59bc661c.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0020-57269f6e59bc661c.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-5275db8f053bd6942e7c0839",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import { spawnSync } from 'node:child_process';\nimport { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\n\nconst target = resolve(process.argv[2], 'index.mjs');\nfunction probe() {\n  if (!existsSync(target)) return {status:'fail', detail:'Missing index.mjs'};\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-sibling-'));\n  const file = name => join(cwd, name);\n  function run() {\n    const r = spawnSync(process.execPath, [target], {cwd, encoding:'utf8', timeout:5000});\n    if (r.error && r.error.code !== 'ETIMEDOUT') throw r.error;\n    return {exit:r.status, error:r.error?.code, diagnostic:r.stderr.trim()};\n  }\n  function read(name) {\n    return existsSync(file(name)) ? readFileSync(file(name), 'utf8') : null;\n  }\n  try {\n    writeFileSync(file('build.ninja'), [\n      'rule pair', '  command = printf old > a && printf old > b',\n      'rule copy', '  command = cat $in > $out',\n      'build a b: pair', 'build final: copy b', 'default final', ''\n    ].join('\\n'));\n    const initial = run();\n    const first = [read('a'), read('b'), read('final')];\n    const now = Date.now()/1000;\n    utimesSync(file('a'), now-60, now-60);\n    utimesSync(file('b'), now-60, now-60);\n    utimesSync(file('final'), now-40, now-40);\n    const clean = run();\n    const before = read('final');\n    writeFileSync(file('b'), 'new');\n    utimesSync(file('b'), now-20, now-20);\n    const changed = run();\n    const after = [read('a'), read('b'), read('final')];\n    const pass = initial.exit === 0 && first.every(x => x === 'old') &&\n      clean.exit === 0 && before === 'old' && changed.exit === 0 &&\n      after[0] === 'old' && after[1] === 'new' && after[2] === 'new';\n    return {status:pass?'pass':'fail', detail:JSON.stringify({initial,first,clean,before,changed,after})};\n  } finally {\n    rmSync(cwd, {recursive:true, force:true});\n  }\n}\nlet result;\ntry { result = probe(); }\ncatch (error) { result = {status:'infrastructure', detail:String(error)}; }\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "1b531538ab59ca4cd2e35912a02971bc631112a5a2d3226a1cd6b52ff52d3937",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0021-1b531538ab59ca4c.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0021-1b531538ab59ca4c.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-9b10e1e89964c730d8a06352",
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "source": "import {spawnSync} from 'node:child_process';\nimport {existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\n\nfunction check() {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  if (!existsSync(entry)) return {status: 'fail', detail: 'Missing index.mjs'};\n  const cwd = mkdtempSync(join(tmpdir(), 'ninja-epoch-'));\n  try {\n    writeFileSync(join(cwd, 'build.ninja'), `rule stamp\n  command = printf 'ran\\\\n' >> $out && TZ=UTC touch -t ${'\\u0024'}date $out\nbuild control: stamp\n  date = 197001020000\nbuild epoch: stamp\n  date = 197001010000\n`);\n    const runs = [];\n    for (let i = 0; i < 2; i++) {\n      const run = spawnSync(process.execPath, [entry], {cwd, encoding: 'utf8', timeout: 5000});\n      if (run.error && run.error.code !== 'ETIMEDOUT') throw run.error;\n      const outputs = Object.fromEntries(['control', 'epoch'].map(name => {\n        const file = join(cwd, name);\n        return [name, existsSync(file) ? {text: readFileSync(file, 'utf8'), mtimeMs: statSync(file).mtimeMs} : null];\n      }));\n      runs.push({exit: run.status, timedOut: run.error?.code === 'ETIMEDOUT', stderr: run.stderr, ...outputs});\n    }\n    const pass = runs.every(run => run.exit === 0 &&\n      run.control?.text === 'ran\\n' && run.control.mtimeMs === 86400000 &&\n      run.epoch?.text === 'ran\\n' && run.epoch.mtimeMs === 0);\n    return {status: pass ? 'pass' : 'fail', detail: JSON.stringify(runs)};\n  } finally {\n    rmSync(cwd, {recursive: true, force: true});\n  }\n}\n\nlet result;\ntry {\n  result = check();\n} catch (error) {\n  result = {status: 'infrastructure', detail: String(error)};\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "a06c799200ebdf7f2df45a409576398935cea60d92c58c7fbfe1d9132724e6d8",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0022-a06c799200ebdf7f.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0022-a06c799200ebdf7f.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-fcd177b882b4c7294abf1d57",
+        "goalId": "ninja-build",
+        "entryId": "graph",
+        "source": "import {spawnSync} from 'node:child_process';\nimport {mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\n\nconst cli = resolve(process.argv[2], 'index.mjs');\nconst cwd = mkdtempSync(join(tmpdir(), 'ninja-phony-review-'));\nlet result;\ntry {\n  writeFileSync(join(cwd, 'build.ninja'), `rule append\n  command = echo ran >> $out\nbuild force: phony\nbuild alias: phony force\nbuild direct: append force\nbuild indirect: append alias\nbuild stable: append\ndefault direct indirect stable\n`);\n  const runs = [];\n  for (let i = 0; i < 2; i++) {\n    const run = spawnSync(process.execPath, [cli], {cwd, encoding:'utf8', timeout:5000});\n    if (run.error && run.error.code !== 'ETIMEDOUT') throw run.error;\n    const contents = Object.fromEntries(['direct','indirect','stable'].map(name => {\n      const file = join(cwd, name);\n      return [name, existsSync(file) ? readFileSync(file,'utf8') : null];\n    }));\n    runs.push({exit:run.status, signal:run.signal, stderr:run.stderr, contents});\n  }\n  const valid = runs.every((run, i) => run.exit === 0 &&\n    run.contents.stable === 'ran\\n' &&\n    run.contents.direct === 'ran\\n'.repeat(i + 1) &&\n    run.contents.indirect === 'ran\\n'.repeat(i + 1));\n  result = {status:valid ? 'pass' : 'fail', detail:JSON.stringify(runs)};\n} catch (error) {\n  result = {status:'infrastructure', detail:String(error.stack ?? error)};\n} finally {\n  rmSync(cwd, {recursive:true, force:true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "6efeb882719f9c8b924d0fb37430ec96b926cd0547202620ba076a730fd5874a",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0023-6efeb882719f9c8b.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/0023-6efeb882719f9c8b.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/artifact"
+        ]
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement. Executable repair checks are materialized outside the editable artifact but inside this execution workspace. Read /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/manifest.json and execute every checks[].command array; this manifest is also referenced by repairCheckManifest. Run all checks, including earlier passing checks, and record actual command results or execution failures honestly. Do not modify the check files or manifest. Self-check results do not replace independent acceptance checks."
+  },
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "repairCheckManifest": {
+    "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/build/execution-0000/workspace/repair-checks/manifest.json",
+    "sha256": "ce8e0a184bb7f4a5a15b8da806dfdd7ae9e209705731f95278dca87b06762b2d",
+    "files": {
+      "0000-fd964f956dab2eff.mjs": "fd964f956dab2eff21452f85b2a84280c3a02805bfef309c64a116a750ecfe5d",
+      "0001-217ee3f2d22cce87.mjs": "217ee3f2d22cce8785d2edfd0fb4017b54093dc05371f98edd44566fc07641a9",
+      "0002-213f696b1e2dae4f.mjs": "213f696b1e2dae4f259ad98888b4c4c8c200d80a6c678c648ff934d4f622291a",
+      "0003-555853d87bbf4347.mjs": "555853d87bbf434756b13df1f96c8c3e1579be4ed1fe8235abdfb0c460441882",
+      "0004-7a9729bb22c9ccd3.mjs": "7a9729bb22c9ccd3f7e8cfcb8095a29115d447f6b188feaa739e24a2deb40656",
+      "0005-081d663cc01f6201.mjs": "081d663cc01f62016d456024f7a2d5c457b12b92a2e7d94e6e48d3345d5968ef",
+      "0006-910bd4cc924fbc8f.mjs": "910bd4cc924fbc8f08fe4a7a128eeb226fe92c672e10223eedd72246298bc2ed",
+      "0007-a625a01fcd22859d.mjs": "a625a01fcd22859db8d3c7ca338b6fd30ea9082344ecf64f1ae7b9c47db7f39c",
+      "0008-c711aeb37f22ad8c.mjs": "c711aeb37f22ad8c7d15692442a8a46dc8f15dd77ba59d1e4f94fec7aab625b0",
+      "0009-a44c42d050637978.mjs": "a44c42d05063797822aa2a4574a58de92ff8b8db668e69fe8baeecfff20ba89e",
+      "0010-e5f5beda63ae0b9a.mjs": "e5f5beda63ae0b9a5a97263dc0370166a28f296b1ec8fd7709738ea5768f7088",
+      "0011-b3ea8326dfcf024f.mjs": "b3ea8326dfcf024f758adcbe62bf91d1f5d1f65821e686f683109c83f9e397a0",
+      "0012-d5440e43d9cd1c6e.mjs": "d5440e43d9cd1c6e3900520f0336003d147d4484a3ea993e70d2114937604c95",
+      "0013-71885bb5649bbe80.mjs": "71885bb5649bbe8062f84e8ba2ae7cf6b93b3a66c27476c0b5371558b7f5331c",
+      "0014-bf62e31b985d3b3e.mjs": "bf62e31b985d3b3ee1878641d9fc137efb30b35ca66c57f357c8a48709657318",
+      "0015-176d4f3823eea4a2.mjs": "176d4f3823eea4a28da61dc9351ff3d2095abca093d1a3f09d1dd57944eab74e",
+      "0016-b00cbfd98fa8a650.mjs": "b00cbfd98fa8a65045fc9b5484f7e344193d6a2e5332fb4f3504cc0d6a92975e",
+      "0017-a66e67d3e80d3f35.mjs": "a66e67d3e80d3f353f063b55338642582fa3b00d9f8770a995b1f4209701b73d",
+      "0018-1f40a6cb0bb806a5.mjs": "1f40a6cb0bb806a5384e387208792615cd6a8ff8ec1a51b15fda987fafbbf466",
+      "0019-f80505f02a0c1b31.mjs": "f80505f02a0c1b31f527128fff2df3a8dd5e91113c77186ac3c0e74fa9c51383",
+      "0020-57269f6e59bc661c.mjs": "57269f6e59bc661cb084993a455521e4daffd08195fd493cc17d2157e767613b",
+      "0021-1b531538ab59ca4c.mjs": "1b531538ab59ca4cd2e35912a02971bc631112a5a2d3226a1cd6b52ff52d3937",
+      "0022-a06c799200ebdf7f.mjs": "a06c799200ebdf7f2df45a409576398935cea60d92c58c7fbfe1d9132724e6d8",
+      "0023-6efeb882719f9c8b.mjs": "6efeb882719f9c8b924d0fb37430ec96b926cd0547202620ba076a730fd5874a",
+      "manifest.json": "ce8e0a184bb7f4a5a15b8da806dfdd7ae9e209705731f95278dca87b06762b2d"
+    }
+  },
+  "requestHash": "0e53d543557f674b061fc76987eb2b22fdc0014ec7b7749bb0505b12e602d6f7"
+}

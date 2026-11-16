@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/projects/jq/goals",
+  "checks": {
+    "root": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/projects/jq/checks",
+    "visible": [
+      {
+        "id": "visible",
+        "cases": "visible-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/visible.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "retained-visible",
+        "cases": "retained-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/retained.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "heldout": [
+      {
+        "id": "heldout",
+        "cases": "heldout-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/heldout.mjs",
+          "{candidate}"
+        ]
+      }
+    ]
+  },
+  "agents": {
+    "builder": {
+      "type": "codex",
+      "model": "gpt-6.1-terra",
+      "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    },
+    "reviewer": {
+      "type": "command",
+      "command": [
+        "{node}",
+        "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/adapters/review-with-scope.mjs",
+        "jq",
+        "{request}"
+      ]
+    }
+  },
+  "maxRepairs": 2,
+  "agentTimeoutMs": 1800000,
+  "checkTimeoutMs": 180000,
+  "reviewerProbes": {
+    "original": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/projects/jq/original",
+    "timeoutMs": 60000,
+    "repetitions": 2,
+    "evidenceRetries": 2
+  },
+  "repairStrategy": "failure-class",
+  "repairChecks": [
+    {
+      "id": "retained-review-ad5dc79060fd678398d086f2",
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "file": "retained-probes/review-ad5dc79060fd678398d086f2.mjs",
+      "sha256": "c57e3ffd4a962d0df1a001d665794271becb60d183b39e490a9389edc8221e29"
+    },
+    {
+      "id": "retained-review-fdcfc1b861cee7ed36f5bdec",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "file": "retained-probes/review-fdcfc1b861cee7ed36f5bdec.mjs",
+      "sha256": "1d62aa57ac89f46e71c78c57cebd66642fd384bb7fc4dca7ef46898e3c765499"
+    },
+    {
+      "id": "retained-review-b85d2140289a68c2ddb8831e",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "file": "retained-probes/review-b85d2140289a68c2ddb8831e.mjs",
+      "sha256": "1c0b0a1f8c1837d00b681b63c272b3f2662ffa4ae6e79f1a3648141a8a0e885f"
+    },
+    {
+      "id": "retained-review-606f2a4b6c1a2317722e57d5",
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "file": "retained-probes/review-606f2a4b6c1a2317722e57d5.mjs",
+      "sha256": "677d838d6e2caee8b1919824402fed827ac55920b4db2acf709f224f0c4913b1"
+    },
+    {
+      "id": "retained-review-c3551cdc7326d2a9e1563add",
+      "goalId": "jq-cli",
+      "entryId": "streams",
+      "file": "retained-probes/review-c3551cdc7326d2a9e1563add.mjs",
+      "sha256": "2b43a021d83614f49c88acef15cefcddc041a01db9669b3fb4027f6e664f0cc1"
+    },
+    {
+      "id": "retained-review-4132c1f47a71d017e2904316",
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "file": "retained-probes/review-4132c1f47a71d017e2904316.mjs",
+      "sha256": "155ab046a24c8b7d54df5039493e422dfb3e3dd17542eeef54ac8a8ac32690ca"
+    }
+  ],
+  "repairNetworkAccess": true
+}

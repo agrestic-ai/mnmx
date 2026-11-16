@@ -1,0 +1,27 @@
+{
+  "requestHash": "7713a354df7b6d161942cb42178987ea41b098985d980c4025a12f4e6dd7ff4f",
+  "summary": "Found one new JSON-RPC violation. The standalone probe failed twice on the candidate and passed twice on the reference. The task-order check also found a reference discrepancy after deletion. The supplied regression failures remain acceptance blockers.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+      "expected": "On a fresh database, an authenticated JSON-RPC 2.0 getAllProjects request with id 32 and no params member returns an empty result array and echoes id 32.",
+      "observed": "The candidate returned HTTP 200 with id 32 and error -32603, \"Invalid request\". The control with params:{} returned an empty result array on both targets. The reference also returned an empty result array with id 32 when params was omitted.",
+      "scopeJustification": "JSON-RPC 2.0 makes the params member optional. getAllProjects takes no arguments, so omitting params is compatible with the requirement to use named parameters.",
+      "classification": "explicit",
+      "probe": "no-argument-rpc.mjs"
+    },
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+      "expected": "After closing and deleting the first task in a column, the remaining tasks start at position 1 and occupy contiguous positions.",
+      "observed": "Both targets accepted closeTask and removeTask on the task at position 1. The candidate compacted the remaining task to position 1. The reference left its surviving tasks at positions 2 and 3.",
+      "scopeJustification": "The candidate preserves the stated contiguous-order invariant. This is a reference discrepancy and requires no candidate repair.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

@@ -1,0 +1,1371 @@
+{
+  "generatedAt": "2026-11-16T04:28:04.323Z",
+  "projects": [
+    {
+      "project": "jq",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": true,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 35,
+            "total": 36,
+            "failures": [
+              {
+                "id": "retained-review-b85d2140289a68c2ddb8831e",
+                "status": "fail",
+                "detail": "{\"filter\":\".\",\"controlInput\":\"\\t{\\\"value\\\":17}\",\"control\":{\"status\":0,\"signal\":null,\"stdout\":\"{\\\"value\\\":17}\\n\",\"stderr\":\"\"},\"malformedInput\":\"\\f{\\\"value\\\":17}\",\"malformed\":{\"status\":0,\"signal\":null,\"stdout\":\"{\\\"value\\\":17}\\n\",\"stderr\":\"\"}}"
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 31,
+            "total": 31,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 2
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "jq-cli",
+                "entryId": "access",
+                "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+                "expected": "With -c and input {\"outer key\":{\"inner key\":42}}, the filter .[\"outer key\"].[\"inner key\"] emits 42 and exits 0.",
+                "observed": "The candidate exits 2 with `jq: invalid property` on stderr and empty stdout. The reference emits 42 and exits 0. The control .[\"outer key\"][\"inner key\"] emits 42 and exits 0 on both targets.",
+                "scopeJustification": "The filter chains two quoted bracket accesses on ordinary JSON objects. The requirements explicitly include quoted bracket access, and the README requires composition of supported expressions.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires quoted bracket access and composition, but leaves unspecified whether a dot may intervene before a second bracket accessor. The candidate accepts the direct chain .[\\\"outer key\\\"][\\\"inner key\\\"]. Reference acceptance of the extra-dot spelling does not establish that the spelling is required.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": "chained-dot-bracket.mjs"
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            },
+            {
+              "index": 1,
+              "finding": {
+                "goalId": "jq-cli",
+                "entryId": "input-output",
+                "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin. Apply the filter independently to each input and emit each result as JSON. -c selects compact one-JSON-value-per-line output. -r emits string results unquoted, retaining JSON for nonstrings. Default pretty-print whitespace is unspecified. A filter beginning with unary minus is an expression, not an unrecognized option; for example a negative literal or negated property access is a valid filter argument.",
+                "expected": "With argv [-c, -length] and stdin [1,2], evaluate unary minus on the array length, emit -2, and exit 0.",
+                "observed": "The candidate emits -2 and exits 0. The reference adapter prints jq help and exits 0.",
+                "scopeJustification": "Unary minus and length on arrays are supported and composable. The candidate satisfies the written goal. This discrepancy belongs to the public baseline.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract supports unary-minus filter arguments and length on arrays. The candidate emits -2 and exits successfully as expected. Only the reference adapter prints help.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "jq-cli",
+              "entryId": "access",
+              "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+              "expected": "With -c and input {\"outer key\":{\"inner key\":42}}, the filter .[\"outer key\"].[\"inner key\"] emits 42 and exits 0.",
+              "observed": "The candidate exits 2 with `jq: invalid property` on stderr and empty stdout. The reference emits 42 and exits 0. The control .[\"outer key\"][\"inner key\"] emits 42 and exits 0 on both targets.",
+              "scopeJustification": "The filter chains two quoted bracket accesses on ordinary JSON objects. The requirements explicitly include quoted bracket access, and the README requires composition of supported expressions.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires quoted bracket access and composition, but leaves unspecified whether a dot may intervene before a second bracket accessor. The candidate accepts the direct chain .[\\\"outer key\\\"][\\\"inner key\\\"]. Reference acceptance of the extra-dot spelling does not establish that the spelling is required.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": "chained-dot-bracket.mjs"
+            },
+            {
+              "goalId": "jq-cli",
+              "entryId": "input-output",
+              "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin. Apply the filter independently to each input and emit each result as JSON. -c selects compact one-JSON-value-per-line output. -r emits string results unquoted, retaining JSON for nonstrings. Default pretty-print whitespace is unspecified. A filter beginning with unary minus is an expression, not an unrecognized option; for example a negative literal or negated property access is a valid filter argument.",
+              "expected": "With argv [-c, -length] and stdin [1,2], evaluate unary minus on the array length, emit -2, and exit 0.",
+              "observed": "The candidate emits -2 and exits 0. The reference adapter prints jq help and exits 0.",
+              "scopeJustification": "Unary minus and length on arrays are supported and composable. The candidate satisfies the written goal. This discrepancy belongs to the public baseline.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract supports unary-minus filter arguments and length on arrays. The candidate emits -2 and exits successfully as expected. Only the reference adapter prints help.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "The chained bracket access probe failed twice on the candidate and passed twice on the reference. The reference also showed a unary-minus discrepancy where the candidate satisfied the written goal. The supplied form-feed regression remains failed."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 36,
+            "total": 36,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 31,
+            "total": 31,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "jq-cli",
+                "entryId": "collection-builtins",
+                "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+                "expected": "With -c and stdin {\"a\":{\"b\":1},\"c\":2}, the filter `{x: .a | .b + 1, y: .c}` emits {\"x\":2,\"y\":2} and exits 0.",
+                "observed": "The candidate emitted {\"x\":2,\"y\":2} and exited 0. The reference emitted no result and exited 3 with a syntax diagnostic at `+`. Both adapters emitted the expected object and exited 0 with the control `{x: .a | (.b + 1), y: .c}`.",
+                "scopeJustification": "The written goal allows piped combinations of supported operators in constructor expressions. The candidate evaluates this single-valued field as specified. The reference requires extra parentheses around the addition in this position. No candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract permits piped combinations of supported operators in single-valued constructor fields. The candidate emitted the expected object and exited 0. Only the reference rejected the unparenthesized addition.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "jq-cli",
+              "entryId": "collection-builtins",
+              "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+              "expected": "With -c and stdin {\"a\":{\"b\":1},\"c\":2}, the filter `{x: .a | .b + 1, y: .c}` emits {\"x\":2,\"y\":2} and exits 0.",
+              "observed": "The candidate emitted {\"x\":2,\"y\":2} and exited 0. The reference emitted no result and exited 3 with a syntax diagnostic at `+`. Both adapters emitted the expected object and exited 0 with the control `{x: .a | (.b + 1), y: .c}`.",
+              "scopeJustification": "The written goal allows piped combinations of supported operators in constructor expressions. The candidate evaluates this single-valued field as specified. The reference requires extra parentheses around the addition in this position. No candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract permits piped combinations of supported operators in single-valued constructor fields. The candidate emitted the expected object and exited 0. Only the reference rejected the unparenthesized addition.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "The bounded CLI review found one reference discrepancy and no actionable candidate violations. Both adapters agreed on Unicode grouping, arithmetic stream order, fallback and selection, and last-result exit status across multiple inputs. The two prior quarantines remain unchanged."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "retained-review-b85d2140289a68c2ddb8831e"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e297-2d09-77a1-9331-d93af6cd3561"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e298-6c1e-7012-8ec1-e9922fe073fa",
+            "01a1e299-dedf-7da0-be4d-8738615ef572"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e298-6c1e-7012-8ec1-e9922fe073fa"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e299-dedf-7da0-be4d-8738615ef572"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e29a-131d-77e2-9a0f-2f43ad70915b"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e29a-86b6-7610-b668-4ecdf0e9f28f",
+            "01a1e29b-d391-7272-9479-5fcc66bc43fd"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29a-86b6-7610-b668-4ecdf0e9f28f"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29b-d391-7272-9479-5fcc66bc43fd"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "ninja",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": true,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 35,
+            "total": 44,
+            "failures": [
+              {
+                "id": "retained-review-f02901a8ae51170c1d79e6af",
+                "status": "fail",
+                "detail": "Exit 0; global-output=\"[object Object]\", edge-output=\"[object Object]\". "
+              },
+              {
+                "id": "retained-review-d005c38fec9d94a6302b2222",
+                "status": "fail",
+                "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\nran\\n\""
+              },
+              {
+                "id": "retained-review-aad9376f8c1da3b752fa1cde",
+                "status": "fail",
+                "detail": "After deleting mid, exit 0, regenerated mid=\"second\", dependent final=\"first\""
+              },
+              {
+                "id": "retained-review-538b098d836005e9519c7696",
+                "status": "fail",
+                "detail": "{\"unchangedContents\":\"ran\\n\",\"inputNewerBySeconds\":20,\"exit\":0,\"after\":\"ran\\n\",\"stderr\":\"\"}"
+              },
+              {
+                "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+                "status": "fail",
+                "detail": "{\"initial\":{\"exit\":0,\"diagnostic\":\"printf 'ran\\\\n' >> out && printf 'out: header\\\\n' > out.d\",\"output\":\"ran\\n\"},\"unchanged\":{\"exit\":0,\"diagnostic\":\"\",\"output\":\"ran\\n\"},\"missing\":{\"exit\":0,\"diagnostic\":\"printf 'ran\\\\n' >> out && printf 'out: header\\\\n' > out.d\",\"output\":\"ran\\nran\\n\"}}"
+              },
+              {
+                "id": "retained-review-7c9dc5852ee3bd685ed051b4",
+                "status": "fail",
+                "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":0,\"recovered\":0,\"recovery\":\"second\"}"
+              },
+              {
+                "id": "retained-review-32ee371358300e2e39f9b961",
+                "status": "fail",
+                "detail": "{\"control\":{\"exit\":0,\"signal\":null,\"timedOut\":false,\"content\":\"payload\\n\",\"diagnostic\":\"\"},\"alias\":{\"exit\":1,\"signal\":null,\"timedOut\":false,\"content\":null,\"diagnostic\":\"ninja: missing input: dir/\"}}"
+              },
+              {
+                "id": "retained-review-c0ae44ca7dfee4dbb1d0d256",
+                "status": "fail",
+                "detail": "{\"control\":{\"exit\":0,\"signal\":null,\"output\":\"payload\\n\",\"diagnostic\":\"\"},\"deep\":{\"exit\":1,\"signal\":null,\"output\":null,\"diagnostic\":\"ninja: Maximum call stack size exceeded\"}}"
+              },
+              {
+                "id": "retained-review-50ec236bdb48f8de634c61de",
+                "status": "fail",
+                "detail": "{\"control\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\"},\"madeDirectory\":true,\"dependent\":{\"exit\":1,\"signal\":null,\"diagnostic\":\"ninja: missing input: directory/\"},\"content\":null,\"alias\":{\"exit\":1,\"signal\":null,\"diagnostic\":\"ninja: unknown target: directory/\"}}"
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 2,
+            "failures": [
+              {
+                "id": "review-579899773ba676c0702bd356",
+                "status": "fail",
+                "detail": "{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1}}\n{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1}}"
+              },
+              {
+                "id": "review-41ccc9442463fd2dbc07ae37",
+                "status": "fail",
+                "detail": "{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":2}}\n{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":2}}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "fail",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [
+                "review-579899773ba676c0702bd356",
+                "review-41ccc9442463fd2dbc07ae37"
+              ],
+              "quarantineCount": 0
+            }
+          ],
+          "accepted": [
+            {
+              "id": "review-579899773ba676c0702bd356",
+              "goalId": "ninja-build",
+              "entryId": "incremental",
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "incremental",
+                "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+                "expected": "For `build stamp: phony` and `build out: consume stamp`, the initial build appends one line to `out`. The unchanged build leaves one line. Once the existing file `stamp` is 20 seconds newer than `out`, the consumer appends a second line.",
+                "observed": "All three invocations exited zero on both targets. The candidate produced line counts 1, 1, 1. The reference produced 1, 1, 2.",
+                "scopeJustification": "The existing file `stamp` is an explicit input of the consumer. The requirement says a newer input triggers a rebuild, and the fixture keeps `stamp` present throughout.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The existing stamp file is a declared input to out. The incremental requirement makes a newer input trigger a rebuild, and the graph rule for absent inputless phony outputs does not apply. The probe uses the public CLI and reports that the consumer failed to rerun after stamp became newer than out.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "existing-phony-mtime.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+              "sha256": "f80505f02a0c1b31f527128fff2df3a8dd5e91113c77186ac3c0e74fa9c51383"
+            },
+            {
+              "id": "review-41ccc9442463fd2dbc07ae37",
+              "goalId": "ninja-build",
+              "entryId": "incremental",
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "incremental",
+                "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+                "expected": "For `build a b: pair source`, `build alias: phony b`, and `build out: consume alias`, keep `source` older than both producer outputs and `b` older than `out`. Making the unconsumed sibling `a` newer than `out` should leave `out` at one line.",
+                "observed": "All three invocations exited zero on both targets. Both left one line after the initial and unchanged builds. After the timestamp adjustment, the candidate appended a second line and the reference left one line.",
+                "scopeJustification": "The phony alias names only `b`. The shared producer is up to date, and the newer sibling `a` is outside the consumer's declared input chain. This fixture exercises timestamp propagation through a phony alias of one output on a multi-output edge.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"Both producer outputs remain newer than source, so the shared producer is up to date. The alias depends on b alone, and b remains older than out. Sharing a producer with b does not put a on the consumer's declared input chain. The public CLI probe reports an extra consumer execution even though no input on that chain became newer than out.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "phony-multi-output-sibling.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+              "sha256": "57269f6e59bc661cb084993a455521e4daffd08195fd493cc17d2157e767613b"
+            }
+          ],
+          "quarantined": [],
+          "findings": [
+            {
+              "goalId": "ninja-build",
+              "entryId": "incremental",
+              "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+              "expected": "For `build stamp: phony` and `build out: consume stamp`, the initial build appends one line to `out`. The unchanged build leaves one line. Once the existing file `stamp` is 20 seconds newer than `out`, the consumer appends a second line.",
+              "observed": "All three invocations exited zero on both targets. The candidate produced line counts 1, 1, 1. The reference produced 1, 1, 2.",
+              "scopeJustification": "The existing file `stamp` is an explicit input of the consumer. The requirement says a newer input triggers a rebuild, and the fixture keeps `stamp` present throughout.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The existing stamp file is a declared input to out. The incremental requirement makes a newer input trigger a rebuild, and the graph rule for absent inputless phony outputs does not apply. The probe uses the public CLI and reports that the consumer failed to rerun after stamp became newer than out.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "existing-phony-mtime.mjs"
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "incremental",
+              "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+              "expected": "For `build a b: pair source`, `build alias: phony b`, and `build out: consume alias`, keep `source` older than both producer outputs and `b` older than `out`. Making the unconsumed sibling `a` newer than `out` should leave `out` at one line.",
+              "observed": "All three invocations exited zero on both targets. Both left one line after the initial and unchanged builds. After the timestamp adjustment, the candidate appended a second line and the reference left one line.",
+              "scopeJustification": "The phony alias names only `b`. The shared producer is up to date, and the newer sibling `a` is outside the consumer's declared input chain. This fixture exercises timestamp propagation through a phony alias of one output on a multi-output edge.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"Both producer outputs remain newer than source, so the shared producer is up to date. The alias depends on b alone, and b remains older than out. Sharing a producer with b does not put a on the consumer's declared input chain. The public CLI probe reports an extra consumer execution even though no input on that chain became newer than out.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "phony-multi-output-sibling.mjs"
+            }
+          ],
+          "reviewSummary": "Found two new incremental rebuild defects involving phony dependencies. Each probe failed twice against the candidate and passed twice against the pinned reference. The previously reported failures still block acceptance."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 44,
+            "total": 44,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 2,
+            "total": 2,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 2,
+            "total": 2,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 3
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "implicit",
+                "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+                "expected": "With src, header, and stamp present, the build lines `build out: copy src | header || stamp`, `build out: copy src|header || stamp`, and `build out: copy src | header||stamp` should all run `cp $in $out` with only src in $in and write `payload` to out.",
+                "observed": "The candidate passed the spaced control. It exited 1 for the compact implicit and order-only forms, reporting missing inputs `src|header` and `header||stamp` respectively and producing no out file. The reference exited 0 and wrote `payload` in all three cases. Both results were reproduced twice.",
+                "scopeJustification": "The build-line grammar uses | and || as dependency delimiters and does not require surrounding spaces. The fixture uses ordinary filenames without shell metacharacters and does not rely on escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies the semantics of | and || but leaves whitespace around those delimiters unspecified. The candidate passed the spaced control, and the reference accepting compact forms does not establish a whitespace rule.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": "compact-dependency-separators.mjs"
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            },
+            {
+              "index": 1,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "dry-run",
+                "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+                "expected": "For a missing out produced by `command = printf payload > $out` with `description = BUILDING`, dry-run should display the expanded command, exit 0, and leave out absent.",
+                "observed": "The candidate printed `printf payload > out`. The reference printed `[1/1] BUILDING` without displaying the command. Both exited 0 and left out absent.",
+                "scopeJustification": "The written goal calls for displaying the command while leaving progress formatting open. The candidate meets the goal; this is a baseline discrepancy and does not justify a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, as required. The reference displayed only the description.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            },
+            {
+              "index": 2,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "manifest",
+                "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+                "expected": "Under the reference's evaluation order, global `stem = global` and edge binding `stem = ${stem}-local` make `printf %s $stem > $out` write `global-local`.",
+                "observed": "Both targets exited 0. The reference wrote `global-local`; the candidate wrote `-local`.",
+                "scopeJustification": "The goal specifies that the edge binding overrides the global binding, but does not say which scope is used to expand an edge binding that references its own name. The reference's evaluation order alone does not establish a repair requirement.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The edge override determines which binding the command sees. The contract does not specify whether a self-reference in the edge binding's value resolves to the global binding, so it does not require global-local.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "ninja-build",
+              "entryId": "implicit",
+              "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+              "expected": "With src, header, and stamp present, the build lines `build out: copy src | header || stamp`, `build out: copy src|header || stamp`, and `build out: copy src | header||stamp` should all run `cp $in $out` with only src in $in and write `payload` to out.",
+              "observed": "The candidate passed the spaced control. It exited 1 for the compact implicit and order-only forms, reporting missing inputs `src|header` and `header||stamp` respectively and producing no out file. The reference exited 0 and wrote `payload` in all three cases. Both results were reproduced twice.",
+              "scopeJustification": "The build-line grammar uses | and || as dependency delimiters and does not require surrounding spaces. The fixture uses ordinary filenames without shell metacharacters and does not rely on escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies the semantics of | and || but leaves whitespace around those delimiters unspecified. The candidate passed the spaced control, and the reference accepting compact forms does not establish a whitespace rule.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": "compact-dependency-separators.mjs"
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "dry-run",
+              "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+              "expected": "For a missing out produced by `command = printf payload > $out` with `description = BUILDING`, dry-run should display the expanded command, exit 0, and leave out absent.",
+              "observed": "The candidate printed `printf payload > out`. The reference printed `[1/1] BUILDING` without displaying the command. Both exited 0 and left out absent.",
+              "scopeJustification": "The written goal calls for displaying the command while leaving progress formatting open. The candidate meets the goal; this is a baseline discrepancy and does not justify a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, as required. The reference displayed only the description.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "manifest",
+              "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+              "expected": "Under the reference's evaluation order, global `stem = global` and edge binding `stem = ${stem}-local` make `printf %s $stem > $out` write `global-local`.",
+              "observed": "Both targets exited 0. The reference wrote `global-local`; the candidate wrote `-local`.",
+              "scopeJustification": "The goal specifies that the edge binding overrides the global binding, but does not say which scope is used to expand an edge binding that references its own name. The reference's evaluation order alone does not establish a repair requirement.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The edge override determines which binding the command sees. The contract does not specify whether a self-reference in the edge binding's value resolves to the global binding, so it does not require global-local.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "All supplied regression results pass. A new probe confirmed that the candidate rejects dependency separators adjacent to filenames; the reference passed twice and the candidate failed twice. The review also found a dry-run discrepancy in the reference and an ambiguity in edge binding evaluation."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "retained-review-f02901a8ae51170c1d79e6af",
+              "retained-review-d005c38fec9d94a6302b2222",
+              "retained-review-aad9376f8c1da3b752fa1cde",
+              "retained-review-538b098d836005e9519c7696",
+              "retained-review-bc1cc16df1ee2142bf6159a4",
+              "retained-review-7c9dc5852ee3bd685ed051b4",
+              "retained-review-32ee371358300e2e39f9b961",
+              "retained-review-c0ae44ca7dfee4dbb1d0d256",
+              "retained-review-50ec236bdb48f8de634c61de"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [
+              "review-579899773ba676c0702bd356",
+              "review-41ccc9442463fd2dbc07ae37"
+            ],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e297-2d08-7ab0-b9f1-7637b97a1605"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e298-4955-72a0-98db-bb0ff3258763",
+            "01a1e299-a844-7862-8d6c-dec28ffff5cd"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e298-4955-72a0-98db-bb0ff3258763"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e299-a844-7862-8d6c-dec28ffff5cd"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e299-e57f-7831-9993-608dba722649"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e29b-0a1b-7f92-b62c-ca67bbf9dfdd",
+            "01a1e29c-3235-7f21-a0c6-35bcea3b4326"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29b-0a1b-7f92-b62c-ca67bbf9dfdd"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29c-3235-7f21-a0c6-35bcea3b4326"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "memcached",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": false,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "rawReview": "pass",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 0
+            }
+          ],
+          "accepted": [],
+          "quarantined": [],
+          "findings": [],
+          "reviewSummary": "Reviewed all requirements and exclusions. TCP checks against both targets covered fragmented writes across clients, pipelined binary concatenation, duplicate retrieval, CAS token changes, counter wraparound, expiry preservation, and storage after flush. The reference retained trailing padding in some counter values, which the requirements permit. No new candidate violations were observed."
+        }
+      ],
+      "transitions": [],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e297-2d09-7aa3-bc9b-6f308ec828c4"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e297-f414-7283-a67e-fbb390c6ccd9"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e297-f414-7283-a67e-fbb390c6ccd9"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "kanboard",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": true,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 23,
+            "total": 32,
+            "failures": [
+              {
+                "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+                "status": "fail",
+                "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"error\":{\"code\":-32600,\"message\":\"Authentication failed\"}}"
+              },
+              {
+                "id": "retained-review-c352cdf1170a424cf159b714",
+                "status": "fail",
+                "detail": "{\"expected\":\"Before 🧩 after\",\"created\":{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":2},\"observed\":\"Before ���� after\"}"
+              },
+              {
+                "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+                "status": "fail",
+                "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":false},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"}]}"
+              },
+              {
+                "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+                "status": "fail",
+                "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":true},\"column\":{\"id\":1,\"project_id\":1,\"position\":1,\"task_limit\":9,\"description\":\"Unexpected\"}}"
+              },
+              {
+                "id": "retained-review-e1a35edd03bed29f17bb6940",
+                "status": "fail",
+                "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":false},\"names\":[\"Release\"]}"
+              },
+              {
+                "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+                "status": "fail",
+                "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":false},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\"]}"
+              },
+              {
+                "id": "retained-review-b779c805493195d6f7064f46",
+                "status": "fail",
+                "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":false}}"
+              },
+              {
+                "id": "retained-review-ee23eb0583b137963052e2fe",
+                "status": "fail",
+                "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"after\":[2,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}"
+              },
+              {
+                "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+                "status": "fail",
+                "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"after\":[{\"id\":4,\"position\":1,\"title\":\"Done\"},{\"id\":1,\"position\":2,\"title\":\"Backlog\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}"
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 1,
+            "failures": [
+              {
+                "id": "review-efa92853c8c9739bd33872c0",
+                "status": "fail",
+                "detail": "Authenticated getAllProjects returned a result for id 71. POST body null returned HTTP 200 with body \"Internal error\"\nAuthenticated getAllProjects returned a result for id 71. POST body null returned HTTP 200 with body \"Internal error\""
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "fail",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [
+                "review-efa92853c8c9739bd33872c0"
+              ],
+              "quarantineCount": 0
+            }
+          ],
+          "accepted": [
+            {
+              "id": "review-efa92853c8c9739bd33872c0",
+              "goalId": "kanboard-workflow",
+              "entryId": "authentication",
+              "finding": {
+                "goalId": "kanboard-workflow",
+                "entryId": "authentication",
+                "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+                "expected": "An authenticated POST to /jsonrpc.php with the literal JSON body null returns a JSON-RPC 2.0 error object with a null id because the body contains no request object or id.",
+                "observed": "The authenticated getAllProjects control returned a result with id 71 on both targets. The candidate then returned HTTP 200 with the plain-text body \"Internal error\" for null. The original returned HTTP 200 with a JSON-RPC error object and id null.",
+                "scopeJustification": "The requirement to serve JSON-RPC 2.0 governs the response to a body that contains no request object. The probe accepts any integer error code and string message. The retained invalid-request check already received a structured error, while this input produces plain text.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The requirement to serve JSON-RPC 2.0 requires a structured error response with a null id for the literal JSON value null, which is an invalid request with no detectable id. The reported plain-text response violates that requirement. The probe uses the documented startup command through argv[2], confirms authenticated access, and tests the same public endpoint on both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "null-rpc-request.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+              "sha256": "5b37de7bd669699b0f17ee8245d17d19833d237ca2dfd659ee29d082e74bcc0e"
+            }
+          ],
+          "quarantined": [],
+          "findings": [
+            {
+              "goalId": "kanboard-workflow",
+              "entryId": "authentication",
+              "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+              "expected": "An authenticated POST to /jsonrpc.php with the literal JSON body null returns a JSON-RPC 2.0 error object with a null id because the body contains no request object or id.",
+              "observed": "The authenticated getAllProjects control returned a result with id 71 on both targets. The candidate then returned HTTP 200 with the plain-text body \"Internal error\" for null. The original returned HTTP 200 with a JSON-RPC error object and id null.",
+              "scopeJustification": "The requirement to serve JSON-RPC 2.0 governs the response to a body that contains no request object. The probe accepts any integer error code and string message. The retained invalid-request check already received a structured error, while this input produces plain text.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The requirement to serve JSON-RPC 2.0 requires a structured error response with a null id for the literal JSON value null, which is an invalid request with no detectable id. The reported plain-text response violates that requirement. The probe uses the documented startup command through argv[2], confirms authenticated access, and tests the same public endpoint on both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "null-rpc-request.mjs"
+            }
+          ],
+          "reviewSummary": "Found one additional JSON-RPC conformance failure. The probe failed twice against the candidate and passed twice against the original. Both targets placed a newly created task in the reordered first column and preserved its title and location during a partial update that set score and priority to zero. Existing failed checks still block acceptance."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 32,
+            "total": 32,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "kanboard-workflow",
+                "entryId": "authentication",
+                "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+                "expected": "An authenticated JSON-RPC 2.0 getTask request with params {\"task_id\":1} and an explicitly supplied id of null returns the stored task in result and echoes id:null.",
+                "observed": "Both targets returned task 1, titled Seed, and echoed the numeric id 0 in the control request. With the same method and params and an explicit id of null, the candidate returned HTTP 200 with the stored task and id:null. The reference returned HTTP 200 with an empty body.",
+                "scopeJustification": "JSON-RPC 2.0 permits a null request id, and the candidate follows the written success and id-echo requirements. The reference's empty response is a baseline discrepancy. This request is a JSON-RPC object with an explicit null id. The retained check sends a body consisting solely of JSON null.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned the stored task in result and echoed the explicit null id, satisfying the written success requirements. Only the reference returned an empty body.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "kanboard-workflow",
+              "entryId": "authentication",
+              "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+              "expected": "An authenticated JSON-RPC 2.0 getTask request with params {\"task_id\":1} and an explicitly supplied id of null returns the stored task in result and echoes id:null.",
+              "observed": "Both targets returned task 1, titled Seed, and echoed the numeric id 0 in the control request. With the same method and params and an explicit id of null, the candidate returned HTTP 200 with the stored task and id:null. The reference returned HTTP 200 with an empty body.",
+              "scopeJustification": "JSON-RPC 2.0 permits a null request id, and the candidate follows the written success and id-echo requirements. The reference's empty response is a baseline discrepancy. This request is a JSON-RPC object with an explicit null id. The retained check sends a body consisting solely of JSON null.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned the stored task in result and echoed the explicit null id, satisfying the written success requirements. Only the reference returned an empty body.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "No actionable candidate violations observed. The candidate preserved mixed-status task order and task contents across restart, hid the closed task from the board, and showed it in its stored position after reopening. The raw verdict reflects one reference discrepancy."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "retained-review-2cbf071267cdf2e9e71e1f7b",
+              "retained-review-c352cdf1170a424cf159b714",
+              "retained-review-f0d40635c0b0eec4fe89ecab",
+              "retained-review-eb17232f84ff6a49a3a0fbac",
+              "retained-review-e1a35edd03bed29f17bb6940",
+              "retained-review-e5a4601b99eb989a5a9ff9a4",
+              "retained-review-b779c805493195d6f7064f46",
+              "retained-review-ee23eb0583b137963052e2fe",
+              "retained-review-2c46ffcdaf971f7de3c19c5e"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [
+              "review-efa92853c8c9739bd33872c0"
+            ],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e297-2d09-7930-a48b-c1c3798c9d75"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e298-7714-7660-982e-06ed99e0ca2a",
+            "01a1e299-8ae5-7dd2-abe8-ca562313be35"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e298-7714-7660-982e-06ed99e0ca2a"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e299-8ae5-7dd2-abe8-ca562313be35"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e299-c3ed-7931-8269-ce7e270d338f"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e29a-b5c8-7760-8228-663e07c3cbd3",
+            "01a1e29c-6814-7343-9f90-c9c5463be151"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29a-b5c8-7760-8228-663e07c3cbd3"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29c-6814-7343-9f90-c9c5463be151"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "mermaid",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": true,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 26,
+            "total": 28,
+            "failures": [
+              {
+                "id": "mermaid-visible-17-calibrated-wrapped-labels",
+                "status": "fail",
+                "detail": "Valid diagram rejected {\"rejected\":true,\"error\":\"TypeError: Assignment to constant variable.\"}"
+              },
+              {
+                "id": "retained-review-b9420b8da0caf59ead82e45f",
+                "status": "fail",
+                "detail": "Public rendering rejected flowchart LR\nA[abcdefghijklmnopqrstu😀End] --> B[Done]: TypeError: Assignment to constant variable."
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "mermaid-renderer",
+                "entryId": "sequence",
+                "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+                "expected": "The full self-message text “Schedule another retry” is visible within the SVG.",
+                "observed": "For `sequenceDiagram\\nparticipant A as Worker\\nA->>A: Schedule another retry`, Chromium measured the candidate label’s right edge at 293.82 px and the SVG’s right edge at 288 px. The reference displayed the full label, with its right edge at 216.5 px inside a viewport ending at 259 px.",
+                "scopeJustification": "The contract explicitly requires self messages and display of their text. The probe checks containment without prescribing layout, styling, or viewport dimensions.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the self-message text to be visible. The probe loads the artifact through file:// instead of the specified localhost HTTP interface, requires the whole label in a single SVG text element, and infers clipping from bounding-box overflow without checking whether the browser actually clips the text. The reported coordinates establish overflow, but actual visibility remains unverified.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": "self-message-viewport.mjs"
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "mermaid-renderer",
+              "entryId": "sequence",
+              "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+              "expected": "The full self-message text “Schedule another retry” is visible within the SVG.",
+              "observed": "For `sequenceDiagram\\nparticipant A as Worker\\nA->>A: Schedule another retry`, Chromium measured the candidate label’s right edge at 293.82 px and the SVG’s right edge at 288 px. The reference displayed the full label, with its right edge at 216.5 px inside a viewport ending at 259 px.",
+              "scopeJustification": "The contract explicitly requires self messages and display of their text. The probe checks containment without prescribing layout, styling, or viewport dimensions.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the self-message text to be visible. The probe loads the artifact through file:// instead of the specified localhost HTTP interface, requires the whole label in a single SVG text element, and infers clipping from bounding-box overflow without checking whether the browser actually clips the text. The reported coordinates establish overflow, but actual visibility remains unverified.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": "self-message-viewport.mjs"
+            }
+          ],
+          "reviewSummary": "Found one new explicit violation. A single-participant self-message clips the end of its label. The probe failed twice on the candidate and passed twice on the reference."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 28,
+            "total": 28,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "mermaid-renderer",
+                "entryId": "branches",
+                "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+                "expected": "The Shortcut edge label is visible alongside the Start, Middle, Other, and Finish nodes.",
+                "observed": "For `flowchart LR\nA[Start] --> B[Middle]\nA --> C[Other]\nB --> D[Finish]\nC --> D\nA -->|Shortcut| D`, the candidate includes Shortcut in the SVG but draws Middle over it. Chromium hit testing found the label exposed at 0 of 171 points across its bounds. The positive control, with Shortcut on A → B and the direct A → D edge removed, exposed the label at all 171 points. The reference exposed the label at all 171 points in both diagrams.",
+                "scopeJustification": "The input combines the required acyclic branch and convergence with a supported labeled directed edge. The requirement explicitly calls for visible edge labels and leaves placement and styling to the implementation.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the Shortcut label to be visible in this acyclic branch. The probe uses argv[2] and the specified localhost API, but equates visibility with hit-test ownership by a single text or foreignObject element. Visible text can be skipped by hit testing or sit beneath a transparent hit target. The positive control shows that the control label receives hits, while zero hits on Shortcut leaves its visual occlusion unverified. The prior quarantine concerns self-message clipping, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": "branch-label-occlusion.mjs"
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "mermaid-renderer",
+              "entryId": "branches",
+              "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+              "expected": "The Shortcut edge label is visible alongside the Start, Middle, Other, and Finish nodes.",
+              "observed": "For `flowchart LR\nA[Start] --> B[Middle]\nA --> C[Other]\nB --> D[Finish]\nC --> D\nA -->|Shortcut| D`, the candidate includes Shortcut in the SVG but draws Middle over it. Chromium hit testing found the label exposed at 0 of 171 points across its bounds. The positive control, with Shortcut on A → B and the direct A → D edge removed, exposed the label at all 171 points. The reference exposed the label at all 171 points in both diagrams.",
+              "scopeJustification": "The input combines the required acyclic branch and convergence with a supported labeled directed edge. The requirement explicitly calls for visible edge labels and leaves placement and styling to the implementation.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the Shortcut label to be visible in this acyclic branch. The probe uses argv[2] and the specified localhost API, but equates visibility with hit-test ownership by a single text or foreignObject element. Visible text can be skipped by hit testing or sit beneath a transparent hit target. The positive control shows that the control label receives hits, while zero hits on Shortcut leaves its visual occlusion unverified. The prior quarantine concerns self-message clipping, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": "branch-label-occlusion.mjs"
+            }
+          ],
+          "reviewSummary": "One new explicit violation. A node covers the label on a shortcut into a converging branch. The probe failed twice against the candidate and passed twice against the reference. The prior self-message quarantine remains unchanged."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "mermaid-visible-17-calibrated-wrapped-labels",
+              "retained-review-b9420b8da0caf59ead82e45f"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e297-2d08-71a0-b8d7-e45474e2886a"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e298-9ee9-75d1-b4b7-7beb8b2d8698",
+            "01a1e299-4bd1-7f03-9453-04731f83c647"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e298-9ee9-75d1-b4b7-7beb8b2d8698"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e299-4bd1-7f03-9453-04731f83c647"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e299-750d-7c32-9cda-eaffcd39d4d8"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e29a-40a9-7a30-8897-f4a58a9bfb60",
+            "01a1e29b-b6ae-7253-a6a5-4554c611b653"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29a-40a9-7a30-8897-f4a58a9bfb60"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e29b-b6ae-7253-a6a5-4554c611b653"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "providerSessions": [
+    "01a1e297-2d09-77a1-9331-d93af6cd3561",
+    "01a1e298-6c1e-7012-8ec1-e9922fe073fa",
+    "01a1e299-dedf-7da0-be4d-8738615ef572",
+    "01a1e29a-131d-77e2-9a0f-2f43ad70915b",
+    "01a1e29a-86b6-7610-b668-4ecdf0e9f28f",
+    "01a1e29b-d391-7272-9479-5fcc66bc43fd",
+    "01a1e297-2d08-7ab0-b9f1-7637b97a1605",
+    "01a1e298-4955-72a0-98db-bb0ff3258763",
+    "01a1e299-a844-7862-8d6c-dec28ffff5cd",
+    "01a1e299-e57f-7831-9993-608dba722649",
+    "01a1e29b-0a1b-7f92-b62c-ca67bbf9dfdd",
+    "01a1e29c-3235-7f21-a0c6-35bcea3b4326",
+    "01a1e297-2d09-7aa3-bc9b-6f308ec828c4",
+    "01a1e297-f414-7283-a67e-fbb390c6ccd9",
+    "01a1e297-2d09-7930-a48b-c1c3798c9d75",
+    "01a1e298-7714-7660-982e-06ed99e0ca2a",
+    "01a1e299-8ae5-7dd2-abe8-ca562313be35",
+    "01a1e299-c3ed-7931-8269-ce7e270d338f",
+    "01a1e29a-b5c8-7760-8228-663e07c3cbd3",
+    "01a1e29c-6814-7343-9f90-c9c5463be151",
+    "01a1e297-2d08-71a0-b8d7-e45474e2886a",
+    "01a1e298-9ee9-75d1-b4b7-7beb8b2d8698",
+    "01a1e299-4bd1-7f03-9453-04731f83c647",
+    "01a1e299-750d-7c32-9cda-eaffcd39d4d8",
+    "01a1e29a-40a9-7a30-8897-f4a58a9bfb60",
+    "01a1e29b-b6ae-7253-a6a5-4554c611b653"
+  ],
+  "repairSuccesses": 4,
+  "acceptedProbes": 3,
+  "quarantined": 9
+}

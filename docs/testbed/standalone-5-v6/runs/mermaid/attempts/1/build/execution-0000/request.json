@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/mermaid/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-c45874a31f5393dd8af93cab",
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "scenario": "In `sequenceDiagram\\nparticipant A\\nparticipant B\\nA->>B: Ready\\nNote right of B: LABEL`, the entire note label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+        "expected": "In `sequenceDiagram\\nparticipant A\\nparticipant B\\nA->>B: Ready\\nNote right of B: LABEL`, the entire note label fits within the SVG viewport. LABEL is 16 copies of `WWWW` joined by spaces, followed by one `W`, for exactly 80 characters.",
+        "observed": {
+          "id": "retained-review-c45874a31f5393dd8af93cab",
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "status": "fail",
+          "detail": "{\"control\":{\"viewport\":[8,498],\"bounds\":[[402.828125,433.171875]],\"measured\":true},\"wide\":{\"viewport\":[8,498],\"bounds\":[[267.0703125,526.9296875],[267.0703125,526.9296875],[267.0703125,526.9296875],[366.3203125,427.6796875]],\"measured\":true}}"
+        }
+      }
+    ],
+    "reviewFindings": [
+      {
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+        "expected": "The input `flowchart LR\\nA{\"Wait; then go\"} --> B[Done]` resolves to an SVG displaying `Wait; then go` on the decision and `Done` on the destination.",
+        "observed": "The candidate rejected the input with `Error: Malformed brackets`. The control with `Wait then go` rendered both labels. The reference rendered both labels for both inputs.",
+        "scopeJustification": "The input combines the specified decision, double-quoted label, and directed edge forms. The semicolon is ordinary punctuation inside the quoted label. This exercises the brace-delimited decision form separately from the passing retained square-bracket label case.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The compositional grammar permits a double-quoted decision label containing ordinary punctuation, so the semicolon is part of the label. The probe serves the root from argv[2] and calls the same public render API for both targets. The reported rejection occurs before the SVG text checks, so their DOM assumptions do not explain the failure.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "quoted-decision-semicolon.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-3319c4d306bfbb1ca2ddbfb9",
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "source": "import {createServer} from 'node:http';\nimport {readFile} from 'node:fs/promises';\nimport {resolve, extname, sep} from 'node:path';\nconst root = resolve(process.argv[2]);\nlet browser, server;\nlet result;\nconst timer = setTimeout(() => {\n  console.log(JSON.stringify({status:'infrastructure',detail:'Probe exceeded 25 seconds'}));\n  process.exit(0);\n}, 25000);\ntry {\n  await readFile(resolve(root,'index.html'));\n  server = createServer(async (req,res) => {\n    try {\n      const path = resolve(root, '.' + new URL(req.url,'http://localhost').pathname);\n      const file = path === root ? resolve(root,'index.html') : path;\n      if (!file.startsWith(root+sep)) {res.writeHead(403).end();return;}\n      const types = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css'};\n      res.end(await readFile(file).then(buffer => {\n        res.setHeader('Content-Type',types[extname(file)] || 'application/octet-stream');\n        return buffer;\n      }));\n    } catch {res.writeHead(404).end();}\n  });\n  await new Promise((ok,fail) => server.once('error',fail).listen(0,'127.0.0.1',ok));\n  process.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers';\n  const {chromium} = await import('/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');\n  browser = await chromium.launch({args:['--no-sandbox','--single-process','--no-zygote'],timeout:7000});\n  const page = await browser.newPage();\n  await page.goto('http://127.0.0.1:'+server.address().port,{timeout:7000});\n  result = await page.evaluate(async () => {\n    if (!window.mermaid?.initialize || !window.mermaid?.render) return {status:'fail',detail:'Missing Mermaid API'};\n    window.mermaid.initialize({startOnLoad:false,securityLevel:'strict',htmlLabels:false});\n    const checks = [];\n    for (const [i,label] of ['Wait then go','Wait; then go'].entries()) {\n      let rendered;\n      try {\n        rendered = await window.mermaid.render('decision'+i,'flowchart LR\\nA{\"'+label+'\"} --> B[Done]');\n      } catch (error) {\n        checks.push({label,rejected:String(error)});\n        continue;\n      }\n      const host = document.createElement('div');\n      document.body.append(host);\n      host.innerHTML = rendered.svg;\n      const labels = Array.from(host.querySelectorAll('svg text, svg foreignObject'), node => node.textContent.trim());\n      checks.push({label,labels,ok:labels.includes(label)&&labels.includes('Done')});\n      host.remove();\n    }\n    return {status:checks.every(check => check.ok)?'pass':'fail',detail:JSON.stringify(checks)};\n  });\n} catch (error) {\n  result = {status:!server && error.code==='ENOENT'?'fail':'infrastructure',detail:String(error)};\n} finally {\n  try {await browser?.close();}\n  finally {if (server) {server.closeAllConnections(); await new Promise(ok => server.close(ok));}}\n  clearTimeout(timer);\n}\nconsole.log(JSON.stringify(result));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement."
+  },
+  "repairStrategy": "failure-class",
+  "requestHash": "ea143964b938d6f36a6373b7d6cd623e6fb12bcfcbf5f63d5317dd294c28e3fb"
+}

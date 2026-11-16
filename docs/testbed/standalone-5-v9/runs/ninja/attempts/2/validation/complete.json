@@ -1,0 +1,59 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "ebbdbaaf66672ea4f2b4fe0ab801abdc35053b9918b382e19a63daec739a6ff5",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+          "expected": "If an edge assignment expands its right-hand side against the preceding scope, global `stem = global` and edge-local `stem = ${stem}-edge` produce `global-edge` when the rule runs `printf %s $stem > $out`.",
+          "observed": "Both CLIs exited 0. The candidate wrote `-edge`. The reference wrote `global-edge`.",
+          "scopeJustification": "The requirement establishes which binding wins when the command reads `stem`. It leaves evaluation timing and name lookup within a self-shadowing edge assignment unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The edge override governs which binding the command reads. The contract does not say whether the right-hand side of a self-shadowing assignment reads the previous global binding, so it does not require global-edge.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+          "expected": "If rule metadata is available to other bindings in the same rule, `description = payload` and `command = printf %s $description > $out` produce an output containing `payload`.",
+          "observed": "Both CLIs exited 0. The candidate created an empty output. The reference wrote `payload`.",
+          "scopeJustification": "The requirements cover command and description bindings and evaluation in edge context. They leave unspecified whether a command can look up another binding from the same rule as a variable.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Evaluating a rule binding in edge context does not establish that sibling rule bindings are visible as variables. The contract does not require $description in the command to resolve to the rule's description.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 2,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "depfile",
+          "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+          "expected": "If an absent depfile means zero discovered dependencies, a rule with `depfile = $out.d` and `command = printf payload > $out` should exit 0 and leave `out` containing `payload`.",
+          "observed": "Both CLIs wrote `payload` to `out` and left `out.d` absent. The candidate exited 1 with an ENOENT diagnostic for `out.d`. The reference exited 0.",
+          "scopeJustification": "The requirement specifies the supported depfile format and how discovered dependencies affect future builds. It leaves open whether a successful command must create the bound depfile.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines how to use dependencies discovered from a depfile, but does not say whether a build with a declared depfile is valid when the command omits that file. The command's success therefore does not establish that the CLI must exit zero.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

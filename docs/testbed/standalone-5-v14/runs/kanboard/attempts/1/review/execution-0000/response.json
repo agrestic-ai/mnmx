@@ -1,0 +1,27 @@
+{
+  "requestHash": "97cfabd1c480c211086389e5362a9250ac454b4e57458b611e6d5eba6bb7d471",
+  "summary": "The candidate changed a numeric JSON-RPC request ID in a successful response. The standalone probe reproduced the failure twice on the candidate and passed twice on the reference. The earlier quarantine for omitted swimlane_id still applies.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+      "expected": "An authenticated getAllProjects call with params {} and numeric id 9007199254740993 returns a successful result with the same numeric id.",
+      "observed": "Both targets returned result [] and echoed numeric id 29 in the control. With numeric id 9007199254740993, the candidate returned HTTP 200 with result [] and id 9007199254740992. The reference returned HTTP 200 with result [] and id 9007199254740993.",
+      "scopeJustification": "The goal explicitly requires echoing the request ID on success and gives no narrower range for numeric IDs. The probe compares the exact numeric value and accepts equivalent decimal or exponent notation.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires successful responses to echo the request ID and specifies no numeric range limit. The candidate returned a different integer. The probe launches either target from argv[2] using the documented entry point and compares the numeric token in the public JSON-RPC response without rounding it.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "rpc-large-integer-id.mjs"
+    },
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+      "expected": "Omitting column_id or supplying numeric 0 selects the first column. The goal leaves the meaning of the input string \"0\" unspecified.",
+      "observed": "After moving Done to position 1 in project 1, both targets created tasks successfully with column_id omitted or set to numeric 0. For createTask with {\"project_id\":1,\"title\":\"zero string\",\"column_id\":\"0\"}, the candidate returned an Invalid column error. The reference created task 2 in Done.",
+      "scopeJustification": "The README permits decimal strings in returned objects. It does not require coercing the string \"0\" to the numeric default sentinel in an input parameter. This discrepancy requests no implementation change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The finding alleges no candidate violation. Both targets selected the first column when column_id was omitted or supplied as numeric 0. The contract leaves string input coercion unspecified, and its allowance for decimal strings applies to returned objects.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

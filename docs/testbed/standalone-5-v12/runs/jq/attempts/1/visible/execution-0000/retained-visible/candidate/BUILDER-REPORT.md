@@ -1,0 +1,1 @@
+Implemented a standalone Node.js parser and stream evaluator for the requested jq subset. Verification covers access, stream composition, constructors, variables, arithmetic ordering, fallback, sorting, input modes, and exit statuses. Features explicitly excluded from the requirements are not implemented.

@@ -1,0 +1,27 @@
+{
+  "requestHash": "8c9ec05e1896cafb10d01db8f77049408fd3c3b8cf42c9ac1de7d4d17e3dc758",
+  "summary": "Found two new failures involving phony edges. Each probe failed twice on the candidate and passed twice on the pinned reference. Previously reported failures also remain acceptance blockers.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+      "expected": "With `build alias: phony || stage` and `build out: finish alias`, deleting `stage` regenerates it and leaves `out` with one line.",
+      "observed": "Both CLIs built the fixture and performed a no-op on the unchanged invocation. After deleting `stage`, both regenerated it and exited 0. The candidate appended a second line to `out`, while the reference left one line.",
+      "scopeJustification": "The order-only relationship is on the phony edge. Regenerating `stage` alone must leave that edge clean for consumers. The retained failure covers a direct order-only input on the command edge.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The order-only input must be regenerated before the phony edge, but its regeneration alone cannot dirty the already-built output through that edge. The reported second line shows that the candidate reran the consumer. The probe exercises the documented CLI and observes fixture files and command side effects.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "phony-order-only.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "requirementQuote": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge. A phony output does not have to exist on disk. An inputless phony edge whose output is absent is always dirty and dirties its consumers on every invocation. An existing file not declared as an output is not an explicit build target and an explicit request for it fails.",
+      "expected": "With `build present absent: phony`, a consumer of `absent` runs on both invocations even though `present` exists. The independent control consumer runs once.",
+      "observed": "Both CLIs wrote one line to each consumer output on the first invocation. On the second invocation the candidate left one line in `forced`, while the reference appended a second line. The independent control stayed at one line on both targets.",
+      "scopeJustification": "The graph goal supports multiple outputs per edge and explicitly requires an absent inputless phony output to force its consumers. The probe asserts only the behavior of the consumer of that absent output and the independent control.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The graph requirement makes an absent output of an inputless phony edge dirty on every invocation. The presence of a sibling output does not make the consumed output present. The candidate left the consumer at one line on the second invocation, where the public CLI probe should observe a second line.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "multi-output-phony.mjs"
+    }
+  ]
+}

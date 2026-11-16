@@ -1,0 +1,33 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "direction",
+        "requirementQuote": "Honor flowchart LR, RL, TB and BT direction. For a simple three-node chain, label centers progress strictly left-to-right, right-to-left, top-to-bottom or bottom-to-top respectively, with distinct nonoverlapping node-label bounds. Labels up to 80 characters must remain fully within the SVG viewport and not overlap other node labels; wrapping or enlarging geometry is allowed.",
+        "expected": "For `flowchart TB\\nA[Start] --> B[漢×24]\\nA --> C[字×24]\\nB --> D[Done]\\nC --> D`, where ×24 denotes repetition of the preceding character, both sibling labels render with nonoverlapping bounds.",
+        "observed": "The candidate placed both labels at y=239.63–255.63 px. Their horizontal bounds were 40.63–383.37 px and 323.63–666.37 px, overlapping by 59.73 px. The same branch with Draft and Review had no overlap. The reference rendered the Unicode labels with about 110 px of horizontal clearance.",
+        "scopeJustification": "The tested diagram is an acyclic branch with a converging node. Each label is 24 Unicode characters, and the requirement explicitly prohibits overlap with other node labels.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract prohibits overlap between these 24-character Unicode labels in a supported branch. The probe uses argv[2] and the public API, but it requires each label to be discoverable as SVG text elements and fails when its lookup finds none. For example, a valid label wrapped with positioned tspans inside one text element is measured as one enclosing rectangle, which can overlap another label’s rectangle even when the rendered lines are clear of each other. Measure the bounds of the rendered label runs and distinguish a lookup failure from an observed overlap.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "branch-unicode-label-overlap.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ]
+}

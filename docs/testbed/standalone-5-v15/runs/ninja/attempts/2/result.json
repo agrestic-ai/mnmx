@@ -1,0 +1,93 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v15/runs/ninja/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "dcae3c6b418e7f6dfffc31e8aa7ad8bf4430a09914820d579d9b335a191c7997",
+      "REPAIR-REPORT.md": "e795944a6d8ee11009b06ed99b6c58316b8a834b70f73fdcb15709af9df773fd",
+      "index.mjs": "c444428bedad4e5f6a2105d2d9ca9b19ab01c78272d7bf325604d9f464b14cd1"
+    },
+    "archiveSha256": "dc3a426c0fa66226a3f63fef8c2d68e0a34e778c171e94d6f5376f617095c970"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v15/runs/ninja/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v15/runs/ninja/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "With `build compact: consume src|header`, build `header` from `header.seed` before running `test -f header && cp $in $out`. Exit 0 and write `payload\\n` to `compact` using only `src` in `$in`.",
+        "observed": "Both targets passed the spaced control `src | header`. In both compact trials, the candidate exited 1 with `missing input src|header` and produced no output. The reference exited 0 and wrote `payload\\n` in both trials.",
+        "scopeJustification": "The goal specifies `|` as the implicit input separator and imposes no whitespace requirement around it. Both filenames are simple relative paths and the fixture uses no escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the behavior of implicit inputs after `|` but leaves whitespace around the separator unspecified. The candidate passed the spaced control, and the reported failure establishes only that it rejects the compact spelling.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "compact-implicit.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "order-only",
+        "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+        "expected": "With `build compact: consume src||header`, build `header` from `header.seed` before running `test -f header && cp $in $out`. Exit 0 and write `payload\\n` to `compact` using only `src` in `$in`.",
+        "observed": "Both targets passed the spaced control `src || header`. In both compact trials, the candidate exited 1 with `missing input src||header` and produced no output. The reference exited 0 and wrote `payload\\n` in both trials.",
+        "scopeJustification": "The goal specifies `||` as the order-only input separator and imposes no whitespace requirement around it. Both filenames are simple relative paths and the fixture uses no escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the behavior of order-only inputs after `||` but leaves whitespace around the separator unspecified. The candidate passed the spaced control, and the reported failure establishes only that it rejects the compact spelling.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "compact-order-only.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 2,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "For a rule with `command = cp src out` and `description = COPY`, `-n` reports the command, exits 0, and leaves `out` absent.",
+        "observed": "Without a description, both targets printed `cp src out`. With the description, the candidate still printed `cp src out` and the reference printed `[1/1] COPY`. Both exited 0 and left `out` absent.",
+        "scopeJustification": "The candidate satisfies the written requirement to print the command. The reference substitutes the description, making this a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the command, exited successfully, and left the output absent, satisfying the written dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-b7738c56f18286bd83762976",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "[{\"stage\":\"control\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"error\":null,\"control\":\"hello\",\"output\":null,\"sideEffect\":\"{\\\"format\\\":\\\"rebuild-cache-v1\\\",\\\"entries\\\":{\\\"control\\\":{\\\"command\\\":\\\"printf hello > control\\\",\\\"deps\\\":[]}}}\"},{\"stage\":\"build\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"error\":null,\"control\":\"hello\",\"output\":\"payload\",\"sideEffect\":\"side-effect\"},{\"stage\":\"unchanged rebuild\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"error\":null,\"control\":\"hello\",\"output\":\"payload\",\"sideEffect\":\"side-effect\"}]\n[{\"stage\":\"control\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"error\":null,\"control\":\"hello\",\"output\":null,\"sideEffect\":\"{\\\"format\\\":\\\"rebuild-cache-v1\\\",\\\"entries\\\":{\\\"control\\\":{\\\"command\\\":\\\"printf hello > control\\\",\\\"deps\\\":[]}}}\"},{\"stage\":\"build\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"error\":null,\"control\":\"hello\",\"output\":\"payload\",\"sideEffect\":\"side-effect\"},{\"stage\":\"unchanged rebuild\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"error\":null,\"control\":\"hello\",\"output\":\"payload\",\"sideEffect\":\"side-effect\"}]",
+      "introducedAt": 1
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 3
+    }
+  ],
+  "evidenceRetries": 0
+}

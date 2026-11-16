@@ -1,0 +1,37 @@
+{
+  "accepted": [
+    {
+      "id": "review-55061542fe13d4f521867d2c",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+        "expected": "For `sequenceDiagram\nparticipant A as Sender\nparticipant B as Receiver\nloop Retry ->> next: handoff\nA->>B: Deliver\nend`, display the full loop label `Retry ->> next: handoff` and enclosed message `Deliver`.",
+        "observed": "The `loop Retry handoff` control displayed its full label and `Deliver` on both targets. With the message-like punctuation, the candidate displayed `loop Retry`, `next`, `handoff`, and `Deliver` as separate text, losing the full loop label. The reference displayed the full label wrapped across lines and retained `Deliver`.",
+        "scopeJustification": "The contract requires the loop label and enclosed message text to be displayed. The input places a short label on the loop declaration, and the probe allows wrapping, brackets, and a loop prefix.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"In `loop Label ... end`, the text after `loop` on the declaration line is the loop label. The reported candidate output drops the `->>` and `:` from that label while retaining `Deliver`. The probe uses the public render API from the directory supplied in argv[2] and joins SVG text fragments, allowing wrapping, brackets, and a literal `loop` prefix.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "loop-label-message-token.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "56b8d5f84f9db0ee346dac4a53a86b931a713bf2414c7ff1f46a49ae543dde6c"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-55061542fe13d4f521867d2c"
+      ],
+      "quarantineCount": 0
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "requestHash": "482e9293777ef9ad0d14247531797919a37ae5bbeb668764f4f09e488fc62328",
+  "summary": "Found two parser failures. Each probe passed twice against the pinned reference and failed twice against the candidate. Both positive controls passed on both targets. The earlier quarantines on edge-binding evaluation scope and dry-run descriptions remain unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "With existing files `src`, `header`, and `stamp`, `build out: make src|header||stamp` builds successfully using only `src` in `$in`. An unchanged invocation and an invocation with only a newer `stamp` leave the output unchanged. A newer `header` triggers a rebuild.",
+      "observed": "The candidate passed all four stages with `src | header || stamp`. With adjacent separators, it exited 1 on the first build, reported `Missing input: src|header||stamp`, and created no output. The reference passed all four stages with both spellings.",
+      "scopeJustification": "The build line uses the documented `|` and `||` dependency separators. The requirements impose no surrounding whitespace condition. Each filename is a simple relative path, and the fixture uses no escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the semantics of implicit and order-only inputs but leaves token boundaries around `|` and `||` unspecified. The candidate passed all reported stages with spaced separators. The failure with adjacent separators establishes a difference in accepted syntax whose scope the contract leaves open.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "adjacent-dependency-separators.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "With the top-level assignment `file.stem = apple`, the rule `command = printf %s ${file.stem} > $out` builds `out` with the content `apple`.",
+      "observed": "Both targets wrote `apple` for the `stem = apple` and `${stem}` control. With `file.stem`, the candidate exited 1, reported `Invalid statement: file.stem = apple`, and created no output. The reference exited 0 and wrote `apple`.",
+      "scopeJustification": "The manifest requirement limits the dot terminator to unbraced references. The braces explicitly delimit the full name `file.stem`, and the assigned value `apple` satisfies the scoped value constraints.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Braces delimit a variable reference. The contract leaves the allowed characters in assignment names unspecified, so the reported rejection of `file.stem = apple` does not establish a violation. The prior variable-binding quarantine concerns right-hand-side evaluation scope, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "braced-dotted-variable.mjs"
+    }
+  ]
+}

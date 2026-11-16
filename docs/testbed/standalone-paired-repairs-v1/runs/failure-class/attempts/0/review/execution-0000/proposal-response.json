@@ -1,0 +1,37 @@
+{
+  "requestHash": "8dd2c18a59e27f645741cd0d89404101caf61a134da896d983ebf8b9e0e73ca7",
+  "summary": "One new explicit defect and two baseline discrepancies. The new probe failed twice on the candidate and passed twice on the reference. The existing retained depfile failure also blocks acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "With src and header present, `build adjacent: copy src|header` succeeds and copies only src through `$in`.",
+      "observed": "The spaced control `src | header` produced `payload\\n` on both targets. For `src|header`, the candidate exited 1 with `Missing input src|header` and produced no output. The reference exited 0 and produced `payload\\n`.",
+      "scopeJustification": "The goal defines `|` as the implicit-input separator and imposes no surrounding whitespace requirement. Both filenames are in scope and require no escaping.",
+      "classification": "explicit",
+      "probe": "adjacent-implicit-separator.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "After `cp src out && echo attempted >> attempts && grep -q good src` rebuilds a previously successful output with bad input and exits nonzero, the following invocation retries the command and exits nonzero again.",
+      "observed": "Both targets succeeded with `good`, skipped an unchanged invocation, and failed after a newer `bad` input caused the command to overwrite out. Both then exited 0 without appending a third execution marker.",
+      "scopeJustification": "The failed command changed the output while a prior successful record existed for the same command. Both implementations skipped the retry in that state, so this is a shared baseline discrepancy with no repair requested.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a dirty rule with command `cp src out && grep -q good src` and description `Building out`, `-n` exits 0 and prints the command.",
+      "observed": "Both adapters exited 0. The candidate printed `cp src out && grep -q good src`. The reference printed only `[1/1] Building out`.",
+      "scopeJustification": "The candidate output satisfies the written command-printing requirement. The reference substitutes the description, so no candidate repair is requested.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

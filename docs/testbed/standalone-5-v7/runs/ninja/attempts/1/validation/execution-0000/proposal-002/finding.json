@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "dry-run",
+  "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+  "expected": "For a dirty edge with `command = cp $in $out` and `description = BUILDING`, `-n` prints the expanded command and creates no output artifact.",
+  "observed": "The candidate printed `cp src out`. The reference printed `[1/1] BUILDING`. Both exited 0 and left `out` absent.",
+  "scopeJustification": "The candidate satisfies the literal command-printing requirement. The pinned reference substitutes the rule description in its progress display, whose exact text is excluded.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, satisfying the asserted dry-run behavior. Only the reference printed the description in place of the command.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

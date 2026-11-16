@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+    "expected": "If an edge assignment expands its right-hand side against the preceding scope, global `stem = global` and edge-local `stem = ${stem}-edge` produce `global-edge` when the rule runs `printf %s $stem > $out`.",
+    "observed": "Both CLIs exited 0. The candidate wrote `-edge`. The reference wrote `global-edge`.",
+    "scopeJustification": "The requirement establishes which binding wins when the command reads `stem`. It leaves evaluation timing and name lookup within a self-shadowing edge assignment unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The edge override governs which binding the command reads. The contract does not say whether the right-hand side of a self-shadowing assignment reads the previous global binding, so it does not require global-edge.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/kanboard/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/kanboard/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+        "expected": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+        "observed": {
+          "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"error\":{\"code\":-32000,\"message\":\"Authentication failed\"}}"
+        }
+      },
+      {
+        "id": "retained-review-c352cdf1170a424cf159b714",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "scenario": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+        "expected": "After createTask receives the title “Before 🧩 after” in a valid UTF-8 JSON request, getTask returns that exact title even when the HTTP body arrives in two writes split inside the emoji.",
+        "observed": {
+          "id": "retained-review-c352cdf1170a424cf159b714",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "fail",
+          "detail": "{\"expected\":\"Before 🧩 after\",\"created\":{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":2},\"observed\":\"Before ���� after\"}"
+        }
+      },
+      {
+        "id": "retained-review-7e75a2b87bd20d66b64fe646",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+        "expected": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+        "observed": {
+          "id": "retained-review-7e75a2b87bd20d66b64fe646",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2,\"title\":\"Wrong protocol version\"}]}"
+        }
+      },
+      {
+        "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "scenario": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+        "expected": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+        "observed": {
+          "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2}]}"
+        }
+      },
+      {
+        "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+        "expected": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+        "observed": {
+          "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":true},\"column\":{\"id\":1,\"project_id\":1,\"position\":1,\"task_limit\":9,\"description\":\"Unexpected\"}}"
+        }
+      },
+      {
+        "id": "retained-review-e1a35edd03bed29f17bb6940",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "After creating Release, createProject with only description set to 'Missing name' returns a JSON-RPC error and leaves Release as the sole project.",
+        "expected": "After creating Release, createProject with only description set to 'Missing name' returns a JSON-RPC error and leaves Release as the sole project.",
+        "observed": {
+          "id": "retained-review-e1a35edd03bed29f17bb6940",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":2},\"names\":[\"Release\",null]}"
+        }
+      },
+      {
+        "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "After adding Triage, addColumn with the same project_id and description 'Missing title' but no title returns a JSON-RPC error and leaves five columns.",
+        "expected": "After adding Triage, addColumn with the same project_id and description 'Missing title' but no title returns a JSON-RPC error and leaves five columns.",
+        "observed": {
+          "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":6},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\",null]}"
+        }
+      },
+      {
+        "id": "retained-review-b779c805493195d6f7064f46",
+        "goalId": "kanboard-workflow",
+        "entryId": "permissions",
+        "scenario": "createUser with password 'ReviewPass123' and name 'Missing username' but no username returns a JSON-RPC error.",
+        "expected": "createUser with password 'ReviewPass123' and name 'Missing username' but no username returns a JSON-RPC error.",
+        "observed": {
+          "id": "retained-review-b779c805493195d6f7064f46",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":3}}"
+        }
+      },
+      {
+        "id": "retained-review-ee23eb0583b137963052e2fe",
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "scenario": "With task 1 in column 1 at position 1, calling moveTaskPosition with project_id 1, task_id 1, column_id 2, swimlane_id 1 and no position returns a JSON-RPC error and leaves the task in column 1 at position 1. Adding position 1 to the same request succeeds and moves the task to column 2.",
+        "expected": "With task 1 in column 1 at position 1, calling moveTaskPosition with project_id 1, task_id 1, column_id 2, swimlane_id 1 and no position returns a JSON-RPC error and leaves the task in column 1 at position 1. Adding position 1 to the same request succeeds and moves the task to column 2.",
+        "observed": {
+          "id": "retained-review-ee23eb0583b137963052e2fe",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "status": "fail",
+          "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"after\":[2,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}"
+        }
+      },
+      {
+        "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "Calling changeColumnPosition with {project_id:1,column_id:4} returns a JSON-RPC error and leaves Done at position 4. Supplying position:2 moves Done to position 2.",
+        "expected": "Calling changeColumnPosition with {project_id:1,column_id:4} returns a JSON-RPC error and leaves Done at position 4. Supplying position:2 moves Done to position 2.",
+        "observed": {
+          "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"after\":[{\"id\":4,\"position\":1,\"title\":\"Done\"},{\"id\":1,\"position\":2,\"title\":\"Backlog\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}"
+        }
+      }
+    ],
+    "reviewFindings": [],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement."
+  },
+  "repairStrategy": "failure-class",
+  "requestHash": "77bf75859dc4e43edabbf4a2e11786a7f707e83d376b5e9520d6dec6008824d6"
+}

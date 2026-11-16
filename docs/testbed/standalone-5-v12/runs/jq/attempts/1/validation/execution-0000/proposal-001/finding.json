@@ -1,0 +1,10 @@
+{
+  "goalId": "jq-cli",
+  "entryId": "exit-errors",
+  "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+  "expected": "With arguments `-c`, `.` and stdin `[01]`, exit nonzero and write a diagnostic to stderr because a JSON integer cannot have a leading zero.",
+  "observed": "The candidate exited 2 with an unexpected-number diagnostic on stderr. The reference emitted `[1]`, exited 0, and produced no stderr.",
+  "scopeJustification": "The candidate satisfies the malformed JSON requirement. The reference accepts this nonstandard number spelling.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The leading zero makes [01] malformed JSON. The candidate exited nonzero and wrote a diagnostic to stderr, satisfying the contract. Only the reference accepted the input.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

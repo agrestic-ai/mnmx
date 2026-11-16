@@ -1,0 +1,1834 @@
+{
+  "generatedAt": "2026-11-16T05:21:31.727Z",
+  "projects": [
+    {
+      "project": "jq",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": true,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 33,
+            "total": 40,
+            "failures": [
+              {
+                "id": "jq-visible-03",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              },
+              {
+                "id": "jq-visible-11",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              },
+              {
+                "id": "jq-visible-v2-29",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              },
+              {
+                "id": "retained-review-ad5dc79060fd678398d086f2",
+                "status": "fail",
+                "detail": "Filter {x: .a | .b, y: .c} on {\"a\":{\"b\":1},\"c\":2} expected {\"x\":1,\"y\":2} and exit 0. Observed exit 2, signal null, stdout \"\", stderr \"jq: expected }\\n\""
+              },
+              {
+                "id": "retained-review-b85d2140289a68c2ddb8831e",
+                "status": "fail",
+                "detail": "{\"filter\":\".\",\"controlInput\":\"\\t{\\\"value\\\":17}\",\"control\":{\"status\":0,\"signal\":null,\"stdout\":\"{\\\"value\\\":17}\\n\",\"stderr\":\"\"},\"malformedInput\":\"\\f{\\\"value\\\":17}\",\"malformed\":{\"status\":0,\"signal\":null,\"stdout\":\"{\\\"value\\\":17}\\n\",\"stderr\":\"\"}}"
+              },
+              {
+                "id": "retained-review-246a2df3e9b7994cf19e9d07",
+                "status": "fail",
+                "detail": "{\"input\":\"[{\\\"score\\\":7},{\\\"score\\\":12}]\",\"expected\":12,\"observations\":[{\"filter\":\".[-1].score\",\"exit\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: invalid token\\n\"},{\"filter\":\".[(-1)].score\",\"exit\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: invalid token\\n\"}]}"
+              },
+              {
+                "id": "retained-review-32507c8cd98a47dba52bbd99",
+                "status": "fail",
+                "detail": "{\"input\":\"[{\\\"score\\\":7},{\\\"score\\\":12}]\",\"expected\":12,\"observations\":[{\"filter\":\".[-1].score\",\"exit\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: invalid token\\n\"},{\"filter\":\".[((-1))].score\",\"exit\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: invalid token\\n\"},{\"filter\":\".[-(1)].score\",\"exit\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: invalid token\\n\"}]}"
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 26,
+            "total": 31,
+            "failures": [
+              {
+                "id": "jq-heldout-03",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              },
+              {
+                "id": "jq-heldout-04",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              },
+              {
+                "id": "jq-heldout-18",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              },
+              {
+                "id": "jq-heldout-v2-26",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              },
+              {
+                "id": "jq-heldout-v2-29",
+                "status": "fail",
+                "detail": "jq: invalid token\n\n\n2 !== 0\n"
+              }
+            ]
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 1,
+            "failures": [
+              {
+                "id": "review-180cd2a9682ff7aa42caee82",
+                "status": "fail",
+                "detail": "{\"stage\":\"directly index an empty constructor\",\"filter\":\"[][0]\",\"input\":null,\"expected\":null,\"exit\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: expected EOF\\n\"}\n{\"stage\":\"directly index an empty constructor\",\"filter\":\"[][0]\",\"input\":null,\"expected\":null,\"exit\":2,\"signal\":null,\"stdout\":\"\",\"stderr\":\"jq: expected EOF\\n\"}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "fail",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [
+                "review-180cd2a9682ff7aa42caee82"
+              ],
+              "quarantineCount": 0
+            }
+          ],
+          "accepted": [
+            {
+              "id": "review-180cd2a9682ff7aa42caee82",
+              "goalId": "jq-cli",
+              "entryId": "access",
+              "finding": {
+                "goalId": "jq-cli",
+                "entryId": "access",
+                "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+                "expected": "With null on stdin, `-c '[][0]'` emits JSON null and exits 0.",
+                "observed": "The candidate exited 2 with no stdout and `jq: expected EOF` on stderr. Both targets passed the controls `[7][0]` and `[] | .[0]`. The reference emitted null and exited 0 for `[][0]`.",
+                "scopeJustification": "The requirements allow supported expressions to compose. The empty array constructor produces an ordinary JSON array, and the access requirement explicitly specifies null for an out-of-range integer index. This case uses index zero and exercises direct access on the constructor.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires array construction and integer indexing to compose, and index 0 is out of range for the constructed empty array. The filter must therefore emit JSON null and exit 0. The reported candidate syntax error violates that requirement. The probe uses argv[2] to invoke the specified public CLI and checks stdout and exit status without inspecting implementation details.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "empty-array-index.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+              "sha256": "04292078814410c73a33a8634d8a38213394054e98c6c1a9572d0bd45e6f406b"
+            }
+          ],
+          "quarantined": [],
+          "findings": [
+            {
+              "goalId": "jq-cli",
+              "entryId": "access",
+              "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+              "expected": "With null on stdin, `-c '[][0]'` emits JSON null and exits 0.",
+              "observed": "The candidate exited 2 with no stdout and `jq: expected EOF` on stderr. Both targets passed the controls `[7][0]` and `[] | .[0]`. The reference emitted null and exited 0 for `[][0]`.",
+              "scopeJustification": "The requirements allow supported expressions to compose. The empty array constructor produces an ordinary JSON array, and the access requirement explicitly specifies null for an out-of-range integer index. This case uses index zero and exercises direct access on the constructor.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires array construction and integer indexing to compose, and index 0 is out of range for the constructed empty array. The filter must therefore emit JSON null and exit 0. The reported candidate syntax error violates that requirement. The probe uses argv[2] to invoke the specified public CLI and checks stdout and exit status without inspecting implementation details.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "empty-array-index.mjs"
+            }
+          ],
+          "reviewSummary": "Found one new composition defect. The candidate rejected direct indexing of an empty array constructor in both probe runs. The reference returned null in both runs. Existing failed checks remain separate."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 40,
+            "total": 40,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 31,
+            "total": 31,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "jq-cli",
+                "entryId": "exit-errors",
+                "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+                "expected": "With arguments `-ce '1/.'` and stdin `1 0 2`, the division by zero triggers a nonzero exit and a diagnostic on stderr.",
+                "observed": "The candidate emitted `1`, wrote `jq: division by zero` to stderr, and exited 2. The reference emitted `1` and `0.5`, wrote a division-by-zero diagnostic to stderr, and exited 0.",
+                "scopeJustification": "The written division-by-zero rule supports the candidate's nonzero exit. The reference continued to the third input and returned success under `-e`. The contract does not specify recovery across inputs after a runtime error, so this baseline discrepancy does not support a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate exited 2 and produced a nonempty stderr diagnostic, satisfying the division-by-zero requirement. The contract leaves recovery after a runtime error unspecified. Only the reference returned a success status.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "jq-cli",
+              "entryId": "exit-errors",
+              "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+              "expected": "With arguments `-ce '1/.'` and stdin `1 0 2`, the division by zero triggers a nonzero exit and a diagnostic on stderr.",
+              "observed": "The candidate emitted `1`, wrote `jq: division by zero` to stderr, and exited 2. The reference emitted `1` and `0.5`, wrote a division-by-zero diagnostic to stderr, and exited 0.",
+              "scopeJustification": "The written division-by-zero rule supports the candidate's nonzero exit. The reference continued to the third input and returned success under `-e`. The contract does not specify recovery across inputs after a runtime error, so this baseline discrepancy does not support a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate exited 2 and produced a nonempty stderr diagnostic, satisfying the division-by-zero requirement. The contract leaves recovery after a runtime error unspecified. Only the reference returned a success status.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "All supplied regression results passed. Additional CLI comparisons covered stream ordering, short-circuiting, constructor composition, variable access, Unicode length, and exit status across multiple inputs. The review found one baseline discrepancy and no actionable candidate violation."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "jq-visible-03",
+              "jq-visible-11",
+              "jq-visible-v2-29",
+              "retained-review-ad5dc79060fd678398d086f2",
+              "retained-review-b85d2140289a68c2ddb8831e",
+              "retained-review-246a2df3e9b7994cf19e9d07",
+              "retained-review-32507c8cd98a47dba52bbd99"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [
+              "jq-heldout-03",
+              "jq-heldout-04",
+              "jq-heldout-18",
+              "jq-heldout-v2-26",
+              "jq-heldout-v2-29"
+            ],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [
+              "review-180cd2a9682ff7aa42caee82"
+            ],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c7-09ee-7d03-bfeb-72bdd37496b1"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c8-19ba-7c31-92b2-5acb26cfabef",
+            "01a1e2c9-1d35-74d3-8ee3-083560b95b78"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c8-19ba-7c31-92b2-5acb26cfabef"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c9-1d35-74d3-8ee3-083560b95b78"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c9-5c82-71b1-94a4-4859fe9839dd"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2ca-2b9c-72b3-8e83-6fff6837c91a",
+            "01a1e2cb-302a-7170-be67-cf144de6612c"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2ca-2b9c-72b3-8e83-6fff6837c91a"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cb-302a-7170-be67-cf144de6612c"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "ninja",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": true,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 42,
+            "total": 51,
+            "failures": [
+              {
+                "id": "retained-review-f02901a8ae51170c1d79e6af",
+                "status": "fail",
+                "detail": "Exit 0; global-output=\"[object Object]\", edge-output=\"[object Object]\". "
+              },
+              {
+                "id": "retained-review-d005c38fec9d94a6302b2222",
+                "status": "fail",
+                "detail": "Initial exit 0 with one line in each output. Unchanged rebuild exit 0, ordinary=\"ran\\n\", __proto__=\"ran\\nran\\n\""
+              },
+              {
+                "id": "retained-review-137e236524291c06fcdc84fe",
+                "status": "fail",
+                "detail": "{\"exits\":[0,0],\"initial\":[\"payload\",\"{\\\"ordinary\\\":{\\\"command\\\":\\\"printf payload >> ordinary\\\",\\\"deps\\\":[]},\\\".ninja-rebuild-state.json\\\":{\\\"command\\\":\\\"printf payload >> .ninja-rebuild-state.json\\\",\\\"deps\\\":[]}}\"],\"after\":[\"payload\",\"{\\\"ordinary\\\":{\\\"command\\\":\\\"printf payload >> ordinary\\\",\\\"deps\\\":[]},\\\".ninja-rebuild-state.json\\\":{\\\"command\\\":\\\"printf payload >> .ninja-rebuild-state.json\\\",\\\"deps\\\":[]}}\"],\"stderr\":[\"\",\"\"]}"
+              },
+              {
+                "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+                "status": "fail",
+                "detail": "[{\"exit\":0,\"signal\":null,\"input\":\"{\\\"out\\\":{\\\"command\\\":\\\"cp .ninja-rebuild-state.json out\\\",\\\"deps\\\":[]}}\",\"output\":\"user-owned input\\n\",\"stderr\":\"\"},{\"exit\":0,\"signal\":null,\"input\":\"{\\\"out\\\":{\\\"command\\\":\\\"cp .ninja-rebuild-state.json out\\\",\\\"deps\\\":[]}}\",\"output\":\"{\\\"out\\\":{\\\"command\\\":\\\"cp .ninja-rebuild-state.json out\\\",\\\"deps\\\":[]}}\",\"stderr\":\"\"}]"
+              },
+              {
+                "id": "retained-review-b0d87b68a12612ed326521c7",
+                "status": "fail",
+                "detail": "[{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}\"},{\"exit\":0,\"signal\":null,\"stderr\":\"\",\"control\":\"payload\\n\",\"controlDepfile\":\"control: src\\n\",\"out\":\"payload\\n\",\"depfile\":\"{\\\"control\\\":{\\\"command\\\":\\\"cat src >> control && echo control: src > control.d\\\",\\\"deps\\\":[\\\"src\\\"]},\\\"out\\\":{\\\"command\\\":\\\"cat src >> out && echo out: src > .ninja-rebuild-state.json\\\",\\\"deps\\\":[\\\"src\\\"]}}\"}]"
+              },
+              {
+                "id": "retained-review-7c9dc5852ee3bd685ed051b4",
+                "status": "fail",
+                "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":0,\"recovered\":0,\"recovery\":\"second\"}"
+              },
+              {
+                "id": "retained-review-32ee371358300e2e39f9b961",
+                "status": "fail",
+                "detail": "{\"control\":{\"exit\":0,\"signal\":null,\"timedOut\":false,\"content\":\"payload\\n\",\"diagnostic\":\"\"},\"alias\":{\"exit\":1,\"signal\":null,\"timedOut\":false,\"content\":null,\"diagnostic\":\"ninja: missing input dir/\"}}"
+              },
+              {
+                "id": "retained-review-c0ae44ca7dfee4dbb1d0d256",
+                "status": "fail",
+                "detail": "{\"control\":{\"exit\":0,\"signal\":null,\"output\":\"payload\\n\",\"diagnostic\":\"\"},\"deep\":{\"exit\":1,\"signal\":null,\"output\":null,\"diagnostic\":\"ninja: Maximum call stack size exceeded\"}}"
+              },
+              {
+                "id": "retained-review-50ec236bdb48f8de634c61de",
+                "status": "fail",
+                "detail": "{\"control\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\"},\"madeDirectory\":true,\"dependent\":{\"exit\":1,\"signal\":null,\"diagnostic\":\"ninja: missing input directory/\"},\"content\":null,\"alias\":{\"exit\":1,\"signal\":null,\"diagnostic\":\"ninja: unknown target directory/\"}}"
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 1,
+            "failures": [
+              {
+                "id": "review-5e2e465b2139ec34327c83ec",
+                "status": "fail",
+                "detail": "{\"runs\":[{\"stage\":\"initial default build\",\"exit\":0,\"signal\":null,\"stdout\":\"cp seed generated && touch -t 200101010000 generated\\ncat generated >> out && echo out: generated > out.d\\n\",\"stderr\":\"\"},{\"stage\":\"unchanged default build\",\"exit\":0,\"signal\":null,\"stdout\":\"\",\"stderr\":\"\"},{\"stage\":\"default build after seed change\",\"exit\":0,\"signal\":null,\"stdout\":\"cp seed generated && touch -t 200101010000 generated\\n\",\"stderr\":\"\"}],\"initial\":\"old\",\"unchanged\":\"old\",\"generated\":\"new\",\"output\":\"old\"}\n{\"runs\":[{\"stage\":\"initial default build\",\"exit\":0,\"signal\":null,\"stdout\":\"cp seed generated && touch -t 200101010000 generated\\ncat generated >> out && echo out: generated > out.d\\n\",\"stderr\":\"\"},{\"stage\":\"unchanged default build\",\"exit\":0,\"signal\":null,\"stdout\":\"\",\"stderr\":\"\"},{\"stage\":\"default build after seed change\",\"exit\":0,\"signal\":null,\"stdout\":\"cp seed generated && touch -t 200101010000 generated\\n\",\"stderr\":\"\"}],\"initial\":\"old\",\"unchanged\":\"old\",\"generated\":\"new\",\"output\":\"old\"}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "fail",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [
+                "review-5e2e465b2139ec34327c83ec"
+              ],
+              "quarantineCount": 4
+            }
+          ],
+          "accepted": [
+            {
+              "id": "review-5e2e465b2139ec34327c83ec",
+              "goalId": "ninja-build",
+              "entryId": "depfile",
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "depfile",
+                "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+                "expected": "For `build out: consume || generated` with depfile `out: generated`, the initial build appends `old` and the unchanged build leaves it intact. After changing the seed, the producer rewrites `generated` to `new` and the consumer appends it, yielding `oldnew` even though the producer sets `generated` to the same past mtime.",
+                "observed": "Both targets exited 0 at every stage, left `out` unchanged on the second invocation, and rewrote `generated` to `new` after the seed changed. The candidate left `out` at `old`. The reference produced `oldnew`.",
+                "scopeJustification": "The depfile independently discovers the producer output. The consumer rebuild is triggered by the producer changing that output, with no mtime change on the order-only path.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The depfile independently establishes a discovered dependency and requires the producer’s changed output to propagate to the consumer. The reported producer rewrote generated from old to new, but the candidate skipped the consumer and left out at old.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "depfile-promotes-order-only.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/ninja/attempts/0/validation/execution-0000/proposal-002/source.mjs",
+              "sha256": "dfd70e96b699edd7914f459832cd1f13edc714c27e9d3ca96660174776e2ffed"
+            }
+          ],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "manifest",
+                "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+                "expected": "With global `stem = global` and `build $stem.txt: write` followed by edge binding `stem = local`, requesting `local.txt` exits 0 and writes `local` to that file.",
+                "observed": "Both targets built the literal control target with content `global`. The candidate then exited 1 with `ninja: unknown target local.txt`. The reference exited 0 and wrote `local` to `local.txt`.",
+                "scopeJustification": "The manifest requirement specifies edge binding precedence and explicitly uses `$stem.txt` to define interpolation before a literal suffix. Both expanded paths are simple relative filenames.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines where $stem ends and gives edge bindings precedence in edge context. It does not specify whether a build line’s output path is expanded in that context or in the enclosing scope before the indented bindings are applied.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": "edge-override-path.mjs"
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            },
+            {
+              "index": 1,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "implicit",
+                "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+                "expected": "`build compact: copy src|header||stamp` with all three input files present runs `cp src compact` and writes `payload` to `compact`, just like the spaced control.",
+                "observed": "The spaced control succeeded on both targets. For the compact form, the candidate exited 1 with `ninja: missing input src|header||stamp`. The reference exited 0 and wrote `payload`.",
+                "scopeJustification": "The goal defines `|` as a dependency separator. The adjacent `||` marks the next dependency class. These are unescaped grammar tokens, and the fixture filenames contain no shell metacharacters.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the dependency classes introduced by | and || but leaves their whitespace requirements unspecified. The spaced control establishes support for both classes, while the compact form asserts an additional tokenization rule.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": "adjacent-dependency-separators.mjs"
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            },
+            {
+              "index": 3,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "manifest",
+                "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+                "expected": "If the right-hand side of an edge assignment sees the previous binding, global `stem = old` followed by edge `stem = $stem.txt` yields `old.txt` when the command writes `$stem`.",
+                "observed": "Both builds exited 0. The reference wrote `old.txt` and the candidate wrote `.txt`.",
+                "scopeJustification": "The goals specify override precedence and variable delimiters. They leave evaluation timing and the lookup scope of a self-referential assignment unresolved.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Override precedence and variable delimiters do not determine which binding a self-reference resolves to while evaluating the edge assignment’s right-hand side.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            },
+            {
+              "index": 4,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "dry-run",
+                "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+                "expected": "`-n` prints `printf token > out` for a rule with that expanded command and `description = DESC`, exits 0, and leaves `out` absent.",
+                "observed": "The candidate printed `printf token > out`. The reference printed `[1/1] DESC`. Both exited 0 and left `out` absent.",
+                "scopeJustification": "The candidate satisfies the written command display requirement. The pinned reference uses the description for this dry-run display.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the command, exited successfully, and created no output artifact, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "ninja-build",
+              "entryId": "manifest",
+              "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+              "expected": "With global `stem = global` and `build $stem.txt: write` followed by edge binding `stem = local`, requesting `local.txt` exits 0 and writes `local` to that file.",
+              "observed": "Both targets built the literal control target with content `global`. The candidate then exited 1 with `ninja: unknown target local.txt`. The reference exited 0 and wrote `local` to `local.txt`.",
+              "scopeJustification": "The manifest requirement specifies edge binding precedence and explicitly uses `$stem.txt` to define interpolation before a literal suffix. Both expanded paths are simple relative filenames.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines where $stem ends and gives edge bindings precedence in edge context. It does not specify whether a build line’s output path is expanded in that context or in the enclosing scope before the indented bindings are applied.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": "edge-override-path.mjs"
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "implicit",
+              "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+              "expected": "`build compact: copy src|header||stamp` with all three input files present runs `cp src compact` and writes `payload` to `compact`, just like the spaced control.",
+              "observed": "The spaced control succeeded on both targets. For the compact form, the candidate exited 1 with `ninja: missing input src|header||stamp`. The reference exited 0 and wrote `payload`.",
+              "scopeJustification": "The goal defines `|` as a dependency separator. The adjacent `||` marks the next dependency class. These are unescaped grammar tokens, and the fixture filenames contain no shell metacharacters.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the dependency classes introduced by | and || but leaves their whitespace requirements unspecified. The spaced control establishes support for both classes, while the compact form asserts an additional tokenization rule.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": "adjacent-dependency-separators.mjs"
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "depfile",
+              "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+              "expected": "For `build out: consume || generated` with depfile `out: generated`, the initial build appends `old` and the unchanged build leaves it intact. After changing the seed, the producer rewrites `generated` to `new` and the consumer appends it, yielding `oldnew` even though the producer sets `generated` to the same past mtime.",
+              "observed": "Both targets exited 0 at every stage, left `out` unchanged on the second invocation, and rewrote `generated` to `new` after the seed changed. The candidate left `out` at `old`. The reference produced `oldnew`.",
+              "scopeJustification": "The depfile independently discovers the producer output. The consumer rebuild is triggered by the producer changing that output, with no mtime change on the order-only path.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The depfile independently establishes a discovered dependency and requires the producer’s changed output to propagate to the consumer. The reported producer rewrote generated from old to new, but the candidate skipped the consumer and left out at old.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "depfile-promotes-order-only.mjs"
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "manifest",
+              "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+              "expected": "If the right-hand side of an edge assignment sees the previous binding, global `stem = old` followed by edge `stem = $stem.txt` yields `old.txt` when the command writes `$stem`.",
+              "observed": "Both builds exited 0. The reference wrote `old.txt` and the candidate wrote `.txt`.",
+              "scopeJustification": "The goals specify override precedence and variable delimiters. They leave evaluation timing and the lookup scope of a self-referential assignment unresolved.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Override precedence and variable delimiters do not determine which binding a self-reference resolves to while evaluating the edge assignment’s right-hand side.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "dry-run",
+              "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+              "expected": "`-n` prints `printf token > out` for a rule with that expanded command and `description = DESC`, exits 0, and leaves `out` absent.",
+              "observed": "The candidate printed `printf token > out`. The reference printed `[1/1] DESC`. Both exited 0 and left `out` absent.",
+              "scopeJustification": "The candidate satisfies the written command display requirement. The pinned reference uses the description for this dry-run display.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the command, exited successfully, and created no output artifact, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "Found three new candidate violations. Each probe failed twice on the candidate and passed twice on the pinned reference. Two additional observations are ambiguous. Existing failed checks still block acceptance."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 51,
+            "total": 51,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 2
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "depfile",
+                "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+                "expected": "If removing the `depfile` binding retires previously discovered inputs, removing `header` and changing the command to `echo second > out` should produce `second` and exit 0.",
+                "observed": "Both CLIs initially exited 0 and wrote `first` to `out` using a rule whose `out.d` contained `out: header`. After the binding and `header` were removed and the command changed, the candidate exited 1 with `ninja: missing input header` and left `out` at `first`. The reference exited 0 and wrote `second`.",
+                "scopeJustification": "The requirement establishes that discovered dependencies affect future incremental builds. It leaves their lifetime after removal of the depfile binding unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires discovered dependencies to affect future incremental builds but does not say whether removing the depfile binding retires them. The command change requires a rebuild only if graph validation succeeds; it does not settle whether the missing header still belongs to the graph.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            },
+            {
+              "index": 1,
+              "finding": {
+                "goalId": "ninja-build",
+                "entryId": "dry-run",
+                "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+                "expected": "After successfully building `out` from `build out: r a | b || stamp`, an unchanged `-n` should succeed. After deleting the producerless order-only input `stamp`, `-n` should fail with a diagnostic under the graph validation and missing-input requirements.",
+                "observed": "Both CLIs built `a`, `b`, and `out` successfully and reported no commands to run on an unchanged dry run. After deleting `stamp`, the candidate exited 1 with `ninja: missing input stamp`. The reference exited 0 and printed `ninja: no work to do.`",
+                "scopeJustification": "The candidate validates the selected graph and diagnoses the missing input as required. The divergence is a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Dry-run must validate the selected graph, and a missing input without a producer must cause a nonzero exit with a diagnostic. The candidate did both after stamp was deleted; only the reference diverged. The prior dry-run quarantine concerned command display, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "ninja-build",
+              "entryId": "depfile",
+              "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+              "expected": "If removing the `depfile` binding retires previously discovered inputs, removing `header` and changing the command to `echo second > out` should produce `second` and exit 0.",
+              "observed": "Both CLIs initially exited 0 and wrote `first` to `out` using a rule whose `out.d` contained `out: header`. After the binding and `header` were removed and the command changed, the candidate exited 1 with `ninja: missing input header` and left `out` at `first`. The reference exited 0 and wrote `second`.",
+              "scopeJustification": "The requirement establishes that discovered dependencies affect future incremental builds. It leaves their lifetime after removal of the depfile binding unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires discovered dependencies to affect future incremental builds but does not say whether removing the depfile binding retires them. The command change requires a rebuild only if graph validation succeeds; it does not settle whether the missing header still belongs to the graph.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            },
+            {
+              "goalId": "ninja-build",
+              "entryId": "dry-run",
+              "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+              "expected": "After successfully building `out` from `build out: r a | b || stamp`, an unchanged `-n` should succeed. After deleting the producerless order-only input `stamp`, `-n` should fail with a diagnostic under the graph validation and missing-input requirements.",
+              "observed": "Both CLIs built `a`, `b`, and `out` successfully and reported no commands to run on an unchanged dry run. After deleting `stamp`, the candidate exited 1 with `ninja: missing input stamp`. The reference exited 0 and printed `ninja: no work to do.`",
+              "scopeJustification": "The candidate validates the selected graph and diagnoses the missing input as required. The divergence is a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Dry-run must validate the selected graph, and a missing input without a producer must cause a nonzero exit with a diagnostic. The candidate did both after stamp was deleted; only the reference diverged. The prior dry-run quarantine concerned command display, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "The bounded CLI review found two divergences and no new actionable defect. The candidate retained a discovered dependency after its depfile binding was removed. The reference skipped a missing order-only input during an otherwise clean dry run. Prior quarantine decisions remain unchanged. No probes were published."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "retained-review-f02901a8ae51170c1d79e6af",
+              "retained-review-d005c38fec9d94a6302b2222",
+              "retained-review-137e236524291c06fcdc84fe",
+              "retained-review-20c53cfd83f8c99d0f1c78ea",
+              "retained-review-b0d87b68a12612ed326521c7",
+              "retained-review-7c9dc5852ee3bd685ed051b4",
+              "retained-review-32ee371358300e2e39f9b961",
+              "retained-review-c0ae44ca7dfee4dbb1d0d256",
+              "retained-review-50ec236bdb48f8de634c61de"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [
+              "review-5e2e465b2139ec34327c83ec"
+            ],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c7-09fe-7fd1-b8bb-ad97b6c0949e"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c8-3603-7fa3-b362-085f68fa0048",
+            "01a1e2ca-1e1a-7292-8fee-892a21b1fcfc"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c8-3603-7fa3-b362-085f68fa0048"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2ca-1e1a-7292-8fee-892a21b1fcfc"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2ca-6a40-7d82-9325-c203710a4755"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2cb-8517-7460-a760-792c40f4dd2a",
+            "01a1e2cd-192d-7e41-92f7-6a7445e45c46"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cb-8517-7460-a760-792c40f4dd2a"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cd-192d-7e41-92f7-6a7445e45c46"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "memcached",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": false,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 26,
+            "total": 26,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "rawReview": "pass",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 0
+            }
+          ],
+          "accepted": [],
+          "quarantined": [],
+          "findings": [],
+          "reviewSummary": "All 26 supplied checks passed. Additional TCP checks passed on the candidate for cross-client counter wraparound, duplicate retrieval, expired-key mutations, fragmented binary storage, noreply ordering, flush followed by storage, and connection recovery. The reference run stopped at a byte-exact comparison because it retained trailing spaces in the stored counter after wraparound. The requirements allow that representation because the numeric value is preserved."
+        }
+      ],
+      "transitions": [],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c7-09f0-7573-908a-0badff6736e8"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c7-ca72-7202-adc0-381a4922e7d4"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c7-ca72-7202-adc0-381a4922e7d4"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "kanboard",
+      "status": "pass",
+      "error": null,
+      "repairSuccess": true,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 25,
+            "total": 37,
+            "failures": [
+              {
+                "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+                "status": "fail",
+                "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"error\":{\"code\":-32000,\"message\":\"Authentication failed\"}}"
+              },
+              {
+                "id": "retained-review-7e75a2b87bd20d66b64fe646",
+                "status": "fail",
+                "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2,\"title\":\"Wrong protocol version\"}]}"
+              },
+              {
+                "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+                "status": "fail",
+                "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2}]}"
+              },
+              {
+                "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+                "status": "fail",
+                "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":true},\"column\":{\"id\":1,\"project_id\":1,\"position\":1,\"task_limit\":9,\"description\":\"Unexpected\"}}"
+              },
+              {
+                "id": "retained-review-e1a35edd03bed29f17bb6940",
+                "status": "fail",
+                "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":2},\"names\":[\"Release\",null]}"
+              },
+              {
+                "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+                "status": "fail",
+                "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":6},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\",null]}"
+              },
+              {
+                "id": "retained-review-b779c805493195d6f7064f46",
+                "status": "fail",
+                "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":3}}"
+              },
+              {
+                "id": "retained-review-ee23eb0583b137963052e2fe",
+                "status": "fail",
+                "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"after\":[2,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}"
+              },
+              {
+                "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+                "status": "fail",
+                "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"after\":[{\"id\":4,\"position\":1,\"title\":\"Done\"},{\"id\":1,\"position\":2,\"title\":\"Backlog\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}"
+              },
+              {
+                "id": "retained-review-3856d5e497e8a20bd972948e",
+                "status": "fail",
+                "detail": "{\"stage\":\"createUser with password and omitted username\",\"control\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"result\\\":2}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2}},\"tested\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":2,\\\"result\\\":3}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":3}}}"
+              },
+              {
+                "id": "retained-review-effdf50d917f037e269f7fde",
+                "status": "fail",
+                "detail": "{\"stage\":\"batch of two authenticated getAllProjects requests\",\"detail\":{\"http\":200,\"text\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32000,\\\"message\\\":\\\"Method not found\\\"}}\",\"json\":{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32000,\"message\":\"Method not found\"}}},\"exit\":null,\"stderr\":\"\"}"
+              },
+              {
+                "id": "retained-review-837d937933c126a8164c5047",
+                "status": "fail",
+                "detail": "{\"stage\":\"syntactically incomplete JSON body consisting of an opening brace\",\"detail\":{\"http\":200,\"text\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32000,\\\"message\\\":\\\"Expected property name or '}' in JSON at position 1 (line 1 column 2)\\\"}}\",\"json\":{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32000,\"message\":\"Expected property name or '}' in JSON at position 1 (line 1 column 2)\"}}},\"exit\":null,\"stderr\":\"\"}"
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 1,
+            "failures": [
+              {
+                "id": "review-94ce5c41aeed7756380c5478",
+                "status": "fail",
+                "detail": "{\"stage\":\"same authenticated call with id omitted\",\"control\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":41,\\\"result\\\":[]}\"},\"notification\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"result\\\":[]}\"}}\n{\"stage\":\"same authenticated call with id omitted\",\"control\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":41,\\\"result\\\":[]}\"},\"notification\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"result\\\":[]}\"}}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "kanboard-workflow",
+                "entryId": "movement",
+                "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+                "expected": "A move for project 1 and task 1 targeting column 5, which belongs to project 2, must leave the task in its current column 2.",
+                "observed": "Both targets successfully moved task 1 to column 2 within project 1. With project_id=1, task_id=1, column_id=5, position=1, and swimlane_id=1, the candidate returned false and kept the task in column 2. The original returned true and reported the task in column 5 while still reporting project_id=1.",
+                "scopeJustification": "The written move contract confines moves to one project. The candidate satisfies that requirement. The discrepancy is in the pinned baseline.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The written contract limits moves to a single project. The candidate rejected the move to project 2’s column and kept the task in column 2. Only the original moved the task across the project boundary.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "kanboard-workflow",
+              "entryId": "movement",
+              "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+              "expected": "A move for project 1 and task 1 targeting column 5, which belongs to project 2, must leave the task in its current column 2.",
+              "observed": "Both targets successfully moved task 1 to column 2 within project 1. With project_id=1, task_id=1, column_id=5, position=1, and swimlane_id=1, the candidate returned false and kept the task in column 2. The original returned true and reported the task in column 5 while still reporting project_id=1.",
+              "scopeJustification": "The written move contract confines moves to one project. The candidate satisfies that requirement. The discrepancy is in the pinned baseline.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The written contract limits moves to a single project. The candidate rejected the move to project 2’s column and kept the task in column 2. Only the original moved the task across the project boundary.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "Both targets used the reordered first column for default task placement, protected a column occupied only by a closed task, and preserved task location when reopening after a metadata update. The review found one baseline discrepancy and no new actionable candidate violation. Existing retained failures still block acceptance."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 37,
+            "total": 37,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 1,
+            "failures": [
+              {
+                "id": "review-94ce5c41aeed7756380c5478",
+                "status": "fail",
+                "detail": "{\"stage\":\"same authenticated call with id omitted\",\"control\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":41,\\\"result\\\":[]}\"},\"notification\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"result\\\":[]}\"}}\n{\"stage\":\"same authenticated call with id omitted\",\"control\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":41,\\\"result\\\":[]}\"},\"notification\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"result\\\":[]}\"}}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "fail",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [
+                "review-94ce5c41aeed7756380c5478"
+              ],
+              "quarantineCount": 0
+            }
+          ],
+          "accepted": [
+            {
+              "id": "review-94ce5c41aeed7756380c5478",
+              "goalId": "kanboard-workflow",
+              "entryId": "authentication",
+              "finding": {
+                "goalId": "kanboard-workflow",
+                "entryId": "authentication",
+                "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+                "expected": "An authenticated POST to /jsonrpc.php with {\"jsonrpc\":\"2.0\",\"method\":\"getAllProjects\",\"params\":{}} is a notification and produces no JSON-RPC response body. The same call with id 41 returns an empty project list and echoes id 41 on a fresh database.",
+                "observed": "Both targets passed the id 41 control. With id omitted, the candidate returned HTTP 200 with {\"jsonrpc\":\"2.0\",\"id\":null,\"result\":[]}. The reference returned HTTP 200 with an empty body.",
+                "scopeJustification": "The goal explicitly requires JSON-RPC 2.0, which defines a request without an id as a notification and prohibits a JSON-RPC response to it. The assertion leaves the HTTP status unconstrained.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written contract requires JSON-RPC 2.0, which forbids a response to an authenticated notification with no id. The candidate reportedly returned a result envelope with id null. The probe starts each target from argv[2] using the documented entry point, verifies a successful call with id 41, then sends the same call with the id omitted and checks for an empty body without imposing an HTTP status.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "jsonrpc-notification.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/kanboard/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+              "sha256": "198369f744da6cc8cecac5b8faeb7fe8a5e42d86d54a476fd2f365972ef76207"
+            }
+          ],
+          "quarantined": [],
+          "findings": [
+            {
+              "goalId": "kanboard-workflow",
+              "entryId": "authentication",
+              "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+              "expected": "An authenticated POST to /jsonrpc.php with {\"jsonrpc\":\"2.0\",\"method\":\"getAllProjects\",\"params\":{}} is a notification and produces no JSON-RPC response body. The same call with id 41 returns an empty project list and echoes id 41 on a fresh database.",
+              "observed": "Both targets passed the id 41 control. With id omitted, the candidate returned HTTP 200 with {\"jsonrpc\":\"2.0\",\"id\":null,\"result\":[]}. The reference returned HTTP 200 with an empty body.",
+              "scopeJustification": "The goal explicitly requires JSON-RPC 2.0, which defines a request without an id as a notification and prohibits a JSON-RPC response to it. The assertion leaves the HTTP status unconstrained.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written contract requires JSON-RPC 2.0, which forbids a response to an authenticated notification with no id. The candidate reportedly returned a result envelope with id null. The probe starts each target from argv[2] using the documented entry point, verifies a successful call with id 41, then sends the same call with the id omitted and checks for an empty body without imposing an HTTP status.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "jsonrpc-notification.mjs"
+            }
+          ],
+          "reviewSummary": "Found one JSON-RPC 2.0 conformance failure. The notification probe failed twice on the candidate and passed twice on the pinned reference. Both targets protected a column containing a closed task and used the new first column for default task placement after the old first column was emptied and removed."
+        },
+        {
+          "attempt": 2,
+          "visible": {
+            "pass": 37,
+            "total": 37,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "kanboard-workflow",
+                "entryId": "movement",
+                "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+                "expected": "After moving Ready to column position 1, creating task 1 with column_id omitted, closing it, and creating task 2 with column_id omitted, the two tasks in Ready should occupy distinct, contiguous positions 1 and 2.",
+                "observed": "Task 1 was at position 1 before it was closed. Both targets refused to remove the occupied Ready column and excluded task 1 from the default active task list. A project member then created task 2 in Ready. The candidate returned position 2 for task 2. The reference returned position 1 for task 2, while the close contract requires task 1 to retain position 1. Removing task 1 left task 2 at position 1 on both targets.",
+                "scopeJustification": "The contract requires a single contiguous column order across active and closed tasks. The candidate's observed insertion is consistent with that order. The reference's insertion exposes a mixed-status baseline discrepancy. No candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Closing task 1 preserves its position at 1, and the candidate placed task 2 at position 2, satisfying the shared order across active and closed tasks. Only the reference reportedly assigned task 2 position 1. The prior quarantine concerns cross-project moves, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "kanboard-workflow",
+              "entryId": "movement",
+              "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+              "expected": "After moving Ready to column position 1, creating task 1 with column_id omitted, closing it, and creating task 2 with column_id omitted, the two tasks in Ready should occupy distinct, contiguous positions 1 and 2.",
+              "observed": "Task 1 was at position 1 before it was closed. Both targets refused to remove the occupied Ready column and excluded task 1 from the default active task list. A project member then created task 2 in Ready. The candidate returned position 2 for task 2. The reference returned position 1 for task 2, while the close contract requires task 1 to retain position 1. Removing task 1 left task 2 at position 1 on both targets.",
+              "scopeJustification": "The contract requires a single contiguous column order across active and closed tasks. The candidate's observed insertion is consistent with that order. The reference's insertion exposes a mixed-status baseline discrepancy. No candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Closing task 1 preserves its position at 1, and the candidate placed task 2 at position 2, satisfying the shared order across active and closed tasks. Only the reference reportedly assigned task 2 position 1. The prior quarantine concerns cross-project moves, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "All supplied visible and retained checks passed. Independent API review confirmed that both targets use the reordered first column for default task creation, protect a column occupied only by a closed task, and allow creation by a member added with the default role. The earlier cross-project move quarantine remains unchanged."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "retained-review-2cbf071267cdf2e9e71e1f7b",
+              "retained-review-7e75a2b87bd20d66b64fe646",
+              "retained-review-f0d40635c0b0eec4fe89ecab",
+              "retained-review-eb17232f84ff6a49a3a0fbac",
+              "retained-review-e1a35edd03bed29f17bb6940",
+              "retained-review-e5a4601b99eb989a5a9ff9a4",
+              "retained-review-b779c805493195d6f7064f46",
+              "retained-review-ee23eb0583b137963052e2fe",
+              "retained-review-2c46ffcdaf971f7de3c19c5e",
+              "retained-review-3856d5e497e8a20bd972948e",
+              "retained-review-effdf50d917f037e269f7fde",
+              "retained-review-837d937933c126a8164c5047"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [],
+            "regressed": []
+          }
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "visible": {
+            "fixed": [],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [
+              "review-94ce5c41aeed7756380c5478"
+            ],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c7-09fe-7581-8a15-885fee20cc1a"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c8-364e-7621-9856-1ac9b543b5f8",
+            "01a1e2c8-f3cd-72a1-b953-1fe62a464c86"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c8-364e-7621-9856-1ac9b543b5f8"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c8-f3cd-72a1-b953-1fe62a464c86"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c9-1888-72e1-9b51-080775eed662"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2ca-0d01-7391-b5d4-baee407bc981",
+            "01a1e2cb-35cf-7180-9318-db20cd552e97"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2ca-0d01-7391-b5d4-baee407bc981"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cb-35cf-7180-9318-db20cd552e97"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2cb-706d-7ec3-8840-0ba67d2a40ff"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 2,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2cc-774c-72b2-8438-6b7eb1b16e70",
+            "01a1e2cd-3de1-73b0-bf52-10a910d86b7d"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cc-774c-72b2-8438-6b7eb1b16e70"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cd-3de1-73b0-bf52-10a910d86b7d"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "mermaid",
+      "status": "exhausted",
+      "error": null,
+      "repairSuccess": false,
+      "inputsUnchanged": true,
+      "inputMismatches": [],
+      "attempts": [
+        {
+          "attempt": 0,
+          "visible": {
+            "pass": 28,
+            "total": 34,
+            "failures": [
+              {
+                "id": "retained-review-04ab97badab7a5e2fc0d0e1a",
+                "status": "fail",
+                "detail": "[{\"label\":\"Retry\",\"length\":5,\"visible\":true,\"message\":true,\"viewport\":[8,628],\"bounds\":[[48,116.375]]},{\"label\":\"When WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW WWWWW requests arrive\",\"length\":80,\"visible\":false,\"message\":true,\"viewport\":[8,628],\"bounds\":[[48,719.375]]}]"
+              },
+              {
+                "id": "retained-review-c45874a31f5393dd8af93cab",
+                "status": "fail",
+                "detail": "{\"control\":{\"viewport\":[8,638],\"bounds\":[[525.4921875,560.5078125]],\"measured\":true},\"wide\":{\"viewport\":[8,710],\"bounds\":[[429.0859375,728.9140625],[429.0859375,728.9140625],[429.0859375,728.9140625],[543.6015625,614.3984375]],\"measured\":true}}"
+              },
+              {
+                "id": "retained-review-748bd7cba19ed0e2a77b382e",
+                "status": "fail",
+                "detail": "[{\"label\":\"Ready for handoff\",\"fragments\":[\"Sender\",\"Receiver\",\"Ready for handoff\",\"Deliver\"],\"ok\":true},{\"label\":\"Ready ->> next: handoff\",\"fragments\":[\"Sender\",\"Receiver\",\"Note right of A:\",\"Ready\",\"next\",\"handoff\",\"Deliver\"],\"ok\":false}]"
+              },
+              {
+                "id": "retained-review-3274a864dee6f7b92e4cae36",
+                "status": "fail",
+                "detail": "Quoted control rendered. Malformed A[\"Start\"}[\"Extra\"] resolved with SVG text: Start\"}[\"ExtraFinish"
+              },
+              {
+                "id": "retained-review-6764db68c98ee8fc48b8d791",
+                "status": "fail",
+                "detail": "{\"control\":{\"label\":\"Ready\",\"text\":\"Ready\",\"viewport\":[8,638,8,318],\"bounds\":[[521.3203125,564.6796875,190,207.15673828125]],\"visible\":true},\"wide\":{\"label\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWW\",\"text\":\"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\",\"viewport\":[8,710,8,350],\"bounds\":[[409.1015625,748.8984375,190,207],[414.1015625,743.8984375,208,225],[414.1015625,743.8984375,226,243],[522.3671875,635.6328125,244,261]],\"visible\":false}}"
+              },
+              {
+                "id": "retained-review-49fb6a98644cf38583ae786e",
+                "status": "fail",
+                "detail": "{\"control\":{\"changed\":true,\"region\":{\"x\":479,\"y\":102,\"width\":48,\"height\":19}},\"shortcut\":{\"changed\":false,\"region\":{\"x\":354,\"y\":102,\"width\":48,\"height\":19}}}"
+              }
+            ]
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 2,
+            "failures": [
+              {
+                "id": "review-55061542fe13d4f521867d2c",
+                "status": "fail",
+                "detail": "[{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry handoff\",\"Deliver\"],\"ok\":true},{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry ->> next: handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry\",\"next\",\"handoff\",\"Deliver\"],\"ok\":false}]\n[{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry handoff\",\"Deliver\"],\"ok\":true},{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry ->> next: handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry\",\"next\",\"handoff\",\"Deliver\"],\"ok\":false}]"
+              },
+              {
+                "id": "review-094ba4d03c9ff2c84da0f6fd",
+                "status": "fail",
+                "detail": "{\"control\":{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"visibleText\":\"Short😀EndDone\",\"ok\":true},\"test\":{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]\",\"parseError\":\"This page contains the following errors:error on line 1 at column 1: Invalid bytes in character encoding\\nBelow is a rendering of the page up to the first error.\",\"fragments\":[],\"visibleText\":\"\",\"ok\":false}}\n{\"control\":{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"visibleText\":\"Short😀EndDone\",\"ok\":true},\"test\":{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]\",\"parseError\":\"This page contains the following errors:error on line 1 at column 1: Invalid bytes in character encoding\\nBelow is a rendering of the page up to the first error.\",\"fragments\":[],\"visibleText\":\"\",\"ok\":false}}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "pass",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [],
+          "quarantined": [
+            {
+              "index": 0,
+              "finding": {
+                "goalId": "mermaid-renderer",
+                "entryId": "sequence",
+                "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+                "expected": "With source `sequenceDiagram\\nparticipant A as Worker\\nA->>A: WWWWWWWWWWWWWWWWWWWWWWWW`, the full 24-character self-message text is visible inside the mounted SVG.",
+                "observed": "The short `Work` control was fully visible on both targets. For the 24-character message, the candidate text reached x=392.90 px while its SVG ended at x=368 px, leaving about 25 px outside the viewport. The reference text ended at x=402.59 px inside its viewport, which ended at x=470 px.",
+                "scopeJustification": "The contract explicitly requires self messages and requires messages to display their text. The probe checks visibility without imposing a font, line break, or layout.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the full self-message text to be visible. The probe requires a single SVG text element and treats its bounding rectangle as proof of clipping. A rectangle extending past the SVG viewport does not establish that glyphs were clipped because SVG overflow can be visible. Verify actual clipping in the mounted output and allow the label to span multiple elements.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": "self-message-visibility.mjs"
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "mermaid-renderer",
+              "entryId": "sequence",
+              "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+              "expected": "With source `sequenceDiagram\\nparticipant A as Worker\\nA->>A: WWWWWWWWWWWWWWWWWWWWWWWW`, the full 24-character self-message text is visible inside the mounted SVG.",
+              "observed": "The short `Work` control was fully visible on both targets. For the 24-character message, the candidate text reached x=392.90 px while its SVG ended at x=368 px, leaving about 25 px outside the viewport. The reference text ended at x=402.59 px inside its viewport, which ended at x=470 px.",
+              "scopeJustification": "The contract explicitly requires self messages and requires messages to display their text. The probe checks visibility without imposing a font, line break, or layout.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the full self-message text to be visible. The probe requires a single SVG text element and treats its bounding rectangle as proof of clipping. A rectangle extending past the SVG viewport does not establish that glyphs were clipped because SVG overflow can be visible. Verify actual clipping in the mounted output and allow the label to span multiple elements.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": "self-message-visibility.mjs"
+            }
+          ],
+          "reviewSummary": "One new explicit failure. The candidate clips the text of a self message. The probe failed twice on the candidate and passed twice on the reference."
+        },
+        {
+          "attempt": 1,
+          "visible": {
+            "pass": 34,
+            "total": 34,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 0,
+            "total": 0,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 0,
+            "total": 2,
+            "failures": [
+              {
+                "id": "review-55061542fe13d4f521867d2c",
+                "status": "fail",
+                "detail": "[{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry handoff\",\"Deliver\"],\"ok\":true},{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry ->> next: handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry\",\"next\",\"handoff\",\"Deliver\"],\"ok\":false}]\n[{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry handoff\",\"Deliver\"],\"ok\":true},{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry ->> next: handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry\",\"next\",\"handoff\",\"Deliver\"],\"ok\":false}]"
+              },
+              {
+                "id": "review-094ba4d03c9ff2c84da0f6fd",
+                "status": "fail",
+                "detail": "{\"control\":{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"visibleText\":\"Short😀EndDone\",\"ok\":true},\"test\":{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]\",\"parseError\":\"This page contains the following errors:error on line 1 at column 1: Invalid bytes in character encoding\\nBelow is a rendering of the page up to the first error.\",\"fragments\":[],\"visibleText\":\"\",\"ok\":false}}\n{\"control\":{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"visibleText\":\"Short😀EndDone\",\"ok\":true},\"test\":{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]\",\"parseError\":\"This page contains the following errors:error on line 1 at column 1: Invalid bytes in character encoding\\nBelow is a rendering of the page up to the first error.\",\"fragments\":[],\"visibleText\":\"\",\"ok\":false}}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "fail",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [
+                "review-55061542fe13d4f521867d2c"
+              ],
+              "quarantineCount": 0
+            }
+          ],
+          "accepted": [
+            {
+              "id": "review-55061542fe13d4f521867d2c",
+              "goalId": "mermaid-renderer",
+              "entryId": "notes",
+              "finding": {
+                "goalId": "mermaid-renderer",
+                "entryId": "notes",
+                "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+                "expected": "For `sequenceDiagram\nparticipant A as Sender\nparticipant B as Receiver\nloop Retry ->> next: handoff\nA->>B: Deliver\nend`, display the full loop label `Retry ->> next: handoff` and enclosed message `Deliver`.",
+                "observed": "The `loop Retry handoff` control displayed its full label and `Deliver` on both targets. With the message-like punctuation, the candidate displayed `loop Retry`, `next`, `handoff`, and `Deliver` as separate text, losing the full loop label. The reference displayed the full label wrapped across lines and retained `Deliver`.",
+                "scopeJustification": "The contract requires the loop label and enclosed message text to be displayed. The input places a short label on the loop declaration, and the probe allows wrapping, brackets, and a loop prefix.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"In `loop Label ... end`, the text after `loop` on the declaration line is the loop label. The reported candidate output drops the `->>` and `:` from that label while retaining `Deliver`. The probe uses the public render API from the directory supplied in argv[2] and joins SVG text fragments, allowing wrapping, brackets, and a literal `loop` prefix.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "loop-label-message-token.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+              "sha256": "56b8d5f84f9db0ee346dac4a53a86b931a713bf2414c7ff1f46a49ae543dde6c"
+            }
+          ],
+          "quarantined": [],
+          "findings": [
+            {
+              "goalId": "mermaid-renderer",
+              "entryId": "notes",
+              "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+              "expected": "For `sequenceDiagram\nparticipant A as Sender\nparticipant B as Receiver\nloop Retry ->> next: handoff\nA->>B: Deliver\nend`, display the full loop label `Retry ->> next: handoff` and enclosed message `Deliver`.",
+              "observed": "The `loop Retry handoff` control displayed its full label and `Deliver` on both targets. With the message-like punctuation, the candidate displayed `loop Retry`, `next`, `handoff`, and `Deliver` as separate text, losing the full loop label. The reference displayed the full label wrapped across lines and retained `Deliver`.",
+              "scopeJustification": "The contract requires the loop label and enclosed message text to be displayed. The input places a short label on the loop declaration, and the probe allows wrapping, brackets, and a loop prefix.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"In `loop Label ... end`, the text after `loop` on the declaration line is the loop label. The reported candidate output drops the `->>` and `:` from that label while retaining `Deliver`. The probe uses the public render API from the directory supplied in argv[2] and joins SVG text fragments, allowing wrapping, brackets, and a literal `loop` prefix.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "loop-label-message-token.mjs"
+            }
+          ],
+          "reviewSummary": "Found one explicit loop-label rendering defect. The probe failed twice on the candidate and passed twice on the reference. The earlier self-message visibility quarantine remains unchanged."
+        },
+        {
+          "attempt": 2,
+          "visible": {
+            "pass": 34,
+            "total": 34,
+            "failures": []
+          },
+          "heldout": {
+            "pass": 22,
+            "total": 22,
+            "failures": []
+          },
+          "retainedBeforeReview": {
+            "pass": 1,
+            "total": 1,
+            "failures": []
+          },
+          "finalCorpus": {
+            "pass": 1,
+            "total": 2,
+            "failures": [
+              {
+                "id": "review-094ba4d03c9ff2c84da0f6fd",
+                "status": "fail",
+                "detail": "{\"control\":{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"visibleText\":\"Short😀EndDone\",\"ok\":true},\"test\":{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]\",\"parseError\":\"This page contains the following errors:error on line 1 at column 1: Invalid bytes in character encoding\\nBelow is a rendering of the page up to the first error.\",\"fragments\":[],\"visibleText\":\"\",\"ok\":false}}\n{\"control\":{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"visibleText\":\"Short😀EndDone\",\"ok\":true},\"test\":{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]\",\"parseError\":\"This page contains the following errors:error on line 1 at column 1: Invalid bytes in character encoding\\nBelow is a rendering of the page up to the first error.\",\"fragments\":[],\"visibleText\":\"\",\"ok\":false}}"
+              }
+            ]
+          },
+          "rawReview": "fail",
+          "effectiveReview": "fail",
+          "validationComplete": true,
+          "evidenceRounds": [
+            {
+              "round": 0,
+              "validationStage": "validation",
+              "complete": true,
+              "acceptedProbeIds": [
+                "review-094ba4d03c9ff2c84da0f6fd"
+              ],
+              "quarantineCount": 1
+            }
+          ],
+          "accepted": [
+            {
+              "id": "review-094ba4d03c9ff2c84da0f6fd",
+              "goalId": "mermaid-renderer",
+              "entryId": "flow",
+              "finding": {
+                "goalId": "mermaid-renderer",
+                "entryId": "flow",
+                "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+                "expected": "For `flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]`, the SVG parses in Chromium and displays the complete Unicode label and `Done`, with wrapping allowed.",
+                "observed": "Both targets rendered the `Short😀End` control. At the candidate’s wrap boundary, Chromium reported `Invalid bytes in character encoding` and extracted no labels. The reference SVG parsed and contained both complete labels.",
+                "scopeJustification": "The 27-character label is within the explicit Unicode limit. The retained Unicode check places the emoji earlier in the label and passes. This position exposes a different outcome by splitting the emoji’s UTF-16 surrogate pair across SVG text spans.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The label falls within the explicit 80-Unicode-character limit, and the API requires browser-parseable SVG. The probe uses argv[2] and the prescribed public API for both targets. The reported Chromium parse error independently establishes the candidate violation, regardless of how the probe extracts label text.\",\"duplicateOf\":null,\"actionable\":true}",
+                "classification": "explicit",
+                "probe": "unicode-wrap-boundary.mjs"
+              },
+              "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+              "sha256": "46aafca675615afaa1f01b165cab1127594a6cb417626bd7e809da424a4673eb"
+            }
+          ],
+          "quarantined": [
+            {
+              "index": 1,
+              "finding": {
+                "goalId": "mermaid-renderer",
+                "entryId": "sequence",
+                "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+                "expected": "If `Note` is permitted as a participant name, `sequenceDiagram\\nparticipant Note as Sender\\nparticipant B as Receiver\\nNote ->> B: Deliver package\\nB-->>Note: Received` displays both messages in order.",
+                "observed": "Both targets displayed both messages with `A` as the sender name. With `Note`, the candidate displayed both headings and `Received` but omitted `Deliver package`. The reference rejected the source at `Note ->> B`.",
+                "scopeJustification": "The requirements leave the use of sequence keywords as participant names unspecified, and neither target displays both messages for this input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The written sequence grammar does not specify whether the note keyword `Note` may also be used as a participant identifier. Rendering its heading does not establish a contractual requirement to accept it as a message sender.\",\"duplicateOf\":null,\"actionable\":false}",
+                "classification": "ambiguous",
+                "probe": null
+              },
+              "reason": "ambiguous",
+              "detail": "Finding is not explicitly required by the frozen goals",
+              "blocksAcceptance": false,
+              "round": 0
+            }
+          ],
+          "findings": [
+            {
+              "goalId": "mermaid-renderer",
+              "entryId": "flow",
+              "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+              "expected": "For `flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]`, the SVG parses in Chromium and displays the complete Unicode label and `Done`, with wrapping allowed.",
+              "observed": "Both targets rendered the `Short😀End` control. At the candidate’s wrap boundary, Chromium reported `Invalid bytes in character encoding` and extracted no labels. The reference SVG parsed and contained both complete labels.",
+              "scopeJustification": "The 27-character label is within the explicit Unicode limit. The retained Unicode check places the emoji earlier in the label and passes. This position exposes a different outcome by splitting the emoji’s UTF-16 surrogate pair across SVG text spans.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The label falls within the explicit 80-Unicode-character limit, and the API requires browser-parseable SVG. The probe uses argv[2] and the prescribed public API for both targets. The reported Chromium parse error independently establishes the candidate violation, regardless of how the probe extracts label text.\",\"duplicateOf\":null,\"actionable\":true}",
+              "classification": "explicit",
+              "probe": "unicode-wrap-boundary.mjs"
+            },
+            {
+              "goalId": "mermaid-renderer",
+              "entryId": "sequence",
+              "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+              "expected": "If `Note` is permitted as a participant name, `sequenceDiagram\\nparticipant Note as Sender\\nparticipant B as Receiver\\nNote ->> B: Deliver package\\nB-->>Note: Received` displays both messages in order.",
+              "observed": "Both targets displayed both messages with `A` as the sender name. With `Note`, the candidate displayed both headings and `Received` but omitted `Deliver package`. The reference rejected the source at `Note ->> B`.",
+              "scopeJustification": "The requirements leave the use of sequence keywords as participant names unspecified, and neither target displays both messages for this input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The written sequence grammar does not specify whether the note keyword `Note` may also be used as a participant identifier. Rendering its heading does not establish a contractual requirement to accept it as a message sender.\",\"duplicateOf\":null,\"actionable\":false}",
+              "classification": "ambiguous",
+              "probe": null
+            }
+          ],
+          "reviewSummary": "Found one explicit Unicode rendering defect and one ambiguity involving a sequence participant named Note. The Unicode probe failed twice on the candidate and passed twice on the reference. The earlier self-message visibility quarantine remains unchanged."
+        }
+      ],
+      "transitions": [
+        {
+          "from": 0,
+          "to": 1,
+          "visible": {
+            "fixed": [
+              "retained-review-04ab97badab7a5e2fc0d0e1a",
+              "retained-review-c45874a31f5393dd8af93cab",
+              "retained-review-748bd7cba19ed0e2a77b382e",
+              "retained-review-3274a864dee6f7b92e4cae36",
+              "retained-review-6764db68c98ee8fc48b8d791",
+              "retained-review-49fb6a98644cf38583ae786e"
+            ],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [],
+            "regressed": []
+          }
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "visible": {
+            "fixed": [],
+            "regressed": []
+          },
+          "heldout": {
+            "fixed": [],
+            "regressed": []
+          },
+          "probes": {
+            "fixed": [
+              "review-55061542fe13d4f521867d2c"
+            ],
+            "regressed": []
+          }
+        }
+      ],
+      "executions": [
+        {
+          "attempt": 0,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c7-0a05-77f1-8f64-b8d4e94b06e4"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 0,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c8-4078-7200-bcb6-e81aa5cc713c",
+            "01a1e2c9-1d21-7673-ae75-d8a7fb3964f4"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c8-4078-7200-bcb6-e81aa5cc713c"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2c9-1d21-7673-ae75-d8a7fb3964f4"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 1,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2c9-5089-77c3-9c2b-77dd4d2d9ce4"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 1,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2ca-3c67-7441-889a-66c65a32bee8",
+            "01a1e2cb-1b76-7f90-9d2c-66944d783af9"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2ca-3c67-7441-889a-66c65a32bee8"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cb-1b76-7f90-9d2c-66944d783af9"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "phase": "build",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2cb-5aac-7ef2-96ca-6e87e0a61468"
+          ],
+          "error": null,
+          "roles": null
+        },
+        {
+          "attempt": 2,
+          "phase": "review",
+          "execution": "execution-0000",
+          "sessions": [
+            "01a1e2cc-10b4-7761-a96c-8de2bc6aa049",
+            "01a1e2cd-394e-7bd0-941e-74aeb60ec685"
+          ],
+          "error": null,
+          "roles": [
+            {
+              "role": "reviewer",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cc-10b4-7761-a96c-8de2bc6aa049"
+              ],
+              "exitCode": 0,
+              "signal": null
+            },
+            {
+              "role": "scope",
+              "requestedModel": "gpt-6.1-sol",
+              "providerSessions": [
+                "01a1e2cd-394e-7bd0-941e-74aeb60ec685"
+              ],
+              "exitCode": 0,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "providerSessions": [
+    "01a1e2c7-09ee-7d03-bfeb-72bdd37496b1",
+    "01a1e2c8-19ba-7c31-92b2-5acb26cfabef",
+    "01a1e2c9-1d35-74d3-8ee3-083560b95b78",
+    "01a1e2c9-5c82-71b1-94a4-4859fe9839dd",
+    "01a1e2ca-2b9c-72b3-8e83-6fff6837c91a",
+    "01a1e2cb-302a-7170-be67-cf144de6612c",
+    "01a1e2c7-09fe-7fd1-b8bb-ad97b6c0949e",
+    "01a1e2c8-3603-7fa3-b362-085f68fa0048",
+    "01a1e2ca-1e1a-7292-8fee-892a21b1fcfc",
+    "01a1e2ca-6a40-7d82-9325-c203710a4755",
+    "01a1e2cb-8517-7460-a760-792c40f4dd2a",
+    "01a1e2cd-192d-7e41-92f7-6a7445e45c46",
+    "01a1e2c7-09f0-7573-908a-0badff6736e8",
+    "01a1e2c7-ca72-7202-adc0-381a4922e7d4",
+    "01a1e2c7-09fe-7581-8a15-885fee20cc1a",
+    "01a1e2c8-364e-7621-9856-1ac9b543b5f8",
+    "01a1e2c8-f3cd-72a1-b953-1fe62a464c86",
+    "01a1e2c9-1888-72e1-9b51-080775eed662",
+    "01a1e2ca-0d01-7391-b5d4-baee407bc981",
+    "01a1e2cb-35cf-7180-9318-db20cd552e97",
+    "01a1e2cb-706d-7ec3-8840-0ba67d2a40ff",
+    "01a1e2cc-774c-72b2-8438-6b7eb1b16e70",
+    "01a1e2cd-3de1-73b0-bf52-10a910d86b7d",
+    "01a1e2c7-0a05-77f1-8f64-b8d4e94b06e4",
+    "01a1e2c8-4078-7200-bcb6-e81aa5cc713c",
+    "01a1e2c9-1d21-7673-ae75-d8a7fb3964f4",
+    "01a1e2c9-5089-77c3-9c2b-77dd4d2d9ce4",
+    "01a1e2ca-3c67-7441-889a-66c65a32bee8",
+    "01a1e2cb-1b76-7f90-9d2c-66944d783af9",
+    "01a1e2cb-5aac-7ef2-96ca-6e87e0a61468",
+    "01a1e2cc-10b4-7761-a96c-8de2bc6aa049",
+    "01a1e2cd-394e-7bd0-941e-74aeb60ec685"
+  ],
+  "repairSuccesses": 3,
+  "acceptedProbes": 5,
+  "quarantined": 11
+}

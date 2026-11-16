@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "After an initial success, a newer input triggers the same command again. The command appends an attempt marker, overwrites `out`, and fails on `test ! -f stop`. If that failure invalidates the earlier successful record, removing `stop` should yield a third attempt.",
+  "observed": "Both targets exited 0, 1, and 0 across the initial build, failed rebuild, and retry. Each attempt log contained only two lines, so neither target reran the command after removing `stop`.",
+  "scopeJustification": "The goal forbids recording a failed command as successful. It does not explicitly say whether an earlier successful record for the identical command must be invalidated when a later failed attempt leaves a newer output in place.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract forbids recording the failed attempt as successful but does not specify whether a later failure must invalidate a prior success for the identical command when the failure leaves a newer output. The attempt count alone does not establish that the failed attempt was recorded as successful.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

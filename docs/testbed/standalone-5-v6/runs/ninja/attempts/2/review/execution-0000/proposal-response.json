@@ -1,0 +1,17 @@
+{
+  "requestHash": "6c8c5a5cf4808fc7b969f294c45f67fa5488ea6e23331aed26733cc7c9baa71d",
+  "summary": "Found one explicit command-change violation when a second manifest rebuilds only the secondary output of a multi-output edge. The standalone probe passed twice against the pinned reference and failed twice against the candidate. The prior quarantine decisions remain unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "command-change",
+      "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+      "expected": "Run pair.ninja twice, then single.ninja, then pair.ninja again, using -f in the same fixture directory. The pair edge builds a and b with `echo ran >> a && echo pair > b`. The unchanged second invocation leaves one line in a. The single edge then writes `single` to b. The final pair invocation must restore `pair` in b and append exactly one additional `ran` line to a.",
+      "observed": "Every invocation exited 0 on both targets. Both targets passed the initial build, unchanged rebuild, and single-output build. On the final pair invocation, the candidate left a with one `ran` line and b containing `single`. The reference left a with two `ran` lines and b containing `pair`. Both trials reproduced these results.",
+      "scopeJustification": "Each invocation selects one manifest with the supported -f option. The final edge produces b, whose last successful command was the single-output command. The retained alternate-manifest probe changes the command for the same sole output. This case changes the command for only the secondary output while the first output still has a matching build history.",
+      "classification": "explicit",
+      "probe": "multi-output-command-history.mjs"
+    }
+  ]
+}

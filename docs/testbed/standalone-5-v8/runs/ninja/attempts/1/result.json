@@ -1,0 +1,101 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "4bf6aa2c3c13761bf582ba73810caf07e05d57b7d05f3f65b0ac6250ad88973a",
+      "REPAIR-REPORT.md": "96cfe0d7cd39ae4a19debf58d20d23537344d374843fe3c8ea863ca80b869c26",
+      "index.mjs": "11ce7f348162e6b2757ff46fdad4351c73f1b490866350894aa1830fd0f523df"
+    },
+    "archiveSha256": "875f4723f0c42458b8c14d70d2fb65ae3ec1bc6a0be962f19c830c0f20074619"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "With src, header, and stamp present, the build lines `build out: copy src | header || stamp`, `build out: copy src|header || stamp`, and `build out: copy src | header||stamp` should all run `cp $in $out` with only src in $in and write `payload` to out.",
+        "observed": "The candidate passed the spaced control. It exited 1 for the compact implicit and order-only forms, reporting missing inputs `src|header` and `header||stamp` respectively and producing no out file. The reference exited 0 and wrote `payload` in all three cases. Both results were reproduced twice.",
+        "scopeJustification": "The build-line grammar uses | and || as dependency delimiters and does not require surrounding spaces. The fixture uses ordinary filenames without shell metacharacters and does not rely on escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies the semantics of | and || but leaves whitespace around those delimiters unspecified. The candidate passed the spaced control, and the reference accepting compact forms does not establish a whitespace rule.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "compact-dependency-separators.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "For a missing out produced by `command = printf payload > $out` with `description = BUILDING`, dry-run should display the expanded command, exit 0, and leave out absent.",
+        "observed": "The candidate printed `printf payload > out`. The reference printed `[1/1] BUILDING` without displaying the command. Both exited 0 and left out absent.",
+        "scopeJustification": "The written goal calls for displaying the command while leaving progress formatting open. The candidate meets the goal; this is a baseline discrepancy and does not justify a candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent, as required. The reference displayed only the description.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 2,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "Under the reference's evaluation order, global `stem = global` and edge binding `stem = ${stem}-local` make `printf %s $stem > $out` write `global-local`.",
+        "observed": "Both targets exited 0. The reference wrote `global-local`; the candidate wrote `-local`.",
+        "scopeJustification": "The goal specifies that the edge binding overrides the global binding, but does not say which scope is used to expand an edge binding that references its own name. The reference's evaluation order alone does not establish a repair requirement.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The edge override determines which binding the command sees. The contract does not specify whether a self-reference in the edge binding's value resolves to the global binding, so it does not require global-local.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-579899773ba676c0702bd356",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":2}}\n{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":2}}",
+      "introducedAt": 0
+    },
+    {
+      "id": "review-41ccc9442463fd2dbc07ae37",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1}}\n{\"first\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"steady\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1},\"changed\":{\"exit\":0,\"signal\":null,\"diagnostic\":\"\",\"lines\":1}}",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 3
+    }
+  ],
+  "evidenceRetries": 0
+}

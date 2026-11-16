@@ -1,0 +1,17 @@
+{
+  "requestHash": "9185b570d8ae2d4ad354831d41317c8383b1f14ca13fb0ac901ee43207e05470",
+  "summary": "All 26 supplied checks passed. Additional TCP tests covered binary concatenation with duplicate retrieval, flush followed by conditional storage, the expiry threshold, and unsigned counter wraparound with CAS token changes. The review found one baseline discrepancy and no actionable candidate violations.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+      "expected": "After `set l 0 0 2\\r\\n1\\n\\r\\n`, `incr l 1\\r\\n` returns `CLIENT_ERROR cannot increment or decrement non-numeric value\\r\\n` because the stored two-byte payload includes a line feed.",
+      "observed": "The candidate returned the specified error and `get l` returned the original bytes `1\\n`. The reference returned `2\\r\\n` and `get l` returned `2 `.",
+      "scopeJustification": "The line feed is part of the byte-counted payload. The allowance for counter storage formatting concerns preservation of a numeric result. The candidate satisfies the written error contract, and the reference accepts this input.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

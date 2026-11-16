@@ -1,0 +1,87 @@
+{
+  "time": "2026-11-16T05:00:27.281251+00:00",
+  "calibration": {
+    "version": 1,
+    "classification": "evaluator error: controlled post-ready candidate crash was mislabeled infrastructure",
+    "goalsChanged": false,
+    "oldCaseId": "retained-review-efa92853c8c9739bd33872c0",
+    "newCaseId": "retained-review-efa92853c8c9739bd33872c0-calibrated-crash-v1",
+    "oldProbeId": "review-efa92853c8c9739bd33872c0",
+    "newProbeId": "review-efa92853c8c9739bd33872c0-calibrated-crash-v1",
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+    "originalSourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/projects/kanboard/checks/retained-probes/review-efa92853c8c9739bd33872c0.mjs",
+    "originalSha256": "5b37de7bd669699b0f17ee8245d17d19833d237ca2dfd659ee29d082e74bcc0e",
+    "correctedSourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-iterations/calibration/kanboard-crash-classification/review-efa92853c8c9739bd33872c0-calibrated-crash-v1.mjs",
+    "correctedSha256": "0580fbab755adb655426a0d6afb9dc1821d15eb17e2bdfab1e24573a119700ee",
+    "behaviorAssertionUnchanged": true,
+    "originalProbeUnchanged": true,
+    "candidateUnchanged": true,
+    "pinnedOriginalUnchanged": true,
+    "proof": "corrected-results.json",
+    "scope": "After the same authenticated control succeeds, ordinary target exit or recognized connection loss on null JSON request is a behavioral fail. Missing tools, socket permissions/resource errors, signals and unrecognized exceptions retain infrastructure classification.",
+    "httpStatusQualification": "The unchanged semantic predicate checks a structured JSON-RPC error, not an exact HTTP status. The synthetic HTTP500 fixture has a plain-text server-error response; no new HTTP200 requirement was added."
+  },
+  "sourceCalibrationManifestSha256": "94d515af8f1f0b4ff38934401026baf95aea7106cd9203ea37f56f0831388a4d",
+  "proofSha256": "110d8cc6d836c44f291278dd0eda2283224fb2dd9407a8e8453a2714bfcbfa21",
+  "goalsUnchanged": true,
+  "historicalInputsUnchanged": true,
+  "candidateUnchanged": true,
+  "oldSourcePreserved": true,
+  "oldCaseReplacedByNewVersion": true,
+  "repairChecksRefreshedForAllProjects": true,
+  "reviewerClassificationGuidanceAdded": true,
+  "suites": [
+    {
+      "split": "visible",
+      "suite": "visible",
+      "passed": 21,
+      "total": 22,
+      "expectedOriginalFailures": [
+        {
+          "id": "kanboard-visible-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; visible workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "fail",
+          "detail": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n+   1\n-   2\n  ]\n"
+        }
+      ],
+      "unexpectedFailures": [],
+      "resultsPath": "evidence/crash-classification-calibration/baselines/visible/visible/results.json"
+    },
+    {
+      "split": "visible",
+      "suite": "retained-visible",
+      "passed": 11,
+      "total": 11,
+      "expectedOriginalFailures": [],
+      "unexpectedFailures": [],
+      "resultsPath": "evidence/crash-classification-calibration/baselines/visible/retained-visible/results.json"
+    },
+    {
+      "split": "heldout",
+      "suite": "heldout",
+      "passed": 21,
+      "total": 22,
+      "expectedOriginalFailures": [
+        {
+          "id": "kanboard-heldout-19",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; heldout workflow",
+          "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+          "status": "fail",
+          "detail": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n    2,\n+   1\n-   3\n  ]\n"
+        }
+      ],
+      "unexpectedFailures": [],
+      "resultsPath": "evidence/crash-classification-calibration/baselines/heldout/heldout/results.json"
+    }
+  ],
+  "originalPreparation": "original-preparation",
+  "oldAdapterSha256": "8c3b8c9f95680f859d7bb28dcffed7daf61cac85826feda82b51464cc0454838",
+  "newAdapterSha256": "9c5c9390de321367ebf4bc8768c6ed02ab81314ea09afcc972492a1d67f8ad2a"
+}

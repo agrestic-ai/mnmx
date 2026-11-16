@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "movement",
+    "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+    "expected": "With tasks at positions 1, 2 and 3, removing the closed task at position 2 leaves the two remaining tasks at positions 1 and 2.",
+    "observed": "Created Member task, A and B in Backlog, closed A at position 2, then removed A. Both targets returned true for removal. The candidate reported B at position 2 and the reference reported B at position 3.",
+    "scopeJustification": "The candidate satisfies the written contiguous-order invariant. The reference leaves a gap after removal in this mixed-status fixture.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate closes the gap after removing the closed task, leaving the remaining tasks at positions 1 and 2 as the contiguous stored-order invariant requires. Only the reference leaves a gap.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

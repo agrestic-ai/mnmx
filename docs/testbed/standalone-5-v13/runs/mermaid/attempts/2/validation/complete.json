@@ -1,0 +1,47 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "acd52d50ee5926e7e27fee4c5a60abd84e5aa2654caa02710d7f22a5ea8bb892",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-094ba4d03c9ff2c84da0f6fd",
+        "attempt": 2,
+        "index": 0,
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+          "expected": "For `flowchart LR\\nA[abcdefghijklmnopqrstuvw😀End] --> B[Done]`, the SVG parses in Chromium and displays the complete Unicode label and `Done`, with wrapping allowed.",
+          "observed": "Both targets rendered the `Short😀End` control. At the candidate’s wrap boundary, Chromium reported `Invalid bytes in character encoding` and extracted no labels. The reference SVG parsed and contained both complete labels.",
+          "scopeJustification": "The 27-character label is within the explicit Unicode limit. The retained Unicode check places the emoji earlier in the label and passes. This position exposes a different outcome by splitting the emoji’s UTF-16 surrogate pair across SVG text spans.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The label falls within the explicit 80-Unicode-character limit, and the API requires browser-parseable SVG. The probe uses argv[2] and the prescribed public API for both targets. The reported Chromium parse error independently establishes the candidate violation, regardless of how the probe extracts label text.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "unicode-wrap-boundary.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "46aafca675615afaa1f01b165cab1127594a6cb417626bd7e809da424a4673eb"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "sequence",
+          "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+          "expected": "If `Note` is permitted as a participant name, `sequenceDiagram\\nparticipant Note as Sender\\nparticipant B as Receiver\\nNote ->> B: Deliver package\\nB-->>Note: Received` displays both messages in order.",
+          "observed": "Both targets displayed both messages with `A` as the sender name. With `Note`, the candidate displayed both headings and `Received` but omitted `Deliver package`. The reference rejected the source at `Note ->> B`.",
+          "scopeJustification": "The requirements leave the use of sequence keywords as participant names unspecified, and neither target displays both messages for this input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The written sequence grammar does not specify whether the note keyword `Note` may also be used as a participant identifier. Rendering its heading does not establish a contractual requirement to accept it as a message sender.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

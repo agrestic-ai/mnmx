@@ -1,0 +1,23 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "command-change",
+        "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+        "expected": "Run pair.ninja twice, then single.ninja, then pair.ninja again, using -f in the same fixture directory. The pair edge builds a and b with `echo ran >> a && echo pair > b`. The unchanged second invocation leaves one line in a. The single edge then writes `single` to b. The final pair invocation must restore `pair` in b and append exactly one additional `ran` line to a.",
+        "observed": "Every invocation exited 0 on both targets. Both targets passed the initial build, unchanged rebuild, and single-output build. On the final pair invocation, the candidate left a with one `ran` line and b containing `single`. The reference left a with two `ran` lines and b containing `pair`. Both trials reproduced these results.",
+        "scopeJustification": "Each invocation selects one manifest with the supported -f option. The final edge produces b, whose last successful command was the single-output command. The retained alternate-manifest probe changes the command for the same sole output. This case changes the command for only the secondary output while the first output still has a matching build history.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires a rebuild when an edge’s expanded command changes. The two-output edge returns with the same command, and the intervening manifest builds b through a single-output edge. The probe uses the public CLI and checks observable outputs, but its final assertion depends on command history following each output across changes in edge membership. The written contract leaves that behavior unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "multi-output-command-history.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

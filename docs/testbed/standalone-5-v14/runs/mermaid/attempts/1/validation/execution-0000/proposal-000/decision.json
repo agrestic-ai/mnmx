@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "api",
+    "requirementQuote": "A locally served root index.html exposes window.mermaid.initialize(config) and asynchronous window.mermaid.render(id, source), resolving to an object with svg text. The returned SVG is self-contained, parses in a browser, has positive nonzero dimensions, and visibly contains the supplied diagram labels. No external network or Mermaid implementation dependency is required at runtime.",
+    "expected": "In `sequenceDiagram\\nparticipant A as Customer support Customer support Customer support Customer support Customer support\\nparticipant B as Receiver\\nA->>B: Deliver`, the full participant alias is visible inside the SVG.",
+    "observed": "The candidate wrapped the alias into five lines. The first line's character bounds started at y=1.63 px, 6.37 px above the SVG viewport. The reference displayed the full alias inside the viewport. The short-alias control passed on both targets.",
+    "scopeJustification": "The sequence grammar explicitly includes participant aliases, and the API requires visible diagram labels. The assertion allows wrapping and any placement within the viewport.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The participant alias must be visible. The probe can fail solely because a character range extends beyond the SVG rectangle, even if the painted alias remains fully visible. It can also fail on an intersection between the alias and message character ranges without establishing obscuration. The probe should verify the reported clipping of the rendered alias.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "heading.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

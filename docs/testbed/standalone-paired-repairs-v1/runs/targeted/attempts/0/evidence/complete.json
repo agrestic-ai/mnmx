@@ -1,0 +1,93 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "7c22968566d09457a62171ac575ca68dcd2040f58d621193ebcf83e9f581151a",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-32ee371358300e2e39f9b961",
+        "attempt": 0,
+        "index": 0,
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+          "expected": "With a producer declared as `build dir: prepare`, requesting `out` from `build out: consume || dir/` should run the producer first and write `payload\\n` to `out`, as the `|| dir` control does.",
+          "observed": "The candidate passed the `dir` control but exited 1 with `Missing input dir/` and created no `out` in both alias trials. The reference wrote the expected payload and exited 0 in both variants on both trials.",
+          "scopeJustification": "`dir` and `dir/` designate the same ordinary relative directory. The requirement applies graph-node normalization to ordinary relative aliases, and the fixture uses no symlinks, absolute graph paths, or parent traversal.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires ordinary relative aliases to resolve to the same graph node and requires order-only producers to run first. The reported missing-input error for dir/ violates that requirement. The probe uses argv[2] to invoke the documented CLI and checks exit status and the resulting file.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "trailing-directory-alias.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/targeted/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "bf62e31b985d3b3ee1878641d9fc137efb30b35ca66c57f357c8a48709657318"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+          "expected": "For global `value = global`, edge bindings `value = local` and `other = $value`, and a command using `$value $other`, the direct `$value` expands to `local`. The goal does not determine which scope resolves the reference inside `other`.",
+          "observed": "Both builds exited 0. The candidate wrote `local local\\n` and the reference wrote `local global\\n`.",
+          "scopeJustification": "The direct override is specified. The scope and timing of expansion inside an edge binding's right-hand side are unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Both outputs honor the direct edge override. The contract leaves open which scope resolves a variable reference inside another edge binding's right-hand side.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      },
+      {
+        "index": 2,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "dry-run",
+          "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+          "expected": "For a dirty edge with command `echo yes > $out` and description `label`, `-n` should display the command without creating `out`.",
+          "observed": "The candidate printed `echo yes > out`. The reference printed the description `label` in its progress line. Both exited 0 and left `out` absent.",
+          "scopeJustification": "The candidate satisfies the written dry-run requirement. The reference's description-only display is a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent. The description-only display was observed on the reference alone.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      },
+      {
+        "index": 3,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "After an initial success, a newer input triggers the same command again. The command appends an attempt marker, overwrites `out`, and fails on `test ! -f stop`. If that failure invalidates the earlier successful record, removing `stop` should yield a third attempt.",
+          "observed": "Both targets exited 0, 1, and 0 across the initial build, failed rebuild, and retry. Each attempt log contained only two lines, so neither target reran the command after removing `stop`.",
+          "scopeJustification": "The goal forbids recording a failed command as successful. It does not explicitly say whether an earlier successful record for the identical command must be invalidated when a later failed attempt leaves a newer output in place.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract forbids recording the failed attempt as successful but does not specify whether a later failure must invalidate a prior success for the identical command when the failure leaves a newer output. The attempt count alone does not establish that the failed attempt was recorded as successful.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      }
+    ],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [
+          "review-32ee371358300e2e39f9b961"
+        ],
+        "quarantineCount": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "implicit",
+  "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+  "expected": "With `build out: copy src|extra||order`, all three input files present, and `command = cat $in > $out`, exit 0 and write only the contents of `src` to `out`.",
+  "observed": "Both adapters passed the spaced control `src | extra || order`. With adjacent separators, the candidate exited 1, reported `missing input src|extra||order`, and created no output. The reference exited 0 and wrote `explicit\\n`, the contents of `src`.",
+  "scopeJustification": "The build line uses the specified `|` and `||` dependency delimiters and plain ASCII filenames. The requirements impose no whitespace around these delimiters, and a literal pipe in a filename falls outside the scoped filenames.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the meaning of | and || but leaves whitespace requirements around them unspecified. The spaced control passed, and the reference accepting adjacent separators does not establish a contractual requirement to accept them.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "adjacent-dependency-separators.mjs"
+}

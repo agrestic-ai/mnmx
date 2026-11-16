@@ -1,0 +1,1 @@
+Implemented a standalone Node.js filter parser and stream evaluator. Verified representative access, stream, arithmetic, construction, variables, sorting, input modes, and error behavior with command-line smoke tests. Scope follows the supplied subset; excluded jq features are not implemented.

@@ -1,0 +1,43 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "4e98571f6499911563827c60526b08d42a35e140997aff294325ac2a30a8dbea",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "input-output",
+          "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin. Apply the filter independently to each input and emit each result as JSON. -c selects compact one-JSON-value-per-line output. -r emits string results unquoted, retaining JSON for nonstrings. Default pretty-print whitespace is unspecified. A filter beginning with unary minus is an expression, not an unrecognized option; for example a negative literal or negated property access is a valid filter argument.",
+          "expected": "With arguments `-c`, `-length` and stdin `[1,2]`, emit the JSON number `-2` and exit 0.",
+          "observed": "The candidate emitted `-2` and exited 0. The reference printed CLI usage on stdout and exited 0.",
+          "scopeJustification": "`length` on an array produces a number and is in the supported subset. The candidate handled the leading unary minus as required. The discrepancy is confined to the reference invocation.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract treats a leading unary minus as part of the filter and allows it to negate a numeric expression. The candidate emitted -2 and exited 0, satisfying the assertion. Only the reference printed usage.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "exit-errors",
+          "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+          "expected": "With arguments `-c`, `.` and stdin `[01]`, exit nonzero and write a diagnostic to stderr because a JSON integer cannot have a leading zero.",
+          "observed": "The candidate exited 2 with an unexpected-number diagnostic on stderr. The reference emitted `[1]`, exited 0, and produced no stderr.",
+          "scopeJustification": "The candidate satisfies the malformed JSON requirement. The reference accepts this nonstandard number spelling.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The leading zero makes [01] malformed JSON. The candidate exited nonzero and wrote a diagnostic to stderr, satisfying the contract. Only the reference accepted the input.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

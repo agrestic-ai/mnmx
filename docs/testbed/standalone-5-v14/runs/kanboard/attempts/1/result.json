@@ -1,0 +1,53 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "5921fdfb4299c28bfb2788bf27f6ea95ace215b4ca8d67d1a60da4a13ccdb10d",
+      "index.mjs": "70018dcb53df956f5d10a6ec8b3eeac698c1e82d688d38ebb21ba945e977fbcc"
+    },
+    "archiveSha256": "ea2e0674e889f6294de3fc90f7cf5f98f96975c411611101e59ccf9a4ca75f9d"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-749e3a902071b911480d053b"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+        "expected": "Omitting column_id or supplying numeric 0 selects the first column. The goal leaves the meaning of the input string \"0\" unspecified.",
+        "observed": "After moving Done to position 1 in project 1, both targets created tasks successfully with column_id omitted or set to numeric 0. For createTask with {\"project_id\":1,\"title\":\"zero string\",\"column_id\":\"0\"}, the candidate returned an Invalid column error. The reference created task 2 in Done.",
+        "scopeJustification": "The README permits decimal strings in returned objects. It does not require coercing the string \"0\" to the numeric default sentinel in an input parameter. This discrepancy requests no implementation change.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The finding alleges no candidate violation. Both targets selected the first column when column_id was omitted or supplied as numeric 0. The contract leaves string input coercion unspecified, and its allowance for decimal strings applies to returned objects.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-749e3a902071b911480d053b"
+      ],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

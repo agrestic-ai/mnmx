@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+    "expected": "With existing files `src`, `header`, and `stamp`, `build out: make src|header||stamp` builds successfully using only `src` in `$in`. An unchanged invocation and an invocation with only a newer `stamp` leave the output unchanged. A newer `header` triggers a rebuild.",
+    "observed": "The candidate passed all four stages with `src | header || stamp`. With adjacent separators, it exited 1 on the first build, reported `Missing input: src|header||stamp`, and created no output. The reference passed all four stages with both spellings.",
+    "scopeJustification": "The build line uses the documented `|` and `||` dependency separators. The requirements impose no surrounding whitespace condition. Each filename is a simple relative path, and the fixture uses no escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the semantics of implicit and order-only inputs but leaves token boundaries around `|` and `||` unspecified. The candidate passed all reported stages with spaced separators. The failure with adjacent separators establishes a difference in accepted syntax whose scope the contract leaves open.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "adjacent-dependency-separators.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

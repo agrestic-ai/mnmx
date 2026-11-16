@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "depfile",
+  "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+  "expected": "If an absent depfile means zero discovered dependencies, a rule with `depfile = $out.d` and `command = printf payload > $out` should exit 0 and leave `out` containing `payload`.",
+  "observed": "Both CLIs wrote `payload` to `out` and left `out.d` absent. The candidate exited 1 with an ENOENT diagnostic for `out.d`. The reference exited 0.",
+  "scopeJustification": "The requirement specifies the supported depfile format and how discovered dependencies affect future builds. It leaves open whether a successful command must create the bound depfile.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines how to use dependencies discovered from a depfile, but does not say whether a build with a declared depfile is valid when the command omits that file. The command's success therefore does not establish that the CLI must exit zero.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

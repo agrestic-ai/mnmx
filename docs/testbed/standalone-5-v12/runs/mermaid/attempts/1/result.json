@@ -1,0 +1,50 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/mermaid/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "250d41dbc1e010a40838b413064fd6cada2a1a4d99e65eed4eeedd136c05e5f0",
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "603a4a1f72cdb71998440d164d036f8c06c67babdc780d4886d12651158c0ec3"
+    },
+    "archiveSha256": "ba059b7b4f89cd094959338631cea6dc54306daf531dbcb28f7e93c46a3d3fce"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/mermaid/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/mermaid/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+        "expected": "Both outgoing edge labels remain fully visible in `flowchart TB\nA{Review} -->|Approved by the regional review committee| B[Send]\nA -->|Rejected by the regional review committee| C[Return]\nB --> D[Archive]\nC --> D`.",
+        "observed": "Both targets displayed the short control labels `Yes` and `No` separately. With the longer labels, the candidate placed both strings on the same baseline with 167 pixels of horizontal overlap, and the second label's opaque background covered part of the first. The reference wrapped both labels into separate columns. Each result reproduced twice.",
+        "scopeJustification": "The diagram uses a decision with two labelled outgoing edges and one converging node. The requirement explicitly calls for all edge labels to remain visible. The probe measures rendered text bounds and allows wrapping or repositioning.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The reported opaque background covering part of an edge label would violate the written visibility requirement. But the probe fails on intersecting text bounds alone, which can occur without any text being obscured, and nonempty bounds do not establish visibility. The probe needs to detect the reported occlusion in the rendered output.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "branch-label-overlap.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

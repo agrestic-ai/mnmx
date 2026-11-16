@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "tasks",
+  "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+  "expected": "After moving Ready to position 1, createTask with numeric column_id=0 creates a task in Ready. The requirements leave handling of the string \"0\" unspecified.",
+  "observed": "Both targets placed a task in Ready when given numeric column_id=0. For createTask with title=\"String zero\", the same project_id, and column_id=\"0\", the candidate returned false and the reference returned task ID 4.",
+  "scopeJustification": "The README permits decimal strings for numbers in returned objects. The request used a string for a literal default sentinel, whose coercion is unspecified. The candidate satisfied the numeric default case. No repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate placed the task in Ready, the first column, when given numeric column_id=0. The finding alleges no failure of that assertion. The README allows decimal strings in returned objects and leaves coercion of the request value \\\"0\\\" unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

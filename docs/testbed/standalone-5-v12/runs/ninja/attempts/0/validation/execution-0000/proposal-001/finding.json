@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "dry-run",
+  "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+  "expected": "On a fresh fixture with `description = Writing $out`, `-n` prints the expanded shell commands for the two default outputs.",
+  "observed": "Both adapters exited 0. The candidate printed both expanded `printf` commands. The reference printed `Writing control` and `Writing scoped` as progress lines and omitted the commands.",
+  "scopeJustification": "The goal specifies command output in dry-run mode. The reference displays descriptions in this case, while the candidate satisfies the written requirement.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed both expanded commands and exited successfully, satisfying the asserted dry-run behavior. Only the reference omitted the commands.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

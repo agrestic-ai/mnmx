@@ -1,0 +1,43 @@
+{
+  "accepted": [
+    {
+      "id": "review-32507c8cd98a47dba52bbd99",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+        "expected": "With -c and input [{\"score\":7},{\"score\":12}], each of `.[-1].score`, `.[((-1))].score`, and `.[-(1)].score` exits 0 and emits the JSON number 12.",
+        "observed": "Both adapters emitted 12 for `.[-1].score`. For each grouped form, the candidate exited 2 with empty stdout and `jq: expected index` on stderr. The reference exited 0 and emitted 12 for both.",
+        "scopeJustification": "The contract supports negative integer indexing, unary minus, and parentheses that group expressions. Both new forms use the same constant index -1. The retained regression covered one pair of parentheses around the signed literal. These cases expose nested parentheses and a parenthesized operand of unary minus.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract permits composition of parentheses, unary minus, and single integer indexing. Both grouped expressions evaluate to the single index -1, so each filter must exit 0 and emit 12. The candidate reportedly rejects both grouped forms. The probe uses argv[2] to invoke the documented index.mjs CLI for either target and checks the exit status and JSON result.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "grouped-negative-index.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/jq/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "90fbbe3d1cea86a513131718b00b6678e3fec6b3f9cb27788c4e055c61cff4c4"
+    }
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+        "expected": "With -nc and empty stdin, `{\"x\": 1 | . + 2, \"y\": 8}` emits {\"x\":3,\"y\":8} under the written allowance for piped combinations in constructor fields.",
+        "observed": "The candidate exited 0 and emitted {\"x\":3,\"y\":8}. The reference exited 3 with a syntax diagnostic at `+`. Both emitted the expected object when the first field's entire value expression was parenthesized.",
+        "scopeJustification": "The candidate satisfies the written constructor composition requirement for this example. The reference requires additional grouping for this combination. The discrepancy warrants no candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The written contract allows piped operator combinations in single-valued constructor fields. The candidate reportedly exits 0 and emits the expected object. Only the reference rejects the unparenthesized form.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

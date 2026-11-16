@@ -1,0 +1,27 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "7caa1954ca72fc42a69595471af11cf951f11a15b8838c1401c9ed71f4839992",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+          "expected": "After moving Ready to column position 1, creating task 1 with column_id omitted, closing it, and creating task 2 with column_id omitted, the two tasks in Ready should occupy distinct, contiguous positions 1 and 2.",
+          "observed": "Task 1 was at position 1 before it was closed. Both targets refused to remove the occupied Ready column and excluded task 1 from the default active task list. A project member then created task 2 in Ready. The candidate returned position 2 for task 2. The reference returned position 1 for task 2, while the close contract requires task 1 to retain position 1. Removing task 1 left task 2 at position 1 on both targets.",
+          "scopeJustification": "The contract requires a single contiguous column order across active and closed tasks. The candidate's observed insertion is consistent with that order. The reference's insertion exposes a mixed-status baseline discrepancy. No candidate repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Closing task 1 preserves its position at 1, and the candidate placed task 2 at position 2, satisfying the shared order across active and closed tasks. Only the reference reportedly assigned task 2 position 1. The prior quarantine concerns cross-project moves, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

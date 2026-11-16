@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "order-only",
+  "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+  "expected": "`build out: copy src||header` succeeds with both inputs present. With `command = cp $in $out`, `out` contains the contents of `src`.",
+  "observed": "The candidate exited 1 with `Missing input: src||header` and created no output. The reference exited 0 and wrote `payload\\n` to `out`. Both passed the spaced control `src || header`.",
+  "scopeJustification": "`||` is the declared separator on a build line. This probe covers parsing, while the prior accepted order-only probe covers incremental behavior through a phony edge.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines order-only input semantics after `||` but leaves whitespace around the separator unspecified. The candidate passed the spaced control, and the reported failure depends on recognizing `||` when it touches both filenames.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "adjacent-order-only.mjs"
+}

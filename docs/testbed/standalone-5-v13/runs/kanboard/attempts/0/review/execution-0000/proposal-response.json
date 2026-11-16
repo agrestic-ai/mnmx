@@ -1,0 +1,17 @@
+{
+  "requestHash": "6764b38d7539175dcefda6e61072105c74a3533ba5a9eb302501e738987e03a2",
+  "summary": "Both targets used the reordered first column for default task placement, protected a column occupied only by a closed task, and preserved task location when reopening after a metadata update. The review found one baseline discrepancy and no new actionable candidate violation. Existing retained failures still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+      "expected": "A move for project 1 and task 1 targeting column 5, which belongs to project 2, must leave the task in its current column 2.",
+      "observed": "Both targets successfully moved task 1 to column 2 within project 1. With project_id=1, task_id=1, column_id=5, position=1, and swimlane_id=1, the candidate returned false and kept the task in column 2. The original returned true and reported the task in column 5 while still reporting project_id=1.",
+      "scopeJustification": "The written move contract confines moves to one project. The candidate satisfies that requirement. The discrepancy is in the pinned baseline.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

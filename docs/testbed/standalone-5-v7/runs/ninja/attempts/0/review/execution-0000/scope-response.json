@@ -1,0 +1,19 @@
+{
+  "requestHash": "8c9ec05e1896cafb10d01db8f77049408fd3c3b8cf42c9ac1de7d4d17e3dc758",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The order-only input must be regenerated before the phony edge, but its regeneration alone cannot dirty the already-built output through that edge. The reported second line shows that the candidate reran the consumer. The probe exercises the documented CLI and observes fixture files and command side effects."
+    },
+    {
+      "index": 1,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The graph requirement makes an absent output of an inputless phony edge dirty on every invocation. The presence of a sibling output does not make the consumed output present. The candidate left the consumer at one line on the second invocation, where the public CLI probe should observe a second line."
+    }
+  ]
+}

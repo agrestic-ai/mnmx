@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-eab9722da4948790b9fb5ac9",
+  "attempt": 1,
+  "index": 0,
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+    "expected": "An application-authenticated getAllProjects call with a valid HTTP Basic header succeeds. Sending the same base64-encoded credential in Authorization with the Basic scheme omitted returns a JSON-RPC error.",
+    "observed": "Both targets returned an empty project list for the valid HTTP Basic control with id 41. With the Basic scheme omitted, the candidate returned HTTP 200 and {\"jsonrpc\":\"2.0\",\"id\":42,\"result\":[]}. The reference returned HTTP 401 with a JSON-RPC Unauthorized error and null id.",
+    "scopeJustification": "The contract requires HTTP Basic for application access. The controlled request keeps the credential bytes fixed and varies only the scheme, testing a different condition from rejection of incorrect credentials.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires HTTP Basic for application access and a JSON-RPC error for invalid authentication. The candidate returned a successful result when the authorization scheme was omitted. The probe uses argv[2], the documented launch command, and the same public endpoint and controls for both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "basic-scheme-required.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/kanboard/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "b4beed7d6e027357653e008ad2c20f6135892aaa2abb8c262ccac3519a02807d"
+}

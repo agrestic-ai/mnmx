@@ -1,0 +1,645 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requestHash": {
+      "type": "string",
+      "const": "acd53a77f1dc72eb6583bbb3eca4e56bc86b8997d1280a370e2be90303d2aa55"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "storage"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Accept set <key> <flags> <exptime> <bytes> followed by CRLF, exactly that many arbitrary data bytes and CRLF; return STORED. A later set replaces value, flags and expiry. Empty values and embedded NUL, CRLF and non-UTF8 bytes round-trip without text conversion. Valid numeric header arguments may contain leading zeroes; parse them as decimal values. Returned flags are the numeric flags value, not the original input spelling."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "conditional"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "add stores only when the key is absent; replace stores only when present. Successful conditional storage returns STORED and an unmet condition returns NOT_STORED without changing the item. Expired keys count as absent."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "concatenation"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "append and prepend add the provided data bytes to an existing item, preserve its original flags and expiry, and return STORED; missing keys return NOT_STORED. They do not interpret incoming bytes as protocol commands."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "retrieval"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "get accepts one or more keys and returns VALUE <key> <flags> <bytes> CRLF, exact data bytes, CRLF for each present key in requested order, then END CRLF. Missing keys emit no VALUE. gets adds a decimal CAS token after bytes; repeated gets without mutation returns the same token and successful mutation changes it. Flags and byte counts in VALUE headers are canonical unsigned decimal without leading zeroes, regardless of zero padding in input headers. Duplicate requested keys produce a VALUE response for each occurrence in requested order."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "deletion"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "delete removes a present key with DELETED, and returns NOT_FOUND for a missing or expired key. Subsequent get does not return the deleted item."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "counters"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "cas"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "cas includes a decimal token after bytes. A matching current gets token permits a replacement and returns STORED; a stale token for an existing item returns EXISTS; an absent item returns NOT_FOUND. Failed CAS leaves existing bytes unchanged. Across concurrent clients using the same token, exactly one competing successful replacement is allowed. CAS tokens are opaque in origin but compared by unsigned decimal numeric value: adding leading zeroes to a current token does not make it stale. A successful mutation must invalidate all textual zero-padded forms of the previous numeric token."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "expiration"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "An exptime of zero never expires. Positive expiry values at most 2592000 are relative seconds; larger values are absolute Unix seconds. Expired items are absent to reads and conditional mutations. Expiry uses whole-second server timing: tests allow normal tick granularity and do not require a particular eviction implementation."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "flush"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "flush_all with no delay returns OK and invalidates all existing items. A new item stored after the flush remains accessible. Delayed flush is outside this scope."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "framing"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Use TCP with CRLF command lines and byte-counted storage payloads. Handle commands and payloads split across arbitrary TCP writes, and multiple complete commands pipelined in one write, without losing framing or ordering. The optional noreply suffix suppresses the normal response on valid storage, delete, incr/decr, CAS and flush commands while subsequent replies remain aligned. For command headers, one or more ASCII spaces separate tokens and leading/trailing ASCII spaces are accepted; these spaces are not part of keys. Empty header tokens must not shift field interpretation. This whitespace tolerance applies to the scoped command verbs, including quit. Payload bytes are never trimmed. Tabs and other header whitespace are outside this scope."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "concurrency"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Keep independent receive buffers per connection and shared cache state across simultaneous clients. Concurrent increments on a shared numeric key are atomic with no lost updates. A client disconnect must not stop service for other clients."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "memcached-text"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "errors"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "An unknown command returns ERROR followed by CRLF and permits the connection to process a later valid command. quit closes that client connection without returning a response; the server remains available."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestHash",
+    "summary",
+    "verdict",
+    "findings"
+  ]
+}

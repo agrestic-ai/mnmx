@@ -1,0 +1,49 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "817a5e4b9f71529d89261022bdb74c89c054ed6142d0b27a541eafffa1819a0d",
+      "index.mjs": "c03a0d12143ef117d43cc75c1aed1c2a5e54b2ba0bbeb582c76d2abe0f90d768"
+    },
+    "archiveSha256": "de6f74d154c5463ff79dce86e87fa18aa52f1315d06ed745fdec61167f36f541"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "pass",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "jq-cli",
+        "entryId": "collection-builtins",
+        "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+        "expected": "For input {\"a\":{\"b\":null},\"c\":2}, the single-valued field expressions in `{x: (.a | .b) // 0, y: .c}` evaluate to {\"x\":0,\"y\":2} if the parenthesized pipe can serve as the left operand of a field-level fallback.",
+        "observed": "With -c, the candidate emitted {\"x\":0,\"y\":2} and exited 0. The reference exited 3 with a syntax diagnostic at `//`. Both emitted the expected object and exited 0 with `{x: ((.a | .b) // 0), y: .c}`.",
+        "scopeJustification": "The requirement covers parenthesized and piped operator combinations in constructors. It leaves open whether parentheses must enclose the entire field-level fallback. The candidate accepts the fully parenthesized form and evaluates both forms consistently.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate produced the expected object and exited 0 with both forms. Only the reference rejected the form with parentheses around the pipe alone, and the written contract does not require that rejection.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

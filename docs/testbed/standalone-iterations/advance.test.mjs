@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,existsSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,existsSync,rmSync,cpSync,realpathSync} from 'node:fs';
 import {tmpdir,hostname} from 'node:os';import {join,relative} from 'node:path';import {createHash} from 'node:crypto';
 import {advance} from './advance.mjs';
 const names=['jq','ninja','memcached','kanboard','mermaid'],hash=x=>createHash('sha256').update(x).digest('hex');
@@ -44,4 +44,33 @@ test('explicit interrupted override carries only sealed admissions and retains f
 });
 test('interrupted override rejects locks and recorded live processes',async t=>{
  const f=fixture(t),run=join(f.prior,'runs/jq');save(join(run,'status.json'),{status:'interrupted',error:'synthetic'});mkdirSync(join(run,'.lock'));await assert.rejects(advance(f.prior,f.next,{allowInterrupted:['jq']}),/still has a lock/);assert.equal(existsSync(f.next),false);rmSync(join(run,'.lock'),{recursive:true});const d=join(run,'attempts/0/review/execution-0000');mkdirSync(d,{recursive:true});save(join(d,'process.json'),{pid:process.pid,host:hostname()});save(join(d,'invocation.json'),{synthetic:true});await assert.rejects(advance(f.prior,f.next,{allowInterrupted:['jq']}),/recorded live process/);assert.equal(existsSync(f.next),false);
+});
+
+function extraFixture(f){
+ const run=join(f.prior,'..','extra-jq');mkdirSync(run);cpSync(join(f.prior,'projects/jq/goals'),join(run,'requirements'),{recursive:true});
+ const stage=join(run,'attempts/0/validation'),execution=join(stage,'execution-0000');mkdirSync(execution,{recursive:true});const source=readFileSync(join(f.prior,'projects/jq/checks/retained-probes/review-old.mjs'),'utf8');const accepted=[];
+ for(const [id,bytes] of [['review-external-alias',source],['review-external-new','// external distinct assertion\n'+source]]){const path=join(execution,id+'.mjs');writeFileSync(path,bytes);accepted.push({id,attempt:0,goalId:'jq',entryId:'one',sourcePath:path,sha256:hash(bytes),finding:{classification:'explicit',goalId:'jq',entryId:'one',requirementQuote:'The public value is 1.',expected:'Public CLI prints 1',observed:'Synthetic external failure',scopeJustification:'Fixed public value'}});}
+ const quarantined={...accepted[1],id:'review-quarantined',finding:{...accepted[1].finding,classification:'ambiguous'}};const result={accepted,quarantined:[quarantined]};save(join(execution,'result.json'),result);save(join(execution,'seal.json'),snapshot(execution));save(join(stage,'complete.json'),{execution:'execution-0000',sealHash:hash(readFileSync(join(execution,'seal.json'))),result});save(join(run,'status.json'),{status:'exhausted',acceptedProbes:accepted,quarantined:[quarantined]});const manifest=join(f.prior,'..','extra-admissions.json');save(manifest,{jq:[run]});return {run,manifest,accepted,quarantined};
+}
+test('extra sealed admissions deduplicate, preserve source runs and baseline-check only admitted probes',async t=>{
+ const f=fixture(t),extra=extraFixture(f),priorBefore=snapshot(f.prior),externalBefore=snapshot(extra.run);const result=await advance(f.prior,f.next,{extraAdmissions:extra.manifest});assert.equal(result.status,'ready');assert.equal(result.extraAdmissionInputsUnchanged,true);assert.deepEqual(snapshot(f.prior),priorBefore);assert.deepEqual(snapshot(extra.run),externalBefore);
+ const p=result.projects.find(p=>p.project==='jq');assert.equal(p.retained,3);assert.equal(p.added,2);assert.equal(p.externallyAdded,1);assert.ok(p.suites.every(s=>s.passed===s.total));const pins=read(join(f.next,'projects/jq/checks/retained-probes.json'));assert.ok(!pins.some(p=>p.priorProbeId==='review-quarantined'));const imported=pins.find(p=>p.priorProbeId==='review-external-new');assert.equal(imported.externalRun,realpathSync(extra.run));assert.equal(imported.externalValidationEvidence.length,1);assert.equal(imported.sha256,extra.accepted[1].sha256);assert.equal(result.extraAdmissions.manifestSha256,hash(readFileSync(extra.manifest)));assert.equal(result.extraAdmissions.runs[0].admittedProbes.length,2);
+ const evidence=read(join(f.next,'projects/jq/evidence/retained-admissions.json'));assert.equal(evidence.externallyAdmitted,1);assert.ok(evidence.aliases.some(x=>x.origin==='external-admission'));
+});
+test('extra admissions reject mismatched goals, quarantined report injections and tampered seals before output',async t=>{
+ const f=fixture(t),extra=extraFixture(f),goal=join(extra.run,'requirements/README.md'),originalGoal=readFileSync(goal);writeFileSync(goal,'different goals');await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/extra admission goals/);assert.equal(existsSync(f.next),false);writeFileSync(goal,originalGoal);
+ const statusPath=join(extra.run,'status.json'),status=read(statusPath);save(statusPath,{...status,acceptedProbes:[...status.acceptedProbes,extra.quarantined]});await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/differ from sealed/);assert.equal(existsSync(f.next),false);save(statusPath,status);
+ writeFileSync(extra.accepted[0].sourcePath,'tampered');await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/Input identity changed/);assert.equal(existsSync(f.next),false);
+});
+test('extra admissions reject nonterminal/live/unknown manifests and permit an empty manifest',async t=>{
+ const f=fixture(t),extra=extraFixture(f),statusPath=join(extra.run,'status.json'),status=read(statusPath);save(statusPath,{...status,status:'running'});await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/terminal pass\/exhausted/);save(statusPath,status);
+ mkdirSync(join(extra.run,'.lock'));await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/still has a lock/);rmSync(join(extra.run,'.lock'),{recursive:true});
+ save(extra.manifest,{unknown:[extra.run]});await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/known project keys/);save(extra.manifest,{});const result=await advance(f.prior,f.next,{extraAdmissions:extra.manifest});assert.equal(result.status,'ready');assert.equal(result.extraAdmissions.runs.length,0);
+});
+
+test('retained infrastructure outcomes retain child stderr diagnostics without changing status',async t=>{
+ const f=fixture(t),extra=extraFixture(f),probe=extra.accepted[1],stage=join(extra.run,'attempts/0/validation'),execution=join(stage,'execution-0000');
+ const source=`console.error('stderr-only-diagnostic-sentinel');console.log(JSON.stringify({status:'infrastructure',detail:'controlled evaluator failure'}));\n`;writeFileSync(probe.sourcePath,source);probe.sha256=hash(source);
+ const result=read(join(execution,'result.json'));result.accepted=extra.accepted;save(join(execution,'result.json'),result);rmSync(join(execution,'seal.json'));save(join(execution,'seal.json'),snapshot(execution));save(join(stage,'complete.json'),{execution:'execution-0000',sealHash:hash(readFileSync(join(execution,'seal.json'))),result});const status=read(join(extra.run,'status.json'));status.acceptedProbes=extra.accepted;save(join(extra.run,'status.json'),status);
+ await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/Unexpected original baseline outcome/);const rows=read(join(f.next,'projects/jq/evidence/baselines/visible/retained-visible/results.json')),row=rows.find(r=>r.id==='retained-review-external-new');assert.equal(row.status,'infrastructure');assert.match(row.detail,/controlled evaluator failure/);assert.match(row.detail,/stderr-only-diagnostic-sentinel/);assert.equal(read(join(f.next,'preparation.json')).status,'failed');
 });

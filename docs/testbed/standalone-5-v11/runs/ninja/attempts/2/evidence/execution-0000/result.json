@@ -1,0 +1,37 @@
+{
+  "accepted": [
+    {
+      "id": "review-5342ad6132b81ea11a7d563b",
+      "attempt": 2,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "command-change",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "command-change",
+        "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+        "expected": "The initial command writes alpha to out and appends one x to runs. An unchanged invocation leaves both files alone. Changing the command to write beta while adding `build .rebuild-ninja-state.json: phony` runs the command a second time. Restoring the initial manifest runs the alpha command a third time, leaving out equal to alpha and runs equal to xxx.",
+        "observed": "Both targets exited 0 on all four invocations and agreed through the beta build. On restoring the initial manifest, the candidate left out equal to beta and runs equal to xx. The reference wrote alpha and extended runs to xxx.",
+        "scopeJustification": "The same manifest file and default output are used throughout. The temporary phony declaration names a permitted relative path and is outside the default target's dependency graph. The last successful command for out wrote beta, so restoring the alpha command requires execution. The supplied command-reversion regression passes without the temporary declaration. This probe exercises stale identity selection and checks the command's side effects.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The temporary phony declaration uses an allowed relative target name and lies outside the default target's dependency graph. After the successful beta build, restoring the alpha command must rebuild out under the last-successful-command requirement. The reported beta output and unchanged run count establish the candidate failure. The probe resolves the public CLI from argv[2] and checks only exit status, output contents, and command side effects. It makes no assertion about the location or format of persisted state.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "command-identity-after-state-path-change.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "5f1277c6036e07e3dd0eb76c0075a870949f58ef6cb25e6f01902d4050e3a105"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-5342ad6132b81ea11a7d563b"
+      ],
+      "quarantineCount": 0
+    }
+  ]
+}

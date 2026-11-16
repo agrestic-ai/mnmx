@@ -1,0 +1,17 @@
+{
+  "requestHash": "be411509db0e2df378ba880c7d59985ad047a3c45be25d74bbe52de2bfeb79b0",
+  "summary": "The bounded CLI review found no actionable candidate defects. Both adapters agreed on the tested stream ordering, boolean short-circuiting, variable access, and exit status across multiple inputs. One constructor syntax discrepancy affects only the reference. The prior grouped-access and malformed-input quarantine decisions were left in place.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+      "expected": "With `-cn` and filter `{x: 1 | . // 2}`, emit `{\"x\":1}` and exit 0.",
+      "observed": "The candidate emitted `{\"x\":1}` and exited 0. The reference exited 3 with no stdout and a syntax diagnostic at `//`. Both adapters emitted `{\"x\":1}` and exited 0 for the control `{x: 1 | (. // 2)}`.",
+      "scopeJustification": "The written goal allows piped combinations of the supported operators in constructors, and the field produces a single value. The candidate satisfies that behavior. The reference imposes an additional grouping requirement, so the discrepancy calls for no candidate change.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

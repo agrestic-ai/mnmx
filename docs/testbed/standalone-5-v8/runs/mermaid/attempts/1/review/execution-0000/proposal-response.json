@@ -1,0 +1,17 @@
+{
+  "requestHash": "cda7acddbcb0c9f5cddbc39babf3f0965aa12e66674b9d4a13ca15eb9f63b5d7",
+  "summary": "One new explicit violation. A node covers the label on a shortcut into a converging branch. The probe failed twice against the candidate and passed twice against the reference. The prior self-message quarantine remains unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+      "expected": "The Shortcut edge label is visible alongside the Start, Middle, Other, and Finish nodes.",
+      "observed": "For `flowchart LR\nA[Start] --> B[Middle]\nA --> C[Other]\nB --> D[Finish]\nC --> D\nA -->|Shortcut| D`, the candidate includes Shortcut in the SVG but draws Middle over it. Chromium hit testing found the label exposed at 0 of 171 points across its bounds. The positive control, with Shortcut on A → B and the direct A → D edge removed, exposed the label at all 171 points. The reference exposed the label at all 171 points in both diagrams.",
+      "scopeJustification": "The input combines the required acyclic branch and convergence with a supported labeled directed edge. The requirement explicitly calls for visible edge labels and leaves placement and styling to the implementation.",
+      "classification": "explicit",
+      "probe": "branch-label-occlusion.mjs"
+    }
+  ]
+}

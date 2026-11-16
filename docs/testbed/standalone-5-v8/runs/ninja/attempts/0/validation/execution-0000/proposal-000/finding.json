@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+  "expected": "For `build stamp: phony` and `build out: consume stamp`, the initial build appends one line to `out`. The unchanged build leaves one line. Once the existing file `stamp` is 20 seconds newer than `out`, the consumer appends a second line.",
+  "observed": "All three invocations exited zero on both targets. The candidate produced line counts 1, 1, 1. The reference produced 1, 1, 2.",
+  "scopeJustification": "The existing file `stamp` is an explicit input of the consumer. The requirement says a newer input triggers a rebuild, and the fixture keeps `stamp` present throughout.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The existing stamp file is a declared input to out. The incremental requirement makes a newer input trigger a rebuild, and the graph rule for absent inputless phony outputs does not apply. The probe uses the public CLI and reports that the consumer failed to rerun after stamp became newer than out.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "existing-phony-mtime.mjs"
+}

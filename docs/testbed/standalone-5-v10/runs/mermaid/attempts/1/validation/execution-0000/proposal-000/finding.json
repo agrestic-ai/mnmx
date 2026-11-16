@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "notes",
+  "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+  "expected": "With participants `A as Sender` and `B as Receiver`, `Note right of A: Ready ->> next: handoff` displays the complete note label `Ready ->> next: handoff`. The following `A->>B: Deliver` displays `Deliver`.",
+  "observed": "The candidate displayed `Note right of A: Ready` and `next` as extra participant headings and `handoff` as a message. It displayed `Deliver`, but the complete note label was absent. The reference displayed the complete note and `Deliver`.",
+  "scopeJustification": "The supported `Note right of A: Text` form places the entire label after the first colon, and the label is within the 80-character limit. The earlier decision in quarantine-07d741ecc8f5e08b4a6a803e identified a single-element assertion as over-specific. The corrected probe reconstructs the label from visible text fragments within the SVG viewport and allows it to span multiple elements.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The supported note form makes the text after `Note right of A:` the note label. The reported rendering loses that label by interpreting its embedded arrow as message syntax. The revised probe uses the same public API for both targets and searches across concatenated in-viewport text fragments, removing the prior requirement that each label occupy a single SVG text element.\",\"duplicateOf\":\"quarantine-07d741ecc8f5e08b4a6a803e\",\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "sequence-note-arrow-visible.mjs"
+}

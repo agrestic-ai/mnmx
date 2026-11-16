@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "mermaid-renderer",
+    "entryId": "sequence",
+    "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+    "expected": "The full self-message text “Schedule another retry” is visible within the SVG.",
+    "observed": "For `sequenceDiagram\\nparticipant A as Worker\\nA->>A: Schedule another retry`, Chromium measured the candidate label’s right edge at 293.82 px and the SVG’s right edge at 288 px. The reference displayed the full label, with its right edge at 216.5 px inside a viewport ending at 259 px.",
+    "scopeJustification": "The contract explicitly requires self messages and display of their text. The probe checks containment without prescribing layout, styling, or viewport dimensions.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the self-message text to be visible. The probe loads the artifact through file:// instead of the specified localhost HTTP interface, requires the whole label in a single SVG text element, and infers clipping from bounding-box overflow without checking whether the browser actually clips the text. The reported coordinates establish overflow, but actual visibility remains unverified.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "self-message-viewport.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

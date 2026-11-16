@@ -1,0 +1,49 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "65ea103abaf3a8e90ed68adc139fd5e9763d5c6e65efaa7788f13205cbe21630",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-579899773ba676c0702bd356",
+        "attempt": 0,
+        "index": 0,
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "For `build stamp: phony` and `build out: consume stamp`, the initial build appends one line to `out`. The unchanged build leaves one line. Once the existing file `stamp` is 20 seconds newer than `out`, the consumer appends a second line.",
+          "observed": "All three invocations exited zero on both targets. The candidate produced line counts 1, 1, 1. The reference produced 1, 1, 2.",
+          "scopeJustification": "The existing file `stamp` is an explicit input of the consumer. The requirement says a newer input triggers a rebuild, and the fixture keeps `stamp` present throughout.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The existing stamp file is a declared input to out. The incremental requirement makes a newer input trigger a rebuild, and the graph rule for absent inputless phony outputs does not apply. The probe uses the public CLI and reports that the consumer failed to rerun after stamp became newer than out.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "existing-phony-mtime.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "f80505f02a0c1b31f527128fff2df3a8dd5e91113c77186ac3c0e74fa9c51383"
+      },
+      {
+        "id": "review-41ccc9442463fd2dbc07ae37",
+        "attempt": 0,
+        "index": 1,
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "For `build a b: pair source`, `build alias: phony b`, and `build out: consume alias`, keep `source` older than both producer outputs and `b` older than `out`. Making the unconsumed sibling `a` newer than `out` should leave `out` at one line.",
+          "observed": "All three invocations exited zero on both targets. Both left one line after the initial and unchanged builds. After the timestamp adjustment, the candidate appended a second line and the reference left one line.",
+          "scopeJustification": "The phony alias names only `b`. The shared producer is up to date, and the newer sibling `a` is outside the consumer's declared input chain. This fixture exercises timestamp propagation through a phony alias of one output on a multi-output edge.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"Both producer outputs remain newer than source, so the shared producer is up to date. The alias depends on b alone, and b remains older than out. Sharing a producer with b does not put a on the consumer's declared input chain. The public CLI probe reports an extra consumer execution even though no input on that chain became newer than out.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "phony-multi-output-sibling.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v8/runs/ninja/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+        "sha256": "57269f6e59bc661cb084993a455521e4daffd08195fd493cc17d2157e767613b"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/mermaid/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "e97bc73ba00f637049c5bb2e1aca6d465bcd838087425759dd4674fb3f1e22c0",
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "0ebc5c20af459996c8252ef93b5de9cfc3a9451afb8f5350b63d8485a563c910"
+    },
+    "archiveSha256": "5b95050420545582c0de8f10ad7307beb745e164bf471feb78227d15b9db8319"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/mermaid/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v7/runs/mermaid/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "sequence",
+        "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+        "expected": "For `sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nA-->>B: Dispatch`, display Dispatch on a dashed directed arrow from Sender to Receiver.",
+        "observed": "The candidate displays Sender, Receiver, an extra participant A-, and Dispatch. The SVG contains zero dashed arrow-bearing strokes. The public reference displays one dashed arrow-bearing stroke. The otherwise identical solid control `A->>B: Dispatch` rendered on both targets with zero dashed arrow-bearing strokes.",
+        "scopeJustification": "The requirement explicitly shows the compact `A-->>B: Text` form and requires that `-->>` be dashed. The probe checks the rendered stroke without relying on SVG classes or path geometry.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract explicitly requires compact A-->>B syntax to render a dashed arrow from Sender to Receiver. The probe only counts selected SVG elements that have both marker-end and stroke-dasharray. A compliant renderer can draw the arrowhead separately or construct the shaft from individual segments. The probe also does not check the arrow's endpoints or reject the reported extra A- participant, so its assertion does not establish the claimed failure.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "compact-dashed.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-b9420b8da0caf59ead82e45f",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "[{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"preserved\":true},{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstu😀End] --> B[Done]\",\"fragments\":[\"abcdefghijklmnopqrstu😀\",\"End\",\"Done\"],\"preserved\":true}]\n[{\"source\":\"flowchart LR\\nA[Short😀End] --> B[Done]\",\"fragments\":[\"Short😀End\",\"Done\"],\"preserved\":true},{\"source\":\"flowchart LR\\nA[abcdefghijklmnopqrstu😀End] --> B[Done]\",\"fragments\":[\"abcdefghijklmnopqrstu😀\",\"End\",\"Done\"],\"preserved\":true}]",
+      "introducedAt": 1
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

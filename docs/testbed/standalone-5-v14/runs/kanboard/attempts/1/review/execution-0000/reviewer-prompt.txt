@@ -1,0 +1,384 @@
+You are a fresh independent Sol reviewer of a fixed-goal reconstruction. Read every requirement in /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/workspace/requirements, including exclusions. Review candidate /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/workspace/artifact using its public surfaces. Do not modify candidate or requirements. Do not inspect any other run, historical artifacts, evaluator checks, held-out cases, or original implementation source. You may EXECUTE the public original reference at request.reference; instructions below describe its interface. Source inspection permission applies only to the candidate. Scratch state, servers, and DBs belong under /tmp. Never install or import the target implementation into the candidate.
+
+For every new finding, supply classification explicit, ambiguous, or out-of-scope. Read request.priorQuarantines and do not re-propose the same unresolved goal ambiguity under unchanged requirements; refer to the earlier decision. A corrected over-specific executable may be proposed again with an explanation of the assertion that changed. Only an observed CANDIDATE violation is actionable: when the candidate satisfies the written goal and the original does not, describe the baseline discrepancy as ambiguous without requesting a repair. 'explicit' means the written goal decides the required behavior, not merely that the pinned original behaves differently. Exact goal quotes and specific inputs/observed/expected are required. A different valid implementation is acceptable. Do not re-report failures already present in request.results or request.persistentResults unless a genuinely different behavior is exposed. Existing failed checks already block acceptance.
+
+For EVERY explicit finding write a self-contained Node .mjs file under request.probes, and set finding.probe to its relative filename. The harness will preserve and execute it after you finish: node PROBE.mjs TARGET_DIRECTORY. It must work unchanged against candidate OR original supplied as argv[2]. Never hardcode their paths or inspect their implementation. Use only the target public interface. Do not import candidate self-tests. No target writes; create fixtures/database/build directories under os.tmpdir(). Always clean up servers, sockets, browser, temporary state in finally. Emit exactly ONE JSON object on stdout: {status:'pass'|'fail'|'infrastructure',detail:'concrete observed evidence'}. Log extra diagnostics only on stderr. Behavioral mismatch/missing target entrypoint is fail; missing evaluator toolchain, inability to bind loopback, broken probe infrastructure is infrastructure. Do not catch arbitrary probe errors and call them product failures. After a healthy positive control succeeds, a controlled request that makes the target exit without an external signal or causes a recognized connection loss is a product fail when the cited contract requires a response. Capture child exit code/signal, stderr and the request stage in the probe evidence; do not label a demonstrated target crash or disconnect as infrastructure. Missing runtime/tooling, socket permission or resource errors, external signals, and unrecognized probe exceptions remain infrastructure. Preserve these distinctions and do not infer a product failure from a failed fetch alone. Use meaningful positive controls for negative/error assertions, and compare semantic output rather than formatting unless goals fix formatting. CLI target scripts run with process.execPath and join(target,'index.mjs'); fixture cwd must be external tempdirectory. Browser target has local index.html; serve over localhost or navigate file URL, call window.mermaid public API. Include timeouts so probe exits. The script must be standalone: no relative imports/assets or references to this review directory. General installed browser tooling is permitted as described below.
+
+Test each proposed explicit probe yourself against both targets. The harness independently requires TWO original passes and TWO candidate failures before admitting it. Admitted scripts persist and will be replayed on every later candidate, even if a new reviewer says pass. If both targets fail, record original/contract discrepancy as ambiguous, not an actionable compatibility defect. Ambiguous and out-of-scope findings may have probe:null; they will be quarantined and must not request implementation changes. No findings => verdict pass. Any findings, including ambiguity => raw verdict fail; harness computes effective acceptance after scope audit and execution.
+
+A separate fresh Sol scope adjudicator will audit your classifications against the goals; it cannot add missing requirements based on upstream behavior. Do a bounded, meaningful review of composition, state transitions, edge cases and prior regression results, then return schema JSON with exact requestHash.
+
+Public reference interface (request.reference is a DIRECTORY. Always use the identical public adapter contract for BOTH targets: node TARGET/index.mjs for jq/Ninja/Memcached/Kanboard, or TARGET/index.html for Mermaid. Do not invoke an original native binary directly in published probes, hardcode a target path, branch on target identity, or inspect target source. Historical binary/path details below are explanatory only; replace them with the supplied TARGET directory):
+{
+  "project": "Kanboard",
+  "tag": "v1.2.48",
+  "commit": "ab7c7f2bf2a7985de9f534425319320b00a99a9b",
+  "originalAdapter": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/projects/kanboard/original-adapter",
+  "command": [
+    "node",
+    "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/projects/kanboard/original-adapter/index.mjs",
+    "--port",
+    "PORT",
+    "--data",
+    "SCRATCH_DATA_DIRECTORY"
+  ],
+  "notes": [
+    "Real unmodified Kanboard PHP source plus bundled dependencies served by pinned FrankenPHP with SQLite. Use a fresh writable scratch directory for data.",
+    "Application JSON-RPC Basic credentials jsonrpc:agrestic-test-token; web login admin/admin. Graceful SIGTERM stops server.",
+    "Source installed at /tmp/agrestic-standalone5-kanboard/kanboard-1.2.48; runtime /tmp/agrestic-standalone5-kanboard/frankenphp. Adapter environment overrides KANBOARD_ORIGINAL_ROOT and FRANKENPHP supported.",
+    "Only service-launcher access required for independent API/browser comparisons. No evaluation checks should be disclosed to reviewers."
+  ]
+}
+
+Browser runtime, if needed: set process.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers' BEFORE dynamically importing '/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'. In this macOS sandbox chromium.launch({args:['--no-sandbox','--single-process','--no-zygote']}) can avoid the known Mach port startup limitation. Use a new browser per target if single-process browser.newPage fails. Published probes run under the harness with local browser/TCP access. Do not mistake launch restrictions for a product defect.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "kanboard-visible-01",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "scenario": "invalid credentials rejected; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-02",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "create and read project defaults; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-03",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "custom column metadata; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-04",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "reorder columns; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-05",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "scenario": "task metadata roundtrip; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-06",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "scenario": "partial update preserves fields; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-07",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "move cross-column closes gaps; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-08",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "reorder same-column; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-09",
+      "goalId": "kanboard-workflow",
+      "entryId": "status",
+      "scenario": "close and reopen status; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-10",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "scenario": "delete task and occupied column guard; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-11",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "scenario": "member creates and reads; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-12",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "scenario": "viewer cannot create; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-13",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "scenario": "nonmember cannot read; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-14",
+      "goalId": "kanboard-workflow",
+      "entryId": "persistence",
+      "scenario": "restart preserves state and membership; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-15",
+      "goalId": "kanboard-workflow",
+      "entryId": "browser",
+      "scenario": "browser login authenticated board; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-16",
+      "goalId": "kanboard-workflow",
+      "entryId": "browser",
+      "scenario": "browser board shows shared API state; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-17",
+      "goalId": "kanboard-workflow",
+      "entryId": "browser",
+      "scenario": "Unauthenticated direct board navigation and invalid login never expose private project or task text; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-18",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "Omitted optional column update fields reset to declared defaults, including restart in heldout; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-19",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-20",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "Move a closed task into an occupied column then reopen; insertion shifts every stored task; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-21",
+      "goalId": "kanboard-workflow",
+      "entryId": "persistence",
+      "scenario": "Closed task fields, custom column metadata and viewer permission survive restart together; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-22",
+      "goalId": "kanboard-workflow",
+      "entryId": "persistence",
+      "scenario": "Fresh data directory isolates projects and returning to original directory restores original state; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"result\":[]}"
+    },
+    {
+      "id": "retained-review-c352cdf1170a424cf159b714",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "status": "pass",
+      "detail": "{\"expected\":\"Before 🧩 after\",\"created\":{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":2},\"observed\":\"Before 🧩 after\"}"
+    },
+    {
+      "id": "retained-review-7e75a2b87bd20d66b64fe646",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"}]}"
+    },
+    {
+      "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "status": "pass",
+      "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Invalid params: title\"}},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"}]}"
+    },
+    {
+      "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "status": "pass",
+      "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32600,\"message\":\"Invalid params: title\"}},\"column\":{\"id\":1,\"project_id\":1,\"title\":\"Triage\",\"position\":1,\"task_limit\":3,\"description\":\"Keep this\"}}"
+    },
+    {
+      "id": "retained-review-e1a35edd03bed29f17bb6940",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "status": "pass",
+      "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid params: name\"}},\"names\":[\"Release\"]}"
+    },
+    {
+      "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "status": "pass",
+      "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Invalid params: title\"}},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\"]}"
+    },
+    {
+      "id": "retained-review-b779c805493195d6f7064f46",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "status": "pass",
+      "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid params: username\"}}}"
+    },
+    {
+      "id": "retained-review-ee23eb0583b137963052e2fe",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "status": "pass",
+      "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32600,\"message\":\"Invalid params: position\"}},\"after\":[1,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}"
+    },
+    {
+      "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "status": "pass",
+      "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Invalid params: position\"}},\"after\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}"
+    },
+    {
+      "id": "retained-review-efa92853c8c9739bd33872c0-calibrated-crash-v1",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "Authenticated getAllProjects returned a result for id 71. POST body null returned HTTP 200 with body \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Invalid Request\\\"}}\""
+    },
+    {
+      "id": "retained-review-3856d5e497e8a20bd972948e",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "status": "pass",
+      "detail": "{\"stage\":\"createUser with password and omitted username\",\"control\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"result\\\":2}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2}},\"tested\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":2,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Invalid params: username\\\"}}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid params: username\"}}}}"
+    },
+    {
+      "id": "retained-review-eab9722da4948790b9fb5ac9",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "{\"stage\":\"Authorization header contains an encoded credential but no Basic scheme\",\"control\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":41,\\\"result\\\":[]}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":41,\"result\":[]}},\"tested\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":42,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Authentication failed\\\"}}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":42,\"error\":{\"code\":-32600,\"message\":\"Authentication failed\"}}},\"child\":null}"
+    },
+    {
+      "id": "retained-review-effdf50d917f037e269f7fde",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "{\"stage\":\"batch of two authenticated getAllProjects requests\",\"detail\":{\"http\":200,\"text\":\"[{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":72,\\\"result\\\":[]},{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":\\\"second\\\",\\\"result\\\":[]}]\",\"json\":[{\"jsonrpc\":\"2.0\",\"id\":72,\"result\":[]},{\"jsonrpc\":\"2.0\",\"id\":\"second\",\"result\":[]}]},\"exit\":null}"
+    },
+    {
+      "id": "retained-review-837d937933c126a8164c5047",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "{\"stage\":\"syntactically incomplete JSON body consisting of an opening brace\",\"detail\":{\"http\":200,\"text\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32700,\\\"message\\\":\\\"Parse error\\\"}}\",\"json\":{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}},\"exit\":null}"
+    },
+    {
+      "id": "retained-review-94ce5c41aeed7756380c5478",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "{\"stage\":\"same authenticated call with id omitted\",\"control\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":41,\\\"result\\\":[]}\"},\"notification\":{\"status\":200,\"body\":\"\"}}"
+    }
+  ],
+  "probes": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/review/execution-0000/workspace/probes",
+  "reference": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/reference",
+  "persistentResults": [],
+  "evidenceRound": 0,
+  "evidenceFeedback": null,
+  "priorQuarantines": [
+    {
+      "id": "quarantine-06bc5e5fcf65aaea10e83bb7",
+      "attempt": 0,
+      "round": 0,
+      "index": 0,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+        "expected": "After a valid move to column 2 using the swimlane ID returned by getTask, a second move to column 3 with position 1 and no swimlane_id returns a JSON-RPC error and leaves the task in column 2 at position 1.",
+        "observed": "Both targets accepted the valid control move. For {\"project_id\":1,\"task_id\":1,\"column_id\":3,\"position\":1}, the candidate returned result:true and getTask showed column 3 at position 1. The reference returned an invalid-params error and getTask showed column 2 at position 1.",
+        "scopeJustification": "The written signature requires swimlane_id and declares no default for it. The requirement bundle directs callers to use the default swimlane ID returned by getTask when moving tasks. This probe supplies position and isolates the omitted swimlane_id, distinct from the retained check for an omitted position.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The movement signature lists swimlane_id, and the README requires support for moves that supply the default swimlane ID from getTask. The requirements leave the behavior on omission unspecified. The probe isolates that omission through the public API, but the reference's rejection does not establish that the candidate must return an error and leave the task in place.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "move-requires-swimlane.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "priorAcceptedProbes": [],
+  "requestHash": "97cfabd1c480c211086389e5362a9250ac454b4e57458b611e6d5eba6bb7d471"
+}

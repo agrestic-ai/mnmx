@@ -1,0 +1,48 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/memcached/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.mjs": "2d3fb4a13e00bcfc2de958d69fbaaa61915832c344acca2dbc6d6242938b8430"
+    },
+    "archiveSha256": "7094c91a10da33e551bb0024e85d7affb2439af2ed30c5e68ce368a04c12501a"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/memcached/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/memcached/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "memcached-text",
+        "entryId": "counters",
+        "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+        "expected": "After `set space 9 0 2\\r\\n1 \\r\\n`, `incr space 1` should reject the stored bytes `1 ` under the decimal-digit reading of the contract. A subsequent `get space` should still return `1 ` with flags 9.",
+        "observed": "Both targets returned `STORED`. The candidate returned `CLIENT_ERROR cannot increment or decrement non-numeric value` and retained `1 `. The original returned `2` and stored `2 ` with flags 9. As a positive control, both targets accepted an operation on the digit-only value `0` and returned `0` after `decr ctrl 1`.",
+        "scopeJustification": "The goal specifies unsigned decimal integer data and a nonnumeric error. The candidate treats the trailing space as part of the stored payload, while the original accepts it in this counter operation. This baseline discrepancy requires no candidate repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned the specified nonnumeric counter error and preserved the stored bytes and flags. The framing requirement says payload bytes are never trimmed. Only the original accepted and changed the trailing-space value, so the reported behavior establishes no candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

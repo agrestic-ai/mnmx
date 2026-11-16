@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+    "expected": "With `build compact: consume src|header`, build `header` from `header.seed` before running `test -f header && cp $in $out`. Exit 0 and write `payload\\n` to `compact` using only `src` in `$in`.",
+    "observed": "Both targets passed the spaced control `src | header`. In both compact trials, the candidate exited 1 with `missing input src|header` and produced no output. The reference exited 0 and wrote `payload\\n` in both trials.",
+    "scopeJustification": "The goal specifies `|` as the implicit input separator and imposes no whitespace requirement around it. Both filenames are simple relative paths and the fixture uses no escaping.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the behavior of implicit inputs after `|` but leaves whitespace around the separator unspecified. The candidate passed the spaced control, and the reported failure establishes only that it rejects the compact spelling.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "compact-implicit.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

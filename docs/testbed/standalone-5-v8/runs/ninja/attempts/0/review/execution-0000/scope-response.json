@@ -1,0 +1,19 @@
+{
+  "requestHash": "de4d6c48acf7125fa481cc83e4ac83425f8442b2e3e543700aedeabe0fb31c47",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "The existing stamp file is a declared input to out. The incremental requirement makes a newer input trigger a rebuild, and the graph rule for absent inputless phony outputs does not apply. The probe uses the public CLI and reports that the consumer failed to rerun after stamp became newer than out."
+    },
+    {
+      "index": 1,
+      "kind": "none",
+      "actionable": true,
+      "duplicateOf": null,
+      "reason": "Both producer outputs remain newer than source, so the shared producer is up to date. The alias depends on b alone, and b remains older than out. Sharing a producer with b does not put a on the consumer's declared input chain. The public CLI probe reports an extra consumer execution even though no input on that chain became newer than out."
+    }
+  ]
+}

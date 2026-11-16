@@ -1,0 +1,10 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "An authenticated getAllProjects call with params {} and numeric id 9007199254740993 returns a successful result with the same numeric id.",
+  "observed": "Both targets returned result [] and echoed numeric id 29 in the control. With numeric id 9007199254740993, the candidate returned HTTP 200 with result [] and id 9007199254740992. The reference returned HTTP 200 with result [] and id 9007199254740993.",
+  "scopeJustification": "The goal explicitly requires echoing the request ID on success and gives no narrower range for numeric IDs. The probe compares the exact numeric value and accepts equivalent decimal or exponent notation.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires successful responses to echo the request ID and specifies no numeric range limit. The candidate returned a different integer. The probe launches either target from argv[2] using the documented entry point and compares the numeric token in the public JSON-RPC response without rounding it.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "rpc-large-integer-id.mjs"
+}

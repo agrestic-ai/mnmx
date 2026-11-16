@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "bundle": "./goals",
+  "checks": {
+    "root": "./checks",
+    "visible": [
+      {
+        "id": "visible",
+        "cases": "visible-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/visible.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "retained-visible",
+        "cases": "retained-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/retained.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "heldout": [
+      {
+        "id": "heldout",
+        "cases": "heldout-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/heldout.mjs",
+          "{candidate}"
+        ]
+      }
+    ]
+  },
+  "agents": {
+    "builder": {
+      "type": "codex",
+      "model": "gpt-6.1-terra",
+      "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    },
+    "reviewer": {
+      "type": "command",
+      "command": [
+        "{node}",
+        "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/adapters/review-with-scope.mjs",
+        "ninja",
+        "{request}"
+      ]
+    }
+  },
+  "maxRepairs": 2,
+  "agentTimeoutMs": 1800000,
+  "checkTimeoutMs": 180000,
+  "reviewerProbes": {
+    "original": "./original",
+    "timeoutMs": 60000,
+    "repetitions": 2,
+    "evidenceRetries": 2
+  },
+  "repairStrategy": "failure-class",
+  "repairChecks": [
+    {
+      "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-3f3dbb7118f2db65a6a0342f.mjs",
+      "sha256": "217ee3f2d22cce8785d2edfd0fb4017b54093dc05371f98edd44566fc07641a9"
+    },
+    {
+      "id": "retained-review-f02901a8ae51170c1d79e6af",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "file": "retained-probes/review-f02901a8ae51170c1d79e6af.mjs",
+      "sha256": "213f696b1e2dae4f259ad98888b4c4c8c200d80a6c678c648ff934d4f622291a"
+    },
+    {
+      "id": "retained-review-d005c38fec9d94a6302b2222",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-d005c38fec9d94a6302b2222.mjs",
+      "sha256": "555853d87bbf434756b13df1f96c8c3e1579be4ed1fe8235abdfb0c460441882"
+    },
+    {
+      "id": "retained-review-aad9376f8c1da3b752fa1cde",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-aad9376f8c1da3b752fa1cde.mjs",
+      "sha256": "7a9729bb22c9ccd3f7e8cfcb8095a29115d447f6b188feaa739e24a2deb40656"
+    },
+    {
+      "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "file": "retained-probes/review-e2afdafee58f78e1dd57c8d2.mjs",
+      "sha256": "081d663cc01f62016d456024f7a2d5c457b12b92a2e7d94e6e48d3345d5968ef"
+    },
+    {
+      "id": "retained-review-137e236524291c06fcdc84fe",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-137e236524291c06fcdc84fe.mjs",
+      "sha256": "910bd4cc924fbc8f08fe4a7a128eeb226fe92c672e10223eedd72246298bc2ed"
+    },
+    {
+      "id": "retained-review-8ebade53661f13018e73795c",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-8ebade53661f13018e73795c.mjs",
+      "sha256": "a625a01fcd22859db8d3c7ca338b6fd30ea9082344ecf64f1ae7b9c47db7f39c"
+    },
+    {
+      "id": "retained-review-538b098d836005e9519c7696",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-538b098d836005e9519c7696.mjs",
+      "sha256": "c711aeb37f22ad8c7d15692442a8a46dc8f15dd77ba59d1e4f94fec7aab625b0"
+    },
+    {
+      "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-20c53cfd83f8c99d0f1c78ea.mjs",
+      "sha256": "a44c42d05063797822aa2a4574a58de92ff8b8db668e69fe8baeecfff20ba89e"
+    },
+    {
+      "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "file": "retained-probes/review-bc1cc16df1ee2142bf6159a4.mjs",
+      "sha256": "e5f5beda63ae0b9a5a97263dc0370166a28f296b1ec8fd7709738ea5768f7088"
+    },
+    {
+      "id": "retained-review-b0d87b68a12612ed326521c7",
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "file": "retained-probes/review-b0d87b68a12612ed326521c7.mjs",
+      "sha256": "b3ea8326dfcf024f758adcbe62bf91d1f5d1f65821e686f683109c83f9e397a0"
+    },
+    {
+      "id": "retained-review-7c9dc5852ee3bd685ed051b4",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "file": "retained-probes/review-7c9dc5852ee3bd685ed051b4.mjs",
+      "sha256": "d5440e43d9cd1c6e3900520f0336003d147d4484a3ea993e70d2114937604c95"
+    },
+    {
+      "id": "retained-review-db20bc18a8e03868e7220a42",
+      "goalId": "ninja-build",
+      "entryId": "command-change",
+      "file": "retained-probes/review-db20bc18a8e03868e7220a42.mjs",
+      "sha256": "71885bb5649bbe8062f84e8ba2ae7cf6b93b3a66c27476c0b5371558b7f5331c"
+    },
+    {
+      "id": "retained-review-32ee371358300e2e39f9b961",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "file": "retained-probes/review-32ee371358300e2e39f9b961.mjs",
+      "sha256": "bf62e31b985d3b3ee1878641d9fc137efb30b35ca66c57f357c8a48709657318"
+    },
+    {
+      "id": "retained-review-c0ae44ca7dfee4dbb1d0d256",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "file": "retained-probes/review-c0ae44ca7dfee4dbb1d0d256.mjs",
+      "sha256": "176d4f3823eea4a28da61dc9351ff3d2095abca093d1a3f09d1dd57944eab74e"
+    },
+    {
+      "id": "retained-review-50ec236bdb48f8de634c61de",
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "file": "retained-probes/review-50ec236bdb48f8de634c61de.mjs",
+      "sha256": "b00cbfd98fa8a65045fc9b5484f7e344193d6a2e5332fb4f3504cc0d6a92975e"
+    },
+    {
+      "id": "retained-review-0b2792acc31d22e0b11a3ad9",
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "file": "retained-probes/review-0b2792acc31d22e0b11a3ad9.mjs",
+      "sha256": "a66e67d3e80d3f353f063b55338642582fa3b00d9f8770a995b1f4209701b73d"
+    },
+    {
+      "id": "retained-review-09915f7551020a5c9bbfda58",
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "file": "retained-probes/review-09915f7551020a5c9bbfda58.mjs",
+      "sha256": "1f40a6cb0bb806a5384e387208792615cd6a8ff8ec1a51b15fda987fafbbf466"
+    }
+  ],
+  "repairNetworkAccess": true
+}

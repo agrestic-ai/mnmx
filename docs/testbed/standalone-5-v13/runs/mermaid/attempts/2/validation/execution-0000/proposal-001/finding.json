@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "sequence",
+  "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+  "expected": "If `Note` is permitted as a participant name, `sequenceDiagram\\nparticipant Note as Sender\\nparticipant B as Receiver\\nNote ->> B: Deliver package\\nB-->>Note: Received` displays both messages in order.",
+  "observed": "Both targets displayed both messages with `A` as the sender name. With `Note`, the candidate displayed both headings and `Received` but omitted `Deliver package`. The reference rejected the source at `Note ->> B`.",
+  "scopeJustification": "The requirements leave the use of sequence keywords as participant names unspecified, and neither target displays both messages for this input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The written sequence grammar does not specify whether the note keyword `Note` may also be used as a participant identifier. Rendering its heading does not establish a contractual requirement to accept it as a message sender.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

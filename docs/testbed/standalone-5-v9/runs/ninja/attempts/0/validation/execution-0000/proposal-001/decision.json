@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "dry-run",
+    "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+    "expected": "For a dirty `out` edge with command `printf payload > $out` and description `GENERATING`, `-n` prints `printf payload > out`, exits 0, and leaves `out` absent.",
+    "observed": "The candidate printed `printf payload > out`. The reference displayed only `[1/1] GENERATING`. Both exited 0 and left `out` absent.",
+    "scopeJustification": "The candidate satisfies the written command-printing requirement. The reference substitutes the description for the command in this fixture, so this is a baseline discrepancy with no candidate repair requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The reported candidate run printed the expanded command, exited successfully, and left the output absent, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

@@ -1,0 +1,30 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "6728fafd7165d8801d6f4017a765400d3d125ab74b4bb90187f9e9e8201c39ab",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-5275db8f053bd6942e7c0839",
+        "attempt": 1,
+        "index": 0,
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "With `build a b: pair` and `build final: copy b`, updating `b` to contain `new` and giving it an mtime 20 seconds newer than `final` should rebuild `final` with content `new`. The older sibling `a` should remain unchanged.",
+          "observed": "Both targets initially wrote `old` to all three files. After updating `b`, the candidate exited 0 and left `final` containing `old` in both runs. The reference exited 0 and updated `final` to `new` in both runs. Both preserved `a` and the updated `b`.",
+          "scopeJustification": "The goal explicitly requires a rebuild when a declared input is newer than the output. Here `b` is the sole input of `final`, with ordinary relative paths and separated past mtimes. The retained sibling test verifies that a newer unconsumed sibling does not force a rebuild. This fixture verifies that a newer consumed sibling does.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The incremental requirement makes final dirty when b, its sole declared input, is newer than final. The reported candidate run left final with stale content after that update. The probe uses the documented CLI entry point resolved from argv[2] for both targets and checks observable build outputs.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "newer-sibling-input.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/ninja/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "1b531538ab59ca4cd2e35912a02971bc631112a5a2d3226a1cd6b52ff52d3937"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "requestHash": "8e6d6e112c40a981fcd20dc4c2ec0cad6b1c7f4e4f9eb5199da1e7431f595bfb",
+  "summary": "Found one new composition defect. The candidate rejected direct indexing of an empty array constructor in both probe runs. The reference returned null in both runs. Existing failed checks remain separate.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+      "expected": "With null on stdin, `-c '[][0]'` emits JSON null and exits 0.",
+      "observed": "The candidate exited 2 with no stdout and `jq: expected EOF` on stderr. Both targets passed the controls `[7][0]` and `[] | .[0]`. The reference emitted null and exited 0 for `[][0]`.",
+      "scopeJustification": "The requirements allow supported expressions to compose. The empty array constructor produces an ordinary JSON array, and the access requirement explicitly specifies null for an out-of-range integer index. This case uses index zero and exercises direct access on the constructor.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires array construction and integer indexing to compose, and index 0 is out of range for the constructed empty array. The filter must therefore emit JSON null and exit 0. The reported candidate syntax error violates that requirement. The probe uses argv[2] to invoke the specified public CLI and checks stdout and exit status without inspecting implementation details.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "empty-array-index.mjs"
+    }
+  ]
+}

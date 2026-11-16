@@ -1,0 +1,71 @@
+{
+  "attempt": 1,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/1/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "e648e4b253a39f2705e473a1513ad90271415442d1d5bd33ab9a1f5b413e2ed0",
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "b39e57944dd0350076a6c0b7435781de15886b0f4c98e802c710f86fb9ea641d"
+    },
+    "archiveSha256": "ec678859ea2152e3efe8080bf40cf947598278e567502aa9fedb285434aea84b"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/1/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/1/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-6764db68c98ee8fc48b8d791"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+        "expected": "The Bypass edge label stays visible on the shortcut from Start to Decide.",
+        "observed": "For `flowchart LR\\nA[Start] --> B[Checkpoint]\\nB --> C[Decide]\\nA -->|Bypass| C\\nC -->|Left| D[Alpha]\\nC -->|Right| E[Beta]\\nD --> F[Finish]\\nE --> F`, the candidate paints the opaque Checkpoint rectangle over the entire Bypass label. The label occupies x=373.40–422.60 and y=179.39–196.55, within the later-painted rectangle at x=338–458 and y=162.5–216.5. The reference leaves Bypass visible. Putting Bypass on B to C is a passing control on both targets.",
+        "scopeJustification": "The chart composes supported directed edges and a labelled shortcut with an acyclic branch and convergence. The requirement explicitly calls for visible edge labels. The probe checks complete occlusion without constraining edge routing or label placement.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract requires the shortcut label to be visible. The probe infers complete occlusion from a later rectangle's bounding box and its own computed styles. Those checks can report a cover even if ancestor opacity, clipping, or stacking changes what is painted. The assertion needs evidence that the rendered label is actually obscured.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "branch-shortcut-label.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-fd23184c24eec3e12eb805b8",
+      "goalId": "mermaid-renderer",
+      "entryId": "api",
+      "status": "pass",
+      "detail": "{\"control\":{\"labels\":[\"Sender\",\"Receiver\",\"Deliver\"]},\"loop\":{\"labels\":[\"Sender\",\"Receiver\",\"loop Until confirmed\",\"Deliver\"]}}\n{\"control\":{\"labels\":[\"Sender\",\"Receiver\",\"Deliver\"]},\"loop\":{\"labels\":[\"Sender\",\"Receiver\",\"loop Until confirmed\",\"Deliver\"]}}",
+      "introducedAt": 0
+    },
+    {
+      "id": "review-4ef7c80e38fd5dd4833839ce",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "status": "pass",
+      "detail": "{\"control\":{\"labels\":[\"Check draft --> final\",\"Done\"]},\"diagram\":{\"labels\":[\"Check [draft] -->\",\"final\",\"Done\"]}}\n{\"control\":{\"labels\":[\"Check draft --> final\",\"Done\"]},\"diagram\":{\"labels\":[\"Check [draft] -->\",\"final\",\"Done\"]}}",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-6764db68c98ee8fc48b8d791"
+      ],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

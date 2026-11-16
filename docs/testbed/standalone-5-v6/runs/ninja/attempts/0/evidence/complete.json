@@ -1,0 +1,59 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "1657cadbcd41e645f77da7aae7e454172c5929500a608cfc53b3246b1b56ca36",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-7c9dc5852ee3bd685ed051b4",
+        "attempt": 0,
+        "index": 0,
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "After an initial successful build, a newer input triggers the same command again. If it copies the input to the output and then fails because an undeclared guard file is absent, the next invocation must retry and fail while the guard remains absent. Restoring the guard allows the build to succeed.",
+          "observed": "With `cp $in $out && test -f guard`, both adapters initially wrote `first` and exited 0. After removing the guard and updating the input, both wrote `second` and exited 1. With the guard still absent, the candidate exited 0 and the reference exited 1. Both exited 0 after the guard was restored.",
+          "scopeJustification": "The requirement forbids treating a failed build as up to date. This case tests a failed rerun with an existing successful record for the same expanded command.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The candidate reportedly exited successfully on the invocation after a failed command overwrote its output. With the guard still absent, rerunning that command would fail. The earlier successful build cannot make the failed rebuild up to date. The reported overwrite establishes the scenario, and the unexpected successful retry establishes the violation.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "retry-failed-overwrite.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "d5440e43d9cd1c6e3900520f0336003d147d4484a3ea993e70d2114937604c95"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+          "expected": "For two edges using a rule with `command = echo rule > $out`, the control edge writes `rule` and the edge with its own `command = echo edge > overridden` writes `edge`.",
+          "observed": "Both adapters exited 0. The candidate wrote `rule` to both outputs. The reference wrote `rule` to `control` and `edge` to `overridden`.",
+          "scopeJustification": "The manifest contract supports indented edge bindings, and the requirements README says a rule binding is evaluated with edge context when used. The fixture uses only the scoped command binding and ordinary shell commands.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract makes edge bindings override global bindings and evaluates rule bindings in edge context. It leaves precedence between an edge-local command binding and the rule's command binding unspecified. The reference output shows its choice of precedence but does not establish a candidate violation.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": "edge-command-binding.mjs"
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      }
+    ],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [
+          "review-7c9dc5852ee3bd685ed051b4"
+        ],
+        "quarantineCount": 1
+      }
+    ]
+  }
+}

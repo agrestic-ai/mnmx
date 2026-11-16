@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-9b10e1e89964c730d8a06352",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "ninja-build",
+  "entryId": "incremental",
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+    "expected": "Two inputless edges each append one line and set their output mtime. The epoch output uses January 1, 1970 UTC and the control uses January 2, 1970 UTC. Both outputs should still contain exactly one line after an unchanged second invocation.",
+    "observed": "Both candidate invocations exited 0. On the second invocation, the epoch output grew from one line to two, while the control stayed at one line. The reference preserved one line in both outputs.",
+    "scopeJustification": "Both outputs exist and retain their original mtimes between invocations. A Unix epoch timestamp is in scope, and the no-change requirement applies because the fixture contains no phony dependencies.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The incremental contract requires an unchanged second invocation to execute no commands in this fixture, which has no phony dependencies. The epoch output exists, and its zero mtime is within scope. The reported extra line establishes that the candidate reran the command. The probe resolves the public CLI from argv[2] and checks output contents and timestamps in the same working directory across both invocations.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "epoch-output-noop.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/ninja/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "a06c799200ebdf7f2df45a409576398935cea60d92c58c7fbfe1d9132724e6d8"
+}

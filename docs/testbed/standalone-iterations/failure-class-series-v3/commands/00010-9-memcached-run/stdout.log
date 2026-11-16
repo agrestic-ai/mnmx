@@ -1,0 +1,443 @@
+{
+  "schemaVersion": 1,
+  "output": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/memcached",
+  "status": "pass",
+  "goalsFixed": true,
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "visibleRepairCheckIds": [],
+  "liveAccepted": true,
+  "heldoutComplete": true,
+  "totalAttempts": 1,
+  "liveRepairSuccess": false,
+  "repairSuccess": false,
+  "transitions": [],
+  "attempts": [
+    {
+      "attempt": 0,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/memcached/attempts/0/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "index.mjs": "c93b3a1f6c0f2981e5fa0575f02c84b02be471e417b88f2d5745ac178c98ce42"
+        },
+        "archiveSha256": "7d63db11db3019f3d182ff48a245c377b2c76205de1e60d53fafb4f9705abdc4"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/memcached/attempts/0/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v9/runs/memcached/attempts/0/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "pass",
+      "passed": true,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [
+        {
+          "index": 0,
+          "finding": {
+            "goalId": "memcached-text",
+            "entryId": "counters",
+            "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+            "expected": "After `set x 3 0 2\\r\\n1\\n\\r\\n` returns `STORED\\r\\n`, `incr x 1\\r\\n` returns `CLIENT_ERROR cannot increment or decrement non-numeric value\\r\\n` because the stored LF is part of the two-byte value.",
+            "observed": "Both targets returned `STORED\\r\\n`. The candidate returned the specified nonnumeric error on increment. The reference returned `2\\r\\n`. In the same pipeline, both targets incremented a digit-only maximum unsigned 64-bit value to `0\\r\\n`.",
+            "scopeJustification": "The contract defines counter values as unsigned decimal integer data and preserves the exact stored bytes. The candidate applied the specified error to a value containing LF. The reference accepts that value as numeric, so this is a baseline discrepancy without a candidate repair request.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract preserves the LF as part of the stored payload and requires the nonnumeric counter error for that value. The candidate returned the required error. Only the reference treated the payload as numeric.\",\"duplicateOf\":null,\"actionable\":false}",
+            "classification": "ambiguous",
+            "probe": null
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [],
+          "quarantineCount": 1
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "memcached-V01",
+          "goalId": "memcached-text",
+          "entryId": "storage",
+          "status": "pass",
+          "detail": "Store and retrieve an empty item with preserved flags."
+        },
+        {
+          "id": "memcached-V02",
+          "goalId": "memcached-text",
+          "entryId": "storage",
+          "status": "pass",
+          "detail": "Round-trip binary value bytes including CRLF and NUL."
+        },
+        {
+          "id": "memcached-V03",
+          "goalId": "memcached-text",
+          "entryId": "storage",
+          "status": "pass",
+          "detail": "Overwrite a key and replace its flags and value."
+        },
+        {
+          "id": "memcached-V04",
+          "goalId": "memcached-text",
+          "entryId": "conditional",
+          "status": "pass",
+          "detail": "Add only absent keys; a rejected add preserves prior content."
+        },
+        {
+          "id": "memcached-V05",
+          "goalId": "memcached-text",
+          "entryId": "conditional",
+          "status": "pass",
+          "detail": "Replace only present keys; a missing replace does not create an item."
+        },
+        {
+          "id": "memcached-V06",
+          "goalId": "memcached-text",
+          "entryId": "concatenation",
+          "status": "pass",
+          "detail": "Append and prepend byte payloads while retaining existing flags."
+        },
+        {
+          "id": "memcached-V07",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Retrieve multiple keys in requested order while skipping missing keys."
+        },
+        {
+          "id": "memcached-V08",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Gets tokens remain stable for reads and change after successful mutation."
+        },
+        {
+          "id": "memcached-V09",
+          "goalId": "memcached-text",
+          "entryId": "deletion",
+          "status": "pass",
+          "detail": "Delete present and missing keys and observe subsequent absence."
+        },
+        {
+          "id": "memcached-V10",
+          "goalId": "memcached-text",
+          "entryId": "counters",
+          "status": "pass",
+          "detail": "Apply exact unsigned 64-bit increments and floor decrements."
+        },
+        {
+          "id": "memcached-V11",
+          "goalId": "memcached-text",
+          "entryId": "counters",
+          "status": "pass",
+          "detail": "Counter operations on missing and nonnumeric values leave state intact."
+        },
+        {
+          "id": "memcached-V12",
+          "goalId": "memcached-text",
+          "entryId": "cas",
+          "status": "pass",
+          "detail": "Compare-and-swap succeeds for current token and rejects stale and absent items."
+        },
+        {
+          "id": "memcached-V13",
+          "goalId": "memcached-text",
+          "entryId": "expiration",
+          "status": "pass",
+          "detail": "Relative expiration becomes absence and permits add after expiration."
+        },
+        {
+          "id": "memcached-V14",
+          "goalId": "memcached-text",
+          "entryId": "expiration",
+          "status": "pass",
+          "detail": "Distinguish never-expire, past absolute expiry, and future absolute expiry."
+        },
+        {
+          "id": "memcached-V15",
+          "goalId": "memcached-text",
+          "entryId": "flush",
+          "status": "pass",
+          "detail": "Immediate flush invalidates existing items and permits subsequent storage."
+        },
+        {
+          "id": "memcached-V16",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Suppress valid noreply responses without corrupting pipelined replies."
+        },
+        {
+          "id": "memcached-V17",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Handle fragmented headers and binary payloads followed by pipelined commands."
+        },
+        {
+          "id": "memcached-V18",
+          "goalId": "memcached-text",
+          "entryId": "concurrency",
+          "status": "pass",
+          "detail": "Concurrent clients increment a shared counter without lost updates."
+        },
+        {
+          "id": "memcached-V19",
+          "goalId": "memcached-text",
+          "entryId": "cas",
+          "status": "pass",
+          "detail": "Concurrent clients with one token admit exactly one compare-and-swap."
+        },
+        {
+          "id": "memcached-V20",
+          "goalId": "memcached-text",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Unknown command recovery and quit affect only the current connection."
+        },
+        {
+          "id": "memcached-visible-v2-21",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-visible-v2-22",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-visible-v2-23",
+          "goalId": "memcached-text",
+          "entryId": "cas",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-visible-v2-24",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-visible-v2-25",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-visible-v2-26",
+          "goalId": "memcached-text",
+          "entryId": "concurrency",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        }
+      ],
+      "heldout": [
+        {
+          "id": "memcached-H01",
+          "goalId": "memcached-text",
+          "entryId": "storage",
+          "status": "pass",
+          "detail": "Store and retrieve an empty item with preserved flags."
+        },
+        {
+          "id": "memcached-H02",
+          "goalId": "memcached-text",
+          "entryId": "storage",
+          "status": "pass",
+          "detail": "Round-trip binary value bytes including CRLF and NUL."
+        },
+        {
+          "id": "memcached-H03",
+          "goalId": "memcached-text",
+          "entryId": "storage",
+          "status": "pass",
+          "detail": "Overwrite a key and replace its flags and value."
+        },
+        {
+          "id": "memcached-H04",
+          "goalId": "memcached-text",
+          "entryId": "conditional",
+          "status": "pass",
+          "detail": "Add only absent keys; a rejected add preserves prior content."
+        },
+        {
+          "id": "memcached-H05",
+          "goalId": "memcached-text",
+          "entryId": "conditional",
+          "status": "pass",
+          "detail": "Replace only present keys; a missing replace does not create an item."
+        },
+        {
+          "id": "memcached-H06",
+          "goalId": "memcached-text",
+          "entryId": "concatenation",
+          "status": "pass",
+          "detail": "Append and prepend byte payloads while retaining existing flags."
+        },
+        {
+          "id": "memcached-H07",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Retrieve multiple keys in requested order while skipping missing keys."
+        },
+        {
+          "id": "memcached-H08",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Gets tokens remain stable for reads and change after successful mutation."
+        },
+        {
+          "id": "memcached-H09",
+          "goalId": "memcached-text",
+          "entryId": "deletion",
+          "status": "pass",
+          "detail": "Delete present and missing keys and observe subsequent absence."
+        },
+        {
+          "id": "memcached-H10",
+          "goalId": "memcached-text",
+          "entryId": "counters",
+          "status": "pass",
+          "detail": "Apply exact unsigned 64-bit increments and floor decrements."
+        },
+        {
+          "id": "memcached-H11",
+          "goalId": "memcached-text",
+          "entryId": "counters",
+          "status": "pass",
+          "detail": "Counter operations on missing and nonnumeric values leave state intact."
+        },
+        {
+          "id": "memcached-H12",
+          "goalId": "memcached-text",
+          "entryId": "cas",
+          "status": "pass",
+          "detail": "Compare-and-swap succeeds for current token and rejects stale and absent items."
+        },
+        {
+          "id": "memcached-H13",
+          "goalId": "memcached-text",
+          "entryId": "expiration",
+          "status": "pass",
+          "detail": "Relative expiration becomes absence and permits add after expiration."
+        },
+        {
+          "id": "memcached-H14",
+          "goalId": "memcached-text",
+          "entryId": "expiration",
+          "status": "pass",
+          "detail": "Distinguish never-expire, past absolute expiry, and future absolute expiry."
+        },
+        {
+          "id": "memcached-H15",
+          "goalId": "memcached-text",
+          "entryId": "flush",
+          "status": "pass",
+          "detail": "Immediate flush invalidates existing items and permits subsequent storage."
+        },
+        {
+          "id": "memcached-H16",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Suppress valid noreply responses without corrupting pipelined replies."
+        },
+        {
+          "id": "memcached-H17",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Handle fragmented headers and binary payloads followed by pipelined commands."
+        },
+        {
+          "id": "memcached-H18",
+          "goalId": "memcached-text",
+          "entryId": "concurrency",
+          "status": "pass",
+          "detail": "Concurrent clients increment a shared counter without lost updates."
+        },
+        {
+          "id": "memcached-H19",
+          "goalId": "memcached-text",
+          "entryId": "cas",
+          "status": "pass",
+          "detail": "Concurrent clients with one token admit exactly one compare-and-swap."
+        },
+        {
+          "id": "memcached-H20",
+          "goalId": "memcached-text",
+          "entryId": "errors",
+          "status": "pass",
+          "detail": "Unknown command recovery and quit affect only the current connection."
+        },
+        {
+          "id": "memcached-heldout-v2-21",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-heldout-v2-22",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-heldout-v2-23",
+          "goalId": "memcached-text",
+          "entryId": "cas",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-heldout-v2-24",
+          "goalId": "memcached-text",
+          "entryId": "retrieval",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-heldout-v2-25",
+          "goalId": "memcached-text",
+          "entryId": "framing",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        },
+        {
+          "id": "memcached-heldout-v2-26",
+          "goalId": "memcached-text",
+          "entryId": "concurrency",
+          "status": "pass",
+          "detail": "Exact protocol responses and state match the corrected contract"
+        }
+      ],
+      "heldoutPassed": true,
+      "corpus": [],
+      "corpusPassed": true
+    }
+  ],
+  "acceptancePolicy": "visible + heldout + validated persistent probes; ambiguous findings quarantined",
+  "acceptedProbes": [],
+  "quarantineCount": 1,
+  "pendingEvidence": [],
+  "evidenceRetries": 0,
+  "qualification": "Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.",
+  "corpusComplete": true
+}

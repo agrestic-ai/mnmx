@@ -1,0 +1,27 @@
+{
+  "requestHash": "76f266d8e418aaab7d94a42bf535d56cc5659235c7cb49fc3b01f3c129345437",
+  "summary": "Found two new candidate violations. Wrapping splits an emoji across SVG text spans, and an intermediate node hides the label on a bypass edge. Each probe failed twice on the candidate and passed twice on the public reference. The existing semicolon failures still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+      "expected": "For `flowchart LR\\nA[abcdefghijklmnopqrstu😀End] --> B[Done]`, the SVG preserves the emoji and displays both labels.",
+      "observed": "After a UTF-8 round trip, the candidate SVG displays `abcdefghijklmnopqrstu��End` and `Done`. The public reference preserves `abcdefghijklmnopqrstu😀End` and `Done`.",
+      "scopeJustification": "The supplied node label is within the explicit 80-character Unicode limit. Wrapping may change where the label breaks, but the displayed characters must remain intact.",
+      "classification": "explicit",
+      "probe": "unicode-wrap.mjs"
+    },
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+      "expected": "For `flowchart LR\\nA[Start] --> B[Upper]\\nB --> D[Join]\\nA -->|Bypass| D`, the label `Bypass` is visible on the direct A-to-D edge.",
+      "observed": "The candidate emits `Bypass` as SVG text, then paints the opaque rectangle for `Upper` over the entire label. The public reference displays the label clear of the nodes.",
+      "scopeJustification": "The acyclic branch has distinct destinations B and D, with both paths converging at D. The requirement explicitly calls for visible edge labels and leaves edge routing unspecified.",
+      "classification": "explicit",
+      "probe": "branch-bypass.mjs"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "58aeb26d9e9c4506b5207b606c01179874197001a9f71a588c8b4488cdb24eac",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-b7738c56f18286bd83762976",
+        "attempt": 1,
+        "index": 0,
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "incremental",
+          "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+          "expected": "After a successful control build, `printf payload > $out && printf side-effect > .ninja-rebuild-cache-0.json` leaves `out` containing `payload` and the second file containing `side-effect`. Both contents survive an unchanged invocation.",
+          "observed": "The control and both requested builds exited 0 on both targets. In two candidate trials, `out` contained `payload` and `.ninja-rebuild-cache-0.json` contained build-state JSON after both invocations. In two reference trials, both files retained the bytes written by the shell command.",
+          "scopeJustification": "The bundle explicitly states “File contents and command side effects are observable”. This fixture exercises persistence when a command writes a secondary file that is absent from the manifest’s output list. The filename is a scoped relative path. Earlier passing checks covered declared paths and existing inputs. This file is written by the shell command during execution.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract makes command side effects observable and specifies no reserved state filename. The reported candidate overwrites a file the successful command wrote at a valid relative path. The probe invokes the documented CLI through argv[2] and checks fixture file contents without requiring any particular state file or format.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "preserve-command-side-effect.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v15/runs/ninja/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "9421065385dcbb816a6a0cb176c7732e546f4cf1d881b5f20606420926cfe31a"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "ninja-build",
+          "entryId": "manifest",
+          "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+          "expected": "If edge binding values capture globals at declaration, a manifest with global `v = first`, edge binding `x = $v`, a later global `v = second`, and rule command `printf %s $x > $out` writes `first`.",
+          "observed": "Both targets exited 0. The candidate wrote `second` to `out`. The reference wrote `first`.",
+          "scopeJustification": "The goals establish edge-over-global precedence and evaluation of rule bindings in edge context. They leave the evaluation time of an edge assignment’s right-hand side unspecified. Prior quarantine quarantine-260cff5c28633b30c6ffaf58 concerns replacing a rule’s `command` binding. This fixture keeps the rule binding fixed and exercises when an edge assignment captures a global value.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract specifies edge-over-global precedence and edge-context evaluation of rule bindings, but leaves open when an edge assignment expands a global reference. The candidate's output is therefore consistent with the written contract. This concerns expansion timing, which is distinct from the prior quarantine's rule command replacement expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      }
+    ],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [
+          "review-b7738c56f18286bd83762976"
+        ],
+        "quarantineCount": 1
+      }
+    ]
+  }
+}

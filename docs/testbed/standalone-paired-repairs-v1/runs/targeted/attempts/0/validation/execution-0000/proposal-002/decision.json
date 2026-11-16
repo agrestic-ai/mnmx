@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 2,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "dry-run",
+    "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+    "expected": "For a dirty edge with command `echo yes > $out` and description `label`, `-n` should display the command without creating `out`.",
+    "observed": "The candidate printed `echo yes > out`. The reference printed the description `label` in its progress line. Both exited 0 and left `out` absent.",
+    "scopeJustification": "The candidate satisfies the written dry-run requirement. The reference's description-only display is a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the expanded command, exited successfully, and left the output absent. The description-only display was observed on the reference alone.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

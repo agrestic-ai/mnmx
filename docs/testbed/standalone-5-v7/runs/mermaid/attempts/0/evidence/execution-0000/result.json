@@ -1,0 +1,50 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+        "expected": "For `flowchart LR\\nA[abcdefghijklmnopqrstu😀End] --> B[Done]`, the SVG preserves the emoji and displays both labels.",
+        "observed": "After a UTF-8 round trip, the candidate SVG displays `abcdefghijklmnopqrstu��End` and `Done`. The public reference preserves `abcdefghijklmnopqrstu😀End` and `Done`.",
+        "scopeJustification": "The supplied node label is within the explicit 80-character Unicode limit. Wrapping may change where the label breaks, but the displayed characters must remain intact.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"Replacing the emoji with replacement characters violates the Unicode label requirement. The probe also requires the full label to appear as the exact textContent of one text or foreignObject element, so it can reject a correct label wrapped across separate elements. The assertion needs to detect character corruption while allowing that wrapping.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "unicode-wrap.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+        "expected": "For `flowchart LR\\nA[Start] --> B[Upper]\\nB --> D[Join]\\nA -->|Bypass| D`, the label `Bypass` is visible on the direct A-to-D edge.",
+        "observed": "The candidate emits `Bypass` as SVG text, then paints the opaque rectangle for `Upper` over the entire label. The public reference displays the label clear of the nodes.",
+        "scopeJustification": "The acyclic branch has distinct destinations B and D, with both paths converging at D. The requirement explicitly calls for visible edge labels and leaves edge routing unspecified.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"Complete occlusion of Bypass violates the branch visibility requirement. A hit test at the label's center combined with element type and document order cannot establish that the rendered glyphs are obscured. The center can be covered while the label remains readable, and a covering element can be omitted from hit testing.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "branch-bypass.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+    "expected": "On input {\"a\":null}, the piped single-valued constructor filter `{a: .a | . // 4}` should emit {\"a\":4} under the written composition requirement.",
+    "observed": "With -c, the candidate emitted {\"a\":4} and exited 0. The reference exited 3 with an unexpected // syntax diagnostic. Both adapters emitted {\"a\":4} and exited 0 for `{a: (.a | . // 4)}`.",
+    "scopeJustification": "The candidate satisfies the written constructor composition requirement. The reference imposes a grouping restriction that the goal does not state.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract permits piped combinations of supported operators in single-valued constructor fields. The candidate emitted the expected compact JSON object and exited 0. The syntax rejection occurred only in the reference.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

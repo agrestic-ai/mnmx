@@ -1,0 +1,17 @@
+{
+  "requestHash": "5b1511c1088b1990aea525b4f249b83b9b96e77dcd638de1fbed480cf3633278",
+  "summary": "Found one JSON-RPC 2.0 conformance failure. The notification probe failed twice on the candidate and passed twice on the pinned reference. Both targets protected a column containing a closed task and used the new first column for default task placement after the old first column was emptied and removed.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+      "expected": "An authenticated POST to /jsonrpc.php with {\"jsonrpc\":\"2.0\",\"method\":\"getAllProjects\",\"params\":{}} is a notification and produces no JSON-RPC response body. The same call with id 41 returns an empty project list and echoes id 41 on a fresh database.",
+      "observed": "Both targets passed the id 41 control. With id omitted, the candidate returned HTTP 200 with {\"jsonrpc\":\"2.0\",\"id\":null,\"result\":[]}. The reference returned HTTP 200 with an empty body.",
+      "scopeJustification": "The goal explicitly requires JSON-RPC 2.0, which defines a request without an id as a notification and prohibits a JSON-RPC response to it. The assertion leaves the HTTP status unconstrained.",
+      "classification": "explicit",
+      "probe": "jsonrpc-notification.mjs"
+    }
+  ]
+}

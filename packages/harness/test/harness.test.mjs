@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,existsSync,rmSync,symlinkSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,existsSync,rmSync,symlinkSync,chmodSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {run,resume,report} from '../src/harness.mjs';
@@ -76,4 +76,29 @@ test('SIGKILL leaves nested check process live; resume refuses overlap then pres
  try{process.kill(-child,'SIGKILL');}catch{process.kill(child,'SIGKILL');}
  await until(()=>{try{process.kill(child,0);return false;}catch{return true;}},10000);
  const partial=join(f.output,'attempts/0/visible/execution-0000');const before=manifest(partial);const result=await resume(f.output);assert.equal(result.status,'pass');for(const [path,digest] of Object.entries(before))assert.equal(manifest(partial)[path],digest);assert.ok(existsSync(join(partial,'seal.json')));assert.ok(existsSync(join(f.output,'attempts/0/visible/execution-0001')));
+});
+
+test('failure-class guidance reaches only repair adapters, remains bound and survives resume',async t=>{
+ const f=fixture(t);f.config.repairStrategy='failure-class';writeFileSync(f.configPath,JSON.stringify(f.config));
+ const adapter=join(f.root,'adapter.mjs'),code=readFileSync(adapter,'utf8');
+ writeFileSync(adapter,code.replace("if(request.kind!=='review'){",`if(request.kind==='repair'){if(request.repairStrategy!=='failure-class'||!request.feedback.instructions.includes('REPAIR-REPORT.md'))throw Error('Repair strategy not delivered to command adapter');writeFileSync(request.workspace+'/REPAIR-REPORT.md','Behavior#value: wrong value; audited related keep behavior. Executed public value check; limitations recorded.');}else if(request.repairStrategy!==undefined)throw Error('Repair policy leaked to nonrepair phase');if(request.kind!=='review'){`));
+ const result=await run(f.configPath,f.output);assert.equal(result.status,'pass');assert.equal(result.repairStrategy,'failure-class');
+ const path=join(f.output,'attempts/1/build/execution-0000'),request=read(join(path,'request.json'));
+ const {requestHash,...body}=request;assert.equal(requestHash,hash(JSON.stringify(body)));assert.equal(request.repairStrategy,'failure-class');assert.match(request.feedback.instructions,/goal ID and entry ID/);assert.match(request.feedback.instructions,/previously passing retained checks/);assert.match(request.feedback.instructions,/state-after-failure/);assert.match(request.feedback.instructions,/not an additional acceptance requirement/);
+ assert.equal(read(join(path,'provenance.json')).repairStrategy,'failure-class');assert.equal(existsSync(join(result.attempts[1].candidate,'REPAIR-REPORT.md')),true);
+ for(const phase of ['attempts/0/build','attempts/0/review','attempts/1/review']){const r=read(join(f.output,phase,'execution-0000/request.json'));assert.equal(r.repairStrategy,undefined);assert.equal(JSON.stringify(r).includes('REPAIR-REPORT.md'),false);}
+ const before=manifest(join(f.output,'attempts'));const resumed=await resume(f.output);assert.equal(resumed.repairStrategy,'failure-class');assert.deepEqual(manifest(join(f.output,'attempts')),before);
+ f.config.repairStrategy='targeted';writeFileSync(f.configPath,JSON.stringify(f.config));await assert.rejects(resume(f.output),/Original config changed/);
+});
+test('default targeted repairs keep existing guidance and invalid strategy launches no adapters',async t=>{
+ const f=fixture(t);const result=await run(f.configPath,f.output);assert.equal(result.repairStrategy,'targeted');const r=read(join(f.output,'attempts/1/build/execution-0000/request.json'));assert.equal(r.repairStrategy,'targeted');assert.equal(r.feedback.instructions,'Repair the unchanged requirements. Recheck previous passing behavior. Held-out results are unavailable.');assert.equal(JSON.stringify(r).includes('REPAIR-REPORT.md'),false);assert.equal(r.repairCheckManifest,undefined);assert.equal(existsSync(join(f.output,'attempts/1/build/execution-0000/workspace/repair-checks')),false);
+ for(const strategy of ['broader',42,{},false]){const bad=fixture(t);bad.config.repairStrategy=strategy;writeFileSync(bad.configPath,JSON.stringify(bad.config));await assert.rejects(run(bad.configPath,bad.output),/Invalid repairStrategy/);assert.equal(existsSync(join(bad.root,'calls')),false);}
+});
+
+test('repair probe allowlist rejects nonvisible mappings, escapes and unbound bytes before dispatch',async t=>{
+ for(const kind of ['unknown','heldout','mapping','hash','escape','duplicate','shape','extra']){const f=fixture(t);const source='console.log(JSON.stringify({status:"pass",detail:"ok"}));';writeFileSync(join(f.checks,'seed.mjs'),source);writeFileSync(join(f.root,'outside.mjs'),source);const item={id:'visible',goalId:'behavior',entryId:'value',file:'seed.mjs',sha256:hash(source)};if(kind==='unknown')item.id='absent';if(kind==='heldout')item.id='heldout';if(kind==='mapping')item.entryId='unknown';if(kind==='hash')item.sha256='0'.repeat(64);if(kind==='escape')item.file='../outside.mjs';if(kind==='extra')item.private='extra';f.config.repairChecks=kind==='shape'?{}:kind==='duplicate'?[item,item]:[item];writeFileSync(f.configPath,JSON.stringify(f.config));await assert.rejects(run(f.configPath,f.output),/repairChecks/);assert.equal(existsSync(join(f.root,'calls')),false);}
+ for(const value of [null,1,'true',{}]){const f=fixture(t);f.config.repairNetworkAccess=value;writeFileSync(f.configPath,JSON.stringify(f.config));await assert.rejects(run(f.configPath,f.output),/repairNetworkAccess must be boolean/);assert.equal(existsSync(join(f.root,'calls')),false);}
+});
+test('Codex network permission is opt-in and applies only to repair invocations',async t=>{
+ for(const enabled of [false,true]){const f=fixture(t),executable=join(f.root,'fake-codex.mjs'),calls=join(f.root,'codex-argv.jsonl');writeFileSync(executable,`#!/usr/bin/env node\nimport{readFileSync,writeFileSync,appendFileSync}from'node:fs';const prompt=readFileSync(0,'utf8'),r=JSON.parse(prompt.split('Request:\\n')[1]);appendFileSync(${JSON.stringify(calls)},JSON.stringify({args:process.argv.slice(2),kind:r.kind,network:r.repairNetworkAccess})+'\\n');writeFileSync(r.workspace+'/value.json',JSON.stringify({value:r.kind==='repair'?1:0,keep:1}));writeFileSync(r.responsePath,JSON.stringify({requestHash:r.requestHash,summary:'built'}));`);chmodSync(executable,0o755);f.config.agents.builder={type:'codex',executable,model:'fixture'};f.config.repairNetworkAccess=enabled;writeFileSync(f.configPath,JSON.stringify(f.config));const result=await run(f.configPath,f.output);assert.equal(result.status,'pass');const executions=readFileSync(calls,'utf8').trim().split('\n').map(JSON.parse);assert.deepEqual(executions.map(e=>e.kind),['build','repair']);assert.equal(executions[0].args.includes('sandbox_workspace_write.network_access=true'),false);assert.equal(executions[0].network,undefined);assert.equal(executions[1].args.includes('sandbox_workspace_write.network_access=true'),enabled);assert.equal(executions[1].network,enabled);const provenance=read(join(f.output,'attempts/1/build/execution-0000/provenance.json'));assert.equal(provenance.repairNetworkAccess,enabled);}
 });

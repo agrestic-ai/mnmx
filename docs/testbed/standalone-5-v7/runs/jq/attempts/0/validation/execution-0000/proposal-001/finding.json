@@ -1,0 +1,10 @@
+{
+  "goalId": "jq-cli",
+  "entryId": "access",
+  "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+  "expected": "On stdin {\"label\":7,\"-\":8,\"]\":9}, `.[\"-\"]` emits 8 and `.[\"]\"]` emits 9. Both exit 0.",
+  "observed": "The candidate exited 2 for both filters, reporting `jq: invalid index` and `jq: unexpected token` respectively. The reference returned 8 and 9 with exit 0. Both adapters returned 7 for the control `.[\"label\"]`.",
+  "scopeJustification": "The goal explicitly requires quoted bracket property access on ordinary JSON objects. Both keys are valid JSON strings.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires quoted bracket access on ordinary JSON objects. Both punctuation keys are valid JSON strings and are present in the input, so the reported syntax failures violate the contract. The probe uses the documented CLI through argv[2] and checks exit status and returned JSON values.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "quoted-punctuation-key.mjs"
+}

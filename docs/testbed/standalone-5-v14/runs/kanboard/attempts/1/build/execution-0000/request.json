@@ -1,0 +1,483 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+        "expected": "On a fresh database, a getAllProjects request with valid application credentials and the lowercase HTTP Basic scheme `basic` returns an empty result array and echoes request ID 102.",
+        "observed": {
+          "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "Basic response {\"jsonrpc\":\"2.0\",\"id\":101,\"result\":[]}, basic response {\"jsonrpc\":\"2.0\",\"id\":102,\"error\":{\"code\":-32600,\"message\":\"Authentication failed\"}}"
+        }
+      },
+      {
+        "id": "retained-review-7e75a2b87bd20d66b64fe646",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+        "expected": "With valid application credentials, a createTask request carrying jsonrpc=\"1.0\", id=3, and named params {project_id:1,title:\"Wrong protocol version\"} returns a JSON-RPC 2.0 error and leaves the task list unchanged.",
+        "observed": {
+          "id": "retained-review-7e75a2b87bd20d66b64fe646",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2,\"title\":\"Wrong protocol version\"}]}"
+        }
+      },
+      {
+        "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "scenario": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+        "expected": "A JSON-RPC 2.0 createTask call with id=3 and named params {project_id:1} returns an error and leaves the task list unchanged because title is required.",
+        "observed": {
+          "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "status": "fail",
+          "detail": "{\"positive\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":2},\"tasks\":[{\"id\":1,\"title\":\"Valid request\"},{\"id\":2}]}"
+        }
+      },
+      {
+        "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+        "expected": "After a successful update sets the column title to \"Triage\", task_limit to 3, and description to \"Keep this\", a request with {\"column_id\":1,\"task_limit\":9,\"description\":\"Unexpected\"} returns a JSON-RPC error and leaves those values intact.",
+        "observed": {
+          "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"bad\":{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":true},\"column\":{\"id\":1,\"project_id\":1,\"position\":1,\"task_limit\":9,\"description\":\"Unexpected\"}}"
+        }
+      },
+      {
+        "id": "retained-review-e1a35edd03bed29f17bb6940",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "After creating Release, createProject with only description set to 'Missing name' returns a JSON-RPC error and leaves Release as the sole project.",
+        "expected": "After creating Release, createProject with only description set to 'Missing name' returns a JSON-RPC error and leaves Release as the sole project.",
+        "observed": {
+          "id": "retained-review-e1a35edd03bed29f17bb6940",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":2},\"names\":[\"Release\",null]}"
+        }
+      },
+      {
+        "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "After adding Triage, addColumn with the same project_id and description 'Missing title' but no title returns a JSON-RPC error and leaves five columns.",
+        "expected": "After adding Triage, addColumn with the same project_id and description 'Missing title' but no title returns a JSON-RPC error and leaves five columns.",
+        "observed": {
+          "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"project\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":1},\"control\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":5},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":6},\"titles\":[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\",null]}"
+        }
+      },
+      {
+        "id": "retained-review-b779c805493195d6f7064f46",
+        "goalId": "kanboard-workflow",
+        "entryId": "permissions",
+        "scenario": "createUser with password 'ReviewPass123' and name 'Missing username' but no username returns a JSON-RPC error.",
+        "expected": "createUser with password 'ReviewPass123' and name 'Missing username' but no username returns a JSON-RPC error.",
+        "observed": {
+          "id": "retained-review-b779c805493195d6f7064f46",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "status": "fail",
+          "detail": "{\"control\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2},\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":3}}"
+        }
+      },
+      {
+        "id": "retained-review-ee23eb0583b137963052e2fe",
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "scenario": "With task 1 in column 1 at position 1, calling moveTaskPosition with project_id 1, task_id 1, column_id 2, swimlane_id 1 and no position returns a JSON-RPC error and leaves the task in column 1 at position 1. Adding position 1 to the same request succeeds and moves the task to column 2.",
+        "expected": "With task 1 in column 1 at position 1, calling moveTaskPosition with project_id 1, task_id 1, column_id 2, swimlane_id 1 and no position returns a JSON-RPC error and leaves the task in column 1 at position 1. Adding position 1 to the same request succeeds and moves the task to column 2.",
+        "observed": {
+          "id": "retained-review-ee23eb0583b137963052e2fe",
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "status": "fail",
+          "detail": "{\"args\":{\"project_id\":1,\"task_id\":1,\"column_id\":2,\"swimlane_id\":1},\"before\":[1,1],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"after\":[2,1],\"control\":{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":true},\"moved\":[2,1]}"
+        }
+      },
+      {
+        "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "scenario": "Calling changeColumnPosition with {project_id:1,column_id:4} returns a JSON-RPC error and leaves Done at position 4. Supplying position:2 moves Done to position 2.",
+        "expected": "Calling changeColumnPosition with {project_id:1,column_id:4} returns a JSON-RPC error and leaves Done at position 4. Supplying position:2 moves Done to position 2.",
+        "observed": {
+          "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+          "goalId": "kanboard-workflow",
+          "entryId": "projects-columns",
+          "status": "fail",
+          "detail": "{\"column_id\":4,\"before\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":2,\"position\":2,\"title\":\"Ready\"},{\"id\":3,\"position\":3,\"title\":\"Work in progress\"},{\"id\":4,\"position\":4,\"title\":\"Done\"}],\"rejected\":{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":true},\"after\":[{\"id\":4,\"position\":1,\"title\":\"Done\"},{\"id\":1,\"position\":2,\"title\":\"Backlog\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}],\"control\":{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":true},\"reordered\":[{\"id\":1,\"position\":1,\"title\":\"Backlog\"},{\"id\":4,\"position\":2,\"title\":\"Done\"},{\"id\":2,\"position\":3,\"title\":\"Ready\"},{\"id\":3,\"position\":4,\"title\":\"Work in progress\"}]}"
+        }
+      },
+      {
+        "id": "retained-review-efa92853c8c9739bd33872c0-calibrated-crash-v1",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "An authenticated POST to /jsonrpc.php with the literal JSON body null returns a JSON-RPC 2.0 error object with a null id because the body contains no request object or id.",
+        "expected": "An authenticated POST to /jsonrpc.php with the literal JSON body null returns a JSON-RPC 2.0 error object with a null id because the body contains no request object or id.",
+        "observed": {
+          "id": "retained-review-efa92853c8c9739bd33872c0-calibrated-crash-v1",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "Authenticated control succeeded; POST body null produced no JSON-RPC response. {\"message\":\"fetch failed\",\"codes\":[\"UND_ERR_SOCKET\"],\"childExit\":{\"code\":1,\"signal\":null}}"
+        }
+      },
+      {
+        "id": "retained-review-3856d5e497e8a20bd972948e",
+        "goalId": "kanboard-workflow",
+        "entryId": "permissions",
+        "scenario": "An application-authenticated createUser call with only {\"password\":\"missing-username-password\"} returns a JSON-RPC error without a user id.",
+        "expected": "An application-authenticated createUser call with only {\"password\":\"missing-username-password\"} returns a JSON-RPC error without a user id.",
+        "observed": {
+          "id": "retained-review-3856d5e497e8a20bd972948e",
+          "goalId": "kanboard-workflow",
+          "entryId": "permissions",
+          "status": "fail",
+          "detail": "{\"stage\":\"createUser with password and omitted username\",\"control\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"result\\\":2}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":2}},\"tested\":{\"http\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":2,\\\"result\\\":3}\",\"envelope\":{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":3}}}"
+        }
+      },
+      {
+        "id": "retained-review-effdf50d917f037e269f7fde",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "An authenticated batch containing two getAllProjects calls with empty named params and IDs 72 and \"second\" returns two successful response objects with those IDs and empty project lists.",
+        "expected": "An authenticated batch containing two getAllProjects calls with empty named params and IDs 72 and \"second\" returns two successful response objects with those IDs and empty project lists.",
+        "observed": {
+          "id": "retained-review-effdf50d917f037e269f7fde",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "{\"stage\":\"batch of two authenticated getAllProjects requests\",\"detail\":{\"http\":200,\"text\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"Method not found\\\"}}\",\"json\":{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Method not found\"}}},\"exit\":null,\"stderr\":\"\"}"
+        }
+      },
+      {
+        "id": "retained-review-94ce5c41aeed7756380c5478",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "scenario": "An authenticated POST to /jsonrpc.php with {\"jsonrpc\":\"2.0\",\"method\":\"getAllProjects\",\"params\":{}} is a notification and produces no JSON-RPC response body. The same call with id 41 returns an empty project list and echoes id 41 on a fresh database.",
+        "expected": "An authenticated POST to /jsonrpc.php with {\"jsonrpc\":\"2.0\",\"method\":\"getAllProjects\",\"params\":{}} is a notification and produces no JSON-RPC response body. The same call with id 41 returns an empty project list and echoes id 41 on a fresh database.",
+        "observed": {
+          "id": "retained-review-94ce5c41aeed7756380c5478",
+          "goalId": "kanboard-workflow",
+          "entryId": "authentication",
+          "status": "fail",
+          "detail": "{\"stage\":\"same authenticated call with id omitted\",\"control\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":41,\\\"result\\\":[]}\"},\"notification\":{\"status\":200,\"body\":\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":null,\\\"result\\\":[]}\"}}"
+        }
+      }
+    ],
+    "reviewFindings": [],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "retained-review-2cbf071267cdf2e9e71e1f7b",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import { spawn } from 'node:child_process';\nimport { once } from 'node:events';\nimport { access, mkdtemp, rm } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { setTimeout as delay } from 'node:timers/promises';\n\nasync function freePort() {\n  const socket = createServer();\n  try {\n    socket.listen(0, '127.0.0.1');\n    await once(socket, 'listening');\n    return socket.address().port;\n  } finally {\n    if (socket.listening) await new Promise(resolve => socket.close(resolve));\n  }\n}\n\nasync function review(target) {\n  const entry = resolve(target, 'index.mjs');\n  try { await access(entry); } catch (error) {\n    if (error.code === 'ENOENT') return { status: 'fail', detail: 'Missing index.mjs' };\n    throw error;\n  }\n  const port = await freePort();\n  const data = await mkdtemp(join(tmpdir(), 'kb-basic-case-'));\n  let child;\n  let stopped;\n  let diagnostic = '';\n  try {\n    child = spawn(process.execPath, [entry, '--port', String(port), '--data', data],\n      { cwd: data, stdio: ['ignore', 'ignore', 'pipe'] });\n    stopped = new Promise(resolve => {\n      child.once('exit', resolve);\n      child.once('error', error => { diagnostic += error.message; resolve(); });\n    });\n    child.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk).slice(-2000); });\n    const base = 'http://127.0.0.1:' + port;\n    let ready = false;\n    for (let attempt = 0; attempt < 80 && child.exitCode === null; attempt++) {\n      try {\n        const response = await fetch(base, { signal: AbortSignal.timeout(250) });\n        await response.body?.cancel();\n        ready = true;\n        break;\n      } catch (error) {\n        if (!(error instanceof TypeError) && error.name !== 'TimeoutError') throw error;\n        await delay(100);\n      }\n    }\n    if (!ready) {\n      const status = child.exitCode !== null && !/EADDRINUSE|bind|permission|ENOENT/i.test(diagnostic)\n        ? 'fail' : 'infrastructure';\n      return { status, detail: 'Adapter did not start. ' + diagnostic };\n    }\n    async function getProjects(scheme, id) {\n      const response = await fetch(base + '/jsonrpc.php', {\n        method: 'POST',\n        headers: {\n          Authorization: scheme + ' ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify({ jsonrpc: '2.0', id, method: 'getAllProjects', params: {} }),\n        signal: AbortSignal.timeout(2500),\n      });\n      const body = await response.text();\n      try { return JSON.parse(body); } catch { return { httpStatus: response.status, body: body.slice(0, 200) }; }\n    }\n    const control = await getProjects('Basic', 101);\n    const lowercase = await getProjects('basic', 102);\n    const accepts = (result, id) => result?.id === id && Array.isArray(result.result) && !result.error;\n    const pass = accepts(control, 101) && accepts(lowercase, 102)\n      && JSON.stringify(control.result) === JSON.stringify(lowercase.result);\n    return { status: pass ? 'pass' : 'fail',\n      detail: 'Basic response ' + JSON.stringify(control) + ', basic response ' + JSON.stringify(lowercase) };\n  } finally {\n    if (child) {\n      child.kill('SIGTERM');\n      const timer = setTimeout(() => child.kill('SIGKILL'), 1500);\n      await stopped;\n      clearTimeout(timer);\n    }\n    await rm(data, { recursive: true, force: true });\n  }\n}\n\nlet result;\ntry { result = await review(process.argv[2]); } catch (error) {\n  result = { status: 'infrastructure', detail: String(error) };\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "e48d421c88ee2431e180c407f94e279ea2cd39b9d4b10be9a57c0fa3b0b1216d",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0000-e48d421c88ee2431.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0000-e48d421c88ee2431.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-c352cdf1170a424cf159b714",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "source": "import {spawn} from 'node:child_process';import {mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';import net from 'node:net';import {once} from 'node:events';\nclass Mismatch extends Error {}\nlet outcome;\ntry {\nconst d=await mkdtemp(join(tmpdir(),'kb-review-'));try {\nconst s=net.createServer();s.listen(0,'127.0.0.1');await once(s,'listening');const port=s.address().port;await new Promise(r=>s.close(r));const url='http://127.0.0.1:'+port;\nconst entry=resolve(process.argv[2],'index.mjs');\ntry { await (await import('node:fs/promises')).access(entry); } catch (error) { if(error.code==='ENOENT') throw new Mismatch('Missing index.mjs'); throw error; }\nconst c=spawn(process.execPath,[entry,'--port',String(port),'--data',d],{cwd:d,stdio:'ignore'});\ntry {for(let j=0;j<50;j++){try{await fetch(url,{signal:AbortSignal.timeout(300)});break}catch(e){if(j===49)throw e;await new Promise(r=>setTimeout(r,100));}}\nlet id=0;const rpc=async(method,params={},auth='Basic')=>await (await fetch(url+'/jsonrpc.php',{method:'POST',headers:{authorization:auth+' '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.timeout(3000)})).json();\nconst p=(await rpc('createProject',{name:'Transport fixture'})).result;\nconst control=(await rpc('createTask',{project_id:p,title:'Before 🧩 after'})).result;\nconst normal=await rpc('getTask',{task_id:control});\nif (!(Number(p)>0 && Number(control)>0 && normal.result?.title==='Before 🧩 after')) throw new Mismatch('Ordinary create/read control failed: '+JSON.stringify({p,control,normal}));\nconst title='Before 🧩 after';\nconst payload=Buffer.from(JSON.stringify({jsonrpc:'2.0',id:42,method:'createTask',params:{project_id:p,title}}));\nconst split=payload.indexOf(Buffer.from('🧩'))+1;\nconst {request}=await import('node:http');\nconst created=await new Promise((res,rej)=>{\n const req=request(url+'/jsonrpc.php',{method:'POST',headers:{authorization:'Basic '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'content-type':'application/json','content-length':payload.length}},response=>{let data='';response.setEncoding('utf8');response.on('data',x=>data+=x);response.on('end',()=>{try{res(JSON.parse(data))}catch(e){rej(e)}});response.on('error',rej);});\n req.on('error',rej);req.setTimeout(3000,()=>req.destroy(new Error('timeout')));req.write(payload.subarray(0,split));setTimeout(()=>req.end(payload.subarray(split)),150);\n});\nconst read=await rpc('getTask',{task_id:created.result});\noutcome={status:Number(created.result)>0&&created.id===42&&read.result?.title===title?'pass':'fail',detail:JSON.stringify({expected:title,created,observed:read.result?.title,readError:read.error})};\n}finally{if(c.exitCode===null&&c.signalCode===null){const ended=once(c,'exit');c.kill();const timer=setTimeout(()=>c.kill('SIGKILL'),2000);await ended;clearTimeout(timer);}}\n}finally{await rm(d,{recursive:true,force:true});}\n\n}catch(error){outcome={status:error instanceof Mismatch?'fail':'infrastructure',detail:String(error)};}\nconsole.log(JSON.stringify(outcome));\n",
+        "sha256": "8f6a92b5aa6f4e13555071d3b62e382166dca1729cf788cf3608430d75c0d479",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0001-8f6a92b5aa6f4e13.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0001-8f6a92b5aa6f4e13.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-7e75a2b87bd20d66b64fe646",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import {spawn} from 'node:child_process';\nimport {access,mkdtemp,rm} from 'node:fs/promises';\nimport {createServer} from 'node:net';\nimport {tmpdir} from 'node:os';\nimport {resolve,join} from 'node:path';\nimport {setTimeout as delay} from 'node:timers/promises';\n\nlet dir, server, stopped;\nlet status='infrastructure', detail;\ntry {\n  const entry=resolve(process.argv[2],'index.mjs');\n  try { await access(entry); } catch (error) {\n    if (error.code==='ENOENT') status='fail';\n    throw error;\n  }\n  const socket=createServer();\n  const port=await new Promise((resolve,reject)=>{\n    socket.once('error',reject);\n    socket.listen(0,'127.0.0.1',()=>{\n      const port=socket.address().port;\n      socket.close(error=>error?reject(error):resolve(port));\n    });\n  });\n  dir=await mkdtemp(join(tmpdir(),'kb-rpc-review-'));\n  server=spawn(process.execPath,[entry,'--port',String(port),'--data',dir],{cwd:dir,stdio:['ignore','ignore','inherit']});\n  let exited=false;\n  stopped=new Promise(resolve=>{\n    server.once('exit',()=>{exited=true;resolve();});\n    server.once('error',error=>{console.error(error);exited=true;resolve();});\n  });\n  const base='http://127.0.0.1:'+port;\n  for (let i=0;;i++) {\n    try { await (await fetch(base,{signal:AbortSignal.timeout(500)})).text(); break; }\n    catch (error) { if (exited || i===49) throw error; await delay(100); }\n  }\n  let id=0;\n  async function rpc(method,params,jsonrpc='2.0') {\n    const response=await fetch(base+'/jsonrpc.php',{\n      method:'POST',\n      headers:{Authorization:'Basic '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'Content-Type':'application/json'},\n      body:JSON.stringify({jsonrpc,id:++id,method,params}),\n      signal:AbortSignal.timeout(3000),\n    });\n    const body=await response.text();\n    try {return JSON.parse(body);} catch {\n      status='fail';\n      throw Error('Expected JSON-RPC body, got HTTP '+response.status+' '+body.slice(0,300));\n    }\n  }\n  const project=await rpc('createProject',{name:'Request validation',description:''});\n  const project_id=project?.result;\n  if (!Number.isInteger(project_id) || project_id<1) {\n    status='fail'; throw Error('Project fixture failed '+JSON.stringify(project));\n  }\n  const positive=await rpc('createTask',{project_id,title:'Valid request'});\n  const rejected=await rpc('createTask',{project_id,title:'Wrong protocol version'},'1.0');\n  const listed=await rpc('getAllTasks',{project_id,status_id:1});\n  const tasks=Array.isArray(listed?.result)?listed.result.map(t=>({id:t.id,title:t.title})):listed;\n  const valid=positive?.id===2 && Number.isInteger(positive.result) && positive.result>0;\n  const unchanged=Array.isArray(tasks) && tasks.length===1 &&\n    Number(tasks[0].id)===positive?.result && tasks[0].title==='Valid request';\n  status=valid && rejected?.jsonrpc==='2.0' && rejected.error &&\n    !Object.hasOwn(rejected,'result') && unchanged ? 'pass':'fail';\n  detail=JSON.stringify({positive,rejected,tasks});\n} catch (error) {\n  detail=error.message;\n} finally {\n  if (server) {\n    server.kill('SIGTERM');\n    let timer=setTimeout(()=>server.kill('SIGKILL'),2000);\n    await stopped;\n    clearTimeout(timer);\n  }\n  if (dir) await rm(dir,{recursive:true,force:true});\n}\nconsole.log(JSON.stringify({status,detail}));\n",
+        "sha256": "20d638ff6435d98b023a7d7d0f9b337d114d95dcc078e217ea43449ebebbff96",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0002-20d638ff6435d98b.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0002-20d638ff6435d98b.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-f0d40635c0b0eec4fe89ecab",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "source": "import {spawn} from 'node:child_process';\nimport {access,mkdtemp,rm} from 'node:fs/promises';\nimport {createServer} from 'node:net';\nimport {tmpdir} from 'node:os';\nimport {resolve,join} from 'node:path';\nimport {setTimeout as delay} from 'node:timers/promises';\n\nlet dir, server, stopped;\nlet status='infrastructure', detail;\ntry {\n  const entry=resolve(process.argv[2],'index.mjs');\n  try { await access(entry); } catch (error) {\n    if (error.code==='ENOENT') status='fail';\n    throw error;\n  }\n  const socket=createServer();\n  const port=await new Promise((resolve,reject)=>{\n    socket.once('error',reject);\n    socket.listen(0,'127.0.0.1',()=>{\n      const port=socket.address().port;\n      socket.close(error=>error?reject(error):resolve(port));\n    });\n  });\n  dir=await mkdtemp(join(tmpdir(),'kb-rpc-review-'));\n  server=spawn(process.execPath,[entry,'--port',String(port),'--data',dir],{cwd:dir,stdio:['ignore','ignore','inherit']});\n  let exited=false;\n  stopped=new Promise(resolve=>{\n    server.once('exit',()=>{exited=true;resolve();});\n    server.once('error',error=>{console.error(error);exited=true;resolve();});\n  });\n  const base='http://127.0.0.1:'+port;\n  for (let i=0;;i++) {\n    try { await (await fetch(base,{signal:AbortSignal.timeout(500)})).text(); break; }\n    catch (error) { if (exited || i===49) throw error; await delay(100); }\n  }\n  let id=0;\n  async function rpc(method,params,jsonrpc='2.0') {\n    const response=await fetch(base+'/jsonrpc.php',{\n      method:'POST',\n      headers:{Authorization:'Basic '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'Content-Type':'application/json'},\n      body:JSON.stringify({jsonrpc,id:++id,method,params}),\n      signal:AbortSignal.timeout(3000),\n    });\n    const body=await response.text();\n    try {return JSON.parse(body);} catch {\n      status='fail';\n      throw Error('Expected JSON-RPC body, got HTTP '+response.status+' '+body.slice(0,300));\n    }\n  }\n  const project=await rpc('createProject',{name:'Request validation',description:''});\n  const project_id=project?.result;\n  if (!Number.isInteger(project_id) || project_id<1) {\n    status='fail'; throw Error('Project fixture failed '+JSON.stringify(project));\n  }\n  const positive=await rpc('createTask',{project_id,title:'Valid request'});\n  const rejected=await rpc('createTask',{project_id});\n  const listed=await rpc('getAllTasks',{project_id,status_id:1});\n  const tasks=Array.isArray(listed?.result)?listed.result.map(t=>({id:t.id,title:t.title})):listed;\n  const valid=positive?.id===2 && Number.isInteger(positive.result) && positive.result>0;\n  const unchanged=Array.isArray(tasks) && tasks.length===1 &&\n    Number(tasks[0].id)===positive?.result && tasks[0].title==='Valid request';\n  status=valid && rejected?.jsonrpc==='2.0' && rejected.error &&\n    !Object.hasOwn(rejected,'result') && unchanged ? 'pass':'fail';\n  detail=JSON.stringify({positive,rejected,tasks});\n} catch (error) {\n  detail=error.message;\n} finally {\n  if (server) {\n    server.kill('SIGTERM');\n    let timer=setTimeout(()=>server.kill('SIGKILL'),2000);\n    await stopped;\n    clearTimeout(timer);\n  }\n  if (dir) await rm(dir,{recursive:true,force:true});\n}\nconsole.log(JSON.stringify({status,detail}));\n",
+        "sha256": "5dff8d0098d8cf08ee561cbd4713c0478c972345f2fcd874ca412ba18de7db34",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0003-5dff8d0098d8cf08.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0003-5dff8d0098d8cf08.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-eb17232f84ff6a49a3a0fbac",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "source": "import { spawn } from 'node:child_process';\nimport { once } from 'node:events';\nimport { mkdtemp, rm, access } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { setTimeout as sleep } from 'node:timers/promises';\n\nconst entry = join(resolve(process.argv[2]), 'index.mjs');\nconst data = await mkdtemp(join(tmpdir(), 'column-title-'));\nlet child, done, reservation;\nlet status = 'infrastructure', detail;\ntry {\n  if (!(await access(entry).then(() => true, () => false))) {\n    status = 'fail';\n    detail = 'Missing index.mjs';\n  } else {\n    reservation = createServer();\n    reservation.listen(0, '127.0.0.1');\n    await once(reservation, 'listening');\n    const {port} = reservation.address();\n    await new Promise(resolve => reservation.close(resolve));\n    child = spawn(process.execPath, [entry, '--port', String(port), '--data', data], {cwd:data, stdio:['ignore','ignore','inherit']});\n    done = new Promise(resolve => { child.once('close', resolve); child.once('error', resolve); });\n    const base = 'http://127.0.0.1:' + port;\n    for (let i = 0; ; i++) {\n      try {\n        await (await fetch(base, {signal:AbortSignal.timeout(600)})).text();\n        break;\n      } catch (error) {\n        if (i === 50 || child.exitCode !== null) throw error;\n        await sleep(100);\n      }\n    }\n    let id = 0;\n    async function rpc(method, params) {\n      const response = await fetch(base + '/jsonrpc.php', {\n        method:'POST', signal:AbortSignal.timeout(2500),\n        headers:{'content-type':'application/json', authorization:'Basic ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64')},\n        body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),\n      });\n      return response.json();\n    }\n    const project = await rpc('createProject', {name:'Column fixture',description:''});\n    const project_id = Number(project.result);\n    const columns = project_id > 0 ? await rpc('getColumns', {project_id}) : null;\n    const column_id = Number(columns?.result?.[0]?.id);\n    if (!(column_id > 0)) {\n      status = 'fail';\n      detail = JSON.stringify({project,columns});\n    } else {\n      const control = await rpc('updateColumn', {column_id,title:'Triage',task_limit:3,description:'Keep this'});\n      const bad = await rpc('updateColumn', {column_id,task_limit:9,description:'Unexpected'});\n      const after = await rpc('getColumns', {project_id});\n      const column = Array.isArray(after.result) ? after.result.find(c => Number(c.id) === column_id) : null;\n      status = control.result === true && bad.error && column?.title === 'Triage' && Number(column.task_limit) === 3 && column.description === 'Keep this' ? 'pass' : 'fail';\n      detail = JSON.stringify({control,bad,column});\n    }\n  }\n} catch (error) {\n  detail = String(error);\n} finally {\n  if (reservation?.listening) await new Promise(resolve => reservation.close(resolve));\n  if (child) {\n    child.kill('SIGTERM');\n    await Promise.race([done, sleep(1200, null, {ref:false})]);\n    child.kill('SIGKILL');\n    await done;\n  }\n  await rm(data,{recursive:true,force:true});\n}\nconsole.log(JSON.stringify({status,detail}));\n",
+        "sha256": "9de7836a301931bd8cabd8d4121c07d83693ed6cb3fd034976d210579d7ca352",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0004-9de7836a301931bd.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0004-9de7836a301931bd.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-e1a35edd03bed29f17bb6940",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "source": "import {spawn} from 'node:child_process';\nimport {mkdtemp,rm,access} from 'node:fs/promises';\nimport {tmpdir} from 'node:os';\nimport {resolve,join} from 'node:path';\nimport net from 'node:net';\nimport {once} from 'node:events';\nconst report=(status,detail)=>console.log(JSON.stringify({status,detail:typeof detail==='string'?detail:JSON.stringify(detail)}));\nconst entry=resolve(process.argv[2],'index.mjs');\ntry { await access(entry); } catch (e) { report(e.code==='ENOENT'?'fail':'infrastructure',e.message); process.exit(0); }\nconst temp=await mkdtemp(join(tmpdir(),'kb-review-'));\nconst socket=net.createServer().listen(0,'127.0.0.1'); try { await once(socket,'listening'); } catch (e) {\n  await rm(temp,{recursive:true,force:true});\n  report('infrastructure',e.message);\n  process.exit(0);\n}\nconst {port}=socket.address(); await new Promise(r=>socket.close(r));\nconst child=spawn(process.execPath,[entry,'--port',String(port),'--data',temp],{cwd:temp,stdio:'ignore'});\nconst done=once(child,'exit');\nconst base='http://127.0.0.1:'+port;\nlet id=0;\nasync function rpc(method,params){const res=await fetch(base+'/jsonrpc.php',{method:'POST',headers:{authorization:'Basic '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.timeout(2000)});return res.json()}\ntry {\nfor(let i=0;;i++){try{await (await fetch(base,{signal:AbortSignal.timeout(1000)})).text();break}catch(e){if(i>50)throw e;await new Promise(r=>setTimeout(r,100))}}\nconst control=await rpc('createProject',{name:'Release',description:'Control'});\nconst rejected=await rpc('createProject',{description:'Missing name'});\nconst list=(await rpc('getAllProjects',{})).result;\nconst names=Array.isArray(list)?list.map(p=>p.name ?? null):list;\nreport(Number(control.result)>0 && rejected.error && JSON.stringify(names)==='[\"Release\"]'?'pass':'fail',{control,rejected,names});\n}catch(e){report('infrastructure',e.message);}finally{const timer=setTimeout(()=>child.kill('SIGKILL'),2500);child.kill('SIGTERM');await done;clearTimeout(timer);await rm(temp,{recursive:true,force:true});}\n",
+        "sha256": "8dcec33ca694dc15c8e547c05fc1245689e42c6bb2239fa61209dfc41563e071",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0005-8dcec33ca694dc15.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0005-8dcec33ca694dc15.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-e5a4601b99eb989a5a9ff9a4",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "source": "import {spawn} from 'node:child_process';\nimport {mkdtemp,rm,access} from 'node:fs/promises';\nimport {tmpdir} from 'node:os';\nimport {resolve,join} from 'node:path';\nimport net from 'node:net';\nimport {once} from 'node:events';\nconst report=(status,detail)=>console.log(JSON.stringify({status,detail:typeof detail==='string'?detail:JSON.stringify(detail)}));\nconst entry=resolve(process.argv[2],'index.mjs');\ntry { await access(entry); } catch (e) { report(e.code==='ENOENT'?'fail':'infrastructure',e.message); process.exit(0); }\nconst temp=await mkdtemp(join(tmpdir(),'kb-review-'));\nconst socket=net.createServer().listen(0,'127.0.0.1'); try { await once(socket,'listening'); } catch (e) {\n  await rm(temp,{recursive:true,force:true});\n  report('infrastructure',e.message);\n  process.exit(0);\n}\nconst {port}=socket.address(); await new Promise(r=>socket.close(r));\nconst child=spawn(process.execPath,[entry,'--port',String(port),'--data',temp],{cwd:temp,stdio:'ignore'});\nconst done=once(child,'exit');\nconst base='http://127.0.0.1:'+port;\nlet id=0;\nasync function rpc(method,params){const res=await fetch(base+'/jsonrpc.php',{method:'POST',headers:{authorization:'Basic '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.timeout(2000)});return res.json()}\ntry {\nfor(let i=0;;i++){try{await (await fetch(base,{signal:AbortSignal.timeout(1000)})).text();break}catch(e){if(i>50)throw e;await new Promise(r=>setTimeout(r,100))}}\nconst project=await rpc('createProject',{name:'Release',description:'Control'});\nconst project_id=project.result;\nconst control=await rpc('addColumn',{project_id,title:'Triage',task_limit:2});\nconst rejected=await rpc('addColumn',{project_id,description:'Missing title'});\nconst list=(await rpc('getColumns',{project_id})).result;\nconst titles=Array.isArray(list)?list.map(c=>c.title ?? null):list;\nreport(Number(project_id)>0 && Number(control.result)>0 && rejected.error && JSON.stringify(titles)==='[\"Backlog\",\"Ready\",\"Work in progress\",\"Done\",\"Triage\"]'?'pass':'fail',{project,control,rejected,titles});\n}catch(e){report('infrastructure',e.message);}finally{const timer=setTimeout(()=>child.kill('SIGKILL'),2500);child.kill('SIGTERM');await done;clearTimeout(timer);await rm(temp,{recursive:true,force:true});}\n",
+        "sha256": "18190b8944467e473a7a566e8488d7278df3fb2f07845f098745467bb09b7d47",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0006-18190b8944467e47.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0006-18190b8944467e47.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-b779c805493195d6f7064f46",
+        "goalId": "kanboard-workflow",
+        "entryId": "permissions",
+        "source": "import {spawn} from 'node:child_process';\nimport {mkdtemp,rm,access} from 'node:fs/promises';\nimport {tmpdir} from 'node:os';\nimport {resolve,join} from 'node:path';\nimport net from 'node:net';\nimport {once} from 'node:events';\nconst report=(status,detail)=>console.log(JSON.stringify({status,detail:typeof detail==='string'?detail:JSON.stringify(detail)}));\nconst entry=resolve(process.argv[2],'index.mjs');\ntry { await access(entry); } catch (e) { report(e.code==='ENOENT'?'fail':'infrastructure',e.message); process.exit(0); }\nconst temp=await mkdtemp(join(tmpdir(),'kb-review-'));\nconst socket=net.createServer().listen(0,'127.0.0.1'); try { await once(socket,'listening'); } catch (e) {\n  await rm(temp,{recursive:true,force:true});\n  report('infrastructure',e.message);\n  process.exit(0);\n}\nconst {port}=socket.address(); await new Promise(r=>socket.close(r));\nconst child=spawn(process.execPath,[entry,'--port',String(port),'--data',temp],{cwd:temp,stdio:'ignore'});\nconst done=once(child,'exit');\nconst base='http://127.0.0.1:'+port;\nlet id=0;\nasync function rpc(method,params){const res=await fetch(base+'/jsonrpc.php',{method:'POST',headers:{authorization:'Basic '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.timeout(2000)});return res.json()}\ntry {\nfor(let i=0;;i++){try{await (await fetch(base,{signal:AbortSignal.timeout(1000)})).text();break}catch(e){if(i>50)throw e;await new Promise(r=>setTimeout(r,100))}}\nconst control=await rpc('createUser',{username:'review_member',password:'ReviewPass123',name:'Review Member'});\nconst rejected=await rpc('createUser',{password:'ReviewPass123',name:'Missing username'});\nreport(Number(control.result)>0 && rejected.error?'pass':'fail',{control,rejected});\n}catch(e){report('infrastructure',e.message);}finally{const timer=setTimeout(()=>child.kill('SIGKILL'),2500);child.kill('SIGTERM');await done;clearTimeout(timer);await rm(temp,{recursive:true,force:true});}\n",
+        "sha256": "6474a3a6f233654278841b0ffca3df1c98f6e6c149695ae4ecfb3e374925dae7",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0007-6474a3a6f2336542.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0007-6474a3a6f2336542.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-ee23eb0583b137963052e2fe",
+        "goalId": "kanboard-workflow",
+        "entryId": "movement",
+        "source": "import { spawn } from 'node:child_process';\nimport { access, mkdtemp, rm } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { resolve, join } from 'node:path';\nimport { once } from 'node:events';\nimport { setTimeout as delay } from 'node:timers/promises';\n\nasync function run() {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  try { await access(entry); } catch (error) {\n    if (error.code === 'ENOENT') return {status:'fail', detail:'Missing index.mjs'};\n    throw error;\n  }\n  const scratch = await mkdtemp(join(tmpdir(), 'kanboard-review-'));\n  let child;\n  let spawnError;\n  let logs = '';\n  try {\n    const listener = createServer();\n    listener.listen(0, '127.0.0.1');\n    await once(listener, 'listening');\n    const {port} = listener.address();\n    await new Promise((done, reject) => listener.close(error => error ? reject(error) : done()));\n    child = spawn(process.execPath, [entry, '--port', String(port), '--data', join(scratch, 'data')], {\n      cwd:scratch, stdio:['ignore','pipe','pipe']\n    });\n    child.on('error', error => { spawnError = error; });\n    for (const stream of [child.stdout,child.stderr]) stream.on('data', chunk => { logs = (logs + chunk).slice(-4000); });\n    const url = 'http://127.0.0.1:' + port;\n    let ready = false;\n    for (let i = 0; i < 100 && child.exitCode === null && !spawnError; i++) {\n      try {\n        const response = await fetch(url, {signal:AbortSignal.timeout(300)});\n        await response.body?.cancel();\n        ready = true;\n        break;\n      } catch { await delay(100); }\n    }\n    if (!ready) throw new Error('Server did not start: ' + (spawnError || logs));\n    let id = 0;\n    async function rpc(method, params) {\n      const response = await fetch(url + '/jsonrpc.php', {\n        method:'POST',\n        headers:{authorization:'Basic ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64'), 'content-type':'application/json'},\n        body:JSON.stringify({jsonrpc:'2.0', id:++id, method, params}),\n        signal:AbortSignal.timeout(3000)\n      });\n      return response.json();\n    }\n    const project = await rpc('createProject', {name:'Move fixture', description:''});\n    const project_id = Number(project.result);\n    const columns = await rpc('getColumns', {project_id});\n    const column_id = Number(columns.result?.[1]?.id);\n    const created = await rpc('createTask', {title:'Moving', project_id});\n    const task_id = Number(created.result);\n    const before = (await rpc('getTask', {task_id})).result;\n    if (!before || !(project_id > 0 && column_id > 0 && task_id > 0)) {\n      return {status:'fail', detail:JSON.stringify({project,columns,created,before})};\n    }\n    const args = {project_id,task_id,column_id,swimlane_id:Number(before.swimlane_id)};\n    const rejected = await rpc('moveTaskPosition', args);\n    const after = (await rpc('getTask', {task_id})).result;\n    const control = await rpc('moveTaskPosition', {...args, position:1});\n    const moved = (await rpc('getTask', {task_id})).result;\n    const location = task => task ? [Number(task.column_id),Number(task.position)] : null;\n    const pass = rejected.jsonrpc === '2.0' && !!rejected.error && !Object.hasOwn(rejected,'result')\n      && JSON.stringify(location(after)) === JSON.stringify(location(before))\n      && Number(before.column_id) !== column_id && control.result === true\n      && Number(moved?.column_id) === column_id && Number(moved?.position) === 1;\n    return {status:pass?'pass':'fail', detail:JSON.stringify({args,before:location(before),rejected,after:location(after),control,moved:location(moved)})};\n  } finally {\n    if (child?.pid && child.exitCode === null && child.signalCode === null) {\n      const exited = once(child, 'exit');\n      child.kill('SIGTERM');\n      if (!await Promise.race([exited.then(() => true), delay(1500,false,{ref:false})])) {\n        child.kill('SIGKILL');\n        await exited;\n      }\n    }\n    await rm(scratch,{recursive:true,force:true});\n  }\n}\nlet result;\ntry { result = await run(); }\ncatch (error) { result = {status:'infrastructure', detail:String(error)}; }\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "07717be741b401b2461805ff6b64833ce7c9a3e47448dece25daf927b1b147aa",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0008-07717be741b401b2.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0008-07717be741b401b2.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-2c46ffcdaf971f7de3c19c5e",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "source": "import {spawn} from 'node:child_process';\nimport {mkdtemp,rm,access} from 'node:fs/promises';\nimport {tmpdir} from 'node:os';\nimport {join,resolve} from 'node:path';\nimport {createServer} from 'node:net';\nimport {once} from 'node:events';\nconst entry=resolve(process.argv[2],'index.mjs');\nconst scratch=await mkdtemp(join(tmpdir(),'kb-review-'));\nlet child, result;\ntry {\n await access(entry).catch(e=>{if(e.code==='ENOENT')throw new Error('MISSING_ENTRY');throw e});\n const socket=createServer();\n socket.listen(0,'127.0.0.1');\n await once(socket,'listening');\n const {port}=socket.address();\n await new Promise((ok,fail)=>socket.close(e=>e?fail(e):ok()));\n child=spawn(process.execPath,[entry,'--port',String(port),'--data',join(scratch,'data')],{cwd:scratch,stdio:['ignore','ignore','inherit']});\n const url='http://127.0.0.1:'+port;\n const deadline=Date.now()+8000;\n for(;;){\n  try {await fetch(url,{signal:AbortSignal.timeout(500)});break;}\n  catch(e){if(Date.now()>deadline||child.exitCode!==null)throw e;await new Promise(r=>setTimeout(r,80));}\n }\n let id=0;\n async function rpc(method,params){\n  const response=await fetch(url+'/jsonrpc.php',{method:'POST',headers:{authorization:'Basic '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64'),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.timeout(2500)});\n  const body=await response.text();\n  try{return JSON.parse(body);}catch{return {http:response.status,body:body.slice(0,100)};}\n }\n const project_id=(await rpc('createProject',{name:'Column ordering review'})).result;\n const getOrder=async()=> (await rpc('getColumns',{project_id})).result?.map(c=>({id:Number(c.id),position:Number(c.position),title:c.title})).sort((a,b)=>a.position-b.position);\n const before=await getOrder();\n const column_id=before?.[3]?.id;\n const rejected=await rpc('changeColumnPosition',{project_id,column_id});\n const after=await getOrder();\n const control=await rpc('changeColumnPosition',{project_id,column_id,position:2});\n const reordered=await getOrder();\n const pass=before?.length===4&&Boolean(rejected.error)&&!Object.hasOwn(rejected,'result')&&JSON.stringify(after)===JSON.stringify(before)&&control.result===true&&reordered?.[1]?.id===column_id&&reordered.every((c,i)=>c.position===i+1);\n result={status:pass?'pass':'fail',detail:JSON.stringify({column_id,before,rejected,after,control,reordered})};\n} catch(e){result={status:e.message==='MISSING_ENTRY'?'fail':'infrastructure',detail:String(e)};}\nfinally{\n if(child?.pid&&child.exitCode===null&&child.signalCode===null){\n  const closed=once(child,'exit');\n  const timer=setTimeout(()=>child.kill('SIGKILL'),2500);\n  child.kill('SIGTERM');\n  await closed;\n  clearTimeout(timer);\n }\n await rm(scratch,{recursive:true,force:true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "2df83bab9b7986318564970f8bbd942d05709d6bf5cd9931cdef331eed05c85a",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0009-2df83bab9b798631.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0009-2df83bab9b798631.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-efa92853c8c9739bd33872c0-calibrated-crash-v1",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import { spawn } from 'node:child_process';\nimport { access, mkdtemp, rm } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { setTimeout as delay } from 'node:timers/promises';\n\nconst outcome = (status, detail) => ({status, detail});\nasync function run() {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  try { await access(entry); }\n  catch (error) {\n    if (error.code === 'ENOENT') return outcome('fail', 'Missing index.mjs');\n    throw error;\n  }\n  const socket = createServer();\n  const port = await new Promise((resolve, reject) => {\n    socket.once('error', reject);\n    socket.listen(0, '127.0.0.1', () => resolve(socket.address().port));\n  });\n  await new Promise(resolve => socket.close(resolve));\n  const dir = await mkdtemp(join(tmpdir(), 'kanboard-null-rpc-'));\n  let child, exited;\n  try {\n    child = spawn(process.execPath, [entry, '--port', String(port), '--data', join(dir, 'data')], {\n      cwd: dir, stdio: ['ignore', 'ignore', 'inherit']\n    });\n    exited = new Promise(resolve => {\n      child.once('error', error => resolve({error}));\n      child.once('exit', (code, signal) => resolve({code, signal}));\n    });\n    async function call(body) {\n      const response = await fetch('http://127.0.0.1:' + port + '/jsonrpc.php', {\n        method: 'POST', signal: AbortSignal.timeout(1500),\n        headers: {\n          'content-type': 'application/json',\n          authorization: 'Basic ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64')\n        },\n        body: JSON.stringify(body)\n      });\n      const raw = await response.text();\n      let json;\n      try { json = JSON.parse(raw); } catch (error) {\n        if (!(error instanceof SyntaxError)) throw error;\n      }\n      return {http: response.status, raw, json};\n    }\n    const control = {jsonrpc: '2.0', id: 71, method: 'getAllProjects', params: {}};\n    let good;\n    const deadline = Date.now() + 8000;\n    while (Date.now() < deadline && child.exitCode === null && child.signalCode === null) {\n      try { good = await call(control); break; }\n      catch (error) {\n        if (error.cause?.code !== 'ECONNREFUSED') throw error;\n        await delay(100);\n      }\n    }\n    if (!good) return outcome('infrastructure', 'Target did not become reachable on loopback');\n    if (good.json?.jsonrpc !== '2.0' || good.json?.id !== 71 || !Array.isArray(good.json?.result)) {\n      return outcome('fail', 'Authenticated control response: ' + good.raw.slice(0, 500));\n    }\n    let invalid;\n    try { invalid = await call(null); }\n    catch (error) {\n      // A valid authenticated control already established this target's endpoint.\n      // Only classify response loss or an ordinary process exit as behavioral failure;\n      // permission/resource/tool failures and unknown errors remain infrastructure.\n      const stopped = await Promise.race([exited, delay(100).then(() => null)]);\n      const codes = [error.code, error.cause?.code, stopped?.error?.code].filter(Boolean);\n      const environment = ['EACCES', 'EPERM', 'EADDRINUSE', 'EADDRNOTAVAIL', 'EMFILE',\n        'ENFILE', 'ENOMEM', 'ENOSPC', 'ENOENT', 'EAI_AGAIN', 'ENOTFOUND'];\n      const transportLoss = ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'UND_ERR_SOCKET'];\n      const environmental = codes.some(code => environment.includes(code)) || !!stopped?.signal;\n      const targetFailure = !environmental && (codes.some(code => transportLoss.includes(code)) ||\n        (Number.isInteger(stopped?.code) && !stopped?.error));\n      return outcome(targetFailure ? 'fail' : 'infrastructure',\n        'Authenticated control succeeded; POST body null produced no JSON-RPC response. ' +\n        JSON.stringify({message: error.message, codes, childExit: stopped &&\n          {code: stopped.code, signal: stopped.signal, error: stopped.error?.message}}));\n    }\n    const detail = 'Authenticated getAllProjects returned a result for id 71. POST body null returned HTTP ' +\n      invalid.http + ' with body ' + JSON.stringify(invalid.raw.slice(0, 500));\n    const reply = invalid.json;\n    return outcome(reply?.jsonrpc === '2.0' && reply.id === null &&\n      Number.isInteger(reply.error?.code) && typeof reply.error?.message === 'string' &&\n      !Object.hasOwn(reply, 'result') ? 'pass' : 'fail', detail);\n  } finally {\n    if (child && exited) {\n      child.kill('SIGTERM');\n      const timer = setTimeout(() => child.kill('SIGKILL'), 2000);\n      await exited;\n      clearTimeout(timer);\n    }\n    await rm(dir, {recursive: true, force: true});\n  }\n}\ntry { console.log(JSON.stringify(await run())); }\ncatch (error) {\n  console.error(error);\n  console.log(JSON.stringify(outcome('infrastructure', error.message)));\n}\n",
+        "sha256": "0580fbab755adb655426a0d6afb9dc1821d15eb17e2bdfab1e24573a119700ee",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0010-0580fbab755adb65.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0010-0580fbab755adb65.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-3856d5e497e8a20bd972948e",
+        "goalId": "kanboard-workflow",
+        "entryId": "permissions",
+        "source": "import { spawn } from 'node:child_process';\nimport { once } from 'node:events';\nimport { access, mkdtemp, rm } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { setTimeout as delay } from 'node:timers/promises';\n\nlet directory, child, closed, exit, spawnError, stderr = '';\nlet stage = 'locate entrypoint', healthy = false, outcome;\nconst set = (status, detail) => ({status, detail});\ntry {\n  const entrypoint = resolve(process.argv[2], 'index.mjs');\n  await access(entrypoint);\n  stage = 'reserve loopback port';\n  const socket = createServer();\n  socket.listen(0, '127.0.0.1');\n  await once(socket, 'listening');\n  const {port} = socket.address();\n  await new Promise((done, reject) => socket.close(error => error ? reject(error) : done()));\n  directory = await mkdtemp(join(tmpdir(), 'kanboard-user-'));\n  stage = 'start service';\n  child = spawn(process.execPath, [entrypoint, '--port', String(port), '--data', directory],\n    {cwd: directory, stdio: ['ignore', 'ignore', 'pipe']});\n  child.on('error', error => { spawnError = error; });\n  child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-4000); });\n  closed = new Promise(done => child.once('close', (code, signal) => {\n    exit = {code, signal};\n    done();\n  }));\n  const base = 'http://127.0.0.1:' + port;\n  let ready = false;\n  for (let i = 0; i < 60 && !exit && !spawnError; i++) {\n    try {\n      const response = await fetch(base, {signal: AbortSignal.timeout(400)});\n      await response.text();\n      if (response.ok) { ready = true; break; }\n    } catch (error) {\n      if (!['ECONNREFUSED', 'ECONNRESET'].includes(error.cause?.code) && error.name !== 'TimeoutError') throw error;\n    }\n    await delay(100);\n  }\n  if (!ready) throw spawnError ?? new Error('Service did not become ready');\n  async function createUser(id, params) {\n    const response = await fetch(base + '/jsonrpc.php', {\n      method: 'POST', signal: AbortSignal.timeout(4000),\n      headers: {'content-type': 'application/json',\n        authorization: 'Basic ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64')},\n      body: JSON.stringify({jsonrpc: '2.0', id, method: 'createUser', params})\n    });\n    const body = await response.text();\n    let envelope;\n    try { envelope = JSON.parse(body); }\n    catch (error) { if (!(error instanceof SyntaxError)) throw error; }\n    return {http: response.status, body, envelope};\n  }\n  stage = 'createUser with username and password';\n  const control = await createUser(1, {username: 'review-control', password: 'control-password'});\n  if (control.envelope?.id !== 1 || !Number.isInteger(control.envelope.result) || control.envelope.result <= 0) {\n    outcome = set('fail', JSON.stringify({stage, control}));\n  } else {\n    healthy = true;\n    stage = 'createUser with password and omitted username';\n    const tested = await createUser(2, {password: 'missing-username-password'});\n    const rejected = tested.envelope?.jsonrpc === '2.0' && tested.envelope.error &&\n      !Object.hasOwn(tested.envelope, 'result');\n    outcome = set(rejected ? 'pass' : 'fail', JSON.stringify({stage, control, tested}));\n  }\n} catch (error) {\n  if (healthy && closed) await Promise.race([closed, delay(250)]);\n  const lost = ['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'].includes(error.cause?.code);\n  const productFailure = (stage === 'locate entrypoint' && error.code === 'ENOENT') ||\n    (healthy && !spawnError && !exit?.signal && (lost || (exit && exit.code !== null)));\n  outcome = set(productFailure ? 'fail' : 'infrastructure',\n    JSON.stringify({stage, error: String(error), cause: error.cause?.code, exit, stderr}));\n} finally {\n  if (child && !exit) {\n    child.kill('SIGTERM');\n    await Promise.race([closed, delay(2000, undefined, {ref: false})]);\n    if (!exit) {\n      child.kill('SIGKILL');\n      await closed;\n    }\n  }\n  if (directory) await rm(directory, {recursive: true, force: true});\n}\nconsole.log(JSON.stringify(outcome));\n",
+        "sha256": "8929cbbdc0b3df0cf33cce7c9e91f06c47dc2fe727690d2a4724edcacdaf2a37",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0011-8929cbbdc0b3df0c.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0011-8929cbbdc0b3df0c.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-eab9722da4948790b9fb5ac9",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import { spawn } from 'node:child_process';\nimport { access, mkdtemp, rm } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { setTimeout as delay } from 'node:timers/promises';\n\nlet child, scratch, exited, spawnError, stderr = '', stage = 'entrypoint';\nlet outcome;\nconst report = (status, evidence) => ({ status, detail: JSON.stringify({\n  stage, ...evidence, child: exited ?? null, ...(evidence.error ? { stderr: stderr.slice(-2500) } : {})\n}) });\ntry {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  let missing = false;\n  try { await access(entry); } catch (error) {\n    if (error.code !== 'ENOENT') throw error;\n    missing = true;\n    outcome = report('fail', { missing: 'index.mjs' });\n  }\n  if (!missing) {\n    stage = 'loopback allocation';\n    const socket = createServer();\n    const port = await new Promise((ok, reject) => {\n      socket.once('error', reject);\n      socket.listen(0, '127.0.0.1', () => {\n        const port = socket.address().port;\n        socket.close(error => error ? reject(error) : ok(port));\n      });\n    });\n    stage = 'startup';\n    scratch = await mkdtemp(join(tmpdir(), 'kb-scheme-'));\n    child = spawn(process.execPath, [entry, '--port', String(port), '--data', scratch],\n      { cwd: scratch, stdio: ['ignore', 'ignore', 'pipe'] });\n    const closed = new Promise(ok => child.once('close', (code, signal) => {\n      exited = { code, signal };\n      ok();\n    }));\n    child.once('error', error => { spawnError = error; });\n    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-5000); });\n    const url = 'http://127.0.0.1:' + port;\n    const token = Buffer.from('jsonrpc:agrestic-test-token').toString('base64');\n    async function rpc(id, authorization) {\n      const response = await fetch(url + '/jsonrpc.php', {\n        method: 'POST',\n        headers: { authorization, 'content-type': 'application/json' },\n        body: JSON.stringify({ jsonrpc: '2.0', method: 'getAllProjects', id, params: {} }),\n        signal: AbortSignal.timeout(3000)\n      });\n      const body = await response.text();\n      let envelope;\n      try { envelope = JSON.parse(body); } catch (error) {\n        if (!(error instanceof SyntaxError)) throw error;\n      }\n      return { http: response.status, body, envelope };\n    }\n    let ready = false;\n    try {\n      for (let retry = 0; retry < 60 && !exited && !spawnError; retry++) {\n        try {\n          const response = await fetch(url, { signal: AbortSignal.timeout(300) });\n          await response.body?.cancel();\n          ready = true;\n          break;\n        } catch (error) {\n          if (error.cause?.code !== 'ECONNREFUSED' && error.name !== 'TimeoutError') throw error;\n          await delay(100);\n        }\n      }\n      if (!ready) {\n        outcome = report('infrastructure', { error: String(spawnError ?? 'Server did not become ready') });\n      } else {\n        stage = 'Basic positive control';\n        const control = await rpc(41, 'Basic ' + token);\n        if (control.envelope?.id !== 41 || control.envelope?.jsonrpc !== '2.0' ||\n            !Array.isArray(control.envelope.result) || control.envelope.error) {\n          outcome = report('fail', { control });\n        } else {\n          stage = 'Authorization header contains an encoded credential but no Basic scheme';\n          try {\n            const tested = await rpc(42, token);\n            const denied = tested.envelope?.jsonrpc === '2.0' &&\n              Number.isInteger(tested.envelope?.error?.code) &&\n              !Object.hasOwn(tested.envelope, 'result');\n            outcome = report(denied ? 'pass' : 'fail', { control, tested });\n          } catch (error) {\n            await delay(150);\n            const code = error.cause?.code;\n            const disconnected = ['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'].includes(code);\n            const ordinaryExit = exited && !exited.signal && !spawnError &&\n              !/EADDRINUSE|EACCES|EPERM|ENOMEM|EMFILE|ENFILE/.test(stderr);\n            const resourceError = ['EADDRINUSE', 'EACCES', 'EPERM', 'ENOMEM', 'EMFILE', 'ENFILE'].includes(code);\n            const failure = !resourceError && !exited?.signal && (ordinaryExit || disconnected);\n            outcome = report(failure ? 'fail' : 'infrastructure', { control, error: String(error), code });\n          }\n        }\n      }\n    } finally {\n      if (!exited && child.pid) {\n        child.kill('SIGTERM');\n        const kill = setTimeout(() => child.kill('SIGKILL'), 2000);\n        await closed;\n        clearTimeout(kill);\n      }\n    }\n  }\n} catch (error) {\n  outcome = report('infrastructure', { error: String(error), code: error.cause?.code ?? error.code });\n} finally {\n  if (scratch) {\n    try { await rm(scratch, { recursive: true, force: true }); }\n    catch (error) { outcome = report('infrastructure', { error: String(error), prior: outcome }); }\n  }\n  console.log(JSON.stringify(outcome));\n}\n",
+        "sha256": "b4beed7d6e027357653e008ad2c20f6135892aaa2abb8c262ccac3519a02807d",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0012-b4beed7d6e027357.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0012-b4beed7d6e027357.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-effdf50d917f037e269f7fde",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import {spawn} from 'node:child_process';\nimport {access, mkdtemp, rm} from 'node:fs/promises';\nimport {once} from 'node:events';\nimport {createServer} from 'node:net';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\nimport {setTimeout as delay} from 'node:timers/promises';\n\nlet dir, child, ended, exit, stderr = '', spawnError, stage = 'startup', healthy = false;\nlet outcome;\nfunction report(status, detail) {\n  return {status, detail: JSON.stringify({stage, detail, exit: exit ?? null, stderr: status === 'pass' ? undefined : stderr})};\n}\nasync function run() {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  try { await access(entry); } catch (error) {\n    if (error.code === 'ENOENT') return report('fail', 'Missing index.mjs');\n    throw error;\n  }\n  dir = await mkdtemp(join(tmpdir(), 'kb-rpc-review-'));\n  const socket = createServer();\n  socket.listen(0, '127.0.0.1');\n  await once(socket, 'listening');\n  const port = socket.address().port;\n  await new Promise((done, reject) => socket.close(error => error ? reject(error) : done()));\n  child = spawn(process.execPath, [entry, '--port', String(port), '--data', dir], {cwd: dir, stdio: ['ignore', 'ignore', 'pipe']});\n  child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-4000); });\n  ended = new Promise(done => {\n    child.once('error', error => { spawnError = error; done(); });\n    child.once('exit', (code, signal) => { exit = {code, signal}; done(); });\n  });\n  const rpc = (id) => ({jsonrpc:'2.0', method:'getAllProjects', params:{}, id});\n  async function post(body) {\n    const response = await fetch('http://127.0.0.1:' + port + '/jsonrpc.php', {\n      method:'POST',\n      headers:{'content-type':'application/json', authorization:'Basic ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64')},\n      body, signal:AbortSignal.timeout(3000)\n    });\n    const text = await response.text();\n    let json;\n    try {json = JSON.parse(text);} catch (error) {if (!(error instanceof SyntaxError)) throw error;}\n    return {http:response.status, text, json};\n  }\n  const valid = (value, id) => value?.jsonrpc === '2.0' && value.id === id && Array.isArray(value.result) && !Object.hasOwn(value, 'error');\n  stage = 'authenticated getAllProjects positive control';\n  let control;\n  for (let i = 0; i < 60 && !exit && !spawnError; i++) {\n    try { control = await post(JSON.stringify(rpc(71))); break; } catch (error) {\n      if (error.cause?.code !== 'ECONNREFUSED') throw error;\n      await delay(100);\n    }\n  }\n  if (!control) {\n    const tooling = spawnError || /EACCES|EPERM|EADDRINUSE|ENOENT|not found|No such file|cannot bind/i.test(stderr);\n    return report(exit && !exit.signal && !tooling ? 'fail' : 'infrastructure', spawnError?.message || 'No response at startup');\n  }\n  if (!valid(control.json, 71)) return report('fail', control);\n  healthy = true;\n  stage = 'batch of two authenticated getAllProjects requests';\n  const response = await post(JSON.stringify([rpc(72), rpc('second')]));\n  const values = response.json;\n  const ok = Array.isArray(values) && values.length === 2 &&\n    values.some(value => valid(value, 72)) && values.some(value => valid(value, 'second'));\n  return report(ok ? 'pass' : 'fail', response);\n}\ntry { outcome = await run(); }\ncatch (error) {\n  if (healthy) await Promise.race([ended, delay(250)]);\n  const code = error.cause?.code ?? error.code;\n  const loss = ['UND_ERR_SOCKET', 'ECONNRESET', 'EPIPE'].includes(code);\n  const infrastructure = spawnError || exit?.signal || ['EACCES','EPERM','EADDRINUSE','EMFILE','ENFILE','ENOMEM'].includes(code) || /EACCES|EPERM|EMFILE|ENFILE|ENOMEM/i.test(stderr);\n  outcome = report(healthy && !infrastructure && (exit || loss) ? 'fail' : 'infrastructure', {message:error.message, code});\n} finally {\n  if (child && !exit && !spawnError) {\n    child.kill('SIGTERM');\n    const timer = setTimeout(() => child.kill('SIGKILL'), 2000);\n    await ended;\n    clearTimeout(timer);\n  }\n  if (dir) {\n    try {await rm(dir, {recursive:true, force:true});}\n    catch (error) {outcome = report('infrastructure', error.message);}\n  }\n}\nconsole.log(JSON.stringify(outcome));\n",
+        "sha256": "168c45d7c6c45be75d247cc3c8fad4df129a80c0515acf9385964bd19b563cec",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0013-168c45d7c6c45be7.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0013-168c45d7c6c45be7.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-837d937933c126a8164c5047",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import {spawn} from 'node:child_process';\nimport {access, mkdtemp, rm} from 'node:fs/promises';\nimport {once} from 'node:events';\nimport {createServer} from 'node:net';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\nimport {setTimeout as delay} from 'node:timers/promises';\n\nlet dir, child, ended, exit, stderr = '', spawnError, stage = 'startup', healthy = false;\nlet outcome;\nfunction report(status, detail) {\n  return {status, detail: JSON.stringify({stage, detail, exit: exit ?? null, stderr: status === 'pass' ? undefined : stderr})};\n}\nasync function run() {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  try { await access(entry); } catch (error) {\n    if (error.code === 'ENOENT') return report('fail', 'Missing index.mjs');\n    throw error;\n  }\n  dir = await mkdtemp(join(tmpdir(), 'kb-rpc-review-'));\n  const socket = createServer();\n  socket.listen(0, '127.0.0.1');\n  await once(socket, 'listening');\n  const port = socket.address().port;\n  await new Promise((done, reject) => socket.close(error => error ? reject(error) : done()));\n  child = spawn(process.execPath, [entry, '--port', String(port), '--data', dir], {cwd: dir, stdio: ['ignore', 'ignore', 'pipe']});\n  child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-4000); });\n  ended = new Promise(done => {\n    child.once('error', error => { spawnError = error; done(); });\n    child.once('exit', (code, signal) => { exit = {code, signal}; done(); });\n  });\n  const rpc = (id) => ({jsonrpc:'2.0', method:'getAllProjects', params:{}, id});\n  async function post(body) {\n    const response = await fetch('http://127.0.0.1:' + port + '/jsonrpc.php', {\n      method:'POST',\n      headers:{'content-type':'application/json', authorization:'Basic ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64')},\n      body, signal:AbortSignal.timeout(3000)\n    });\n    const text = await response.text();\n    let json;\n    try {json = JSON.parse(text);} catch (error) {if (!(error instanceof SyntaxError)) throw error;}\n    return {http:response.status, text, json};\n  }\n  const valid = (value, id) => value?.jsonrpc === '2.0' && value.id === id && Array.isArray(value.result) && !Object.hasOwn(value, 'error');\n  stage = 'authenticated getAllProjects positive control';\n  let control;\n  for (let i = 0; i < 60 && !exit && !spawnError; i++) {\n    try { control = await post(JSON.stringify(rpc(71))); break; } catch (error) {\n      if (error.cause?.code !== 'ECONNREFUSED') throw error;\n      await delay(100);\n    }\n  }\n  if (!control) {\n    const tooling = spawnError || /EACCES|EPERM|EADDRINUSE|ENOENT|not found|No such file|cannot bind/i.test(stderr);\n    return report(exit && !exit.signal && !tooling ? 'fail' : 'infrastructure', spawnError?.message || 'No response at startup');\n  }\n  if (!valid(control.json, 71)) return report('fail', control);\n  healthy = true;\n  stage = 'syntactically incomplete JSON body consisting of an opening brace';\n  const response = await post('{');\n  const value = response.json;\n  const ok = value?.jsonrpc === '2.0' && value.id === null &&\n    value.error?.code === -32700 && !Object.hasOwn(value, 'result');\n  return report(ok ? 'pass' : 'fail', response);\n}\ntry { outcome = await run(); }\ncatch (error) {\n  if (healthy) await Promise.race([ended, delay(250)]);\n  const code = error.cause?.code ?? error.code;\n  const loss = ['UND_ERR_SOCKET', 'ECONNRESET', 'EPIPE'].includes(code);\n  const infrastructure = spawnError || exit?.signal || ['EACCES','EPERM','EADDRINUSE','EMFILE','ENFILE','ENOMEM'].includes(code) || /EACCES|EPERM|EMFILE|ENFILE|ENOMEM/i.test(stderr);\n  outcome = report(healthy && !infrastructure && (exit || loss) ? 'fail' : 'infrastructure', {message:error.message, code});\n} finally {\n  if (child && !exit && !spawnError) {\n    child.kill('SIGTERM');\n    const timer = setTimeout(() => child.kill('SIGKILL'), 2000);\n    await ended;\n    clearTimeout(timer);\n  }\n  if (dir) {\n    try {await rm(dir, {recursive:true, force:true});}\n    catch (error) {outcome = report('infrastructure', error.message);}\n  }\n}\nconsole.log(JSON.stringify(outcome));\n",
+        "sha256": "d078edbfa1000fb989798d460f91fc95f6056bbd4e508baf5d1c3089449b61f8",
+        "status": "pass",
+        "failing": false,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0014-d078edbfa1000fb9.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0014-d078edbfa1000fb9.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "retained-review-94ce5c41aeed7756380c5478",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import { spawn } from 'node:child_process';\nimport { access, mkdtemp, rm } from 'node:fs/promises';\nimport { createServer } from 'node:net';\nimport { tmpdir } from 'node:os';\nimport { join, resolve } from 'node:path';\nimport { setTimeout as delay } from 'node:timers/promises';\n\nlet directory, child, exit, done, spawnError, stage = 'setup', stderr = '';\nlet healthy = false;\nconst output = (status, evidence) => ({ status, detail: JSON.stringify({ stage, ...evidence }) });\nlet result;\ntry {\n  const entry = resolve(process.argv[2], 'index.mjs');\n  try {\n    await access(entry);\n  } catch (error) {\n    if (error.code !== 'ENOENT') throw error;\n    result = output('fail', { missing: 'index.mjs' });\n  }\n  if (!result) {\n    directory = await mkdtemp(join(tmpdir(), 'kanboard-notification-'));\n    const socket = createServer();\n    await new Promise((resolve, reject) => socket.once('error', reject).listen(0, '127.0.0.1', resolve));\n    const { port } = socket.address();\n    await new Promise((resolve, reject) => socket.close(error => error ? reject(error) : resolve()));\n    child = spawn(process.execPath, [entry, '--port', String(port), '--data', directory],\n      { cwd: directory, stdio: ['ignore', 'ignore', 'pipe'] });\n    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-4000); });\n    done = new Promise(resolve => {\n      child.once('error', error => { spawnError = error.code; });\n      child.once('close', (code, signal) => { exit = { code, signal }; resolve(); });\n    });\n    const url = 'http://127.0.0.1:' + port;\n    const authorization = 'Basic ' + Buffer.from('jsonrpc:agrestic-test-token').toString('base64');\n    async function request(id) {\n      const response = await fetch(url + '/jsonrpc.php', {\n        method: 'POST', headers: { authorization, 'content-type': 'application/json' },\n        body: JSON.stringify({ jsonrpc: '2.0', method: 'getAllProjects', params: {}, id }),\n        signal: AbortSignal.timeout(2500),\n      });\n      return { status: response.status, body: await response.text() };\n    }\n    stage = 'startup';\n    const deadline = Date.now() + 8000;\n    while (true) {\n      try {\n        await fetch(url, { signal: AbortSignal.timeout(500) }).then(response => response.text());\n        break;\n      } catch (error) {\n        if (exit || Date.now() >= deadline || error.cause?.code !== 'ECONNREFUSED') throw error;\n        await delay(75);\n      }\n    }\n    stage = 'positive control with id 41';\n    const control = await request(41);\n    let envelope;\n    try { envelope = JSON.parse(control.body); } catch {}\n    healthy = envelope?.jsonrpc === '2.0' && envelope.id === 41 && Array.isArray(envelope.result);\n    if (!healthy) {\n      result = output('fail', { control });\n    } else {\n      stage = 'same authenticated call with id omitted';\n      const notification = await request();\n      result = output(notification.body.length === 0 ? 'pass' : 'fail', { control, notification });\n    }\n  }\n} catch (error) {\n  if (child) await delay(100);\n  const code = error.cause?.code ?? error.code;\n  const disconnected = ['UND_ERR_SOCKET', 'ECONNRESET', 'EPIPE'].includes(code);\n  const exited = exit && !exit.signal && Number.isInteger(exit.code);\n  const resourceFailure = /EADDRINUSE|EACCES|EPERM|EMFILE|ENFILE|ENOBUFS|ENOMEM/.test(stderr + ' ' + code);\n  // A notification itself requires no JSON-RPC response. Only an observed\n  // process exit can distinguish a crash from a connection closing silently.\n  result = output(healthy && exited && !resourceFailure && !spawnError &&\n    (disconnected || code === 'ECONNREFUSED') ? 'fail' : 'infrastructure',\n    { error: String(error), code, spawnError, exit, stderr });\n} finally {\n  if (child && !exit) {\n    child.kill('SIGTERM');\n    const timer = setTimeout(() => child.kill('SIGKILL'), 2500);\n    await done;\n    clearTimeout(timer);\n  }\n  if (directory) await rm(directory, { recursive: true, force: true });\n}\nconsole.log(JSON.stringify(result));\n",
+        "sha256": "198369f744da6cc8cecac5b8faeb7fe8a5e42d86d54a476fd2f365972ef76207",
+        "status": "fail",
+        "failing": true,
+        "origin": "visible-repair-check",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0015-198369f744da6cc8.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0015-198369f744da6cc8.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement. Executable repair checks are materialized outside the editable artifact but inside this execution workspace. Read /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json and execute every checks[].command array; this manifest is also referenced by repairCheckManifest. Run all checks, including earlier passing checks, and record actual command results or execution failures honestly. Do not modify the check files or manifest. Self-check results do not replace independent acceptance checks."
+  },
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "repairCheckManifest": {
+    "path": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json",
+    "sha256": "c0a3e51525d9c8dc60bfeee7089c4c644fec7df6db3c52851e142b40be291e0f",
+    "files": {
+      "0000-e48d421c88ee2431.mjs": "e48d421c88ee2431e180c407f94e279ea2cd39b9d4b10be9a57c0fa3b0b1216d",
+      "0001-8f6a92b5aa6f4e13.mjs": "8f6a92b5aa6f4e13555071d3b62e382166dca1729cf788cf3608430d75c0d479",
+      "0002-20d638ff6435d98b.mjs": "20d638ff6435d98b023a7d7d0f9b337d114d95dcc078e217ea43449ebebbff96",
+      "0003-5dff8d0098d8cf08.mjs": "5dff8d0098d8cf08ee561cbd4713c0478c972345f2fcd874ca412ba18de7db34",
+      "0004-9de7836a301931bd.mjs": "9de7836a301931bd8cabd8d4121c07d83693ed6cb3fd034976d210579d7ca352",
+      "0005-8dcec33ca694dc15.mjs": "8dcec33ca694dc15c8e547c05fc1245689e42c6bb2239fa61209dfc41563e071",
+      "0006-18190b8944467e47.mjs": "18190b8944467e473a7a566e8488d7278df3fb2f07845f098745467bb09b7d47",
+      "0007-6474a3a6f2336542.mjs": "6474a3a6f233654278841b0ffca3df1c98f6e6c149695ae4ecfb3e374925dae7",
+      "0008-07717be741b401b2.mjs": "07717be741b401b2461805ff6b64833ce7c9a3e47448dece25daf927b1b147aa",
+      "0009-2df83bab9b798631.mjs": "2df83bab9b7986318564970f8bbd942d05709d6bf5cd9931cdef331eed05c85a",
+      "0010-0580fbab755adb65.mjs": "0580fbab755adb655426a0d6afb9dc1821d15eb17e2bdfab1e24573a119700ee",
+      "0011-8929cbbdc0b3df0c.mjs": "8929cbbdc0b3df0cf33cce7c9e91f06c47dc2fe727690d2a4724edcacdaf2a37",
+      "0012-b4beed7d6e027357.mjs": "b4beed7d6e027357653e008ad2c20f6135892aaa2abb8c262ccac3519a02807d",
+      "0013-168c45d7c6c45be7.mjs": "168c45d7c6c45be75d247cc3c8fad4df129a80c0515acf9385964bd19b563cec",
+      "0014-d078edbfa1000fb9.mjs": "d078edbfa1000fb989798d460f91fc95f6056bbd4e508baf5d1c3089449b61f8",
+      "0015-198369f744da6cc8.mjs": "198369f744da6cc8cecac5b8faeb7fe8a5e42d86d54a476fd2f365972ef76207",
+      "manifest.json": "c0a3e51525d9c8dc60bfeee7089c4c644fec7df6db3c52851e142b40be291e0f"
+    }
+  },
+  "requestHash": "f6325a4bf88bb0d1c8f80e665e764e59b53a51d0257e4e37c65a4bb42aa06890"
+}

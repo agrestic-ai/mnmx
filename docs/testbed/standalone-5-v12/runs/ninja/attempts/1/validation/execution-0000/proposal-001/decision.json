@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 1,
+  "finding": {
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+    "expected": "With the top-level assignment `file.stem = apple`, the rule `command = printf %s ${file.stem} > $out` builds `out` with the content `apple`.",
+    "observed": "Both targets wrote `apple` for the `stem = apple` and `${stem}` control. With `file.stem`, the candidate exited 1, reported `Invalid statement: file.stem = apple`, and created no output. The reference exited 0 and wrote `apple`.",
+    "scopeJustification": "The manifest requirement limits the dot terminator to unbraced references. The braces explicitly delimit the full name `file.stem`, and the assigned value `apple` satisfies the scoped value constraints.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Braces delimit a variable reference. The contract leaves the allowed characters in assignment names unspecified, so the reported rejection of `file.stem = apple` does not establish a violation. The prior variable-binding quarantine concerns right-hand-side evaluation scope, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": "braced-dotted-variable.mjs"
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

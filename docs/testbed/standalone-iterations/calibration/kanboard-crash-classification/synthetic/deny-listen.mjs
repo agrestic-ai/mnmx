@@ -1,0 +1,1 @@
+import net from'node:net';net.Server.prototype.listen=function(){queueMicrotask(()=>this.emit('error',Object.assign(new Error('Synthetic unavailable environment: loopback permission denied'),{code:'EPERM'})));return this;};

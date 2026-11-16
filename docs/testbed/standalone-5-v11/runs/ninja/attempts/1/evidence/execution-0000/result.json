@@ -1,0 +1,55 @@
+{
+  "accepted": [
+    {
+      "id": "review-7ecc45e25f51ab14c2f90e17",
+      "attempt": 1,
+      "index": 0,
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "incremental",
+        "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+        "expected": "A generator writes `payload` to `.rebuild-ninja-state.json`, and its dependent copies those exact bytes into `result`. Both files retain `payload` across the unchanged second invocation, matching the `plain` and `control` files in the parallel fixture branch.",
+        "observed": "Both candidate invocations exited 0. The candidate replaced the declared output with build-state JSON, and `result` contained build-state JSON after both invocations. The `plain` and `control` files contained `payload`. The reference exited 0 and preserved `payload` in all four files across both invocations.",
+        "scopeJustification": "The declared output is a permitted ASCII relative filename. The requirements make file contents and command side effects observable and reserve no such filename. Persisting build state must preserve the declared output and the bytes available to its consumer.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract makes command-produced file contents observable and permits this relative output filename. The probe uses argv[2] and the documented CLI for either target, then reads only declared fixture outputs. The reported overwrite changes the generator's output and the bytes its dependent copies, violating the contract regardless of the build-state format.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "declared-output-state-collision.mjs"
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/ninja/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "fd964f956dab2eff21452f85b2a84280c3a02805bfef309c64a116a750ecfe5d"
+    }
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "Under the reference's assignment semantics, with global `stem = global` and edge binding `stem = ${stem}-local`, the command `printf \"%s\" \"X${stem}Y\" > $out` writes `Xglobal-localY` for the bound edge and `XglobalY` for the unbound control.",
+        "observed": "Both CLIs exited 0 and wrote `XglobalY` for the control. The candidate wrote `X-localY` for the bound edge, and the reference wrote `Xglobal-localY`.",
+        "scopeJustification": "The override rule governs lookup when a binding is used. The requirements leave the evaluation scope of an edge assignment's own right-hand side unspecified and limit dollars in scoped variable values. The reference outcome alone does not establish a repair requirement.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The override rule governs which binding is used in the command, but leaves the lookup scope for a self-reference in an edge assignment unspecified. The scoped variable-value restriction also excludes dollars, so the contract does not establish that this assignment must expand to the global value. The reference result supplies no missing requirement.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-7ecc45e25f51ab14c2f90e17"
+      ],
+      "quarantineCount": 1
+    }
+  ]
+}

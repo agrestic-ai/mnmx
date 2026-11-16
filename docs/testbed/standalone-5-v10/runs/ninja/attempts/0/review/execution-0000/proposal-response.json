@@ -1,0 +1,17 @@
+{
+  "requestHash": "4e214d36487e0b34d0257d1cdafe4004334e84d0a0eab50af8af1ac6602eaed6",
+  "summary": "Found one new incremental-build defect. The probe failed twice against the candidate and passed twice against the pinned reference. The previously reported failures still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "requirementQuote": "Persist successful build state across invocations in the fixture working directory. A no-change second invocation executes no commands unless an absent inputless phony dependency intentionally forces execution. Missing outputs or inputs newer than outputs cause their edge and affected downstream edges to rebuild; unrelated branches remain untouched. A failed command must not be recorded as a successful up-to-date build.",
+      "expected": "Two inputless edges each append one line and set their output mtime. The epoch output uses January 1, 1970 UTC and the control uses January 2, 1970 UTC. Both outputs should still contain exactly one line after an unchanged second invocation.",
+      "observed": "Both candidate invocations exited 0. On the second invocation, the epoch output grew from one line to two, while the control stayed at one line. The reference preserved one line in both outputs.",
+      "scopeJustification": "Both outputs exist and retain their original mtimes between invocations. A Unix epoch timestamp is in scope, and the no-change requirement applies because the fixture contains no phony dependencies.",
+      "classification": "explicit",
+      "probe": "epoch-output-noop.mjs"
+    }
+  ]
+}

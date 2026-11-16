@@ -1,0 +1,30 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "5f2b2e480bac16d631f84ca654d1a2fcc7f8eac56f123f7fe24cfc7c75fb8ba3",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-246a2df3e9b7994cf19e9d07",
+        "attempt": 1,
+        "index": 0,
+        "goalId": "jq-cli",
+        "entryId": "access",
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "access",
+          "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+          "expected": "With -c and input [{\"score\":7},{\"score\":12}], both .[-1].score and .[(-1)].score emit 12 and exit 0.",
+          "observed": "Both targets emitted 12 and exited 0 for .[-1].score. For .[(-1)].score, the candidate exited 2 with empty stdout and stderr \"jq: expected num\\n\". The reference emitted 12 and exited 0.",
+          "scopeJustification": "The access entry requires negative integer indexing and the streams entry states \"Parentheses group expressions.\" The grouped operand is the same single negative integer as in the control. The probe exercises literal indexing followed by dot access.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The requirements permit grouping expressions and combining supported syntax. Parenthesizing -1 preserves the single negative integer index, so .[(-1)].score must emit 12 and exit 0 on the supplied input. The candidate reportedly rejects that filter. The probe uses argv[2] and invokes the documented index.mjs CLI identically for both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "parenthesized-integer-index.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v10/runs/jq/attempts/1/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "0095744e61d368f0dcdabe7068ed1a20c3dadb559f8543b3c314728eb4581340"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

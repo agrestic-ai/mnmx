@@ -1,0 +1,41 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 2,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/2/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/2/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-paired-repairs-v1/runs/failure-class/attempts/2/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 1,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "ninja-build",
+        "entryId": "graph",
+        "requirementQuote": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge. A phony output does not have to exist on disk. An inputless phony edge whose output is absent is always dirty and dirties its consumers on every invocation. An existing file not declared as an output is not an explicit build target and an explicit request for it fails.",
+        "expected": "With `src` containing `payload\\n`, `p0` depending on `src`, and `p1` through `p6000` each depending on the previous phony target, a default build of `out6000` depending on `p6000` should exit 0 and write `payload\\n` to `out6000`.",
+        "observed": "Both adapters passed the control ending at `p3`. In two runs of the longer chain, the candidate exited 1 with `Maximum call stack size exceeded` and produced no `out6000`. The reference exited 0 and wrote `payload\\n` in both runs.",
+        "scopeJustification": "The graph is acyclic and uses ordinary phony edges, one shell command and a declared default target. The goal sets no graph depth limit. The assertion checks successful graph execution and output contents without imposing a performance target.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written graph requirements cover acyclic phony dependencies and declared default targets without a depth limit. The candidate reportedly exited nonzero with a stack overflow and produced no output for this valid graph. The probe uses argv[2] to invoke the documented CLI for both targets and checks exit status and output contents. The reported failure concerns build completion, independent of the probe's timeout.\",\"duplicateOf\":null,\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "deep-phony-chain.mjs"
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-c0ae44ca7dfee4dbb1d0d256",
+        "goalId": "ninja-build",
+        "entryId": "graph",
+        "source": "import {spawnSync} from 'node:child_process';\nimport {mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join, resolve} from 'node:path';\n\nconst entrypoint = resolve(process.argv[2], 'index.mjs');\nlet cwd;\nlet result;\ntry {\n  cwd = mkdtempSync(join(tmpdir(), 'ninja-phony-chain-'));\n  const run = (depth) => {\n    const manifest = ['rule copy', '  command = cat src > $out', 'build p0: phony src'];\n    for (let i = 1; i <= depth; i++) manifest.push(`build p${i}: phony p${i - 1}`);\n    manifest.push(`build out${depth}: copy p${depth}`, `default out${depth}`, '');\n    writeFileSync(join(cwd, 'build.ninja'), manifest.join('\\n'));\n    const run = spawnSync(process.execPath, [entrypoint], {cwd, encoding: 'utf8', timeout: 20000});\n    if (run.error && run.error.code !== 'ETIMEDOUT') throw run.error;\n    const path = join(cwd, `out${depth}`);\n    return {exit: run.status, signal: run.signal, timeout: run.error?.code,\n      output: existsSync(path) ? readFileSync(path, 'utf8') : null,\n      diagnostic: run.stderr.trim().slice(0, 300)};\n  };\n  writeFileSync(join(cwd, 'src'), 'payload\\n');\n  const control = run(3);\n  const deep = run(6000);\n  const succeeded = (trial) => trial.exit === 0 && trial.output === 'payload\\n';\n  result = {status: succeeded(control) && succeeded(deep) ? 'pass' : 'fail',\n    detail: JSON.stringify({control, deep})};\n} catch (error) {\n  result = {status: 'infrastructure', detail: error.message};\n} finally {\n  if (cwd) rmSync(cwd, {recursive: true, force: true});\n}\nconsole.log(JSON.stringify(result));\n",
+        "failing": true
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement."
+  },
+  "repairStrategy": "failure-class",
+  "requestHash": "cb76b205f18687d9cafecd942ed649ee28d2b552c4d1abc038e0a2a1f78781eb"
+}

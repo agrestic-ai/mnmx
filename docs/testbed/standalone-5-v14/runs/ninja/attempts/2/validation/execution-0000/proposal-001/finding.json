@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "manifest",
+  "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+  "expected": "With global `stem = global`, edge bindings `stem = local` and `copy = $stem`, and `command = echo $copy > $out`, the output depends on the scope used to evaluate the right-hand side of `copy`. Evaluating it in the edge context gives `local`. Evaluating it in the global context gives `global`.",
+  "observed": "Both adapters exited 0. The candidate wrote `local\\n` and the reference wrote `global\\n`.",
+  "scopeJustification": "The goal specifies precedence for variable lookup and the bundle specifies edge context for rule bindings. Evaluation of references inside edge binding values, including whether such values are within the no-dollar restriction, remains unspecified.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The finding reports two successful builds with different outputs and alleges no candidate failure. The written precedence rule and the edge-context rule for rule bindings do not prescribe the output of an edge assignment whose value contains a dollar reference.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

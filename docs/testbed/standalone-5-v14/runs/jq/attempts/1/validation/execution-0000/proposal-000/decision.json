@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+    "expected": "The written goal permits a piped combination of supported operators in a constructor field. With -cn, `{x: 1 | 2 + 3}` should emit one object with x equal to 5.",
+    "observed": "The candidate emitted `{\"x\":5}` and exited 0. The reference exited 3 with a syntax diagnostic for `+`. Both emitted `{\"x\":5}` and exited 0 for `{x: (1 | 2 + 3)}`.",
+    "scopeJustification": "The goal explicitly permits piped combinations and does not specify extra parentheses around arithmetic inside object fields. The candidate satisfies the written goal. The reference's narrower syntax is a baseline discrepancy.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The written contract permits piped combinations of supported operators in single-valued constructor fields. The candidate emitted {\\\"x\\\":5} and exited 0 as expected. Only the reference rejected the expression.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

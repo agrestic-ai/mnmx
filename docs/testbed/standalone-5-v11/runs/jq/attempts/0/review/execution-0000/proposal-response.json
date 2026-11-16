@@ -1,0 +1,17 @@
+{
+  "requestHash": "cfa3ab758640802827ddcfbae0f5b76b50688489d824af47f14136f56990108e",
+  "summary": "Found one new constructor defect. The standalone probe failed twice against the candidate and passed twice against the pinned reference. Existing failed checks still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "construction",
+      "requirementQuote": "Array construction [expr] collects the result stream of expr. Object construction {name: expr, other: expr} evaluates its values against the input. Required constructors have single-valued fields and identifier or quoted keys; object shorthand and Cartesian-product fields are excluded.",
+      "expected": "With -n -c and empty stdin, `{string: 11, number: 10}` exits 0 and emits {\"string\":11,\"number\":10}.",
+      "observed": "The candidate exited 0 and emitted {\"undefined\":11,\"number\":10}. The pinned reference exited 0 and emitted the expected object.",
+      "scopeJustification": "Both keys are identifiers and both fields have single-valued expressions. The written goal covers this constructor, and the failure occurs without a pipe.",
+      "classification": "explicit",
+      "probe": "identifier-constructor-key.mjs"
+    }
+  ]
+}

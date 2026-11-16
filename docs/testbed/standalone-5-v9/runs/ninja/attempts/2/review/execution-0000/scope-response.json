@@ -1,0 +1,26 @@
+{
+  "requestHash": "2a236e0061e59547d14d63e828344c53202e3566c98434db312376da169f11da",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The edge override governs which binding the command reads. The contract does not say whether the right-hand side of a self-shadowing assignment reads the previous global binding, so it does not require global-edge."
+    },
+    {
+      "index": 1,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "Evaluating a rule binding in edge context does not establish that sibling rule bindings are visible as variables. The contract does not require $description in the command to resolve to the rule's description."
+    },
+    {
+      "index": 2,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "duplicateOf": null,
+      "reason": "The contract defines how to use dependencies discovered from a depfile, but does not say whether a build with a declared depfile is valid when the command omits that file. The command's success therefore does not establish that the CLI must exit zero."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "goalId": "ninja-build",
+  "entryId": "depfile",
+  "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+  "expected": "If removing the `depfile` binding retires previously discovered inputs, removing `header` and changing the command to `echo second > out` should produce `second` and exit 0.",
+  "observed": "Both CLIs initially exited 0 and wrote `first` to `out` using a rule whose `out.d` contained `out: header`. After the binding and `header` were removed and the command changed, the candidate exited 1 with `ninja: missing input header` and left `out` at `first`. The reference exited 0 and wrote `second`.",
+  "scopeJustification": "The requirement establishes that discovered dependencies affect future incremental builds. It leaves their lifetime after removal of the depfile binding unspecified.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires discovered dependencies to affect future incremental builds but does not say whether removing the depfile binding retires them. The command change requires a rebuild only if graph validation succeeds; it does not settle whether the missing header still belongs to the graph.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null
+}

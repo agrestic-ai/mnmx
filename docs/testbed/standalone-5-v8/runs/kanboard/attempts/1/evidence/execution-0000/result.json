@@ -1,0 +1,33 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "An authenticated JSON-RPC 2.0 getTask request with params {\"task_id\":1} and an explicitly supplied id of null returns the stored task in result and echoes id:null.",
+        "observed": "Both targets returned task 1, titled Seed, and echoed the numeric id 0 in the control request. With the same method and params and an explicit id of null, the candidate returned HTTP 200 with the stored task and id:null. The reference returned HTTP 200 with an empty body.",
+        "scopeJustification": "JSON-RPC 2.0 permits a null request id, and the candidate follows the written success and id-echo requirements. The reference's empty response is a baseline discrepancy. This request is a JSON-RPC object with an explicit null id. The retained check sends a body consisting solely of JSON null.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate returned the stored task in result and echoed the explicit null id, satisfying the written success requirements. Only the reference returned an empty body.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "complete": true,
+  "reviewStage": "review",
+  "rounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ]
+}

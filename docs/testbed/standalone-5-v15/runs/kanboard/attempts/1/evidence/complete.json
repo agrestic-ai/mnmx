@@ -1,0 +1,54 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "c33c2f5f4fdf771a5746ad99d82d57125ec5103d911ff5e0f1e6ba3924dc67d3",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+          "expected": "Creating a task titled Large description with the ASCII string 0123456789 repeated 100,010 times returns a positive integer ID. Calling getTask with that ID returns the same description.",
+          "observed": "Both targets created and read back a short control task. For the larger request, the candidate closed the connection without an HTTP response. The client reported UND_ERR_SOCKET with “other side closed,” and the adapter had no recorded exit or stderr. The reference returned task ID 2 and read back all 1,000,100 bytes exactly.",
+          "scopeJustification": "The task contract accepts a description and requires a positive integer ID on creation. The requirements specify no description length limit that excludes this input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The task contract requires storing and returning descriptions, but it does not establish that the JSON-RPC endpoint must accept a request containing a 1,000,100-byte description. The probe uses the public API and reports a disconnect after a successful short control, but the reference's success does not establish a required request size.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": "large-task-description.mjs"
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      },
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+          "expected": "With Second closed at position 1 in Done, move First from Backlog to position 1 in Done, then reopen Second. First remains at position 1 and Second remains at position 2.",
+          "observed": "Both targets returned true for close, move, and reopen. The candidate listed First at position 1 and Second at position 2 in Done. The reference listed both at position 1.",
+          "scopeJustification": "The candidate satisfies the written invariant. Only the reference diverged in this move-and-reopen sequence. The earlier quarantine covers compaction after deletion.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"Insertion at position 1 must shift the closed task to position 2, and reopening must preserve both positions. The candidate reportedly did so; only the reference produced duplicate positions. The prior quarantine concerns compaction after deletion, a different expectation.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 0
+      }
+    ],
+    "complete": true,
+    "reviewStage": "review",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": true,
+        "acceptedProbeIds": [],
+        "quarantineCount": 2
+      }
+    ]
+  }
+}

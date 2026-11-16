@@ -1,0 +1,17 @@
+{
+  "requestHash": "03d1db2b911bbd87fd0e0349f50937c7f9244f809a267fdcb37622f69bcd35cd",
+  "summary": "All supplied checks passed. One new regression reproduced in two candidate runs and passed in two runs against the pinned reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "graph",
+      "requirementQuote": "Build dependencies before dependents. Multiple output paths on one edge run its command once. The phony rule has no command and can aggregate dependencies. Explicit CLI targets override default; without targets use default targets when present, otherwise root outputs not consumed by another edge. A phony output does not have to exist on disk. An inputless phony edge whose output is absent is always dirty and dirties its consumers on every invocation. An existing file not declared as an output is not an explicit build target and an explicit request for it fails.",
+      "expected": "With `build force: phony` and `build alias: phony force`, both a command depending directly on `force` and a command depending on `alias` should append a second line on the second invocation. An independent command should leave its output at one line.",
+      "observed": "Both invocations exited 0. After the second invocation, the candidate's direct, indirect, and independent outputs contained two, one, and one lines respectively. The reference outputs contained two, two, and one lines.",
+      "scopeJustification": "The absent inputless phony dirties its immediate consumer, which is itself a phony edge in the indirect branch. That edge aggregates its dependency for the downstream command. The retained direct-phony check covers the positive control and the probe adds propagation through an intermediate phony edge.",
+      "classification": "explicit",
+      "probe": "transitive-inputless-phony.mjs"
+    }
+  ]
+}

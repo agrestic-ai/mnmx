@@ -1,0 +1,17 @@
+{
+  "requestHash": "ff951e2188cd237345a97121fce16f5903980f7a2200c330168c422eafd3624e",
+  "summary": "Found one new explicit violation. A single-participant self-message clips the end of its label. The probe failed twice on the candidate and passed twice on the reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "sequence",
+      "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+      "expected": "The full self-message text “Schedule another retry” is visible within the SVG.",
+      "observed": "For `sequenceDiagram\\nparticipant A as Worker\\nA->>A: Schedule another retry`, Chromium measured the candidate label’s right edge at 293.82 px and the SVG’s right edge at 288 px. The reference displayed the full label, with its right edge at 216.5 px inside a viewport ending at 259 px.",
+      "scopeJustification": "The contract explicitly requires self messages and display of their text. The probe checks containment without prescribing layout, styling, or viewport dimensions.",
+      "classification": "explicit",
+      "probe": "self-message-viewport.mjs"
+    }
+  ]
+}

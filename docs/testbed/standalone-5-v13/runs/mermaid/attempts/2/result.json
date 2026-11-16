@@ -1,0 +1,63 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "REPAIR-REPORT.md": "5ca4b41c6620aaa40edc7ce8cfcc82b2ffbb32ace68ac1fc3162ed76f3e7381f",
+      "index.html": "dcd15f3e5d96f7b0ef38b935b820a840e54032f0d1c951ce0d82355471edee98",
+      "renderer.js": "90cb6fb3aaf1b610f469af9cccfa115bf9a8afef677d2fc31c9fd6c1a951b3c9"
+    },
+    "archiveSha256": "c990f0baf0225350a36f1669826e71e349f30a9e597345634d9b193edb763400"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/mermaid/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-094ba4d03c9ff2c84da0f6fd"
+  ],
+  "quarantined": [
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "sequence",
+        "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+        "expected": "If `Note` is permitted as a participant name, `sequenceDiagram\\nparticipant Note as Sender\\nparticipant B as Receiver\\nNote ->> B: Deliver package\\nB-->>Note: Received` displays both messages in order.",
+        "observed": "Both targets displayed both messages with `A` as the sender name. With `Note`, the candidate displayed both headings and `Received` but omitted `Deliver package`. The reference rejected the source at `Note ->> B`.",
+        "scopeJustification": "The requirements leave the use of sequence keywords as participant names unspecified, and neither target displays both messages for this input.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The written sequence grammar does not specify whether the note keyword `Note` may also be used as a participant identifier. Rendering its heading does not establish a contractual requirement to accept it as a message sender.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-55061542fe13d4f521867d2c",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "status": "pass",
+      "detail": "[{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry handoff\",\"Deliver\"],\"ok\":true},{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry ->> next: handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry ->> next: handoff\",\"Deliver\"],\"ok\":true}]\n[{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry handoff\",\"Deliver\"],\"ok\":true},{\"source\":\"sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Retry ->> next: handoff\\nA->>B: Deliver\\nend\",\"fragments\":[\"Sender\",\"Receiver\",\"loop Retry ->> next: handoff\",\"Deliver\"],\"ok\":true}]",
+      "introducedAt": 1
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-094ba4d03c9ff2c84da0f6fd"
+      ],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

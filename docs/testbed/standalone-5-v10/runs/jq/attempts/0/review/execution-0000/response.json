@@ -1,0 +1,17 @@
+{
+  "requestHash": "4edbaf87c30922e832774a38a871ca5f36be365937f829e2da4ea42388cc993f",
+  "summary": "Three supplied failures already block acceptance. Additional CLI comparisons found one ambiguity in constructor syntax and no new actionable candidate defect.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+      "expected": "For input {\"a\":{\"b\":null},\"c\":2}, the single-valued field expressions in `{x: (.a | .b) // 0, y: .c}` evaluate to {\"x\":0,\"y\":2} if the parenthesized pipe can serve as the left operand of a field-level fallback.",
+      "observed": "With -c, the candidate emitted {\"x\":0,\"y\":2} and exited 0. The reference exited 3 with a syntax diagnostic at `//`. Both emitted the expected object and exited 0 with `{x: ((.a | .b) // 0), y: .c}`.",
+      "scopeJustification": "The requirement covers parenthesized and piped operator combinations in constructors. It leaves open whether parentheses must enclose the entire field-level fallback. The candidate accepts the fully parenthesized form and evaluates both forms consistently.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate produced the expected object and exited 0 with both forms. Only the reference rejected the form with parentheses around the pipe alone, and the written contract does not require that rejection.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

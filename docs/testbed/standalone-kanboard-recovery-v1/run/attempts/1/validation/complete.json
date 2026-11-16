@@ -1,0 +1,43 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "15b1cc6651fd1e631188c4f211a7adc7e1e0808c17f9932662242f2d6e870311",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "tasks",
+          "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+          "expected": "After moving Ready to position 1, createTask with numeric column_id=0 creates a task in Ready. The requirements leave handling of the string \"0\" unspecified.",
+          "observed": "Both targets placed a task in Ready when given numeric column_id=0. For createTask with title=\"String zero\", the same project_id, and column_id=\"0\", the candidate returned false and the reference returned task ID 4.",
+          "scopeJustification": "The README permits decimal strings for numbers in returned objects. The request used a string for a literal default sentinel, whose coercion is unspecified. The candidate satisfied the numeric default case. No repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate placed the task in Ready, the first column, when given numeric column_id=0. The finding alleges no failure of that assertion. The README allows decimal strings in returned objects and leaves coercion of the request value \\\"0\\\" unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      },
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+          "expected": "With A, B and C created in that order in one column, closing B, moving C to position 1 within the same column, then reopening B leaves C at 1, A at 2 and B at 3. Any later task remains after B.",
+          "observed": "Both targets returned true for close, move and reopen. The candidate reported C at 1, A at 2 and B at 3. The reference reported C at 1, A and B both at 2, and its additional task created by the string-zero request at 3.",
+          "scopeJustification": "The candidate maintained the required contiguous order across the same-column move and reopen. The duplicate position on the reference is an instance of the mixed-status baseline discrepancy explicitly covered by the requirements. No repair is requested.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate preserved one contiguous order across active and closed tasks, with C, A and B at positions 1, 2 and 3 after the move and reopen. Only the reference reported duplicate positions.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

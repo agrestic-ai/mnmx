@@ -1,0 +1,27 @@
+{
+  "requestHash": "6512c0f88072bf5cf37781cca873a58b0533df6c92885dac448f5d7c8410d828",
+  "summary": "The candidate rejects adjacent dependency separators. The new probe failed twice on the candidate and passed twice on the reference. The dry-run comparison exposed a reference discrepancy. Existing failed checks still block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "implicit",
+      "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+      "expected": "For `build out: copy src|header||gate`, build `header` and `gate` before `copy`, pass only `src` through `$in`, exit 0, and write `payload\\n` to `out`.",
+      "observed": "The candidate exited 1 with `ninja: missing input src|header||gate` and produced no `out`. Both targets passed the spaced control `src | header || gate`. The reference also passed the compact case.",
+      "scopeJustification": "The goal defines `|` and `||` as dependency separators. The fixture uses ordinary ASCII filenames and literal separators, with no escaping or other excluded syntax.",
+      "classification": "explicit",
+      "probe": "adjacent-dependency-separators.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a dirty `out` edge with command `printf payload > $out` and description `GENERATING`, `-n` prints `printf payload > out`, exits 0, and leaves `out` absent.",
+      "observed": "The candidate printed `printf payload > out`. The reference displayed only `[1/1] GENERATING`. Both exited 0 and left `out` absent.",
+      "scopeJustification": "The candidate satisfies the written command-printing requirement. The reference substitutes the description for the command in this fixture, so this is a baseline discrepancy with no candidate repair requested.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

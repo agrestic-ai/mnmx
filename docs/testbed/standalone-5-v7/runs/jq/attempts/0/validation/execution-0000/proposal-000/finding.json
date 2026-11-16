@@ -1,0 +1,10 @@
+{
+  "goalId": "jq-cli",
+  "entryId": "streams",
+  "requirementQuote": "Array iteration .[] emits elements in order. Comma emits the left expression stream followed by the right expression stream for each input. Pipe sends every result on its left independently through the expression on its right. Parentheses group expressions.",
+  "expected": "On stdin [1,2], `-c '[.[] | .+10, .+20]'` exits 0 and emits [11,21,12,22].",
+  "observed": "The candidate exited 0 and emitted [11,12,\"1,220\"]. Both adapters emitted [11,21,12,22] with the parenthesized control `[.[] | (.+10, .+20)]`. The reference also emitted that array with the unparenthesized filter.",
+  "scopeJustification": "The requirements README explicitly calls for “the usual jq precedence (pipe/comma, logical operators, comparisons, arithmetic, access).” Comma binds more tightly than pipe, so both additions apply to each iterated number.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The README expressly requires usual jq precedence for pipe and comma. Comma binds more tightly, so each iterated number feeds both additions before the next number is processed. The reported unparenthesized result violates the required order and values. The probe invokes the documented CLI through argv[2] and checks parsed compact output.\",\"duplicateOf\":null,\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "pipe-comma-precedence.mjs"
+}

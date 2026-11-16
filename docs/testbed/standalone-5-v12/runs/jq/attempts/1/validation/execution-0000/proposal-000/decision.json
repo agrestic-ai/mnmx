@@ -1,0 +1,17 @@
+{
+  "disposition": "quarantined",
+  "index": 0,
+  "finding": {
+    "goalId": "jq-cli",
+    "entryId": "input-output",
+    "requirementQuote": "Accept a single jq filter argument and whitespace-separated JSON values on stdin. Apply the filter independently to each input and emit each result as JSON. -c selects compact one-JSON-value-per-line output. -r emits string results unquoted, retaining JSON for nonstrings. Default pretty-print whitespace is unspecified. A filter beginning with unary minus is an expression, not an unrecognized option; for example a negative literal or negated property access is a valid filter argument.",
+    "expected": "With arguments `-c`, `-length` and stdin `[1,2]`, emit the JSON number `-2` and exit 0.",
+    "observed": "The candidate emitted `-2` and exited 0. The reference printed CLI usage on stdout and exited 0.",
+    "scopeJustification": "`length` on an array produces a number and is in the supported subset. The candidate handled the leading unary minus as required. The discrepancy is confined to the reference invocation.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The contract treats a leading unary minus as part of the filter and allows it to negate a numeric expression. The candidate emitted -2 and exited 0, satisfying the assertion. Only the reference printed usage.\",\"duplicateOf\":null,\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}

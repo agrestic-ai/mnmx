@@ -1,0 +1,17 @@
+{
+  "requestHash": "339c0a9f4d9f3248c01731899ba183c2142585fa9b70da866c02e2c5be4c2553",
+  "summary": "Found one new defect in chained bracket access. The probe failed twice on the candidate and passed twice on the pinned reference. The earlier constructor fallback ambiguity remains quarantined.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+      "expected": "With -c and input {\"items\":[{\"score\":7},{\"score\":12}]}, both `.items.[-1].[\"score\"]` and `.items . [ -1 ] . [ \"score\" ]` emit 12 and exit 0, as does the control `.items[-1][\"score\"]`.",
+      "observed": "The candidate emitted 12 and exited 0 for the control. For both filters with dots before the brackets, it exited 2 with empty stdout and stderr `jq: expected id`. The reference emitted 12 and exited 0 for all three filters.",
+      "scopeJustification": "The filters compose dot access, negative integer indexing, and quoted bracket access on ordinary JSON. The adjacency rule applies to dot property names; a bracket begins a separate token and is not a property name. This is distinct from the retained parenthesized-index regression because neither failing filter uses parentheses.",
+      "classification": "explicit",
+      "probe": "chained-dot-bracket-access.mjs"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "requestHash": "8ad19b3d9bc807e34b7e11769cd92d72f4c45736529e578492e1dfa409a8ec0f",
+  "summary": "Found two explicit CLI defects. Each standalone probe failed twice against the candidate and passed twice against the pinned reference. The prior quarantine for unparenthesized arithmetic in a piped object field was left in place.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+      "expected": "With `-c --argjson items '[{\"score\":7},{\"score\":12}]'` and stdin `{\"items\":[{\"score\":7},{\"score\":12}]}`, both `[.items.[-1].score, $items.[0].[\"score\"]]` and `[.items. [-1].score, $items. [0]. [\"score\"]]` should exit 0 and emit `[12,7]`.",
+      "observed": "The candidate exited 2 with empty stdout and `jq: expected adjacent property` for both filters. The reference exited 0 and emitted `[12,7]` for both. Both adapters passed the control `[.items[-1].score, $items[0][\"score\"]]`.",
+      "scopeJustification": "The README permits dot access after a variable or another access. These filters compose that access with ordinary integer indices and a quoted bracket key. The adjacency rule applies to `.name`, and the spaced variant separates complete tokens.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract supports chaining bracket access and dot property access but leaves the extra dot before a postfix bracket unspecified. The whitespace rule applies between complete tokens and does not establish that either extra-dot form is valid.\",\"duplicateOf\":null,\"actionable\":false}",
+      "classification": "ambiguous",
+      "probe": "postfix-dot-bracket.mjs"
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With `-c` and stdin `null`, `true or and` should exit nonzero with a nonempty stderr diagnostic.",
+      "observed": "The candidate exited 0, emitted `true`, and left stderr empty. The reference exited 3 with a syntax diagnostic identifying the unexpected `and`. Both adapters exited 0 and emitted `true` for the control `true or false`.",
+      "scopeJustification": "The bare binary operator `and` lacks both operands, so it cannot form an expression on the right of `or`. Short-circuiting applies to evaluation of a valid operand. The invalid-filter requirement applies to the entire filter.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written subset defines `and` as a binary operator and gives bare `and` no expression role. The right operand of `or` must be syntactically valid even when evaluation short-circuits. The probe checks the required nonzero exit and stderr diagnostic through the public CLI, and the reported candidate returned zero with empty stderr.\",\"duplicateOf\":null,\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "reserved-operator-operand.mjs"
+    }
+  ]
+}

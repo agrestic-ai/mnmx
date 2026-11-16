@@ -31,7 +31,7 @@ Then install both actual generated tarballs from another project:
 
 ```sh
 cd /path/to/your-project
-npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.3.1.tgz
+npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.4.2.tgz
 npx --no-install agrestic-harness --help
 ```
 
@@ -104,6 +104,98 @@ first, then request live repairs if needed. That mode is a repair experiment,
 not a fresh goals-only reconstruction. `maxRepairs: 2` permits up to three
 completed candidate attempts. Provider retries within an interrupted stage are
 preserved as separate executions, not silently counted as new candidate repairs.
+
+### Repair strategy
+
+`repairStrategy` defaults to `"targeted"`, preserving the existing repair guidance.
+Set `"repairStrategy": "failure-class"` to ask each repair builder to identify
+the underlying cause, audit related public behavior against cited acceptance
+entries, make a general fix, and run earlier passing and self-authored sibling
+checks. It requests an artifact `REPAIR-REPORT.md` recording scope, changes,
+executed checks/results and limitations. The report is diagnostic evidence;
+its existence or self-reported success does not change acceptance.
+
+The strategy applies only to coached repair requests. Initial goals-only builds
+and independent reviews receive no strategy instructions. It adds no original
+source, withheld scenarios, or quarantined finding content to builder feedback.
+Both built-in and command adapters receive the strategy and complete instructions
+in the request bound by `requestHash`; provider provenance and the final report
+record the selected strategy. `maxRepairs` and all acceptance checks are unchanged.
+Only `targeted` and `failure-class` are accepted. Configuration is pinned: change
+strategy in a new run, never inside an existing run. Continue old saved runs using
+their recorded runtime package, without upgrading that package in place.
+
+For a paired repair experiment, point two fresh configurations with different
+strategies at the same preserved `source` artifact and use separate output paths.
+This supplies a common starting failure; it does not turn coached repairs into
+independent goals-only rebuilds or make self-authored checks authoritative.
+
+### Deliver selected visible probes to repairs
+
+`repairChecks` is an optional explicit allowlist of standalone visible probes:
+
+```json
+{
+  "repairChecks": [{
+    "id": "visible-regression-1",
+    "goalId": "route.parse",
+    "entryId": "optional",
+    "file": "repair-probes/optional.mjs",
+    "sha256": "<64 lowercase hexadecimal SHA-256 characters of exact file bytes>"
+  }],
+  "repairNetworkAccess": false
+}
+```
+
+Each ID must already be registered in a visible suite with the same goal/entry
+mapping. File paths resolve inside `checks.root`; escaping paths, unknown or
+held-out IDs, duplicate IDs, extra fields and hash mismatches are rejected.
+Only explicitly allowlisted source files are read into repair feedback. Both
+passing and failing cases appear in `feedback.retainedChecks`, with exact source,
+SHA-256, observed `status` and `failing` flag, alongside newly admitted probes.
+IDs are deduplicated; conflicting source/mapping reuse is rejected. These should
+be self-contained programs using the same `node PROBE.mjs TARGET_DIRECTORY`
+public-interface contract as reviewer probes. The harness does not infer safe
+imports or automatically expose neighboring files.
+
+Harness 0.4.2 materializes all delivered `feedback.retainedChecks` sources
+(both allowlisted visible seeds and admitted reviewer probes) as executable files
+in a sibling `repair-checks/` directory outside the editable artifact. Each entry
+keeps its inline `source` and adds `sha256`, absolute `path`, and a ready-to-run
+`command` array: `[nodeExecutable, probePath, artifactDirectory]`. File names use
+an index and source digest, never raw case IDs. `repairCheckManifest` records the
+manifest path, digest, and complete directory identity; these fields and commands
+are bound by the request hash. The manifest maps every executable to its case ID,
+goal ID, entry ID, exact source hash, prior status and executable command. A builder
+can read this one in-workspace manifest and loop over `checks[].command` without
+copying inline programs or opening the request file outside its workspace.
+
+Repair instructions explicitly request running these commands and reporting
+actual results or execution failures. The harness verifies the entire check
+directory after the agent returns and rejects additions, deletions or mutations
+before accepting output. Failed executions and partial artifacts stay preserved;
+resume creates a fresh execution and pristine check files. No materialized checks
+are created for initial builds, reviews, or repairs with no retained checks.
+Self-check execution remains a builder responsibility and does not substitute for
+independent frozen-artifact acceptance. Changing or fabricating a self-check
+report cannot turn a failed independent check into a pass.
+
+Initial builders and reviewers receive no allowlisted source through this
+option. Quarantined findings remain excluded. Configuration and authored probe
+files are trusted input, not a hostile-code information-flow boundary: authors
+must not put private scenarios into a file they explicitly allowlist. Exact hashes
+bind the delivered source to the configured file bytes. Existing behavior is
+unchanged when `repairChecks` is absent.
+
+`repairNetworkAccess` defaults to `false` and must be boolean. Opting in adds
+`-c sandbox_workspace_write.network_access=true` only to built-in Codex **repair**
+invocations, enabling server/browser checks that need local sockets. This permits
+broader network access, not only loopback. Initial builds and reviewer permission
+settings are unchanged. Repair requests and provenance record the flag; command
+adapters receive it as a request field but enforce their own execution policy.
+Instruction-only read isolation remains unchanged. It adds no acceptance
+requirements, does not expose withheld checks, and does not change the repair
+budget. Use a new frozen run to change either option.
 
 Visible suites are required. Held-out suites are optional, but each configured
 split must cover every acceptance entry. Suite IDs and all case IDs must be

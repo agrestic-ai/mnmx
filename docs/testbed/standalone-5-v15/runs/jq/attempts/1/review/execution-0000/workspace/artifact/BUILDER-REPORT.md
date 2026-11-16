@@ -1,0 +1,1 @@
+Implemented a standalone Node.js ESM CLI with a tokenizer, expression parser, JSON stream input, filter evaluation, builtins, and requested flags. Verified representative streams, arithmetic, constructors, variable bindings, error exits, and Unicode sorting with local command-line checks. Scope follows the supplied exclusions; unsupported jq features are intentionally absent.

@@ -1,0 +1,27 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "19def24a87f08440e2b04539929a4350fa15a78f539ce29a7ad9f28ed2e5e897",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "kanboard-workflow",
+          "entryId": "movement",
+          "requirementQuote": "moveTaskPosition(project_id,task_id,column_id,position,swimlane_id) moves within a project across or within columns, using 1-based positions. Each column has one contiguous order across ALL stored tasks, active and closed together; status does not create a separate ordering domain. Destination insertion shifts all subsequent tasks and the source closes its gap. A task has one location and stable id. Moving a closed task shifts active destination tasks just like moving an active task. These are intended consistency invariants; the pinned original has inconsistent mixed-status cases and is not normative when it violates this explicit order.",
+          "expected": "A move for project 1 and task 1 targeting column 5, which belongs to project 2, must leave the task in its current column 2.",
+          "observed": "Both targets successfully moved task 1 to column 2 within project 1. With project_id=1, task_id=1, column_id=5, position=1, and swimlane_id=1, the candidate returned false and kept the task in column 2. The original returned true and reported the task in column 5 while still reporting project_id=1.",
+          "scopeJustification": "The written move contract confines moves to one project. The candidate satisfies that requirement. The discrepancy is in the pinned baseline.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The written contract limits moves to a single project. The candidate rejected the move to project 2’s column and kept the task in column 2. Only the original moved the task across the project boundary.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

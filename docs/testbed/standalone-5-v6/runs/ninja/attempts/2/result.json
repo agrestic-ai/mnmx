@@ -1,0 +1,67 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "73ffab5dbf858b9720cc39f36cc30ecfc642e80ebaea3af2438d506683db7cd9",
+      "REPAIR-REPORT.md": "175502214ee7cde0f515029bcb8535dbea9a9f5dd98ef1c52ccb60c925b50025",
+      "index.mjs": "562f282d0872f2a97889b6dd15dab8f0bd1bc3768c22f83821a1863c79e2d64f"
+    },
+    "archiveSha256": "b92288f89b8b30e8bc5f1055e1927d23e06b31cd67bf1c61a1f9f2520ddab225"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v6/runs/ninja/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "command-change",
+        "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+        "expected": "Run pair.ninja twice, then single.ninja, then pair.ninja again, using -f in the same fixture directory. The pair edge builds a and b with `echo ran >> a && echo pair > b`. The unchanged second invocation leaves one line in a. The single edge then writes `single` to b. The final pair invocation must restore `pair` in b and append exactly one additional `ran` line to a.",
+        "observed": "Every invocation exited 0 on both targets. Both targets passed the initial build, unchanged rebuild, and single-output build. On the final pair invocation, the candidate left a with one `ran` line and b containing `single`. The reference left a with two `ran` lines and b containing `pair`. Both trials reproduced these results.",
+        "scopeJustification": "Each invocation selects one manifest with the supported -f option. The final edge produces b, whose last successful command was the single-output command. The retained alternate-manifest probe changes the command for the same sole output. This case changes the command for only the secondary output while the first output still has a matching build history.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract requires a rebuild when an edge’s expanded command changes. The two-output edge returns with the same command, and the intervening manifest builds b through a single-output edge. The probe uses the public CLI and checks observable outputs, but its final assertion depends on command history following each output across changes in edge membership. The written contract leaves that behavior unspecified.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "multi-output-command-history.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-7c9dc5852ee3bd685ed051b4",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}\n{\"initial\":0,\"first\":\"first\",\"failed\":1,\"partial\":\"second\",\"retry\":1,\"recovered\":0,\"recovery\":\"second\"}",
+      "introducedAt": 0
+    },
+    {
+      "id": "review-db20bc18a8e03868e7220a42",
+      "goalId": "ninja-build",
+      "entryId": "command-change",
+      "status": "pass",
+      "detail": "[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]\n[{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"},{\"manifest\":\"beta\",\"exit\":0,\"signal\":null,\"content\":\"beta\",\"stderr\":\"\"},{\"manifest\":\"alpha\",\"exit\":0,\"signal\":null,\"content\":\"alpha\",\"stderr\":\"\"}]",
+      "introducedAt": 1
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 1
+    }
+  ],
+  "evidenceRetries": 0
+}

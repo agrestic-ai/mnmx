@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "branches",
+  "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+  "expected": "Both edge labels remain readable in `flowchart TB\\nA[Start] -->|Accept this request| B[Approve]\\nA -->|Reject this request| C[Decline]\\nB --> D[Done]\\nC --> D`.",
+  "observed": "The candidate drew the two labels on the same baseline with intersecting character bounds. The later label's white background obscured part of the earlier label. The horizontal bounds overlapped by about 40 px. The reference left about 28 px between the labels, and the same branch with `Yes` and `No` passed on both targets.",
+  "scopeJustification": "This is an acyclic branch with two destinations and a converging node. The requirement explicitly calls for all edge labels to remain visible.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The branch contract requires both edge labels to remain visible, and the reported background occlusion would violate it. The probe checks character-range intersections and never checks whether the background covers rendered text. Intersecting ranges can occur while both labels remain readable.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "edges.mjs"
+}

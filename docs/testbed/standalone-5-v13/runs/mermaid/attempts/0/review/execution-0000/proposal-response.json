@@ -1,0 +1,17 @@
+{
+  "requestHash": "0423fadaaf2d16a51b9bd2deef675d0b4c6b561956279de53979108d19e57c86",
+  "summary": "One new explicit failure. The candidate clips the text of a self message. The probe failed twice on the candidate and passed twice on the reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "sequence",
+      "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+      "expected": "With source `sequenceDiagram\\nparticipant A as Worker\\nA->>A: WWWWWWWWWWWWWWWWWWWWWWWW`, the full 24-character self-message text is visible inside the mounted SVG.",
+      "observed": "The short `Work` control was fully visible on both targets. For the 24-character message, the candidate text reached x=392.90 px while its SVG ended at x=368 px, leaving about 25 px outside the viewport. The reference text ended at x=402.59 px inside its viewport, which ended at x=470 px.",
+      "scopeJustification": "The contract explicitly requires self messages and requires messages to display their text. The probe checks visibility without imposing a font, line break, or layout.",
+      "classification": "explicit",
+      "probe": "self-message-visibility.mjs"
+    }
+  ]
+}

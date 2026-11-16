@@ -1,0 +1,104 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/ninja/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "4910b20ed291c3eee222cbdb6302d42ce6aae97622356cfa95738e86c746e636",
+      "index.mjs": "c33573dd6498eeb34129b4d0b217c97ad98bf8da3c8f9c781a10b4be735c1c9c"
+    },
+    "archiveSha256": "ab47331d6df7bf4333478565885d77209b857b69e06d95b504c1f5fb626a4975"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/ninja/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v13/runs/ninja/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "fail",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-5e2e465b2139ec34327c83ec"
+  ],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "With global `stem = global` and `build $stem.txt: write` followed by edge binding `stem = local`, requesting `local.txt` exits 0 and writes `local` to that file.",
+        "observed": "Both targets built the literal control target with content `global`. The candidate then exited 1 with `ninja: unknown target local.txt`. The reference exited 0 and wrote `local` to `local.txt`.",
+        "scopeJustification": "The manifest requirement specifies edge binding precedence and explicitly uses `$stem.txt` to define interpolation before a literal suffix. Both expanded paths are simple relative filenames.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines where $stem ends and gives edge bindings precedence in edge context. It does not specify whether a build line’s output path is expanded in that context or in the enclosing scope before the indented bindings are applied.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "edge-override-path.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "`build compact: copy src|header||stamp` with all three input files present runs `cp src compact` and writes `payload` to `compact`, just like the spaced control.",
+        "observed": "The spaced control succeeded on both targets. For the compact form, the candidate exited 1 with `ninja: missing input src|header||stamp`. The reference exited 0 and wrote `payload`.",
+        "scopeJustification": "The goal defines `|` as a dependency separator. The adjacent `||` marks the next dependency class. These are unescaped grammar tokens, and the fixture filenames contain no shell metacharacters.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the dependency classes introduced by | and || but leaves their whitespace requirements unspecified. The spaced control establishes support for both classes, while the compact form asserts an additional tokenization rule.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "adjacent-dependency-separators.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 3,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "If the right-hand side of an edge assignment sees the previous binding, global `stem = old` followed by edge `stem = $stem.txt` yields `old.txt` when the command writes `$stem`.",
+        "observed": "Both builds exited 0. The reference wrote `old.txt` and the candidate wrote `.txt`.",
+        "scopeJustification": "The goals specify override precedence and variable delimiters. They leave evaluation timing and the lookup scope of a self-referential assignment unresolved.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"Override precedence and variable delimiters do not determine which binding a self-reference resolves to while evaluating the edge assignment’s right-hand side.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 4,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "dry-run",
+        "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+        "expected": "`-n` prints `printf token > out` for a rule with that expanded command and `description = DESC`, exits 0, and leaves `out` absent.",
+        "observed": "The candidate printed `printf token > out`. The reference printed `[1/1] DESC`. Both exited 0 and left `out` absent.",
+        "scopeJustification": "The candidate satisfies the written command display requirement. The pinned reference uses the description for this dry-run display.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The candidate printed the command, exited successfully, and created no output artifact, satisfying the dry-run requirement. Only the reference substituted the description for the command.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-5e2e465b2139ec34327c83ec"
+      ],
+      "quarantineCount": 4
+    }
+  ],
+  "evidenceRetries": 0
+}

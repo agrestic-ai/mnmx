@@ -1,0 +1,17 @@
+{
+  "requestHash": "71e48a5d2d5b1c24d4419a8b3cf0dec108effdba2ca309a42073c3875051653e",
+  "summary": "The 26 supplied checks passed. The independent TCP review found no actionable candidate violation and one baseline discrepancy involving a stored counter value with trailing whitespace.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "memcached-text",
+      "entryId": "counters",
+      "requirementQuote": "incr and decr operate on unsigned decimal integer data using exact unsigned 64-bit arithmetic; incr wraps modulo 2^64 and decr floors at zero. Return the decimal result followed by CRLF, with no leading zeroes in that response. Missing keys return NOT_FOUND and nonnumeric stored values return CLIENT_ERROR cannot increment or decrement non-numeric value. Successful operations preserve flags and expiry.",
+      "expected": "After `set space 9 0 2\\r\\n1 \\r\\n`, `incr space 1` should reject the stored bytes `1 ` under the decimal-digit reading of the contract. A subsequent `get space` should still return `1 ` with flags 9.",
+      "observed": "Both targets returned `STORED`. The candidate returned `CLIENT_ERROR cannot increment or decrement non-numeric value` and retained `1 `. The original returned `2` and stored `2 ` with flags 9. As a positive control, both targets accepted an operation on the digit-only value `0` and returned `0` after `decr ctrl 1`.",
+      "scopeJustification": "The goal specifies unsigned decimal integer data and a nonnumeric error. The candidate treats the trailing space as part of the stored payload, while the original accepts it in this counter operation. This baseline discrepancy requires no candidate repair.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

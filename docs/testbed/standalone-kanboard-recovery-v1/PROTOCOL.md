@@ -1,0 +1,3 @@
+# Corrected-check continuation of the v11 Kanboard artifact
+
+This imports the exact frozen v11 artifact into a separate source-mode run. It is not a fresh cohort and does not reset the ten-cohort cap. The original v11 run remains interrupted with both original failed check executions intact. The versioned evaluator correction changes only crash classification after a successful control request; goals are unchanged. Live Terra repairs and Sol reviews use the same two-repair budget, which v11 had not spent. Independent checks evaluate the imported artifact before any repair. Runtime and corrected project inputs are shared read-only with v12 and fingerprinted by the harness.

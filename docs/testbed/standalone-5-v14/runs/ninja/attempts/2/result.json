@@ -1,0 +1,76 @@
+{
+  "attempt": 2,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/ninja/attempts/2/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "BUILDER-REPORT.md": "29201b30f6d9b726ef760e3d53283c04be79d799889e56219608187d58282961",
+      "REPAIR-REPORT.md": "78d1baae3df4034cc7a4cbb3ebcf1004f1f22b67f75f0b71b497cd453b880ed1",
+      "index.mjs": "48d021d855330cb8c37816f0e8b34b1d698a99b3749b1810323dd4a90175b7d6"
+    },
+    "archiveSha256": "ef775df66de9bd224dafbabe6d1984ee99124b818e1aff0a82ebab0330a1ad72"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/ninja/attempts/2/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14/runs/ninja/attempts/2/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "pass",
+  "passed": true,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "implicit",
+        "requirementQuote": "Support implicit inputs after | on build lines. They participate in ordering and timestamp dirtiness but are excluded from $in. Missing implicit inputs with no producer cause failure.",
+        "expected": "With `build out: copy src|extra||order`, all three input files present, and `command = cat $in > $out`, exit 0 and write only the contents of `src` to `out`.",
+        "observed": "Both adapters passed the spaced control `src | extra || order`. With adjacent separators, the candidate exited 1, reported `missing input src|extra||order`, and created no output. The reference exited 0 and wrote `explicit\\n`, the contents of `src`.",
+        "scopeJustification": "The build line uses the specified `|` and `||` dependency delimiters and plain ASCII filenames. The requirements impose no whitespace around these delimiters, and a literal pipe in a filename falls outside the scoped filenames.\n[SCOPE_V3]{\"kind\":\"goal-ambiguity\",\"reason\":\"The contract defines the meaning of | and || but leaves whitespace requirements around them unspecified. The spaced control passed, and the reference accepting adjacent separators does not establish a contractual requirement to accept them.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": "adjacent-dependency-separators.mjs"
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "ninja-build",
+        "entryId": "manifest",
+        "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+        "expected": "With global `stem = global`, edge bindings `stem = local` and `copy = $stem`, and `command = echo $copy > $out`, the output depends on the scope used to evaluate the right-hand side of `copy`. Evaluating it in the edge context gives `local`. Evaluating it in the global context gives `global`.",
+        "observed": "Both adapters exited 0. The candidate wrote `local\\n` and the reference wrote `global\\n`.",
+        "scopeJustification": "The goal specifies precedence for variable lookup and the bundle specifies edge context for rule bindings. Evaluation of references inside edge binding values, including whether such values are within the no-dollar restriction, remains unspecified.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The finding reports two successful builds with different outputs and alleges no candidate failure. The written precedence rule and the edge-context rule for rule bindings do not prescribe the output of an edge assignment whose value contains a dollar reference.\",\"duplicateOf\":null,\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [
+    {
+      "id": "review-d707862c8937e0f09c3aabb6",
+      "goalId": "ninja-build",
+      "entryId": "incremental",
+      "status": "pass",
+      "detail": "[{\"target\":\"control/result\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"content\":\"payload\"},{\"target\":\".ninja-local-build-state/result\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"content\":\"payload\"}]\n[{\"target\":\"control/result\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"content\":\"payload\"},{\"target\":\".ninja-local-build-state/result\",\"exit\":0,\"signal\":null,\"stderr\":\"\",\"content\":\"payload\"}]",
+      "introducedAt": 1
+    }
+  ],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

@@ -1,0 +1,27 @@
+{
+  "requestHash": "0c7cbae64afd27530f738c72e435fbe06fb52a863990615965db04b90e5f28d8",
+  "summary": "The review found two new ambiguous differences and no new explicit violations. The three retained failures still block acceptance. No new probes were published.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "collection-builtins",
+      "requirementQuote": "Support length on strings (Unicode code points), arrays and objects; keys on objects sorted lexicographically for ASCII keys; sort and unique on arrays of same-type numbers or strings; sort_by(.field) and group_by(.field) on object arrays with same-type scalar keys; add on a nonempty homogeneous number or string array. String sort and unique use Unicode scalar code point lexicographic order. Constructor expressions may contain parenthesized or piped combinations of all supported operators.",
+      "expected": "On input {\"a\":null}, the piped single-valued constructor filter `{a: .a | . // 4}` should emit {\"a\":4} under the written composition requirement.",
+      "observed": "With -c, the candidate emitted {\"a\":4} and exited 0. The reference exited 3 with an unexpected // syntax diagnostic. Both adapters emitted {\"a\":4} and exited 0 for `{a: (.a | . // 4)}`.",
+      "scopeJustification": "The candidate satisfies the written constructor composition requirement. The reference imposes a grouping restriction that the goal does not state.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "jq-cli",
+      "entryId": "exit-errors",
+      "requirementQuote": "Normal successful execution exits 0. -e exits 0 if the last result is neither false nor null, 1 if it is false or null, and 4 if the filter produced no result. Malformed JSON input, invalid filter syntax, and division by zero exit nonzero and produce a nonempty diagnostic on stderr; exact diagnostic wording and non--e error codes are unspecified.",
+      "expected": "With -c, filter `(1,2) | 1/(2-.)` on input `[]` must exit nonzero with a division-by-zero diagnostic. Whether the earlier result `1` must appear on stdout is unspecified.",
+      "observed": "The candidate exited 2 with a division-by-zero diagnostic and empty stdout. The reference emitted `1`, then exited 5 with a division-by-zero diagnostic.",
+      "scopeJustification": "Both adapters meet the explicit error requirements. The stream and error requirements do not settle whether already computed results must be written before a later evaluation error.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

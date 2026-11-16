@@ -1,0 +1,10 @@
+{
+  "goalId": "mermaid-renderer",
+  "entryId": "sequence",
+  "requirementQuote": "Render sequenceDiagram with participant NAME or participant NAME as Alias, ordered messages A->>B: Text and A-->>B: Text, and self messages. Participant headings occupy distinct horizontal positions. Messages appear in source order vertically and display their text. Directed messages have arrowheads; ->> is solid and -->> is dashed. No activations, create/destroy, or sequence numbers are required.",
+  "expected": "For `sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nA-->>B: Dispatch`, display Dispatch on a dashed directed arrow from Sender to Receiver.",
+  "observed": "The candidate displays Sender, Receiver, an extra participant A-, and Dispatch. The SVG contains zero dashed arrow-bearing strokes. The public reference displays one dashed arrow-bearing stroke. The otherwise identical solid control `A->>B: Dispatch` rendered on both targets with zero dashed arrow-bearing strokes.",
+  "scopeJustification": "The requirement explicitly shows the compact `A-->>B: Text` form and requires that `-->>` be dashed. The probe checks the rendered stroke without relying on SVG classes or path geometry.\n[SCOPE_V3]{\"kind\":\"probe-assumption\",\"reason\":\"The contract explicitly requires compact A-->>B syntax to render a dashed arrow from Sender to Receiver. The probe only counts selected SVG elements that have both marker-end and stroke-dasharray. A compliant renderer can draw the arrowhead separately or construct the shaft from individual segments. The probe also does not check the arrow's endpoints or reject the reported extra A- participant, so its assertion does not establish the claimed failure.\",\"duplicateOf\":null,\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": "compact-dashed.mjs"
+}

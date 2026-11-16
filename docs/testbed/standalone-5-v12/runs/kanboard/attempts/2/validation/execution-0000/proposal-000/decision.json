@@ -1,0 +1,20 @@
+{
+  "disposition": "accepted",
+  "id": "review-effdf50d917f037e269f7fde",
+  "attempt": 2,
+  "index": 0,
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+    "expected": "An authenticated batch containing two getAllProjects calls with empty named params and IDs 72 and \"second\" returns two successful response objects with those IDs and empty project lists.",
+    "observed": "Both targets passed the standalone getAllProjects control with id 71. The candidate returned a single -32600 Invalid Request error with a null ID for the batch. The reference returned both requested results with their matching IDs.",
+    "scopeJustification": "The named JSON-RPC 2.0 protocol defines a batch as an array of requests. The probe uses only the required getAllProjects method and accepts either response order.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The written JSON-RPC 2.0 requirement covers batches of valid calls and requires each response to preserve its request ID. The probe uses the documented launch command and public endpoint and accepts either response order. The reported single invalid-request error fails that requirement. The probe checks that both results are arrays but does not check that they are empty; that omission does not affect the reported rejection of the batch.\",\"duplicateOf\":null,\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "rpc-batch.mjs"
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v12/runs/kanboard/attempts/2/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "168c45d7c6c45be75d247cc3c8fad4df129a80c0515acf9385964bd19b563cec"
+}

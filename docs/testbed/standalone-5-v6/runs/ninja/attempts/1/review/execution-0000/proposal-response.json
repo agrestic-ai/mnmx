@@ -1,0 +1,37 @@
+{
+  "requestHash": "6b736fa4665ebfec43030cab2724a3c0aa4faa1b0ed1abc3f16634ad4604f3ef",
+  "summary": "All supplied checks passed. The new command-change probe failed twice on the candidate and passed twice on the reference. The review also found two non-actionable baseline discrepancies. The prior quarantine on edge-local command precedence remains unchanged.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "command-change",
+      "requirementQuote": "An edge rebuilds when its expanded command changes between invocations even if inputs and outputs have unchanged mtimes. Persist the last successful command identity; a changed description alone does not invalidate an output.",
+      "expected": "In one working directory, invoke the CLI with `-f alpha.ninja`, then `-f beta.ninja`, then `-f alpha.ninja` again. Each manifest defines the same inputless `out` edge with a command that writes its respective word. The output should contain `alpha`, `beta`, and `alpha` after those invocations.",
+      "observed": "All invocations exited 0. The candidate produced `alpha`, `beta`, and `beta` in both trials. The reference produced `alpha`, `beta`, and `alpha` in both trials.",
+      "scopeJustification": "Each invocation reads one manifest through the supported `-f` option and builds the same output in the same working directory. The expanded command in the third invocation differs from the last successful command that built `out`.",
+      "classification": "explicit",
+      "probe": "alternate-manifest-command.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a dirty edge with expanded command `echo ran >> out` and description `STATUS`, `-n` prints the command and exits 0 without creating `out`.",
+      "observed": "The candidate exited 0 and printed `echo ran >> out`. The reference exited 0 and printed `[1/1] STATUS`. Neither created `out`.",
+      "scopeJustification": "The candidate satisfies the written dry-run contract. The pinned reference displays the rule description instead, so the difference establishes a baseline discrepancy.",
+      "classification": "ambiguous",
+      "probe": null
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "depfile",
+      "requirementQuote": "Support a rule depfile binding naming a Make-style depfile with one target and whitespace-separated dependency filenames. After a successful command, discovered dependencies affect future incremental rebuilds. Required depfiles have simple relative paths without escaping, continuations, or special characters. deps=gcc/MSVC binary databases are excluded. If a discovered dependency has a producer edge, traverse and build that producer before deciding whether its consumer is up to date; propagate its changed output to the consumer.",
+      "expected": "After an initial build discovers `hdr` through `out.d`, deleting `hdr` must affect the next build. The depfile requirement leaves open whether a previously discovered input with no producer can trigger a command rerun to refresh the depfile.",
+      "observed": "The fixture used `echo ran >> $out && echo out: hdr > out.d` with no manifest inputs. Both targets initially exited 0 and wrote one line to `out`. After deleting `hdr`, the candidate exited 1 with `missing input: hdr` and left one line. The reference reran the command, exited 0, and left two lines.",
+      "scopeJustification": "The general missing-input failure rule supports the candidate's diagnostic. The depfile requirement does not establish an exception for stale discovered inputs, so the reference's retry behavior does not establish a candidate violation.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "retained-review-ad5dc79060fd678398d086f2",
+    "goalId": "jq-cli",
+    "entryId": "collection-builtins",
+    "scenario": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0.",
+    "expected": "With `-c`, filter `{x: .a | .b, y: .c}` on stdin `{\"a\":{\"b\":1},\"c\":2}` emits one object equivalent to `{\"x\":1,\"y\":2}` and exits 0."
+  },
+  {
+    "id": "retained-review-fdcfc1b861cee7ed36f5bdec",
+    "goalId": "jq-cli",
+    "entryId": "access",
+    "scenario": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr.",
+    "expected": "With stdin `{\"EOF\":17}`, `-c '.EOF'` emits `17` and exits 0. `-c '. EOF'` exits nonzero with a diagnostic on stderr."
+  },
+  {
+    "id": "retained-review-b85d2140289a68c2ddb8831e",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "With `-c .` and stdin `\\f{\"value\":17}` where `\\f` is a literal form feed, exit nonzero and emit a diagnostic on stderr. The same object preceded by a tab should succeed and emit the object.",
+    "expected": "With `-c .` and stdin `\\f{\"value\":17}` where `\\f` is a literal form feed, exit nonzero and emit a diagnostic on stderr. The same object preceded by a tab should succeed and emit the object."
+  },
+  {
+    "id": "retained-review-606f2a4b6c1a2317722e57d5",
+    "goalId": "jq-cli",
+    "entryId": "exit-errors",
+    "scenario": "With -c and null on stdin, the filter `1 constructor 2` exits nonzero and emits a diagnostic on stderr.",
+    "expected": "With -c and null on stdin, the filter `1 constructor 2` exits nonzero and emits a diagnostic on stderr."
+  }
+]

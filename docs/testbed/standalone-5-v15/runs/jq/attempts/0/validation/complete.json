@@ -1,0 +1,47 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "7d914f03da1e78c5d815b75cd1514cb6d5ee283d39d5631f22038fa7452750aa",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-2ed2d9eb5ad980cf7c2fc823",
+        "attempt": 0,
+        "index": 0,
+        "goalId": "jq-cli",
+        "entryId": "arithmetic",
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "requirementQuote": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit. Unary minus negates a numeric expression, including a property access. Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22. Ordinary precedence places multiplication/division above addition/subtraction and unary minus above them.",
+          "expected": "With -c, filter map(\"[\" + . + \"]\") and stdin [\"a\",\"b\"] should exit 0 and emit the single JSON value [\"[a]\",\"[b]\"].",
+          "observed": "The candidate exited 2 with empty stdout and stderr `jq: invalid expression`. The pinned reference exited 0 and emitted [\"[a]\",\"[b]\"]. Both passed the control map(\"L\" + . + \"R\"), emitting [\"LaR\",\"LbR\"].",
+          "scopeJustification": "The README explicitly includes JSON string literals and arbitrary composition within the listed subset. This probe combines map and string concatenation; the bracket characters are literal data, and the filter uses neither property indexing nor an excluded syntax feature.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract allows JSON string literals and arbitrary composition of map and string concatenation. The quoted brackets are string data, so the filter must succeed and emit the stated array as one JSON value. The reported exit 2 violates that requirement. The probe uses argv[2] and the documented index.mjs CLI for both targets.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "map-punctuation-string-literals.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v15/runs/jq/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "ccba7f662b8f5fdee1749166ebc5a98120557fcfec1df98abe48b5aada1b0125"
+      }
+    ],
+    "quarantined": [
+      {
+        "index": 1,
+        "finding": {
+          "goalId": "jq-cli",
+          "entryId": "arithmetic",
+          "requirementQuote": "Support +, -, *, / on finite small numbers, string concatenation with +, array concatenation with +, and null + value yielding value. Arithmetic inputs remain within exactly representable integer bounds except ordinary finite fractional division; division by zero fails with nonzero exit. Unary minus negates a numeric expression, including a property access. Binary operators evaluate each operand against the same input and emit the Cartesian product with right-operand results outermost and left-operand results innermost: (1,2)+(10,20) emits 11,12,21,22. Ordinary precedence places multiplication/division above addition/subtraction and unary minus above them.",
+          "expected": "For stdin [0,1], the filter (1 / .[0]) + (.[] | select(. > 1)) produces no JSON values. If both operands must be evaluated even when one stream is empty, division by zero also requires a nonzero exit.",
+          "observed": "The candidate exited 2 with no output and stderr `jq: division by zero`. The pinned reference exited 0 with no output and no diagnostic.",
+          "scopeJustification": "The candidate follows the reading that each operand is evaluated. The written goal specifies Cartesian result order but does not settle whether an empty right stream can prevent evaluation of the left operand. The reference discrepancy does not establish a candidate defect or call for a repair.\n[SCOPE_V3]{\"kind\":\"baseline-defect\",\"reason\":\"The finding alleges no candidate failure. The candidate emitted no values and reported division by zero with a nonzero exit, consistent with evaluating both operands. The reference's successful empty result does not establish a contractual requirement to skip the left operand when the right stream is empty.\",\"duplicateOf\":null,\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

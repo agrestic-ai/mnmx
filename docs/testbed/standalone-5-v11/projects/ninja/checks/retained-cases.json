@@ -1,0 +1,163 @@
+[
+  {
+    "id": "retained-review-3f3dbb7118f2db65a6a0342f",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second.",
+    "expected": "After the initial build of out through source → alias1 → alias2 → out, updating source to newer content rebuilds out so it contains second."
+  },
+  {
+    "id": "retained-review-f02901a8ae51170c1d79e6af",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "scenario": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output.",
+    "expected": "With global `__proto__ = global` and an edge binding `__proto__ = local` on the second output, a shared rule expanding `${__proto__}` writes global to global-output and local to edge-output."
+  },
+  {
+    "id": "retained-review-d005c38fec9d94a6302b2222",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation.",
+    "expected": "Two default targets named ordinary and __proto__, each built by a command that appends one line to its output, retain one line each after an unchanged second invocation."
+  },
+  {
+    "id": "retained-review-aad9376f8c1da3b752fa1cde",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp.",
+    "expected": "After the initial build writes first to mid and final, deleting mid and changing the generator's payload to second should regenerate mid and rebuild final. Both files should contain second even when the generator restores mid's older timestamp."
+  },
+  {
+    "id": "retained-review-e2afdafee58f78e1dd57c8d2",
+    "goalId": "ninja-build",
+    "entryId": "order-only",
+    "scenario": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`.",
+    "expected": "With `build alias: phony || mid` and `build final: record alias`, changing `src` and backdating `mid` should regenerate `mid` with `second` while leaving the single `ran` line in `final`."
+  },
+  {
+    "id": "retained-review-137e236524291c06fcdc84fe",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation.",
+    "expected": "Two edges run `printf payload >> $out` for the declared outputs `ordinary` and `.ninja-rebuild-state.json`. Both files should contain exactly `payload` after the initial build and the unchanged second invocation."
+  },
+  {
+    "id": "retained-review-8ebade53661f13018e73795c",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "For `build a b: pair` and `build final: consumer a`, an unchanged second invocation executes no commands. The producer sets `a` to January 1 and `b` to January 3, 2020, and the consumer sets `final` to January 2.",
+    "expected": "For `build a b: pair` and `build final: consumer a`, an unchanged second invocation executes no commands. The producer sets `a` to January 1 and `b` to January 3, 2020, and the consumer sets `final` to January 2."
+  },
+  {
+    "id": "retained-review-538b098d836005e9519c7696",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "With `build stamp: phony` and `build out: append stamp`, an unchanged invocation leaves one line in `out`. When the on-disk `stamp` becomes 20 seconds newer than `out`, the command appends a second line.",
+    "expected": "With `build stamp: phony` and `build out: append stamp`, an unchanged invocation leaves one line in `out`. When the on-disk `stamp` becomes 20 seconds newer than `out`, the command appends a second line."
+  },
+  {
+    "id": "retained-review-20c53cfd83f8c99d0f1c78ea",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "For `build out: copy .ninja-rebuild-state.json` with `command = cp $in $out`, the first build copies `user-owned input\\n`. The source remains intact and an unchanged second invocation leaves the same content in `out`.",
+    "expected": "For `build out: copy .ninja-rebuild-state.json` with `command = cp $in $out`, the first build copies `user-owned input\\n`. The source remains intact and an unchanged second invocation leaves the same content in `out`."
+  },
+  {
+    "id": "retained-review-bc1cc16df1ee2142bf6159a4",
+    "goalId": "ninja-build",
+    "entryId": "implicit",
+    "scenario": "With `build out: make | header` and a depfile containing `out: header`, the first build succeeds and the unchanged build does no work. After `header` is deleted, the CLI exits nonzero with a diagnostic because `header` is a declared implicit input with no producer.",
+    "expected": "With `build out: make | header` and a depfile containing `out: header`, the first build succeeds and the unchanged build does no work. After `header` is deleted, the CLI exits nonzero with a diagnostic because `header` is a declared implicit input with no producer."
+  },
+  {
+    "id": "retained-review-b0d87b68a12612ed326521c7",
+    "goalId": "ninja-build",
+    "entryId": "depfile",
+    "scenario": "Two edges copy `src` into their outputs and each writes a Make-style depfile selected by an edge binding. `control.d` should list `src` for `control`, and `.ninja-rebuild-state.json` should list `src` for `out`. Both depfiles and output contents should remain intact after an unchanged invocation.",
+    "expected": "Two edges copy `src` into their outputs and each writes a Make-style depfile selected by an edge binding. `control.d` should list `src` for `control`, and `.ninja-rebuild-state.json` should list `src` for `out`. Both depfiles and output contents should remain intact after an unchanged invocation."
+  },
+  {
+    "id": "retained-review-7c9dc5852ee3bd685ed051b4",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "After an initial successful build, a newer input triggers the same command again. If it copies the input to the output and then fails because an undeclared guard file is absent, the next invocation must retry and fail while the guard remains absent. Restoring the guard allows the build to succeed.",
+    "expected": "After an initial successful build, a newer input triggers the same command again. If it copies the input to the output and then fails because an undeclared guard file is absent, the next invocation must retry and fail while the guard remains absent. Restoring the guard allows the build to succeed."
+  },
+  {
+    "id": "retained-review-db20bc18a8e03868e7220a42",
+    "goalId": "ninja-build",
+    "entryId": "command-change",
+    "scenario": "In one working directory, invoke the CLI with `-f alpha.ninja`, then `-f beta.ninja`, then `-f alpha.ninja` again. Each manifest defines the same inputless `out` edge with a command that writes its respective word. The output should contain `alpha`, `beta`, and `alpha` after those invocations.",
+    "expected": "In one working directory, invoke the CLI with `-f alpha.ninja`, then `-f beta.ninja`, then `-f alpha.ninja` again. Each manifest defines the same inputless `out` edge with a command that writes its respective word. The output should contain `alpha`, `beta`, and `alpha` after those invocations."
+  },
+  {
+    "id": "retained-review-32ee371358300e2e39f9b961",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "scenario": "With a producer declared as `build dir: prepare`, requesting `out` from `build out: consume || dir/` should run the producer first and write `payload\\n` to `out`, as the `|| dir` control does.",
+    "expected": "With a producer declared as `build dir: prepare`, requesting `out` from `build out: consume || dir/` should run the producer first and write `payload\\n` to `out`, as the `|| dir` control does."
+  },
+  {
+    "id": "retained-review-c0ae44ca7dfee4dbb1d0d256",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "With `src` containing `payload\\n`, `p0` depending on `src`, and `p1` through `p6000` each depending on the previous phony target, a default build of `out6000` depending on `p6000` should exit 0 and write `payload\\n` to `out6000`.",
+    "expected": "With `src` containing `payload\\n`, `p0` depending on `src`, and `p1` through `p6000` each depending on the previous phony target, a default build of `out6000` depending on `p6000` should exit 0 and write `payload\\n` to `out6000`."
+  },
+  {
+    "id": "retained-review-50ec236bdb48f8de634c61de",
+    "goalId": "ninja-build",
+    "entryId": "manifest",
+    "scenario": "When `build directory: make_dir` produces a directory and `build result: check_dir directory/` consumes it, building the default target `result` recreates the directory if absent and writes `ready\\n` to `result`. The explicit CLI target `directory/` also resolves to the declared output.",
+    "expected": "When `build directory: make_dir` produces a directory and `build result: check_dir directory/` consumes it, building the default target `result` recreates the directory if absent and writes `ready\\n` to `result`. The explicit CLI target `directory/` also resolves to the declared output."
+  },
+  {
+    "id": "retained-review-0b2792acc31d22e0b11a3ad9",
+    "goalId": "ninja-build",
+    "entryId": "order-only",
+    "scenario": "With `build alias: phony || stage` and `build out: finish alias`, deleting `stage` regenerates it and leaves `out` with one line.",
+    "expected": "With `build alias: phony || stage` and `build out: finish alias`, deleting `stage` regenerates it and leaves `out` with one line."
+  },
+  {
+    "id": "retained-review-09915f7551020a5c9bbfda58",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "With `build present absent: phony`, a consumer of `absent` runs on both invocations even though `present` exists. The independent control consumer runs once.",
+    "expected": "With `build present absent: phony`, a consumer of `absent` runs on both invocations even though `present` exists. The independent control consumer runs once."
+  },
+  {
+    "id": "retained-review-579899773ba676c0702bd356",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "For `build stamp: phony` and `build out: consume stamp`, the initial build appends one line to `out`. The unchanged build leaves one line. Once the existing file `stamp` is 20 seconds newer than `out`, the consumer appends a second line.",
+    "expected": "For `build stamp: phony` and `build out: consume stamp`, the initial build appends one line to `out`. The unchanged build leaves one line. Once the existing file `stamp` is 20 seconds newer than `out`, the consumer appends a second line."
+  },
+  {
+    "id": "retained-review-41ccc9442463fd2dbc07ae37",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "For `build a b: pair source`, `build alias: phony b`, and `build out: consume alias`, keep `source` older than both producer outputs and `b` older than `out`. Making the unconsumed sibling `a` newer than `out` should leave `out` at one line.",
+    "expected": "For `build a b: pair source`, `build alias: phony b`, and `build out: consume alias`, keep `source` older than both producer outputs and `b` older than `out`. Making the unconsumed sibling `a` newer than `out` should leave `out` at one line."
+  },
+  {
+    "id": "retained-review-5275db8f053bd6942e7c0839",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "With `build a b: pair` and `build final: copy b`, updating `b` to contain `new` and giving it an mtime 20 seconds newer than `final` should rebuild `final` with content `new`. The older sibling `a` should remain unchanged.",
+    "expected": "With `build a b: pair` and `build final: copy b`, updating `b` to contain `new` and giving it an mtime 20 seconds newer than `final` should rebuild `final` with content `new`. The older sibling `a` should remain unchanged."
+  },
+  {
+    "id": "retained-review-9b10e1e89964c730d8a06352",
+    "goalId": "ninja-build",
+    "entryId": "incremental",
+    "scenario": "Two inputless edges each append one line and set their output mtime. The epoch output uses January 1, 1970 UTC and the control uses January 2, 1970 UTC. Both outputs should still contain exactly one line after an unchanged second invocation.",
+    "expected": "Two inputless edges each append one line and set their output mtime. The epoch output uses January 1, 1970 UTC and the control uses January 2, 1970 UTC. Both outputs should still contain exactly one line after an unchanged second invocation."
+  },
+  {
+    "id": "retained-review-fcd177b882b4c7294abf1d57",
+    "goalId": "ninja-build",
+    "entryId": "graph",
+    "scenario": "With `build force: phony` and `build alias: phony force`, both a command depending directly on `force` and a command depending on `alias` should append a second line on the second invocation. An independent command should leave its output at one line.",
+    "expected": "With `build force: phony` and `build alias: phony force`, both a command depending directly on `force` and a command depending on `alias` should append a second line on the second invocation. An independent command should leave its output at one line."
+  }
+]

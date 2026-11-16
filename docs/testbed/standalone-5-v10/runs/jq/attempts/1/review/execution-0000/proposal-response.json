@@ -1,0 +1,17 @@
+{
+  "requestHash": "f1de8101230966db94529113d83f2721a8995095018675e2212a29e26c765487",
+  "summary": "The candidate rejects a parenthesized negative array index. The probe failed twice against the candidate and passed twice against the pinned reference. The constructor fallback ambiguity remains covered by prior quarantine quarantine-8916b3557682ecbf5cf823ec.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "jq-cli",
+      "entryId": "access",
+      "requirementQuote": "Identity ., dot property access and nested dot properties, quoted bracket property access, and integer array indexing including negative indices work on ordinary JSON values. Missing object properties and out-of-range array indices yield null. No prototype-inherited properties exist in JSON objects. Dot property names may equal operator keywords such as and, or, true, false and null. A dot property token requires adjacency: .name is property access, while . name is invalid syntax. Whitespace may otherwise separate complete tokens.",
+      "expected": "With -c and input [{\"score\":7},{\"score\":12}], both .[-1].score and .[(-1)].score emit 12 and exit 0.",
+      "observed": "Both targets emitted 12 and exited 0 for .[-1].score. For .[(-1)].score, the candidate exited 2 with empty stdout and stderr \"jq: expected num\\n\". The reference emitted 12 and exited 0.",
+      "scopeJustification": "The access entry requires negative integer indexing and the streams entry states \"Parentheses group expressions.\" The grouped operand is the same single negative integer as in the control. The probe exercises literal indexing followed by dot access.",
+      "classification": "explicit",
+      "probe": "parenthesized-integer-index.mjs"
+    }
+  ]
+}

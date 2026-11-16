@@ -1,0 +1,37 @@
+{
+  "requestHash": "509e14bf830bf59f423fb4c5c5f4c3e71eaa0a585ac5df8c065ec6dbffe3f8d2",
+  "summary": "Found two new candidate defects. Each probe failed twice on the candidate and passed twice on the pinned reference. A separate dry-run discrepancy affects only the reference. Existing retained failures already block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "ninja-build",
+      "entryId": "manifest",
+      "requirementQuote": "Read build.ninja in the working directory, or -f FILE. Parse blank lines/comments, top-level variable assignments, rule NAME blocks with indented command and description bindings, build OUT...: RULE INPUT... edges, indented edge variable bindings, and default TARGET... statements. Expand $name and ${name}, $in (explicit inputs) and $out; an edge binding overrides the global binding. Execute commands through the local shell in the working directory. Scoped paths/variable values contain no whitespace or dollars except the command executable may be shell-quoted. An unbraced variable name consists of letters, digits, underscore and hyphen; a following dot terminates it, so $stem.txt concatenates the expanded stem and literal .txt. ${name} explicitly delimits a variable. Normalize ordinary relative path aliases such as ./out and out to the same graph node; absolute paths, symlink resolution and parent-directory traversal are excluded.",
+      "expected": "With `stem.ext = global` at top level and `stem.ext = local` on one edge, a rule using `${stem.ext}` writes `global` on the ordinary edge and `local` on the overriding edge.",
+      "observed": "The candidate passed the `stem` control. It exited 1 with `invalid manifest line: stem.ext = global` for the dotted binding and created neither output. The reference exited 0 and wrote both expected values.",
+      "scopeJustification": "The dot terminates an unbraced reference. Braces explicitly delimit the full name, and the fixture exercises the required global and edge binding precedence with plain values.",
+      "classification": "explicit",
+      "probe": "braced-dotted-variable.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "order-only",
+      "requirementQuote": "Support order-only inputs after ||. Build them before the edge, but their modification alone does not dirty an already-built output; they are excluded from $in.",
+      "expected": "With `build force: phony`, `build ordinary: phony force`, and `build ordered: phony || force`, the second unchanged invocation reruns the command consuming `ordinary` and leaves the output consuming `ordered` at one line.",
+      "observed": "Both CLIs wrote one line per output initially. The candidate appended a second line to both outputs on the unchanged invocation. The reference appended a second line only to the output consuming `ordinary`. Both invocations exited 0 and `force` stayed absent.",
+      "scopeJustification": "The order-only link is on a phony alias and no file changes between invocations. This tests propagation of the absent phony node’s always-dirty status through the alias, a different behavior from the retained failures involving rebuilt order-only producer commands.",
+      "classification": "explicit",
+      "probe": "phony-order-only-force.mjs"
+    },
+    {
+      "goalId": "ninja-build",
+      "entryId": "dry-run",
+      "requirementQuote": "-n prints the commands that would need execution and exits successfully for a valid build graph without running them or producing output artifacts. It respects requested/default targets and still validates the graph.",
+      "expected": "For a missing `out` whose rule has `command = echo payload > $out` and `description = HI`, `-n` prints the expanded command and leaves `out` absent.",
+      "observed": "Both CLIs exited 0 and left `out` absent. The candidate printed `echo payload > out`. The reference printed `[1/1] HI` and omitted the command.",
+      "scopeJustification": "The candidate satisfies the written dry-run requirement. The reference substitutes the description for the command, so this baseline discrepancy requires no candidate change.",
+      "classification": "ambiguous",
+      "probe": null
+    }
+  ]
+}

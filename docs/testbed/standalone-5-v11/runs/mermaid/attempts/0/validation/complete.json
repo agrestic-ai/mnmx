@@ -1,0 +1,49 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "809dd90376ed41d0d46abf08b5ea8b7d6016e1a94c0e8ade27941abf3a7a8094",
+  "result": {
+    "accepted": [
+      {
+        "id": "review-fd23184c24eec3e12eb805b8",
+        "attempt": 0,
+        "index": 0,
+        "goalId": "mermaid-renderer",
+        "entryId": "api",
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "api",
+          "requirementQuote": "A locally served root index.html exposes window.mermaid.initialize(config) and asynchronous window.mermaid.render(id, source), resolving to an object with svg text. The returned SVG is self-contained, parses in a browser, has positive nonzero dimensions, and visibly contains the supplied diagram labels. No external network or Mermaid implementation dependency is required at runtime.",
+          "expected": "Chromium parses the returned SVG and finds both the short loop label and the enclosed message.",
+          "observed": "With `sequenceDiagram\\nparticipant A as Sender\\nparticipant B as Receiver\\nloop Until confirmed\\nA->>B: Deliver\\nend`, Chromium's SVG XML parser rejected the candidate output. The loop label element has duplicate `text-anchor` attributes. The same message without the loop parsed successfully. The reference returned valid SVG containing `Until confirmed` and `Deliver`.",
+          "scopeJustification": "The API explicitly requires browser-parseable SVG, and the notes requirement includes loops. The short label isolates malformed SVG from the retained long-label clipping failure.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract requires browser-parseable SVG for loops and requires both the loop label and enclosed message to appear. The reported duplicate attribute causes Chromium to reject the SVG before the probe checks label text. The label check permits a loop prefix or bracket decoration.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "loop-svg-xml.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+        "sha256": "a079c2d1be9965d7f7fa8925b928d6d636da18cc4b95a284a565ef51af619126"
+      },
+      {
+        "id": "review-4ef7c80e38fd5dd4833839ce",
+        "attempt": 0,
+        "index": 1,
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "flow",
+          "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+          "expected": "Render `Check [draft] --> final` as literal node-label text and `Done` as the destination label.",
+          "observed": "`flowchart LR\\nA[\"Check [draft] --> final\"] --> B[Done]` rejected with `Error: Invalid node` on the candidate. Removing the inner square brackets produced both labels on the candidate, and the reference rendered both labels with the inner brackets intact.",
+          "scopeJustification": "The square brackets occur inside an explicitly supported double-quoted label. The outer node delimiters are balanced, and the arrow inside the quotes is literal text.\n[SCOPE_V3]{\"kind\":\"none\",\"reason\":\"The contract supports double-quoted node labels, treats the quoted arrow token as literal text, and limits the cited malformed-bracket rule to unquoted syntax. The inner brackets are part of the quoted label and the outer node delimiters are balanced. The reported public render call rejects before the probe checks either label.\",\"duplicateOf\":null,\"actionable\":true}",
+          "classification": "explicit",
+          "probe": "quoted-brackets.mjs"
+        },
+        "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/standalone-5-v11/runs/mermaid/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+        "sha256": "f0ece21f9af559ccb46572abd83387f36fa9510dd4819ce50b85f1b12c2da267"
+      }
+    ],
+    "quarantined": [],
+    "complete": true,
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}
