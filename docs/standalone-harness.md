@@ -207,3 +207,24 @@ Program filenames do not derive from untrusted case IDs. The harness verifies
 the entire materialized directory after the agent returns and rejects any
 mutation. Initial builds and reviews receive no such directory. This avoids
 requiring builders to copy inline source before executing regression checks.
+
+## Persistent scope history
+
+Harness 0.5.1 adds opt-in `scopeLedger: true` or `{file, sha256}`. It binds reviewer
+interpretations to the unchanged goal bundle and explicit expectation identities,
+exports sealed decisions with `scope-export`, and carries them into fresh runs.
+A conflicting scope interpretation stays quarantined until a separately reviewed
+input revision is imported. Initial builders never receive the history. Reports
+separate observed gate acceptance from unresolved scope; a passing run is not a
+convergence claim.
+
+Use `scope-revise` to append a reviewed decision to a new ledger file, not to alter
+an old run. This CLI records provenance but does not authenticate the reviewer or
+automatically resolve requirements. Existing configurations remain compatible.
+The cohort helper carries enabled history and rejects conflicting retained gates;
+legacy cohorts require an explicit mapping/migration before opting in. See the
+[configuration, review contract, commands and trust boundaries](../packages/harness/README.md#carry-scope-decisions-between-runs-opt-in).
+
+Pending scope conflicts survive later observations and same-disposition reviews;
+only a linked reviewed revision clears them. Version 0.5.1 fixes the earlier
+0.5.0 implementation, whose preserved proof remains historical evidence.

@@ -31,7 +31,7 @@ Then install both actual generated tarballs from another project:
 
 ```sh
 cd /path/to/your-project
-npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.4.2.tgz
+npm install --save-dev /tmp/agrestic-packages/agrestic-engine-0.1.0.tgz /tmp/agrestic-packages/agrestic-harness-0.5.1.tgz
 npx --no-install agrestic-harness --help
 ```
 
@@ -481,3 +481,85 @@ The schema helper accepts `responseSchema('review', {goals: specs, ...options})`
 Without `goals`, it retains its generic form. Runtime validation for custom
 adapters remains backward-compatible with nonempty exact acceptance substrings;
 canonical provider schemas do not retroactively invalidate historical responses.
+
+### Carry scope decisions between runs (opt-in)
+
+Set `"scopeLedger": true` on a new run to record scope history, or import an
+export with `"scopeLedger": {"file":"./scope-ledger.json","sha256":"…"}`.
+This requires `reviewerProbes`. The complete goal bundle (including README)
+must match exactly. The harness snapshots and pins the ledger, supplies history
+only to reviewers, and derives exports from sealed validation stages:
+
+```sh
+agrestic-harness scope-export RUN_DIRECTORY --output NEW_LEDGER.json
+```
+
+Exports must be outside the preserved run and cannot overwrite a file. Use an
+export as the next run's input; never edit a run's frozen snapshot. Resume checks
+both the snapshot and imported source. Existing no-ledger configurations keep
+their behavior.
+
+Every finding in ledger mode includes a `scope` object:
+
+```json
+{
+  "expectationId": "rpc.batch",
+  "expectation": "Accept arrays of valid calls as a batch.",
+  "basis": "requirement",
+  "newExpectationReason": "Distinct from the single-request operation.",
+  "reconsiderationReason": null
+}
+```
+
+Reuse the ID and expectation text when rewriting a probe for the same behavior.
+A new expectation requires a reason distinguishing it from existing ones.
+`basis` is `requirement`, `probe-assumption`, or `original-defect`. The latter
+two are evaluator observations, not binding exclusions. A probe failing on the
+original is separately recorded as `original-failed`; that does not prove an
+upstream defect. Exact aliases and relabeled IDs are rejected. Arbitrary
+semantic paraphrases cannot be matched mechanically: this mapping is an explicit
+reviewer responsibility, not a semantic-deduplication guarantee. Uncertain or
+missing mappings do not admit a gate; malformed mappings require evidence
+correction.
+
+A conflicting `required`, `ambiguous`, or `excluded` interpretation is quarantined
+as `scope-conflict`, with a linked unresolved record. `reconsiderationReason`
+proposes a change but cannot authorize it. No conflicting probe becomes repair
+feedback. `report.scope` exposes unresolved expectations separately from observed
+acceptance: a run may pass its current gates while `scopeResolved` is false.
+That is not convergence. A fresh reviewer cannot erase unresolved history by returning no findings,
+reaffirming the previous requirement, or adding a probe-assumption/original-failed
+observation. Pending conflicts remain latched across the complete decision chain
+until an explicit reviewed input revision. Import validation rejects attempts to
+reset that latch with an ordinary binding review record.
+
+Reconsideration requires a separately reviewed input revision. Prepare a JSON
+file with `expectationId`, `disposition` (`required`, `ambiguous`, or `excluded`),
+`rationale`, `reviewer`, `evidence`, and `source`, then run:
+
+```sh
+agrestic-harness scope-revise LEDGER.json GOALS_DIRECTORY REVISION.json --output REVISED.json
+```
+
+This appends a linked record, preserves every earlier decision and writes a new
+file. Import the new file in a **new run**. The CLI records reviewer identity and
+evidence; it does not authenticate them or call an adjudicator. Reviewed revisions
+are trusted configuration, like goals and check registries. Do not fabricate an
+approval or use this command as automatic self-approval by the proposing reviewer.
+An accepted revision still requires normal executable validation against both
+original and candidate before a new probe can become a gate.
+
+Command adapters must preserve the finding's `scope` object and pass the supplied
+ledger/instructions to any separate scope adjudicator. When that adjudicator
+changes a finding to a probe-assumption or original-defect observation, it must
+update `scope.basis` as well as classification. Generic Codex adapters receive
+this contract directly. Instruction-only read isolation remains unchanged.
+
+The cohort `advance.mjs` helper carries history automatically for ledger-enabled
+runs, pins its new input, and checks retained gates against that history. A gate
+without an explicit mapping, with a non-required effective decision, or with an
+unresolved conflict stops preparation. Old no-ledger experiments are not silently
+migrated: mapping their retained gates and resolving historical contradictions
+requires a reviewed migration before enabling this option. Extra probe admissions
+must already have compatible identities in the imported history. The helper does
+not automatically merge divergent scope ledgers or discard contradictory gates.

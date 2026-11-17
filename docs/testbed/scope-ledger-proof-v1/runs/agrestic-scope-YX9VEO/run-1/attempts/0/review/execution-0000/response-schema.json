@@ -1,0 +1,125 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requestHash": {
+      "type": "string",
+      "const": "863f67a4159ab6beeb5a1edbf9818a96ef92dc87830358b32b0ee64e3016cbe2"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "goalId": {
+                "type": "string",
+                "const": "rpc"
+              },
+              "entryId": {
+                "type": "string",
+                "const": "behavior"
+              },
+              "requirementQuote": {
+                "type": "string",
+                "const": "Serve JSON-RPC 2.0 and preserve state."
+              },
+              "expected": {
+                "type": "string"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "scopeJustification": {
+                "type": "string"
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "ambiguous",
+                  "out-of-scope"
+                ]
+              },
+              "probe": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expectationId": {
+                    "type": "string",
+                    "pattern": "^[-A-Za-z0-9_.:]{1,160}$"
+                  },
+                  "expectation": {
+                    "type": "string"
+                  },
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "requirement",
+                      "probe-assumption",
+                      "original-defect"
+                    ]
+                  },
+                  "newExpectationReason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reconsiderationReason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "expectationId",
+                  "expectation",
+                  "newExpectationReason",
+                  "reconsiderationReason",
+                  "basis"
+                ]
+              }
+            },
+            "required": [
+              "goalId",
+              "entryId",
+              "requirementQuote",
+              "expected",
+              "observed",
+              "scopeJustification",
+              "classification",
+              "probe",
+              "scope"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestHash",
+    "summary",
+    "verdict",
+    "findings"
+  ]
+}

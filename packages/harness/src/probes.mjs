@@ -3,6 +3,8 @@ import {join,resolve,relative,isAbsolute} from 'node:path';
 import {read,save,hash,manifest,verify,completed} from './storage.mjs';
 import {execute} from './process.mjs';
 
+import {scopeHistory,scopeMapping,recordScope} from './scope.mjs';
+
 // Admitted probes are sourced only from sealed validation stages. There is no
 // mutable registry that can silently replace a previously accepted assertion.
 export function validationRounds(dir){
@@ -52,24 +54,27 @@ async function repeated(source,target,dir,config){
 export async function validateProposals(root,c,n,review,dir){
  const response=read(review.result.responsePath),request=read(join(review.dir,'request.json'));
  const candidate=completed(join(root,'attempts',String(n),'freeze')).result.candidate;
- const accepted=[],quarantined=[];let complete=true;
+ const accepted=[],quarantined=[],scopeDecisions=[];let complete=true;const ledger=c.scopeLedger?scopeHistory(root):null;
+ const provenance={kind:'review',source:review.dir,reviewer:c.agents.reviewer.model??'command-adapter',evidence:hash(readFileSync(review.result.responsePath))};
  for(const [index,finding] of response.findings.entries()){
   const probeDir=join(dir,'proposal-'+String(index).padStart(3,'0'));mkdirSync(probeDir);save(join(probeDir,'finding.json'),finding);
   const quarantine=(reason,detail,blocks=false)=>{if(blocks)complete=false;const row={index,finding,reason,detail,blocksAcceptance:blocks};quarantined.push(row);save(join(probeDir,'decision.json'),{disposition:'quarantined',...row});};
-  if(finding.classification!=='explicit'){quarantine(finding.classification,'Finding is not explicitly required by the frozen goals');continue;}
-  let source;try{source=probeSource(request.probes,finding.probe);}catch(e){quarantine('invalid-probe',e.message,true);continue;}
+  const remember=(disposition,rationale)=>{if(ledger)scopeDecisions.push(recordScope(ledger,finding,disposition,rationale,provenance));};
+  if(ledger){const mapping=scopeMapping(ledger,finding);if(mapping.error){quarantine('scope-unmapped',mapping.error,true);continue;}if(mapping.conflict){remember('unresolved','Proposed '+mapping.proposed+' conflicts with '+mapping.conflictDecision.id+': '+(finding.scope.reconsiderationReason??finding.scopeJustification));quarantine('scope-conflict','Scope reversal requires a separately reviewed input revision of '+mapping.conflictDecision.id);continue;}}
+  if(finding.classification!=='explicit'){remember(ledger&&finding.scope.basis!=='requirement'?finding.scope.basis:finding.classification==='ambiguous'?'ambiguous':'excluded',finding.scopeJustification);quarantine(finding.classification,'Finding is not explicitly required by the frozen goals');continue;}
+  let source;try{source=probeSource(request.probes,finding.probe);}catch(e){remember('probe-assumption',e.message);quarantine('invalid-probe',e.message,true);continue;}
   writeFileSync(join(probeDir,'source.mjs'),source,{flag:'wx'});
   const original=await repeated(source,join(root,'reference'),join(probeDir,'original'),c.reviewerProbes);
   const observed=await repeated(source,candidate,join(probeDir,'candidate'),c.reviewerProbes);
   save(join(probeDir,'comparison.json'),{original,observed});
-  if(['invalid','infrastructure','flaky'].includes(original.status)||['invalid','infrastructure','flaky'].includes(observed.status)){quarantine('unreliable-probe',JSON.stringify({original:original.status,candidate:observed.status}),true);continue;}
-  if(original.status!=='pass'){quarantine('original-failed','The same executable did not pass on the pinned original');continue;}
-  if(observed.status!=='fail'){quarantine('not-reproduced','The same executable did not fail on the candidate');continue;}
+  if(['invalid','infrastructure','flaky'].includes(original.status)||['invalid','infrastructure','flaky'].includes(observed.status)){remember('probe-assumption','Unreliable executable evidence');quarantine('unreliable-probe',JSON.stringify({original:original.status,candidate:observed.status}),true);continue;}
+  if(original.status!=='pass'){remember('original-failed','Probe failed on the pinned original; this alone does not establish an original defect or change scope');quarantine('original-failed','The same executable did not pass on the pinned original');continue;}
+  if(observed.status!=='fail'){remember('probe-assumption','Claim not reproduced on candidate');quarantine('not-reproduced','The same executable did not fail on the candidate');continue;}
   const id='review-'+hash(JSON.stringify([finding.goalId,finding.entryId,hash(source)])).slice(0,24);
   const admitted={id,attempt:n,index,goalId:finding.goalId,entryId:finding.entryId,finding,sourcePath:join(probeDir,'source.mjs'),sha256:hash(source)};
-  accepted.push(admitted);save(join(probeDir,'decision.json'),{disposition:'accepted',...admitted});
+  remember('required',finding.scopeJustification);accepted.push(admitted);save(join(probeDir,'decision.json'),{disposition:'accepted',...admitted});
  }
- return {accepted,quarantined,complete,policy:'explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment'};
+ return {accepted,quarantined,complete,...(ledger?{scopeDecisions}:{}),policy:'explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment'};
 }
 export async function runCorpus(root,c,probes,candidate,dir){
  const results=[];

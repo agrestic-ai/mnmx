@@ -74,3 +74,18 @@ test('retained infrastructure outcomes retain child stderr diagnostics without c
  const result=read(join(execution,'result.json'));result.accepted=extra.accepted;save(join(execution,'result.json'),result);rmSync(join(execution,'seal.json'));save(join(execution,'seal.json'),snapshot(execution));save(join(stage,'complete.json'),{execution:'execution-0000',sealHash:hash(readFileSync(join(execution,'seal.json'))),result});const status=read(join(extra.run,'status.json'));status.acceptedProbes=extra.accepted;save(join(extra.run,'status.json'),status);
  await assert.rejects(advance(f.prior,f.next,{extraAdmissions:extra.manifest}),/Unexpected original baseline outcome/);const rows=read(join(f.next,'projects/jq/evidence/baselines/visible/retained-visible/results.json')),row=rows.find(r=>r.id==='retained-review-external-new');assert.equal(row.status,'infrastructure');assert.match(row.detail,/controlled evaluator failure/);assert.match(row.detail,/stderr-only-diagnostic-sentinel/);assert.equal(read(join(f.next,'preparation.json')).status,'failed');
 });
+
+import {emptyScope,scopeRecord} from '../../../packages/harness/src/scope.mjs';
+function scopeFixture(f,disposition='required'){
+ const p=join(f.prior,'projects/jq'),run=join(f.prior,'runs/jq'),mapping={expectationId:'jq.value',expectation:'Public CLI prints 1',newExpectationReason:'Distinct public output',reconsiderationReason:null,basis:'requirement'};
+ const ledger=emptyScope(join(p,'goals'));ledger.decisions.push(scopeRecord({expectationId:mapping.expectationId,goalId:'jq',entryId:'one',expectation:mapping.expectation,disposition,rationale:'Synthetic scope decision',previous:null,provenance:{kind:'review',source:'fixture',reviewer:'synthetic',evidence:'fixture-evidence'}}));
+ cpSync(join(p,'goals'),join(run,'requirements'),{recursive:true});mkdirSync(join(run,'attempts'));save(join(run,'scope-input.json'),ledger);save(join(run,'pins.json'),{scope:{path:null,sha256:hash(readFileSync(join(run,'scope-input.json')))}});
+ const retained=read(join(p,'checks/retained-probes.json'));for(const r of retained)r.finding.scope=mapping;save(join(p,'checks/retained-probes.json'),retained);const status=read(join(run,'status.json'));for(const a of status.acceptedProbes)a.finding.scope=mapping;save(join(run,'status.json'),status);const config=read(join(p,'config.json'));config.scopeLedger=true;save(join(p,'config.json'),config);
+ const pins=read(join(p,'run-input-hashes.json'));for(const r of Object.keys(pins))pins[r]=hash(readFileSync(join(f.prior,r)));save(join(p,'run-input-hashes.json'),pins);return {p,run,ledger};
+}
+test('carries immutable scope history with its pins and preserves prior evidence',async t=>{
+ const f=fixture(t),{ledger}=scopeFixture(f),before=snapshot(f.prior);await advance(f.prior,f.next);assert.deepEqual(snapshot(f.prior),before);const p=join(f.next,'projects/jq'),config=read(join(p,'config.json'));assert.equal(config.scopeLedger.file,'./scope-ledger.json');assert.deepEqual(read(join(p,'scope-ledger.json')),ledger);assert.equal(config.scopeLedger.sha256,hash(readFileSync(join(p,'scope-ledger.json'))));assert.equal(read(join(p,'run-input-hashes.json'))['projects/jq/scope-ledger.json'],config.scopeLedger.sha256);
+});
+test('conflicting retained scope gates and tampered ledger inputs stop continuation before output',async t=>{
+ const f=fixture(t),{run}=scopeFixture(f,'ambiguous');await assert.rejects(advance(f.prior,f.next),/Retained gate conflicts/);assert.equal(existsSync(f.next),false);writeFileSync(join(run,'scope-input.json'),'{}');await assert.rejects(advance(f.prior,f.next),/Scope input identity changed/);assert.equal(existsSync(f.next),false);
+});

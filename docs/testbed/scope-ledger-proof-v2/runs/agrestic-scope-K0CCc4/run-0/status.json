@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "output": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-0",
+  "status": "pass",
+  "goalsFixed": true,
+  "repairStrategy": "targeted",
+  "repairNetworkAccess": false,
+  "visibleRepairCheckIds": [],
+  "liveAccepted": true,
+  "heldoutComplete": true,
+  "totalAttempts": 1,
+  "liveRepairSuccess": false,
+  "repairSuccess": false,
+  "transitions": [],
+  "attempts": [
+    {
+      "attempt": 0,
+      "candidate": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-0/attempts/0/freeze/execution-0000/candidate",
+      "artifact": {
+        "files": {
+          "value.json": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        "archiveSha256": "29b3ae103f1c534f19ce6531592bec1feaff9c3fb476bbb08bbd12619753aff9"
+      },
+      "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-0/attempts/0/visible.json",
+      "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-0/attempts/0/review/execution-0000/response.json",
+      "mechanicalVerdict": "pass",
+      "reviewVerdict": "pass",
+      "passed": true,
+      "rawReviewVerdict": "fail",
+      "validationComplete": true,
+      "acceptedProbeIds": [],
+      "quarantined": [
+        {
+          "index": 0,
+          "finding": {
+            "goalId": "rpc",
+            "entryId": "behavior",
+            "requirementQuote": "Serve JSON-RPC 2.0 and preserve state.",
+            "expected": "batch succeeds",
+            "observed": "batch fails",
+            "scopeJustification": "Interpretation of named protocol",
+            "classification": "ambiguous",
+            "probe": "probe.mjs",
+            "scope": {
+              "expectationId": "rpc.batch",
+              "expectation": "Accept arrays of valid calls as a batch.",
+              "newExpectationReason": "Batch processing is separate from single requests.",
+              "reconsiderationReason": null,
+              "basis": "requirement"
+            }
+          },
+          "reason": "ambiguous",
+          "detail": "Finding is not explicitly required by the frozen goals",
+          "blocksAcceptance": false,
+          "round": 0
+        }
+      ],
+      "persistentResults": [],
+      "evidenceRounds": [
+        {
+          "round": 0,
+          "validationStage": "validation",
+          "complete": true,
+          "acceptedProbeIds": [],
+          "quarantineCount": 1
+        }
+      ],
+      "evidenceRetries": 0,
+      "visible": [
+        {
+          "id": "visible",
+          "goalId": "rpc",
+          "entryId": "behavior",
+          "status": "pass",
+          "detail": "single call works"
+        }
+      ],
+      "heldout": null,
+      "heldoutPassed": null,
+      "corpus": [],
+      "corpusPassed": true
+    }
+  ],
+  "scope": {
+    "decisionCount": 1,
+    "expectationCount": 1,
+    "unresolvedExpectationIds": [
+      "rpc.batch"
+    ],
+    "scopeResolved": false,
+    "qualification": "Observed acceptance excludes unresolved scope; no convergence claim."
+  },
+  "acceptancePolicy": "visible + heldout + validated persistent probes; ambiguous findings quarantined",
+  "acceptedProbes": [],
+  "quarantineCount": 1,
+  "pendingEvidence": [],
+  "evidenceRetries": 0,
+  "qualification": "Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.",
+  "corpusComplete": true
+}

@@ -3,6 +3,7 @@ import {resolve,join,relative,isAbsolute} from 'node:path';
 import {goal,GoalGraph,Engine,MemoryStore,KeyRing,ed25519Signer,attest,acceptanceInput} from '@agrestic/engine';
 import {read,hash,manifest} from './storage.mjs';
 import {argv} from './process.mjs';
+import {emptyScope,validateScope,assertScopeGates} from './scope.mjs';
 export function loadGoals(bundle){
  const specs=read(join(bundle,'goals.json'));if(!Array.isArray(specs)||!specs.length)throw Error('Nonempty goals.json array required');
  const goals=specs.map(s=>goal(s));const graph=new GoalGraph(goals);
@@ -52,6 +53,14 @@ export function normalize(input,base){
   if(suites.length)validateCases(bundle.acceptanceGoals,c.checks[split].flatMap(s=>read(join(c.checks.root,s.cases))),true);
  }
  validateCases(bundle.goals,all);
+ if(c.scopeLedger!==undefined){
+  if(!c.reviewerProbes)throw Error('scopeLedger requires reviewerProbes');
+  let ledger;
+  if(c.scopeLedger===true)ledger=emptyScope(c.bundle);
+  else{const p=c.scopeLedger;if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).sort().join(',')!=='file,sha256'||typeof p.file!=='string'||!p.file||typeof p.sha256!=='string'||!/^[a-f0-9]{64}$/.test(p.sha256))throw Error('scopeLedger requires true or {file,sha256}');p.file=realpathSync(resolve(base,p.file));if(hash(readFileSync(p.file))!==p.sha256)throw Error('Scope ledger hash mismatch');ledger=read(p.file);}
+  validateScope(ledger,c.bundle);const pinsPath=join(c.checks.root,'retained-probes.json');const pins=existsSync(pinsPath)?read(pinsPath):[];assertScopeGates(ledger,all,pins);
+ }
+
  if(c.repairChecks!==undefined){
   if(!Array.isArray(c.repairChecks))throw Error('repairChecks must be an array');
   const visible=c.checks.visible.flatMap(s=>read(join(c.checks.root,s.cases))),seen=new Set();
@@ -75,6 +84,7 @@ export function responseSchema(kind,options={}){
  const fields={requestHash:options.requestHash?{type:'string',const:options.requestHash}:string,summary:string};
  if(kind==='review'){fields.verdict={type:'string',enum:['pass','fail']};fields.findings={type:'array',items:{type:'object',additionalProperties:false,properties:Object.fromEntries(['goalId','entryId','requirementQuote','expected','observed','scopeJustification'].map(k=>[k,string])),required:['goalId','entryId','requirementQuote','expected','observed','scopeJustification']}};}
  if(kind==='review'&&options.probes){const f=fields.findings.items;f.properties.classification={type:'string',enum:['explicit','ambiguous','out-of-scope']};f.properties.probe={type:['string','null']};f.required.push('classification','probe');}
+ if(kind==='review'&&options.scope){const f=fields.findings.items;f.properties.scope={type:'object',additionalProperties:false,properties:{expectationId:{type:'string',pattern:'^[-A-Za-z0-9_.:]{1,160}$'},expectation:string,basis:{type:'string',enum:['requirement','probe-assumption','original-defect']},newExpectationReason:{type:['string','null']},reconsiderationReason:{type:['string','null']}},required:['expectationId','expectation','newExpectationReason','reconsiderationReason','basis']};f.required.push('scope');}
  if(kind==='review'&&options.goals!==undefined){
   if(!Array.isArray(options.goals))throw Error('Canonical review schema goals must be an array');
   const template=fields.findings.items;

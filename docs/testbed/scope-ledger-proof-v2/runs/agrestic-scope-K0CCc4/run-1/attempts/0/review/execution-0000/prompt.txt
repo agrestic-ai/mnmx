@@ -1,0 +1,57 @@
+You are the independent reviewer in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Review the candidate against the fixed acceptance entries; execute independent checks when useful. Every finding must select one correlated goalId, entryId and FULL canonical acceptance quote from the response schema, then explain its scope. Copy requirementQuote from that schema, not from README prose or an inferred requirement. A different valid implementation is acceptable. Do not change the candidate. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. You may execute the supplied public reference launcher but must not inspect its implementation source. Do not inspect other runs or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. A pass has no findings; a fail needs at least one actionable finding.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 0,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/attempts/0/review/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/attempts/0/review/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/attempts/0/review/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/attempts/0/review/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "visible",
+      "goalId": "rpc",
+      "entryId": "behavior",
+      "status": "pass",
+      "detail": "single call works"
+    }
+  ],
+  "probes": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/attempts/0/review/execution-0000/workspace/probes",
+  "reference": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/reference",
+  "persistentResults": [],
+  "evidenceRound": 0,
+  "evidenceFeedback": null,
+  "priorQuarantines": [],
+  "priorAcceptedProbes": [],
+  "scopeLedger": {
+    "version": 1,
+    "goalFiles": {
+      "README.md": "a22273628b15b21bf54b3e031b66db5f84aa05a14f6015dc627bc9ba317d600d",
+      "goals.json": "e5b51a63b76b0f06dde0c516eb40fcdedded6472c5dc47d61ec02082305f1c93"
+    },
+    "decisions": [
+      {
+        "id": "scope-55815c5c10f28676f0b123715cae271e47563e5cc63c3dde99ceff5933450c25",
+        "expectationId": "rpc.batch",
+        "goalId": "rpc",
+        "entryId": "behavior",
+        "expectation": "Accept arrays of valid calls as a batch.",
+        "disposition": "ambiguous",
+        "rationale": "Interpretation of named protocol",
+        "previous": null,
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-0/attempts/0/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "46951a9998739a3144ec20646e9c424b64e6396431ccf60f5180a605d5ca9dee"
+        }
+      }
+    ]
+  },
+  "scopeInstructions": "Reuse existing expectationId and expectation text for the same obligation, including rewritten probes. New IDs need a distinctness rationale; do not evade history by paraphrasing. Conflicting scope stays quarantined until a separately reviewed input revision. reconsiderationReason proposes reconsideration but does not authorize it. Probe-assumption and original-failed records do not exclude the obligation. Use scope.basis requirement for contract interpretation, probe-assumption for a flawed diagnostic, or original-defect for a claimed baseline defect; the latter two do not redefine scope. Uncertain mapping must be classified ambiguous. History is evaluator-only, not additional requirements.",
+  "requestHash": "a441afc48f7ee3179b221823e5e4237f637b62d86dbfd202a7640d5d3420b91c"
+}
+
+For new findings, write a self-contained Node .mjs executable in /Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/attempts/0/review/execution-0000/workspace/probes. Invoke it as node FILE TARGET_DIRECTORY; emit only JSON {status:'pass'|'fail'|'infrastructure',detail:string}. Use the public artifact interface, scratch state outside TARGET_DIRECTORY, and do not import implementation source or tests. The same executable must pass repeatedly against /Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/reference and fail against the candidate. Classify each finding explicit, ambiguous, or out-of-scope; probe is its relative .mjs filename or null. Ambiguous findings are quarantined, not repair instructions. Do not mutate candidate, requirements, or the reference. Existing validated probes run automatically; do not repropose duplicates.

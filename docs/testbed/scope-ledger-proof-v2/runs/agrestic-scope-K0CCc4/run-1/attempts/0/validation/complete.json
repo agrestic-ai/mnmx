@@ -1,0 +1,52 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "76a6bf1815e7f7cdfe30b14536cd7decd33eb71de8e3d65e58559593e4a468e0",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "rpc",
+          "entryId": "behavior",
+          "requirementQuote": "Serve JSON-RPC 2.0 and preserve state.",
+          "expected": "batch succeeds",
+          "observed": "batch fails",
+          "scopeJustification": "Interpretation of named protocol",
+          "classification": "explicit",
+          "probe": "probe.mjs",
+          "scope": {
+            "expectationId": "rpc.batch",
+            "expectation": "Accept arrays of valid calls as a batch.",
+            "newExpectationReason": "Batch processing is separate from single requests.",
+            "reconsiderationReason": null,
+            "basis": "requirement"
+          }
+        },
+        "reason": "scope-conflict",
+        "detail": "Scope reversal requires a separately reviewed input revision of scope-55815c5c10f28676f0b123715cae271e47563e5cc63c3dde99ceff5933450c25",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "scopeDecisions": [
+      {
+        "id": "scope-a357f5d18226825677b8f0843cee1069cc87414dc997557a7458ff20ffe2d4da",
+        "expectationId": "rpc.batch",
+        "goalId": "rpc",
+        "entryId": "behavior",
+        "expectation": "Accept arrays of valid calls as a batch.",
+        "disposition": "unresolved",
+        "rationale": "Proposed required conflicts with scope-55815c5c10f28676f0b123715cae271e47563e5cc63c3dde99ceff5933450c25: Interpretation of named protocol",
+        "previous": "scope-55815c5c10f28676f0b123715cae271e47563e5cc63c3dde99ceff5933450c25",
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-K0CCc4/run-1/attempts/0/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "1534488e3acc87c80ed9c5af385e1f46d4a5fd348f748d0e5272b107bca971aa"
+        }
+      }
+    ],
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "rpc",
+        "entryId": "behavior",
+        "requirementQuote": "Serve JSON-RPC 2.0 and preserve state.",
+        "expected": "batch succeeds",
+        "observed": "batch fails",
+        "scopeJustification": "Interpretation of named protocol",
+        "classification": "explicit",
+        "probe": "probe.mjs",
+        "scope": {
+          "expectationId": "rpc.batch",
+          "expectation": "Accept arrays of valid calls as a batch.",
+          "newExpectationReason": "Batch processing is separate from single requests.",
+          "reconsiderationReason": null,
+          "basis": "requirement"
+        }
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-22ab494c41defb8ed56e5083",
+        "goalId": "rpc",
+        "entryId": "behavior",
+        "source": "import{readFileSync}from'node:fs';console.log(JSON.stringify({status:JSON.parse(readFileSync(process.argv[2]+'/value.json'))===1?'pass':'fail',detail:'batch support'}));",
+        "failing": true,
+        "sha256": "6126f91c223808572842b1841b7305f550f06aadfd35da08c32bfc02a0647359",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/workspace/repair-checks/0000-6126f91c22380857.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/workspace/repair-checks/0000-6126f91c22380857.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Executable repair checks are materialized outside the editable artifact but inside this execution workspace. Read /Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json and execute every checks[].command array; this manifest is also referenced by repairCheckManifest. Run all checks, including earlier passing checks, and record actual command results or execution failures honestly. Do not modify the check files or manifest. Self-check results do not replace independent acceptance checks."
+  },
+  "repairStrategy": "targeted",
+  "repairNetworkAccess": false,
+  "repairCheckManifest": {
+    "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v1/runs/agrestic-scope-YX9VEO/run-1/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json",
+    "sha256": "15f43c14734e46f24467721407ed3893171aba919af5d9c869febdb3a1d7329c",
+    "files": {
+      "0000-6126f91c22380857.mjs": "6126f91c223808572842b1841b7305f550f06aadfd35da08c32bfc02a0647359",
+      "manifest.json": "15f43c14734e46f24467721407ed3893171aba919af5d9c869febdb3a1d7329c"
+    }
+  },
+  "requestHash": "bb0f0b7775aa9cff1cd983c2e5e89fb1058eab6340b62bbb17231b472aed5bb8"
+}

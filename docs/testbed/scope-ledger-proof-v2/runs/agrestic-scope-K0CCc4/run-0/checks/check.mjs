@@ -1,0 +1,1 @@
+console.log(JSON.stringify([{id:'visible',goalId:'rpc',entryId:'behavior',status:'pass',detail:'single call works'}]));

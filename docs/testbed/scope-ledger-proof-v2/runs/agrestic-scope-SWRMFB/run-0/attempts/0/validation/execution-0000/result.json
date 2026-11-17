@@ -1,0 +1,87 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "rpc",
+        "entryId": "behavior",
+        "requirementQuote": "Serve JSON-RPC 2.0 and preserve state.",
+        "expected": "batch succeeds",
+        "observed": "batch fails",
+        "scopeJustification": "Interpretation of named protocol",
+        "classification": "ambiguous",
+        "probe": "probe.mjs",
+        "scope": {
+          "expectationId": "rpc.batch",
+          "expectation": "Accept arrays of valid calls as a batch.",
+          "newExpectationReason": "Batch processing is separate from single requests.",
+          "reconsiderationReason": null,
+          "basis": "requirement"
+        }
+      },
+      "reason": "scope-conflict",
+      "detail": "Scope reversal requires a separately reviewed input revision of scope-a10fccdac6036b4d86148c5fa420cb0a7cc5f2b70e64b38a5edc227c3eff8dc5",
+      "blocksAcceptance": false
+    },
+    {
+      "index": 1,
+      "finding": {
+        "goalId": "rpc",
+        "entryId": "behavior",
+        "requirementQuote": "Serve JSON-RPC 2.0 and preserve state.",
+        "expected": "batch succeeds",
+        "observed": "Later probe assumption does not resolve the contract conflict",
+        "scopeJustification": "Interpretation of named protocol",
+        "classification": "ambiguous",
+        "probe": "probe.mjs",
+        "scope": {
+          "expectationId": "rpc.batch",
+          "expectation": "Accept arrays of valid calls as a batch.",
+          "newExpectationReason": "Batch processing is separate from single requests.",
+          "reconsiderationReason": null,
+          "basis": "probe-assumption"
+        }
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "scopeDecisions": [
+    {
+      "id": "scope-919f461f2a3d1f2e744498f828d61f33b2b3cb98a349e1fe55af683920f4e1a9",
+      "expectationId": "rpc.batch",
+      "goalId": "rpc",
+      "entryId": "behavior",
+      "expectation": "Accept arrays of valid calls as a batch.",
+      "disposition": "unresolved",
+      "rationale": "Proposed ambiguous conflicts with scope-a10fccdac6036b4d86148c5fa420cb0a7cc5f2b70e64b38a5edc227c3eff8dc5: Interpretation of named protocol",
+      "previous": "scope-a10fccdac6036b4d86148c5fa420cb0a7cc5f2b70e64b38a5edc227c3eff8dc5",
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-SWRMFB/run-0/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "ab09e2266cb11296b7cc79918a4cca4e2ee516cd89bbe869f545680cfef11f08"
+      }
+    },
+    {
+      "id": "scope-f3f20a73b28e19de9f12091f571fd50b448c4d09faedee9d8e03645955c7ce2d",
+      "expectationId": "rpc.batch",
+      "goalId": "rpc",
+      "entryId": "behavior",
+      "expectation": "Accept arrays of valid calls as a batch.",
+      "disposition": "probe-assumption",
+      "rationale": "Interpretation of named protocol",
+      "previous": "scope-919f461f2a3d1f2e744498f828d61f33b2b3cb98a349e1fe55af683920f4e1a9",
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-proof-v2/runs/agrestic-scope-SWRMFB/run-0/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "ab09e2266cb11296b7cc79918a4cca4e2ee516cd89bbe869f545680cfef11f08"
+      }
+    }
+  ],
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

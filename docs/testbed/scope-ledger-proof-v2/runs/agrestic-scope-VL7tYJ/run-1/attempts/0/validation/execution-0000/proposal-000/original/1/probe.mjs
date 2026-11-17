@@ -1,0 +1,1 @@
+import{readFileSync}from'node:fs';console.log(JSON.stringify({status:JSON.parse(readFileSync(process.argv[2]+'/value.json'))===1?'pass':'fail',detail:'batch support'}));
