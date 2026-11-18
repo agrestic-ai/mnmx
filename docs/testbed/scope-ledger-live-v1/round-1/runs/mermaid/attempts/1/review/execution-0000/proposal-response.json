@@ -1,0 +1,24 @@
+{
+  "requestHash": "060c51a0beb6d23696dafd4d47cb71664e664aeec79b98a3aa54262f8b1a3e3a",
+  "summary": "All 22 supplied checks and the persistent Unicode regression passed. Direct calls to the candidate’s public render API also preserved the sunflower in a bottom-to-top chain and rejected an unmatched closing bracket. Chromium startup failed for both targets because the sandbox denied Mach port registration, leaving the loop visibility observation unverified in a browser.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+      "expected": "In `sequenceDiagram\\nparticipant A\\nloop <80 uppercase W characters>\\nA->>A: Check\\nend`, the entire loop label and the enclosed message are visible.",
+      "observed": "The public API returned a 500-unit-wide SVG with the full 80-character label plus the loop prefix on one centered, unwrapped line at 15 units. The short control using `loop Retry` rendered with the same viewport width. The long line appears too wide for the viewport, but Chromium startup failed on both targets before glyph visibility could be measured.",
+      "scopeJustification": "The written goal requires visibility for an 80-character loop label and permits a loop prefix. SVG geometry suggests clipping, but the candidate's mounted glyph visibility and the reference outcome remain unverified. This finding requests no repair.",
+      "classification": "ambiguous",
+      "probe": null,
+      "scope": {
+        "expectationId": "notes.loop-label-viewport-visibility",
+        "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+        "basis": "requirement",
+        "newExpectationReason": "This concerns viewport clipping of a sequence loop label. The existing ledger entry concerns character integrity when a flowchart node label wraps.",
+        "reconsiderationReason": null
+      }
+    }
+  ]
+}

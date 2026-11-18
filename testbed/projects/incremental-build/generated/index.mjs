@@ -7,8 +7,28 @@ export function createBuilder({nodes, compile}) {
     async build(targets) {
       if (disposed) throw error('DISPOSED');
       const state = new Map(), order = [];
-      function visit(id) { if (!graph.has(id)) throw error('MISSING_NODE'); if (state.get(id) === 1) throw error('CYCLE'); if (state.get(id) === 2) return; state.set(id,1); for (const dep of graph.get(id).deps) visit(dep); state.set(id,2); order.push(id); }
-      for (const id of targets) visit(id);
+      function enter(id) {
+        const node = graph.get(id);
+        if (!node) throw error('MISSING_NODE');
+        if (state.get(id) === 1) throw error('CYCLE');
+        state.set(id, 1);
+        return {node, nextDependency: 0};
+      }
+      for (const target of targets) {
+        if (state.get(target) === 2) continue;
+        const stack = [enter(target)];
+        while (stack.length) {
+          const frame = stack.at(-1);
+          if (frame.nextDependency < frame.node.deps.length) {
+            const dependency = frame.node.deps[frame.nextDependency++];
+            if (state.get(dependency) !== 2) stack.push(enter(dependency));
+          } else {
+            state.set(frame.node.id, 2);
+            order.push(frame.node.id);
+            stack.pop();
+          }
+        }
+      }
       const staged = new Map(cache), outputs = new Map(), built=[], reused=[];
       for (const id of order) {
         const node=graph.get(id), dependencies=node.deps.map(dep => ({id:dep,output:outputs.get(dep)}));

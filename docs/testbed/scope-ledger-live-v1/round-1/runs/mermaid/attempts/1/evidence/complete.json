@@ -1,0 +1,75 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "62a237700f9d851b227141bb52c4ad693de768446b56a49667ce1744a0fdc9ac",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+          "expected": "In `sequenceDiagram\\nparticipant A\\nloop <80 uppercase W characters>\\nA->>A: Check\\nend`, the entire loop label and the enclosed message are visible.",
+          "observed": "The public API returned a 500-unit-wide SVG with the full 80-character label plus the loop prefix on one centered, unwrapped line at 15 units. The short control using `loop Retry` rendered with the same viewport width. The long line appears too wide for the viewport, but Chromium startup failed on both targets before glyph visibility could be measured.",
+          "scopeJustification": "The written goal requires visibility for an 80-character loop label and permits a loop prefix. SVG geometry suggests clipping, but the candidate's mounted glyph visibility and the reference outcome remain unverified. This finding requests no repair.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The notes requirement in goals.json explicitly requires full viewport visibility for ordinary loop labels up to 80 characters and requires display of the enclosed message. The reviewer reported a centered, unwrapped line containing the full label and prefix at 15 units in a 500-unit viewport. That geometry supports the clipping claim. Chromium startup failed before glyph visibility could be measured, so the actionable step is to obtain browser evidence before deciding whether the renderer needs a repair.\",\"actionable\":true}",
+          "classification": "explicit",
+          "probe": null,
+          "scope": {
+            "expectationId": "notes.loop-label-viewport-visibility",
+            "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+            "basis": "requirement",
+            "newExpectationReason": "This tests viewport visibility of a sequence loop label. The prior expectation covers preservation of a Unicode character across flowchart node label wrapping.",
+            "reconsiderationReason": null
+          }
+        },
+        "reason": "invalid-probe",
+        "detail": "Probe must name a relative .mjs file",
+        "blocksAcceptance": true,
+        "round": 0
+      },
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "notes",
+          "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+          "expected": "In a sequence diagram with participant A, a loop label of 80 uppercase W characters, and the enclosed self-message `A->>A: Check`, the entire label and message are visible within the SVG viewport.",
+          "observed": "The standalone probe attempted both targets with a short `loop Retry` control followed by the 80-character case. Chromium exited with SIGTRAP after macOS denied Mach port registration (`bootstrap_check_in`, error 1100) in both runs. Neither control nor long-label case reached rendering.",
+          "scopeJustification": "The visibility obligation is explicit. The earlier 500-unit SVG width and unwrapped text suggested clipping, but they did not establish which glyphs were visible when mounted. The browser runs provided no candidate or reference visibility result, so the candidate violation claim is withdrawn.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"probe-assumption\",\"reason\":\"The `notes` requirement expressly covers full viewport visibility for ordinary loop labels up to 80 characters. The reviewer withdrew the clipping claim after reporting that Chromium exited on both targets before rendering. Earlier SVG geometry suggested clipping, but the current diagnostic yielded no visibility measurement.\",\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null,
+          "scope": {
+            "expectationId": "notes.loop-label-viewport-visibility",
+            "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+            "basis": "probe-assumption",
+            "newExpectationReason": null,
+            "reconsiderationReason": null
+          }
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false,
+        "round": 1
+      }
+    ],
+    "complete": true,
+    "reviewStage": "evidence-review-1",
+    "rounds": [
+      {
+        "round": 0,
+        "validationStage": "validation",
+        "complete": false,
+        "acceptedProbeIds": [],
+        "quarantineCount": 1
+      },
+      {
+        "round": 1,
+        "validationStage": "evidence-validation-1",
+        "complete": true,
+        "acceptedProbeIds": [],
+        "quarantineCount": 1
+      }
+    ]
+  }
+}

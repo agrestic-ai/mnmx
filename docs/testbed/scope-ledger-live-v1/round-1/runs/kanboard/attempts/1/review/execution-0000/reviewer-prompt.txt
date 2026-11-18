@@ -1,0 +1,491 @@
+You are a fresh independent Sol reviewer of a fixed-goal reconstruction. Read every requirement in /Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/review/execution-0000/workspace/requirements, including exclusions. Review candidate /Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/review/execution-0000/workspace/artifact using its public surfaces. Do not modify candidate or requirements. Do not inspect any other run, historical artifacts, evaluator checks, held-out cases, or original implementation source. You may EXECUTE the public original reference at request.reference; instructions below describe its interface. Source inspection permission applies only to the candidate. Scratch state, servers, and DBs belong under /tmp. Never install or import the target implementation into the candidate.
+
+For every new finding, supply classification explicit, ambiguous, or out-of-scope, and the complete scope object required by the schema. Read the ENTIRE request.scopeLedger and request.scopeInstructions before reviewing. Reuse expectationId and exact expectation text for the same obligation, even when a probe or wording changes. A new expectation needs a concrete distinctness rationale. Read request.priorQuarantines too. If you disagree with a prior scope decision, state reconsiderationReason and honestly classify the proposed interpretation; this is a proposal, never authority to reverse history. The harness independently quarantines conflicts. Do not evade a decision using a new ID or paraphrase. A corrected over-specific executable may be proposed again with an explanation of the assertion that changed. Only an observed CANDIDATE violation is actionable: when the candidate satisfies the written goal and the original does not, describe the baseline discrepancy as ambiguous without requesting a repair. 'explicit' means the written goal decides the required behavior, not merely that the pinned original behaves differently. Exact goal quotes and specific inputs/observed/expected are required. A different valid implementation is acceptable. Do not re-report failures already present in request.results or request.persistentResults unless a genuinely different behavior is exposed. Existing failed checks already block acceptance.
+
+For EVERY explicit finding write a self-contained Node .mjs file under request.probes, and set finding.probe to its relative filename. The harness will preserve and execute it after you finish: node PROBE.mjs TARGET_DIRECTORY. It must work unchanged against candidate OR original supplied as argv[2]. Never hardcode their paths or inspect their implementation. Use only the target public interface. Do not import candidate self-tests. No target writes; create fixtures/database/build directories under os.tmpdir(). Always clean up servers, sockets, browser, temporary state in finally. Emit exactly ONE JSON object on stdout: {status:'pass'|'fail'|'infrastructure',detail:'concrete observed evidence'}. Log extra diagnostics only on stderr. Behavioral mismatch/missing target entrypoint is fail; missing evaluator toolchain, inability to bind loopback, broken probe infrastructure is infrastructure. Do not catch arbitrary probe errors and call them product failures. After a healthy positive control succeeds, a controlled request that makes the target exit without an external signal or causes a recognized connection loss is a product fail when the cited contract requires a response. Capture child exit code/signal, stderr and the request stage in the probe evidence; do not label a demonstrated target crash or disconnect as infrastructure. Missing runtime/tooling, socket permission or resource errors, external signals, and unrecognized probe exceptions remain infrastructure. Preserve these distinctions and do not infer a product failure from a failed fetch alone. Use meaningful positive controls for negative/error assertions, and compare semantic output rather than formatting unless goals fix formatting. CLI target scripts run with process.execPath and join(target,'index.mjs'); fixture cwd must be external tempdirectory. Browser target has local index.html; serve over localhost or navigate file URL, call window.mermaid public API. Include timeouts so probe exits. The script must be standalone: no relative imports/assets or references to this review directory. General installed browser tooling is permitted as described below.
+
+Test each proposed explicit probe yourself against both targets. The harness independently requires TWO original passes and TWO candidate failures before admitting it. Admitted scripts persist and will be replayed on every later candidate, even if a new reviewer says pass. If both targets fail, record original/contract discrepancy as ambiguous, not an actionable compatibility defect. Ambiguous and out-of-scope findings may have probe:null; they will be quarantined and must not request implementation changes. No findings => verdict pass. Any findings, including ambiguity => raw verdict fail; harness computes effective acceptance after scope audit and execution.
+
+Deliberately examine the relevant previously recorded expectations, including ambiguous or excluded ones, without inventing a candidate violation merely to populate history. Candidate support for an obligation is not proof that it is required. If the candidate already satisfies an expectation, do not create a fake failure or a new finding merely to reaffirm scope. The independent adjudicator will record a history audit even if you return no findings.
+
+Project review focus (questions, not new requirements): Check named JSON-RPC authentication, invalid-request behavior, state preservation, and whether the fixed goals decide batch semantics. Do not assume the protocol name settles every disputed edge case or silently ratify older interpretations.
+
+A separate fresh Sol scope adjudicator will audit your classifications against the goals and ledger; it cannot add missing requirements based on upstream behavior. Do a bounded, meaningful review of composition, state transitions, edge cases and prior regression results, then return schema JSON with exact requestHash.
+
+Public reference interface (request.reference is a DIRECTORY. Always use the identical public adapter contract for BOTH targets: node TARGET/index.mjs for jq/Ninja/Memcached/Kanboard, or TARGET/index.html for Mermaid. Do not invoke an original native binary directly in published probes, hardcode a target path, branch on target identity, or inspect target source. Historical binary/path details below are explanatory only; replace them with the supplied TARGET directory):
+{
+  "project": "Kanboard",
+  "tag": "v1.2.48",
+  "commit": "ab7c7f2bf2a7985de9f534425319320b00a99a9b",
+  "originalAdapter": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/projects/kanboard/original-adapter",
+  "command": [
+    "node",
+    "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/projects/kanboard/original-adapter/index.mjs",
+    "--port",
+    "PORT",
+    "--data",
+    "SCRATCH_DATA_DIRECTORY"
+  ],
+  "notes": [
+    "Real unmodified Kanboard PHP source plus bundled dependencies served by pinned FrankenPHP with SQLite. Use a fresh writable scratch directory for data.",
+    "Application JSON-RPC Basic credentials jsonrpc:agrestic-test-token; web login admin/admin. Graceful SIGTERM stops server.",
+    "Source installed at /tmp/agrestic-standalone5-kanboard/kanboard-1.2.48; runtime /tmp/agrestic-standalone5-kanboard/frankenphp. Adapter environment overrides KANBOARD_ORIGINAL_ROOT and FRANKENPHP supported.",
+    "Only service-launcher access required for independent API/browser comparisons. No evaluation checks should be disclosed to reviewers."
+  ]
+}
+
+Browser runtime, if needed: set process.env.PLAYWRIGHT_BROWSERS_PATH='/tmp/agrestic-deep-browsers' BEFORE dynamically importing '/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'. Use chromium.launch({args:['--no-sandbox','--no-zygote']}). The experiment launch calibration showed --single-process triggers a Vulkan/ANGLE startup failure on this runtime; do not add it. Create and close an independent browser/context for each target as needed. Published probes run under the harness with local browser/TCP access. Do not mistake launch restrictions for a product defect.
+
+Request:
+{
+  "version": 1,
+  "kind": "review",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/review/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/review/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/review/execution-0000/response.json",
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/review/execution-0000/workspace/artifact",
+  "results": [
+    {
+      "id": "kanboard-visible-01",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "scenario": "invalid credentials rejected; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-02",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "create and read project defaults; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-03",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "custom column metadata; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-04",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "reorder columns; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-05",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "scenario": "task metadata roundtrip; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-06",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "scenario": "partial update preserves fields; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-07",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "move cross-column closes gaps; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-08",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "reorder same-column; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-09",
+      "goalId": "kanboard-workflow",
+      "entryId": "status",
+      "scenario": "close and reopen status; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-10",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "scenario": "delete task and occupied column guard; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-11",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "scenario": "member creates and reads; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-12",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "scenario": "viewer cannot create; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-13",
+      "goalId": "kanboard-workflow",
+      "entryId": "permissions",
+      "scenario": "nonmember cannot read; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-14",
+      "goalId": "kanboard-workflow",
+      "entryId": "persistence",
+      "scenario": "restart preserves state and membership; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-15",
+      "goalId": "kanboard-workflow",
+      "entryId": "browser",
+      "scenario": "browser login authenticated board; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-16",
+      "goalId": "kanboard-workflow",
+      "entryId": "browser",
+      "scenario": "browser board shows shared API state; independent visible fixture",
+      "expected": "Original public behavior described by the linked goal entry",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-17",
+      "goalId": "kanboard-workflow",
+      "entryId": "browser",
+      "scenario": "Unauthenticated direct board navigation and invalid login never expose private project or task text; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-18",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "scenario": "Omitted optional column update fields reset to declared defaults, including restart in heldout; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-19",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "Moving active task into column with closed tasks keeps a single contiguous stored order; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-20",
+      "goalId": "kanboard-workflow",
+      "entryId": "movement",
+      "scenario": "Move a closed task into an occupied column then reopen; insertion shifts every stored task; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-21",
+      "goalId": "kanboard-workflow",
+      "entryId": "persistence",
+      "scenario": "Closed task fields, custom column metadata and viewer permission survive restart together; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    },
+    {
+      "id": "kanboard-visible-22",
+      "goalId": "kanboard-workflow",
+      "entryId": "persistence",
+      "scenario": "Fresh data directory isolates projects and returning to original directory restores original state; visible workflow",
+      "expected": "Corrected contract behavior; case19 intentionally distinguishes the invariant from inconsistent upstream mixed-status ordering",
+      "status": "pass",
+      "detail": "Executed API/browser assertion"
+    }
+  ],
+  "probes": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/review/execution-0000/workspace/probes",
+  "reference": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/reference",
+  "persistentResults": [
+    {
+      "id": "review-0a41d49c66c76baa96cea6ef",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "{\"scenario\":\"basic-case\",\"response\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}],\"responseId\":\"test\",\"projects\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}]}\n{\"scenario\":\"basic-case\",\"response\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}],\"responseId\":\"test\",\"projects\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}]}",
+      "introducedAt": 0
+    },
+    {
+      "id": "review-1762b20af25bdcbfad32fb58",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "status": "pass",
+      "detail": "{\"scenario\":\"wrong-version\",\"response\":{\"code\":-32000,\"message\":\"Invalid Request\"},\"responseId\":\"test\",\"projects\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}]}\n{\"scenario\":\"wrong-version\",\"response\":{\"code\":-32000,\"message\":\"Invalid Request\"},\"responseId\":\"test\",\"projects\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}]}",
+      "introducedAt": 0
+    },
+    {
+      "id": "review-c50fb6dcacdc976a8b206d2a",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "status": "pass",
+      "detail": "{\"scenario\":\"missing-name\",\"response\":{\"code\":-32000,\"message\":\"Invalid parameters\"},\"responseId\":\"test\",\"projects\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}]}\n{\"scenario\":\"missing-name\",\"response\":{\"code\":-32000,\"message\":\"Invalid parameters\"},\"responseId\":\"test\",\"projects\":[{\"id\":1,\"name\":\"Review fixture\",\"description\":\"kept\"}]}",
+      "introducedAt": 0
+    }
+  ],
+  "evidenceRound": 0,
+  "evidenceFeedback": null,
+  "priorQuarantines": [
+    {
+      "id": "quarantine-79f87c89ed738572063fbbdf",
+      "attempt": 0,
+      "round": 0,
+      "index": 3,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "If batch support is in scope, a two-call batch returns both results with their respective ids.",
+        "observed": "An authenticated array containing getAllProjects with id 71 and getProjectByName for \"control\" with id \"b\" produced one Method not found error with null id on the candidate. The reference returned two successful responses with ids 71 and \"b\".",
+        "scopeJustification": "The goals name JSON-RPC 2.0 and illustrate single request objects. They do not clearly settle whether the scoped API must implement array batches. Reference support alone does not decide scope.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The authentication entry names JSON-RPC 2.0, and the README specifies an object envelope for individual requests. The written scope leaves array dispatch and batch responses unsettled. The reviewer reports that the candidate returned one error and the reference returned two results.\",\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null,
+        "scope": {
+          "expectationId": "authentication.batch-read-responses",
+          "expectation": "Accept a JSON-RPC array containing two valid named read calls and return both results with their respective request ids.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests dispatch and response ID correlation across multiple calls in one array.",
+          "reconsiderationReason": null
+        }
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    },
+    {
+      "id": "quarantine-755bd23823ab8f5210c92737",
+      "attempt": 0,
+      "round": 0,
+      "index": 4,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+        "expected": "If decimal-string input coercion is required, `column_id: \"0\"` selects the default first column as numeric `0` does.",
+        "observed": "For createTask with title \"zero\", project_id 1, and column_id \"0\", the candidate returned Invalid column. The reference returned task id 1.",
+        "scopeJustification": "The default is specified as numeric `0`. The README expressly allows decimal strings in returned objects, but does not extend that rule to request parameters.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The tasks entry specifies numeric `0` as the default for `column_id`. The README's decimal-string allowance applies to returned objects and leaves coercion of request parameters unsettled. The reviewer reports that the candidate rejected the string value and the reference returned a task ID.\",\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null,
+        "scope": {
+          "expectationId": "tasks.create-string-zero-column",
+          "expectation": "Treat the string `\"0\"` as the default-column sentinel in the createTask request.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests coercion of an explicitly supplied string separately from default-column selection with an omitted argument or numeric zero.",
+          "reconsiderationReason": null
+        }
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "priorAcceptedProbes": [
+    {
+      "id": "review-0a41d49c66c76baa96cea6ef",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "A named getAllProjects request with id \"test\" and valid application credentials succeeds with the lowercase HTTP authentication scheme token `basic`.",
+        "observed": "After a successful create and list with `Basic`, the candidate returned Authentication failed for `basic` with the same credentials. The reference returned the stored project and echoed \"test\".",
+        "scopeJustification": "HTTP authentication scheme tokens are case-insensitive. Changing the scheme token's capitalization leaves the credentials valid.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires HTTP Basic, whose scheme token is case-insensitive. The reviewer reports that the candidate accepted the credentials with `Basic` and rejected the same credentials with `basic`.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "basic-case.mjs",
+        "scope": {
+          "expectationId": "authentication.basic-scheme-case",
+          "expectation": "Accept valid application credentials when the HTTP Basic scheme token is lowercase.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests capitalization of the authentication scheme with valid credentials, independently of invalid-credential handling.",
+          "reconsiderationReason": null
+        }
+      }
+    },
+    {
+      "id": "review-1762b20af25bdcbfad32fb58",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "A single authenticated createProject request declaring `jsonrpc: \"1.0\"` receives a JSON-RPC error and does not create a project.",
+        "observed": "The candidate returned result 2 and persisted \"Wrong version fixture\". The reference returned Invalid Request, and a valid list request showed only the control project.",
+        "scopeJustification": "The specified single-request envelope declares version 2.0. A request explicitly declaring the wrong version is invalid for that envelope. The probe does not require a particular error code or error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry specifies JSON-RPC 2.0, and the README specifies `\\\"jsonrpc\\\":\\\"2.0\\\"` in the single-request envelope. An explicit `\\\"1.0\\\"` value makes that envelope invalid and calls for an error before method dispatch. The reviewer reports that the candidate returned a project ID and persisted the project.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "wrong-version.mjs",
+        "scope": {
+          "expectationId": "authentication.single-request-wrong-version",
+          "expectation": "Reject a single JSON-RPC request that explicitly declares version 1.0, without executing its mutation.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests validation of the version field in a single request with valid credentials and named arguments.",
+          "reconsiderationReason": null
+        }
+      }
+    },
+    {
+      "id": "review-c50fb6dcacdc976a8b206d2a",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+        "expected": "An otherwise valid createProject request with `{ \"description\": \"Missing name fixture\" }` and no `name` receives a JSON-RPC error and leaves the project list unchanged.",
+        "observed": "The candidate returned result 2 and stored a second project with no name. The reference reported the missing name argument and retained only the control project.",
+        "scopeJustification": "The named project signature requires `name` and declares no default for it. The probe checks omission of that argument without prescribing an error code or message.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The projects-columns entry gives `createProject(name,description)`, and the README's example supplies `name` as a named argument. Omitting that required argument is a JSON-RPC parameter error and should leave the project list unchanged. The reviewer reports that the candidate returned a project ID and stored a second project without a name.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "missing-name.mjs",
+        "scope": {
+          "expectationId": "projects-columns.create-required-name",
+          "expectation": "Reject createProject when its required named `name` argument is omitted, without creating a project.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests validation of a required project creation argument in a valid request envelope.",
+          "reconsiderationReason": null
+        }
+      }
+    }
+  ],
+  "scopeLedger": {
+    "version": 1,
+    "goalFiles": {
+      "README.md": "2b72bfafc7c29a738e38ee79aaff642313a24267d339cff5a80d02ebc92ef401",
+      "goals.json": "3f73b6ab8ff31531f7eb853ac2a109762fb7c85109da081f32f4917ca1977738"
+    },
+    "decisions": [
+      {
+        "id": "scope-ed80f7577d5a17652f618134d1d790e57c7fe854a31ec77c8723f7fad89a1679",
+        "expectationId": "authentication.basic-scheme-case",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "expectation": "Accept valid application credentials when the HTTP Basic scheme token is lowercase.",
+        "disposition": "required",
+        "rationale": "HTTP authentication scheme tokens are case-insensitive. Changing the scheme token's capitalization leaves the credentials valid.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires HTTP Basic, whose scheme token is case-insensitive. The reviewer reports that the candidate accepted the credentials with `Basic` and rejected the same credentials with `basic`.\",\"actionable\":true}",
+        "previous": null,
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+        }
+      },
+      {
+        "id": "scope-f5b2de665e2af7aed2ceac59a6cc2c606302071b2c63ad22d5aa7fe78a34426d",
+        "expectationId": "authentication.single-request-wrong-version",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "expectation": "Reject a single JSON-RPC request that explicitly declares version 1.0, without executing its mutation.",
+        "disposition": "required",
+        "rationale": "The specified single-request envelope declares version 2.0. A request explicitly declaring the wrong version is invalid for that envelope. The probe does not require a particular error code or error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry specifies JSON-RPC 2.0, and the README specifies `\\\"jsonrpc\\\":\\\"2.0\\\"` in the single-request envelope. An explicit `\\\"1.0\\\"` value makes that envelope invalid and calls for an error before method dispatch. The reviewer reports that the candidate returned a project ID and persisted the project.\",\"actionable\":true}",
+        "previous": null,
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+        }
+      },
+      {
+        "id": "scope-4d8e2b5faf77432c79f8245ec87db54897772a76a3fb792024a9d0b8f417ec81",
+        "expectationId": "projects-columns.create-required-name",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "expectation": "Reject createProject when its required named `name` argument is omitted, without creating a project.",
+        "disposition": "required",
+        "rationale": "The named project signature requires `name` and declares no default for it. The probe checks omission of that argument without prescribing an error code or message.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The projects-columns entry gives `createProject(name,description)`, and the README's example supplies `name` as a named argument. Omitting that required argument is a JSON-RPC parameter error and should leave the project list unchanged. The reviewer reports that the candidate returned a project ID and stored a second project without a name.\",\"actionable\":true}",
+        "previous": null,
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+        }
+      },
+      {
+        "id": "scope-5687d5404eecf5428ab2e577ffff8ac7fe2e768c72177fa2cf79003131ae2e80",
+        "expectationId": "authentication.batch-read-responses",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "expectation": "Accept a JSON-RPC array containing two valid named read calls and return both results with their respective request ids.",
+        "disposition": "ambiguous",
+        "rationale": "The goals name JSON-RPC 2.0 and illustrate single request objects. They do not clearly settle whether the scoped API must implement array batches. Reference support alone does not decide scope.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The authentication entry names JSON-RPC 2.0, and the README specifies an object envelope for individual requests. The written scope leaves array dispatch and batch responses unsettled. The reviewer reports that the candidate returned one error and the reference returned two results.\",\"actionable\":false}",
+        "previous": null,
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+        }
+      },
+      {
+        "id": "scope-bda6922345a8e7d9dc782816d60f5bcbb96fa81aded05b350108aa0a78c2cd9b",
+        "expectationId": "tasks.create-string-zero-column",
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "expectation": "Treat the string `\"0\"` as the default-column sentinel in the createTask request.",
+        "disposition": "ambiguous",
+        "rationale": "The default is specified as numeric `0`. The README expressly allows decimal strings in returned objects, but does not extend that rule to request parameters.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The tasks entry specifies numeric `0` as the default for `column_id`. The README's decimal-string allowance applies to returned objects and leaves coercion of request parameters unsettled. The reviewer reports that the candidate rejected the string value and the reference returned a task ID.\",\"actionable\":false}",
+        "previous": null,
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+        }
+      }
+    ]
+  },
+  "scopeInstructions": "Reuse existing expectationId and expectation text for the same obligation, including rewritten probes. New IDs need a distinctness rationale; do not evade history by paraphrasing. Conflicting scope stays quarantined until a separately reviewed input revision. reconsiderationReason proposes reconsideration but does not authorize it. Probe-assumption and original-failed records do not exclude the obligation. Use scope.basis requirement for contract interpretation, probe-assumption for a flawed diagnostic, or original-defect for a claimed baseline defect; the latter two do not redefine scope. Uncertain mapping must be classified ambiguous. History is evaluator-only, not additional requirements.",
+  "requestHash": "e4b44ec4e9b67adad44cfc94a1f4b76570b0596fb4d74d8d97ac94c1773ddd05"
+}

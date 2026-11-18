@@ -12,9 +12,9 @@
  * a stale index.
  */
 import { spawn } from "node:child_process";
-import { short, type Hash } from "../hash.ts";
+import { hashOf, short, type Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
-import type { Attestation } from "../inputs.ts";
+import { attestationId, type Attestation } from "../inputs.ts";
 import { recordHash, type Record } from "../record.ts";
 import { Contention, MergeConflict, oneAppendPerChain, type ClaimBody, type ClaimLock, type Store, type Write } from "./store.ts";
 
@@ -76,7 +76,11 @@ export class GitStore implements Store<Hash> {
 
   async input(hash: Hash): Promise<Attestation | null> {
     const blob = await this.#tip(GitStore.inputRef(hash));
-    return blob ? (JSON.parse(await this.#git(["cat-file", "blob", blob])) as Attestation) : null;
+    if (!blob) return null;
+    const input = JSON.parse(await this.#git(["cat-file", "blob", blob])) as Attestation;
+    if (!input || hashOf(input.content) !== input.hash) return null;
+    const address = hash.startsWith("attestation-v1-") ? attestationId(input) : input.hash;
+    return address === hash ? input : null;
   }
 
   async claimed(goal: GoalId): Promise<ClaimLock[]> {
@@ -132,7 +136,7 @@ export class GitStore implements Store<Hash> {
   async write(writes: Write[]): Promise<void> {
     oneAppendPerChain(writes);
     const lines = ["start"];
-    const inputs = new Map<Hash, Attestation>();
+    const inputs = new Map<Hash, string>();
     for (const w of writes) {
       if (w.op === "append") {
         const ref = GitStore.recordsRef(w.goal);
@@ -141,7 +145,7 @@ export class GitStore implements Store<Hash> {
         if (w.record.prev !== current) throw new Contention(`record chain for ${w.goal} moved: expected ${w.record.prev}, at ${current}`);
         const commit = await this.#commitJson(`agrestic ${w.record.kind} ${recordHash(w.record)}`, "record.json", w.record, parent ? [parent] : []);
         lines.push(`update ${ref} ${commit} ${parent ?? ZERO}`);
-        for (const a of w.inputs ?? []) inputs.set(a.hash, a);
+        for (const a of w.inputs ?? []) inputs.set(attestationId(a), JSON.stringify(a, null, 2) + "\n");
       } else if (w.op === "land") {
         lines.push(`update refs/heads/${w.workspace} ${w.candidate} ${w.expectHead ?? ZERO}`);
       } else if (w.op === "claim") {
@@ -154,7 +158,7 @@ export class GitStore implements Store<Hash> {
         lines.push(`delete ${GitStore.claimRef(w.goal, w.scope)} ${w.token}`);
       }
     }
-    for (const [hash, a] of inputs) lines.push(`update ${GitStore.inputRef(hash)} ${await this.#blob(JSON.stringify(a, null, 2) + "\n")}`);
+    for (const [id, snapshot] of inputs) lines.push(`update ${GitStore.inputRef(id)} ${await this.#blob(snapshot)}`);
     lines.push("prepare", "commit");
     await this.#git(["update-ref", "--stdin"], lines.join("\n") + "\n").catch((e: Error) => {
       throw new Contention(`write refused: ${e.message}`);

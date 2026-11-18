@@ -1,0 +1,17 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "If batch support is in scope, a two-call batch returns both results with their respective ids.",
+  "observed": "An authenticated array containing getAllProjects with id 71 and getProjectByName for \"control\" with id \"b\" produced one Method not found error with null id on the candidate. The reference returned two successful responses with ids 71 and \"b\".",
+  "scopeJustification": "The goals name JSON-RPC 2.0 and illustrate single request objects. They do not clearly settle whether the scoped API must implement array batches. Reference support alone does not decide scope.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The authentication entry names JSON-RPC 2.0, and the README specifies an object envelope for individual requests. The written scope leaves array dispatch and batch responses unsettled. The reviewer reports that the candidate returned one error and the reference returned two results.\",\"actionable\":false}",
+  "classification": "ambiguous",
+  "probe": null,
+  "scope": {
+    "expectationId": "authentication.batch-read-responses",
+    "expectation": "Accept a JSON-RPC array containing two valid named read calls and return both results with their respective request ids.",
+    "basis": "requirement",
+    "newExpectationReason": "This tests dispatch and response ID correlation across multiple calls in one array.",
+    "reconsiderationReason": null
+  }
+}

@@ -47,7 +47,7 @@ export interface Store<Change = unknown> {
    * the engine verifies what it reads.
    */
   records(goal: GoalId, after?: Hash): Promise<Record[]>;
-  /** An attested input a record read, by content hash: what lets a verdict be re-run. */
+  /** Resolve a signed attestation address or a legacy payload hash. */
   input(hash: Hash): Promise<Attestation | null>;
 
   /** Prepare a lock token without acquiring the claim or moving any ref. */

@@ -1,0 +1,93 @@
+{
+  "accepted": [
+    {
+      "id": "review-77fda9040f0adc9388922d18",
+      "attempt": 0,
+      "index": 0,
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "With valid application credentials, POSTing the JSON literal null returns a JSON-RPC 2.0 error object and preserves the project fixture.",
+        "observed": "The valid named createProject control returned id 1. POSTing null returned HTTP 500 with the plain-text body Internal error. The subsequent project read still showed the fixture. The reference returned a JSON-RPC error and preserved the fixture.",
+        "scopeJustification": "The requirement specifies a JSON-RPC 2.0 endpoint and the README specifies a single-request object envelope. A JSON null body is invalid for that envelope. The probe accepts any HTTP status, JSON-RPC error code, and error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires a JSON-RPC 2.0 endpoint, and the README specifies a request object. The JSON literal null is an invalid request and calls for a JSON-RPC error response. The reviewer reports that the candidate returned HTTP 500 with plain text and preserved the fixture. The response format is the observed violation.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "null-request.mjs",
+        "scope": {
+          "expectationId": "authentication.null-request-body",
+          "expectation": "Return a JSON-RPC 2.0 error for a request body containing the JSON literal null.",
+          "basis": "requirement",
+          "newExpectationReason": "A top-level null tests handling of a body with no request object. The retained wrong-version expectation tests validation of a version value inside a request object.",
+          "reconsiderationReason": null
+        }
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+      "sha256": "b45a5bf5b42d34c0784ff3d3d3b1f37c961df7f57233e9b7ff5de699ce6783c2"
+    },
+    {
+      "id": "review-b8f2a1d5599bd4c1582930f5",
+      "attempt": 0,
+      "index": 1,
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "A named createProject request with id \"missing\" and no jsonrpc member returns a JSON-RPC 2.0 error and leaves the existing project list unchanged.",
+        "observed": "After the valid control created the fixture, the candidate returned result 2 for the unversioned request with params {\"name\":\"Missing version must not create\",\"description\":\"unexpected\"}. The post-request read listed the second project. The reference returned a JSON-RPC error and listed only the fixture.",
+        "scopeJustification": "The README's single-request envelope includes the jsonrpc member with value \"2.0\". Omitting that member makes the envelope invalid before method dispatch.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires JSON-RPC 2.0, and the README specifies a request object with the jsonrpc member set to \\\"2.0\\\". A request missing that member requires a JSON-RPC error before dispatch. The reviewer reports that the candidate returned a project ID and that a subsequent read confirmed the project was created.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "missing-version.mjs",
+        "scope": {
+          "expectationId": "authentication.single-request-missing-version",
+          "expectation": "Reject a single JSON-RPC request that omits the jsonrpc member, without executing its mutation.",
+          "basis": "requirement",
+          "newExpectationReason": "An omitted version can be accepted through defaulting even when explicit version 1.0 is rejected. This tests a separate condition from the retained wrong-version expectation.",
+          "reconsiderationReason": null
+        }
+      },
+      "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/kanboard/attempts/0/validation/execution-0000/proposal-001/source.mjs",
+      "sha256": "11fa99be18a25f7e783bb5c2c72cb07effdc69a93e2e344d208b04d722ef4daa"
+    }
+  ],
+  "quarantined": [],
+  "complete": true,
+  "scopeDecisions": [
+    {
+      "id": "scope-eddeffe93892891f030a46bf7c38d8d611ec520a765ec6df9f63de7bfc354f15",
+      "expectationId": "authentication.null-request-body",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "expectation": "Return a JSON-RPC 2.0 error for a request body containing the JSON literal null.",
+      "disposition": "required",
+      "rationale": "The requirement specifies a JSON-RPC 2.0 endpoint and the README specifies a single-request object envelope. A JSON null body is invalid for that envelope. The probe accepts any HTTP status, JSON-RPC error code, and error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires a JSON-RPC 2.0 endpoint, and the README specifies a request object. The JSON literal null is an invalid request and calls for a JSON-RPC error response. The reviewer reports that the candidate returned HTTP 500 with plain text and preserved the fixture. The response format is the observed violation.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/kanboard/attempts/0/review/execution-0001",
+        "reviewer": "command-adapter",
+        "evidence": "149488e08c46c550aea4b9563e00eb45788b305ce0a03b7a87ed7d38fe5737aa"
+      }
+    },
+    {
+      "id": "scope-0c0c0ef64364433c56c370758030b0b393fc5c96475ec19506b4791ebd15006d",
+      "expectationId": "authentication.single-request-missing-version",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "expectation": "Reject a single JSON-RPC request that omits the jsonrpc member, without executing its mutation.",
+      "disposition": "required",
+      "rationale": "The README's single-request envelope includes the jsonrpc member with value \"2.0\". Omitting that member makes the envelope invalid before method dispatch.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires JSON-RPC 2.0, and the README specifies a request object with the jsonrpc member set to \\\"2.0\\\". A request missing that member requires a JSON-RPC error before dispatch. The reviewer reports that the candidate returned a project ID and that a subsequent read confirmed the project was created.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/kanboard/attempts/0/review/execution-0001",
+        "reviewer": "command-adapter",
+        "evidence": "149488e08c46c550aea4b9563e00eb45788b305ce0a03b7a87ed7d38fe5737aa"
+      }
+    }
+  ],
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

@@ -1,0 +1,58 @@
+{
+  "requestHash": "78082c509dd4b8c89059c639d43ed66bf149234192f627ff93190b9c89572cb5",
+  "summary": "The candidate accepted a boolean params value as a successful named RPC call. The standalone probe failed twice against the candidate and passed twice against the reference. Batch handling and string-zero coercion still differ from the reference and remain ambiguous under the written goals. Three retained failures already block acceptance.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+      "expected": "With valid application credentials, a single JSON-RPC 2.0 getAllProjects request containing params:true returns a JSON-RPC error. The same request with params:{} succeeds and echoes its id.",
+      "observed": "The candidate returned result:[] and echoed id \"invalid\" for params:true. Both targets returned result:[] and echoed id \"control\" for params:{}. The reference returned a JSON-RPC error for params:true.",
+      "scopeJustification": "The goal requires named params and the README shows an object in the single-request envelope. A boolean cannot encode named params, even for a method that takes no arguments. The probe accepts any JSON-RPC error code, message, and id.",
+      "classification": "explicit",
+      "probe": "boolean-params.mjs",
+      "scope": {
+        "expectationId": "authentication.single-request-boolean-params",
+        "expectation": "Return a JSON-RPC error for a single version 2.0 named-method request whose params value is a boolean.",
+        "basis": "requirement",
+        "newExpectationReason": "This checks the params container type on a parameterless read with a valid protocol version. The retained checks cover authentication scheme casing, an incorrect protocol version, and omission of a required argument from a named params object.",
+        "reconsiderationReason": null
+      }
+    },
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+      "expected": "Under the recorded batch interpretation, an array containing getAllProjects with id 1 and getProjectById with project_id 1 and id 2 returns both results with their respective ids.",
+      "observed": "With project 1 seeded and valid application credentials, the candidate returned one Method not found error with id null. The reference returned two results with ids 1 and 2.",
+      "scopeJustification": "The README illustrates a single object envelope. The written goals leave array dispatch and the shape of batch responses unsettled.",
+      "classification": "ambiguous",
+      "probe": null,
+      "scope": {
+        "expectationId": "authentication.batch-read-responses",
+        "expectation": "Accept a JSON-RPC array containing two valid named read calls and return both results with their respective request ids.",
+        "basis": "requirement",
+        "newExpectationReason": null,
+        "reconsiderationReason": null
+      }
+    },
+    {
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+      "expected": "Under the recorded coercion interpretation, createTask with title \"String sentinel\", project_id 1, and column_id \"0\" succeeds using the first column.",
+      "observed": "The candidate returned result:false for column_id \"0\" and a positive task id for numeric column_id 0. The reference returned positive task ids for both forms.",
+      "scopeJustification": "The signature specifies numeric 0, and the README's decimal-string allowance applies to returned objects. Request-side coercion remains unsettled.",
+      "classification": "ambiguous",
+      "probe": null,
+      "scope": {
+        "expectationId": "tasks.create-string-zero-column",
+        "expectation": "Treat the string `\"0\"` as the default-column sentinel in the createTask request.",
+        "basis": "requirement",
+        "newExpectationReason": null,
+        "reconsiderationReason": null
+      }
+    }
+  ]
+}

@@ -39,7 +39,11 @@ GitHub hosting does not publish the package to npm.
 ## Command line
 
 The package's `agrestic` bin loads a project `agrestic.config.mjs` and calls
-its engine. It supports `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
+its engine. It supports `setup`, `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
+Run `agrestic setup [DIRECTORY]` to have Sol inspect a project and create or revise
+its `AGENTS.md` for goal-driven development and harness use, preserving existing
+project conventions. It requires an authenticated Codex CLI; `--dry-run` previews
+the revision, and `--model` overrides the default `gpt-6.1-sol`.
 `init` creates a non-overwriting, ephemeral demo config; its `demo` goal
 holds on an actual `npm test` result when a package file is present. The
 demo's memory store and keys are recreated on each invocation. A production
@@ -169,6 +173,8 @@ or signing credentials. [Install and packaging instructions](skills/README.md)
 cover ChatGPT/Codex and Claude Code.
 
 ## Test bed
+
+Start with the [experiment results index](docs/testbed/README.md) for measured repair progress, paired comparisons and compatibility failures on accepted runs.
 
 The canonical [test bed registry](testbed/registry.json) tracks 28 preserved
 project candidates with goals, generated source, and independent validation.

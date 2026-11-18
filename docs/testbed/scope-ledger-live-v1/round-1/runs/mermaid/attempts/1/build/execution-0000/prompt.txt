@@ -1,0 +1,79 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [
+      {
+        "id": "mermaid-visible-17-calibrated-wrapped-labels",
+        "goalId": "mermaid-renderer",
+        "entryId": "direction",
+        "scenario": "flowchart LR\n A[MMMMMMMMMMMMMMMMMMMMMMMMMMMM] --> B[WWWWWWWWWWWWWWWWWWWWWWWWWWWW]\n B --> C[Complete]",
+        "expected": "SVG behavior matches the corrected scoped acceptance entry",
+        "observed": {
+          "id": "mermaid-visible-17-calibrated-wrapped-labels",
+          "goalId": "mermaid-renderer",
+          "entryId": "direction",
+          "status": "fail",
+          "detail": "Direction or label separation incorrect {\"rejected\":false,\"width\":960,\"height\":305,\"left\":8,\"top\":8,\"labels\":{\"MMMMMMMMMMMMMMMMMMMMMMMMMMMM\":{\"x\":228,\"y\":158.890625,\"w\":299.890625,\"h\":36},\"WWWWWWWWWWWWWWWWWWWWWWWWWWWW\":{\"x\":488,\"y\":158.890625,\"w\":339.796875,\"h\":36},\"Complete\":{\"x\":748,\"y\":158.890625,\"w\":64.203125,\"h\":17}},\"text\":\"MMMMMMMMMMMMMMMMMMMMMMMMMMMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWComplete\",\"edges\":2,\"diamond\":false,\"dashed\":false,\"scripts\":0}"
+        }
+      }
+    ],
+    "reviewFindings": [
+      {
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+        "expected": "Rendering `flowchart LR` followed by `A[\"aaaaaaaaaaaaaaaaaaaaaaa🌻garden\"] --> B[Finish]` preserves the sunflower as one Unicode character, including when the label wraps.",
+        "observed": "The candidate returned one SVG text element ending with lone high surrogate U+D83C and the next starting with lone low surrogate U+DF3B. Neither element contains the supplied U+1F33B sunflower, and separate text elements cannot render the halves as a single glyph.",
+        "scopeJustification": "The written flowchart contract explicitly supports Unicode node labels. This input has 30 Unicode characters, and the split changes the rendered label content.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"goals.json `flow` supports labels of up to 80 Unicode characters, `direction` permits wrapping, and `api` requires the returned SVG to visibly contain the supplied labels. The reviewer reported that the candidate's render API in Node returned the sunflower's two surrogate halves in separate SVG text elements, which cannot render together as the supplied character. Chromium startup was blocked, so the browser probe and reference behavior remain unverified.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "unicode-node-label.mjs",
+        "scope": {
+          "expectationId": "flow.unicode-label-character-integrity",
+          "expectation": "A supported Unicode character in a flowchart node label remains intact across any label wrapping.",
+          "basis": "requirement",
+          "newExpectationReason": "The supplied ledger is empty. This obligation concerns preservation of a character within a single label, distinct from the `direction` requirement for separation between different node labels.",
+          "reconsiderationReason": null
+        }
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-52ec809585226c1e687e7b51",
+        "goalId": "mermaid-renderer",
+        "entryId": "flow",
+        "source": "import {createServer} from 'node:http';\nimport {readFile} from 'node:fs/promises';\nimport {resolve,sep} from 'node:path';\n\nasync function probe() {\n  const root = resolve(process.argv[2]);\n  process.env.PLAYWRIGHT_BROWSERS_PATH = '/tmp/agrestic-deep-browsers';\n  const {chromium} = await import('/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');\n  const server = createServer(async (req,res) => {\n    try {\n      const route = decodeURIComponent(new URL(req.url,'http://localhost').pathname);\n      const file = resolve(root, '.' + (route === '/' ? '/index.html' : route));\n      if (!file.startsWith(root + sep)) return res.writeHead(403).end();\n      const data = await readFile(file);\n      const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'text/javascript';\n      res.writeHead(200, {'Content-Type': type + '; charset=utf-8'}).end(data);\n    } catch (e) {\n      res.writeHead(e.code === 'ENOENT' ? 404 : 500).end();\n    }\n  });\n  let browser;\n  try {\n    await new Promise((ok,bad) => {\n      server.once('error',bad);\n      server.listen(0,'127.0.0.1',ok);\n    });\n    const url = 'http://127.0.0.1:' + server.address().port;\n    const entry = await fetch(url, {signal: AbortSignal.timeout(5000)});\n    await entry.arrayBuffer();\n    if (entry.status === 404) return {status:'fail',detail:'Root index.html returned HTTP 404'};\n    if (!entry.ok) throw Error('Static server returned HTTP ' + entry.status);\n    browser = await chromium.launch({args:['--no-sandbox','--no-zygote'],timeout:10000});\n    const page = await browser.newPage();\n    await page.goto(url,{timeout:10000});\n    return await page.evaluate(async () => {\n      const api = window.mermaid;\n      const fail = detail => ({status:'fail',detail});\n      if (typeof api?.render !== 'function' || typeof api?.initialize !== 'function') return fail('Public Mermaid API missing');\n      api.initialize({startOnLoad:false,securityLevel:'strict',htmlLabels:false});\n      const label = 'a'.repeat(23) + '🌻garden';\n      const source = 'flowchart LR\\nA[\"' + label + '\"] --> B[Finish]';\n      let result;\n      let timer;\n      try {\n        result = await Promise.race([\n          api.render('unicodeNode', source),\n          new Promise((_,reject) => {timer = setTimeout(() => reject(Error('Render timed out')),8000);})\n        ]);\n      } catch (e) {\n        return fail('Render rejected for the quoted Unicode label: ' + String(e));\n      } finally {\n        clearTimeout(timer);\n      }\n      const host = document.createElement('div');\n      host.innerHTML = result.svg;\n      document.body.append(host);\n      const svg = host.querySelector('svg');\n      if (!svg) return fail('No SVG rendered');\n      const labels = [...svg.querySelectorAll('text, foreignObject')].map(node => node.textContent);\n      if (!labels.some(s => s.includes('🌻'))) {\n        const units = labels.map(s => Array.from(s, c => 'U+' + c.codePointAt(0).toString(16)).join(' '));\n        return fail('Sunflower glyph absent from the mounted SVG label. Text code points: ' + JSON.stringify(units));\n      }\n      return {status:'pass',detail:'Mounted SVG has the intact U+1F33B sunflower in its label text'};\n    });\n  } finally {\n    try {await browser?.close();}\n    finally {\n      server.closeAllConnections();\n      if (server.listening) await new Promise(ok => server.close(ok));\n    }\n  }\n}\n\ntry {\n  console.log(JSON.stringify(await probe()));\n} catch (e) {\n  console.error(e);\n  console.log(JSON.stringify({status:'infrastructure',detail:String(e).split('\\n')[0]}));\n}\n",
+        "failing": true,
+        "sha256": "24d16bc7459ab5325c99dd34a35855570140f873a911b22e048b280a700659c7",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/workspace/repair-checks/0000-24d16bc7459ab532.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/workspace/repair-checks/0000-24d16bc7459ab532.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement. Executable repair checks are materialized outside the editable artifact but inside this execution workspace. Read /Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json and execute every checks[].command array; this manifest is also referenced by repairCheckManifest. Run all checks, including earlier passing checks, and record actual command results or execution failures honestly. Do not modify the check files or manifest. Self-check results do not replace independent acceptance checks."
+  },
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "repairCheckManifest": {
+    "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json",
+    "sha256": "682393887cab0527b38e006848356d68e18c031809ffc5b2a49ff0f39b25b926",
+    "files": {
+      "0000-24d16bc7459ab532.mjs": "24d16bc7459ab5325c99dd34a35855570140f873a911b22e048b280a700659c7",
+      "manifest.json": "682393887cab0527b38e006848356d68e18c031809ffc5b2a49ff0f39b25b926"
+    }
+  },
+  "requestHash": "630f91db60d544fd09fac0ddf567b699bbe1941623a8c41008d475c6947daf01"
+}

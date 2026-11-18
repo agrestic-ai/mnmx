@@ -1,0 +1,24 @@
+{
+  "requestHash": "ea60aa2fcd67cf4f36cd6cfb9ac3e63e2989cd7f49769579bcc65394efdb71bd",
+  "summary": "The candidate splits a sunflower emoji into two unpaired surrogates across separate SVG text elements. I reproduced the defect through the candidate’s public render API in Node. Chromium startup was blocked by a macOS Mach port permission error for both targets, so the browser probe and reference behavior remain unverified.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "requirementQuote": "Render flowchart (or graph) diagrams with named nodes A[Label], diamond decisions B{Label}, directed arrows A --> B, and labelled arrows A -->|label| B. Repeated node references refer to one node. Node labels remain readable and rectangles and diamonds are visually distinct. Node identifiers may be nonempty ASCII letters, digits, underscore or hyphen (including all-digit IDs). Ordinary labels may contain spaces, apostrophes within words, and up to 80 Unicode characters. Bracketed labels may be double-quoted; arrow tokens inside quoted labels are literal label text, not graph edges.",
+      "expected": "Rendering `flowchart LR` followed by `A[\"aaaaaaaaaaaaaaaaaaaaaaa🌻garden\"] --> B[Finish]` preserves the sunflower as one Unicode character, including when the label wraps.",
+      "observed": "The candidate returned one SVG text element ending with lone high surrogate U+D83C and the next starting with lone low surrogate U+DF3B. Neither element contains the supplied U+1F33B sunflower, and separate text elements cannot render the halves as a single glyph.",
+      "scopeJustification": "The written flowchart contract explicitly supports Unicode node labels. This input has 30 Unicode characters, and the split changes the rendered label content.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"goals.json `flow` supports labels of up to 80 Unicode characters, `direction` permits wrapping, and `api` requires the returned SVG to visibly contain the supplied labels. The reviewer reported that the candidate's render API in Node returned the sunflower's two surrogate halves in separate SVG text elements, which cannot render together as the supplied character. Chromium startup was blocked, so the browser probe and reference behavior remain unverified.\",\"actionable\":true}",
+      "classification": "explicit",
+      "probe": "unicode-node-label.mjs",
+      "scope": {
+        "expectationId": "flow.unicode-label-character-integrity",
+        "expectation": "A supported Unicode character in a flowchart node label remains intact across any label wrapping.",
+        "basis": "requirement",
+        "newExpectationReason": "The supplied ledger is empty. This obligation concerns preservation of a character within a single label, distinct from the `direction` requirement for separation between different node labels.",
+        "reconsiderationReason": null
+      }
+    }
+  ]
+}

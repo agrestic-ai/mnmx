@@ -2,7 +2,7 @@ import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { acceptanceInput, approval, demonstrated, goal, measureKey, type Goal } from "./goal.ts";
 import { hashOf, type Hash } from "./hash.ts";
-import { attest, Inputs } from "./inputs.ts";
+import { attest, attestationId, Inputs } from "./inputs.ts";
 import { evaluateAll } from "./measure.ts";
 import { recordHash, sign, verify, verifyChain, type Record, type Unsigned } from "./record.ts";
 import { agreement } from "./judge.ts";
@@ -89,7 +89,7 @@ describe("submit", () => {
     assert.equal(out.head, candidate);
     const results = out.records[0]!.results;
     assert.deepEqual(results.map((r) => [measureKey(r.measure), r.verdict]), [["artifact:licenses@1", "pass"], ["artifact:coverage.changed@2 %", "pass"]]);
-    assert.deepEqual(results.map((r) => r.input).sort(), inputs.map((a) => a.hash).sort(), "each result read the evidence attested about the candidate");
+    assert.deepEqual(results.map((r) => r.input).sort(), inputs.map(attestationId).sort(), "each result read the evidence attested about the candidate");
 
     const baseOnly = await engine.check({ requestId: "r1b", goal: "checkout", base: candidate, change: patch("b"), actor: who.ana, why: "b", inputs: evidence(who.runner, candidate, 91) });
     assert.equal(baseOnly.verdict, "unknown", "evidence about the base is not evidence about base plus change");
@@ -542,7 +542,7 @@ describe("records", () => {
     assert.equal(r.engine, "engine:test");
     assert.deepEqual(r.serves, ["coverage"]);
     assert.equal(r.why, "add a");
-    assert.deepEqual(r.inputs, inputs.map((a) => a.hash).sort());
+    assert.deepEqual(r.inputs, inputs.map(attestationId).sort());
     assert.equal(r.results.length, 2);
     assert.ok(r.signature && r.cosign);
 
@@ -740,7 +740,7 @@ describe("stores", () => {
     ]), Contention);
     assert.equal(await store.recordHead("g"), null);
     assert.equal(await store.recordHead("g2"), null);
-    assert.equal(await store.input(input.hash), null);
+    assert.equal(await store.input(attestationId(input)), null);
     assert.equal(await store.head("main"), main);
 
     const second = sign(body(recordHash(record), "second"), ana, engine);
@@ -760,12 +760,12 @@ describe("stores", () => {
     const inputs = evidence(who.runner, candidate, 90);
     store.fail = true;
     await assert.rejects(engine.submit({ requestId: "k1", goal: "checkout", base, change, actor: who.ana, why: "k", inputs }));
-    for (const a of inputs) assert.equal(await store.input(a.hash), null, "no record, no input");
+    for (const a of inputs) assert.equal(await store.input(attestationId(a)), null, "no record, no input");
 
     store.fail = false;
     const record = ((await engine.submit({ requestId: "k1", goal: "checkout", base, change, actor: who.ana, why: "k", inputs })) as Landed).records[0]!;
-    assert.deepEqual(record.inputs, inputs.map((a) => a.hash).sort());
-    for (const a of inputs) assert.deepEqual(await store.input(a.hash), a, "read back by hash");
+    assert.deepEqual(record.inputs, inputs.map(attestationId).sort());
+    for (const a of inputs) assert.deepEqual(await store.input(attestationId(a)), a, "read back by hash");
   });
 });
 
@@ -866,16 +866,29 @@ describe("attested inputs", () => {
 
   it("re-runs a recorded verdict from the inputs the store kept and gets the same answer [inputs.attested#replay]", async () => {
     const { who, store, base, engine } = rig();
-    const change = patch("replay");
-    const candidate = await store.candidate("checkout", base, base, change);
-    await engine.submit({ requestId: "p1", goal: "checkout", base, change, actor: who.builder, onBehalfOf: "op:ana", why: "p", inputs: evidence(who.runner, candidate, 88) });
-    const record = (await engine.records("checkout")).at(-1)!;
+    const keptByRecord = [];
+    let head = base;
+    for (const requestId of ["p1", "p2"]) {
+      const change = patch(requestId);
+      const candidate = await store.candidate("checkout", head, head, change);
+      const attestations = evidence(who.runner, candidate, 88);
+      const landed = await engine.submit({ requestId, goal: "checkout", base: head, change, actor: who.builder, onBehalfOf: "op:ana", why: "p", inputs: attestations });
+      assert.equal(landed.kind, "land");
+      keptByRecord.push(attestations);
+      head = candidate;
+    }
 
-    const kept = await Promise.all(record.inputs.map((h) => store.input(h)));
-    assert.ok(kept.every((a) => a !== null));
-    const inputs = new Inputs(kept.map((a) => a!), { subject: record.head!, actor: record.actor, onBehalfOf: record.onBehalfOf, verify: who.keys.verify });
-    assert.deepEqual(inputs.rejected, []);
-    assert.deepEqual(evaluateAll(engine.resolve("checkout"), inputs), record.results);
+    const records = await engine.records("checkout");
+    assert.equal(records.length, 2);
+    assert.notDeepEqual(records[0]!.inputs, records[1]!.inputs);
+    assert.deepEqual(keptByRecord[0]!.map((a) => a.hash), keptByRecord[1]!.map((a) => a.hash));
+    for (const [i, record] of records.entries()) {
+      const kept = await Promise.all(record.inputs.map((id) => store.input(id)));
+      assert.deepEqual(kept, keptByRecord[i]!.toSorted((a, b) => attestationId(a).localeCompare(attestationId(b))));
+      const inputs = new Inputs(kept.map((a) => a!), { subject: record.head!, actor: record.actor, onBehalfOf: record.onBehalfOf, verify: who.keys.verify });
+      assert.deepEqual(inputs.rejected, []);
+      assert.deepEqual(evaluateAll(engine.resolve("checkout"), inputs), record.results);
+    }
   });
 });
 

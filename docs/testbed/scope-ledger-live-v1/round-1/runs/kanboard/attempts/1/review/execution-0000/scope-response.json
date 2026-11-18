@@ -1,0 +1,41 @@
+{
+  "requestHash": "e4b44ec4e9b67adad44cfc94a1f4b76570b0596fb4d74d8d97ac94c1773ddd05",
+  "decisions": [],
+  "historyAudit": [
+    {
+      "expectationId": "authentication.basic-scheme-case",
+      "latestDecisionId": "scope-ed80f7577d5a17652f618134d1d790e57c7fe854a31ec77c8723f7fad89a1679",
+      "assessment": "not-tested",
+      "reason": "The authentication entry requires HTTP Basic, whose scheme token is case-insensitive. The current report does not establish whether valid credentials were accepted with a lowercase scheme token.",
+      "evidence": "The prior reviewer reported acceptance with `Basic` and rejection with `basic`. The current summary reports rejection of invalid credentials but gives no lowercase-scheme observation."
+    },
+    {
+      "expectationId": "authentication.single-request-wrong-version",
+      "latestDecisionId": "scope-f5b2de665e2af7aed2ceac59a6cc2c606302071b2c63ad22d5aa7fe78a34426d",
+      "assessment": "not-tested",
+      "reason": "The authentication entry and README specify version 2.0 for a single request. The current report does not identify an explicit version 1.0 request.",
+      "evidence": "The prior reviewer reported that a version 1.0 request created a project. The current summary reports that malformed single requests were rejected without creating projects, but does not specify their version fields."
+    },
+    {
+      "expectationId": "projects-columns.create-required-name",
+      "latestDecisionId": "scope-4d8e2b5faf77432c79f8245ec87db54897772a76a3fb792024a9d0b8f417ec81",
+      "assessment": "not-tested",
+      "reason": "The projects-columns entry lists `name` in the createProject signature without a default, and the README supplies it as a named argument. The current report does not identify a request that omitted it.",
+      "evidence": "The prior reviewer reported that omitting `name` created a nameless project. The current summary reports rejection of malformed requests and acceptance of reordered named parameters, but does not say that any request omitted `name`."
+    },
+    {
+      "expectationId": "authentication.batch-read-responses",
+      "latestDecisionId": "scope-5687d5404eecf5428ab2e577ffff8ac7fe2e768c72177fa2cf79003131ae2e80",
+      "assessment": "reaffirmed",
+      "reason": "The authentication entry names JSON-RPC 2.0, and the README shows a single request object. The written scope leaves acceptance of an array of calls and return of per-call responses unsettled.",
+      "evidence": "The current reviewer reports that the batch difference matches the existing quarantine. The earlier reviewer reported a single candidate error and two successful reference responses."
+    },
+    {
+      "expectationId": "tasks.create-string-zero-column",
+      "latestDecisionId": "scope-bda6922345a8e7d9dc782816d60f5bcbb96fa81aded05b350108aa0a78c2cd9b",
+      "assessment": "reaffirmed",
+      "reason": "The tasks entry specifies numeric `0` as the default and the first column as the default destination. The README allows decimal strings in returned objects and does not settle coercion of an explicitly supplied string in a request.",
+      "evidence": "The current reviewer reports that the string-zero difference matches the existing quarantine. The earlier reviewer reported that the candidate rejected the string and the reference returned a task ID."
+    }
+  ]
+}

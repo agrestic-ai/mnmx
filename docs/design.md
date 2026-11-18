@@ -241,7 +241,7 @@ In an emergency, a named person (never an agent) can land a change that fails a 
 Measures are only as honest as what they read, so every input is attested by something other than the submitting actor, using existing supply-chain standards.
 
 - **Artifacts** (test results, coverage, licenses) are produced by a trusted runner, which signs a statement naming the input, the candidate it describes and its content's hash. The engine admits an input only when it is about exactly the candidate, its content matches its hash, its signature verifies against the trust ring, and its signer is neither the submitting actor nor the accountable person (approvals excepted: those are a person's own word). An agent cannot hand in its own coverage file. The statement is in-toto-shaped; adopting the in-toto and SLSA formats outright is a later phase.
-- **Inputs are content-addressed and kept.** The record stores each input's hash and the store keeps the attestation under it, so any verdict can be re-run later from the repository alone and must give the same answer.
+- **Inputs are content-addressed and kept.** New records and measure results store the address of each signed attestation envelope, which includes the source, subject, payload and signature in its identity. Equal payloads can belong to distinct envelopes. Existing records keep their signed payload-hash references, which resolve through the original refs when the corresponding evidence is still available.
 
 ## Records
 
@@ -270,7 +270,7 @@ type Record = {
 - **Audit** is a query over chains: who changed what, for which goal, under which obligations.
 - **Recoverable, not regenerable.** Goals plus records let anyone rebuild and re-justify the work. Users rely on behavior nobody wrote down, so compatibility tests are kept as holds.
 
-**Git is the only source of truth.** Each goal's records live on its own ref, `refs/records/<goal>`, as commits, so busy goals never contend with each other; a goal id is one ref component with no slash, so no goal's ref is another's directory; attested inputs live under `refs/inputs/<hash>`. Every write is one `git update-ref` transaction with an expected old value on every ref it touches, so the workspace head, each target's record and the claims a land completes move together or not at all: there is never an unrecorded land or a half-landed change. Any database is only an index for queries across many goals (due reviews, friction, series), rebuilt from git. One submit lands in one repository; goals that change together belong in one repo, and nothing spans two.
+**Git is the only source of truth.** Each goal's records live on its own ref, `refs/records/<goal>`, as commits, so busy goals never contend with each other; a goal id is one ref component with no slash, so no goal's ref is another's directory; signed attestation envelopes live under `refs/inputs/attestation-v1-<digest>`. Every write is one `git update-ref` transaction with an expected old value on every ref it touches, so the workspace head, each target's record and the claims a land completes move together or not at all: there is never an unrecorded land or a half-landed change. Any database is only an index for queries across many goals (due reviews, friction, series), rebuilt from git. One submit lands in one repository; goals that change together belong in one repo, and nothing spans two.
 
 ## Measurement over time
 

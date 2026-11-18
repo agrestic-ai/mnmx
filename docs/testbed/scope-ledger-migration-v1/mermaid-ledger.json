@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "goalFiles": {
+    "README.md": "aec9e19b223f722855363e7c425894f44521e2e610af9779d3793aae4db02854",
+    "goals.json": "014c5af512a42d0aee1cbf3fab78992f11b0726992886250d104469764da3dcb"
+  },
+  "decisions": [
+    {
+      "id": "scope-55392bfbf3bdb03c5f11060873d09e208a2a28892c34d150eba4c94b99d227e4",
+      "expectationId": "flow.unicode-label-character-integrity",
+      "goalId": "mermaid-renderer",
+      "entryId": "flow",
+      "expectation": "A supported Unicode character in a flowchart node label remains intact across any label wrapping.",
+      "disposition": "required",
+      "rationale": "The written flowchart contract explicitly supports Unicode node labels. This input has 30 Unicode characters, and the split changes the rendered label content.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"goals.json `flow` supports labels of up to 80 Unicode characters, `direction` permits wrapping, and `api` requires the returned SVG to visibly contain the supplied labels. The reviewer reported that the candidate's render API in Node returned the sunflower's two surrogate halves in separate SVG text elements, which cannot render together as the supplied character. Chromium startup was blocked, so the browser probe and reference behavior remain unverified.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "d5a6d4356fc7524fd0d924809820e2be55448c92602159d15875db8314ffa74f"
+      }
+    },
+    {
+      "id": "scope-5a08fb8225d8c92f85df9c31b4563f9768a69d4022bc56ec0e4366a3d8837cbf",
+      "expectationId": "notes.loop-label-viewport-visibility",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+      "disposition": "probe-assumption",
+      "rationale": "Probe must name a relative .mjs file",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "375a35ce210f79a9a2ed32416952f8b7bcc2cdbed955ccd1e480e7e6ebfa96b9"
+      }
+    },
+    {
+      "id": "scope-063810518d16f82f5d5bc459622a4e469c60772b1b92326c3c2a50945508acd7",
+      "expectationId": "notes.loop-label-viewport-visibility",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+      "disposition": "probe-assumption",
+      "rationale": "The visibility obligation is explicit. The earlier 500-unit SVG width and unwrapped text suggested clipping, but they did not establish which glyphs were visible when mounted. The browser runs provided no candidate or reference visibility result, so the candidate violation claim is withdrawn.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"probe-assumption\",\"reason\":\"The `notes` requirement expressly covers full viewport visibility for ordinary loop labels up to 80 characters. The reviewer withdrew the clipping claim after reporting that Chromium exited on both targets before rendering. Earlier SVG geometry suggested clipping, but the current diagnostic yielded no visibility measurement.\",\"actionable\":false}",
+      "previous": "scope-5a08fb8225d8c92f85df9c31b4563f9768a69d4022bc56ec0e4366a3d8837cbf",
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/evidence-review-1/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "4a3904886408f40c20999cdacbea6241f59e8aac9b35a6b5e831b756cd9a1124"
+      }
+    },
+    {
+      "id": "scope-7336fc15e30fc444720d25b336c44c23870916d83d0f325e9dc65577dfa7367d",
+      "expectationId": "branches.edge-label-visibility",
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "expectation": "Edge labels in a supported branching and converging flowchart remain visible.",
+      "disposition": "probe-assumption",
+      "rationale": "The branch requirement explicitly covers edge-label visibility. The observed SVG paint order identifies a candidate risk, but the browser diagnostic did not establish which glyphs were visible. No repair is requested on this evidence.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"probe-assumption\",\"reason\":\"The `flow` goal supports labeled arrows, and `branches` and `api` require visible labels. The reviewer reported that a later opaque rectangle covers the shortcut label’s anchor. This suggests occlusion, but the report supplies no glyph bounds or mounted SVG visibility result. Chromium exited before loading either target.\",\"actionable\":false}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/mermaid/attempts/1/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "e6423b5cbc98bff87219a04d6083947d1db1ad6c9cf50edc530e31cb1caa2ec9"
+      }
+    },
+    {
+      "id": "scope-6da974b03650e09495405ffb0f85af77df4844a2b8d2d1c373e9651ed5fed290",
+      "expectationId": "branches.edge-label-visibility",
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "expectation": "Edge labels in a supported branching and converging flowchart remain visible.",
+      "disposition": "required",
+      "rationale": "The branches entry requires all edge labels on the supported branching and converging chart to remain visible. The mounted control and shortcut paint comparison supplies the missing evidence for the existing expectation. The earlier probe-assumption concerned evidence quality.",
+      "previous": "scope-7336fc15e30fc444720d25b336c44c23870916d83d0f325e9dc65577dfa7367d",
+      "provenance": {
+        "kind": "review",
+        "reviewer": "Codex migration review",
+        "source": "scope-ledger-migration-v1/mappings.json#branches.edge-label-visibility",
+        "evidence": "scope-ledger-live-v1/diagnostics/mermaid/attempts/summary.json#retained-review-49fb6a98644cf38583ae786e-browser-v1; probe sha256 5eec6069cb872668056adc87d3aa967ed2bbe5575636001a427b09e95abe14e6"
+      }
+    },
+    {
+      "id": "scope-738b8d5f59e6a5e4e6554fbe1533f6a068b7c5a54d595698246ebee4538720ce",
+      "expectationId": "direction.node-label-nonoverlap",
+      "goalId": "mermaid-renderer",
+      "entryId": "direction",
+      "expectation": "Supported flowchart node labels of up to 80 Unicode characters remain separated from other node labels.",
+      "disposition": "required",
+      "rationale": "Direction requires nonoverlap and flow permits Unicode labels. This case measures mounted character ranges of two 24-character sibling labels, separate from character integrity within one label and visibility of edge labels.",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "reviewer": "Codex migration review",
+        "source": "scope-ledger-migration-v1/mappings.json#direction.node-label-nonoverlap",
+        "evidence": "scope-ledger-live-v1/diagnostics/mermaid/attempts/summary.json#retained-review-a6166b25ed01260530d2d7a5-browser-v1; probe sha256 0ffa5671167c73d5996d35fef639ac13d32c14442cba9ebd512ef9a140cbe23f"
+      }
+    }
+  ]
+}

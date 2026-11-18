@@ -9,7 +9,7 @@ export async function run(metaURL,suite,tests){
  const root=resolve(process.argv[2]??'.');let createApp,error;
  try{({createApp}=await import(pathToFileURL(join(root,'index.mjs')).href));assert.equal(typeof createApp,'function');}catch(e){error=e;}
  const rows=[];
- for(const c of cases){try{if(error)throw error;await tests[c.entryId](createApp,root);rows.push({...c,status:'pass',details:'Assertions passed; UI entry is static delivery only.'});}catch(e){rows.push({...c,status:'fail',details:String(e?.stack??e)});}}
+ for(const c of cases){try{if(error)throw error;await tests[c.entryId](createApp,root);rows.push({...c,status:'pass',details:c.entryId==='ui'?'Static delivery assertions passed.':'Controller assertions passed.'});}catch(e){rows.push({...c,status:'fail',details:String(e?.stack??e)});}}
  process.stdout.write(JSON.stringify(rows)+'\n');
 }
 export async function staticUI(root){const html=await readFile(join(root,'index.html'),'utf8');assert.match(html,/<html[\s>]/i);assert.match(html,/<script\b[^>]*type=["']module["'][^>]*>/i);const tags=[...html.matchAll(/<script\b[^>]*>/gi)].map(m=>m[0]);const local=tags.map(t=>t.match(/src=["']([^"']+)["']/i)?.[1]).filter(Boolean);assert(local.length,'local module required');for(const src of local){assert(!/^(?:https?:|\/\/)/.test(src),'remote script excluded');const file=resolve(root,src);assert(file.startsWith(root+'/'));assert((await readFile(file,'utf8')).length>20);} }

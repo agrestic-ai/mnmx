@@ -8,8 +8,8 @@ import { readdirSync } from "node:fs";
 import { GitError, GitStore } from "./git.ts";
 import { Contention, MergeConflict } from "./store.ts";
 import { Engine } from "../engine.ts";
-import { attest } from "../inputs.ts";
-import { recordHash, sign, type Unsigned } from "../record.ts";
+import { attest, attestationId } from "../inputs.ts";
+import { recordHash, sign, verifyChain, type Unsigned } from "../record.ts";
 import { actors, chain, evidence } from "../testing/fixture.ts";
 import type { Landed } from "../submit.ts";
 
@@ -105,7 +105,7 @@ describe("GitStore", () => {
     ]), Contention);
     assert.equal(await store.recordHead("g"), tip);
     assert.equal(await store.recordHead("g2"), null);
-    assert.equal(await store.input(input.hash), null);
+    assert.equal(await store.input(attestationId(input)), null);
     assert.equal(await store.head("main"), main);
 
     await store.write([
@@ -123,10 +123,46 @@ describe("GitStore", () => {
     const { ana, engine, runner } = actors();
     const main = (await store.head("main"))!;
     const input = attest(runner, { name: "artifact:kept", subject: main, content: { kept: true } });
-    assert.equal(await store.input(input.hash), null);
-    await store.write([{ op: "append", goal: "k", record: sign({ ...body(null, "kept", "k"), inputs: [input.hash] }, ana, engine), inputs: [input] }]);
-    assert.deepEqual(await store.input(input.hash), input);
-    assert.equal(git("cat-file", "-t", `refs/inputs/${input.hash}`), "blob");
+    assert.equal(await store.input(attestationId(input)), null);
+    await store.write([{ op: "append", goal: "k", record: sign({ ...body(null, "kept", "k"), inputs: [attestationId(input)] }, ana, engine), inputs: [input] }]);
+    assert.deepEqual(await store.input(attestationId(input)), input);
+    assert.equal(git("cat-file", "-t", `refs/inputs/${attestationId(input)}`), "blob");
+  });
+
+  it("keeps equal-payload envelopes independently alongside an existing payload-hash reference", async () => {
+    const store = new GitStore(dir);
+    const { ana, engine, runner, bo, keys } = actors();
+    const goal = "evidence-history";
+    const content = { same: true };
+    const legacy = attest(runner, { name: "artifact:legacy", subject: "old-head", content });
+    const path = join(dir, "legacy-evidence.json");
+    await writeFile(path, JSON.stringify(legacy));
+    git("update-ref", GitStore.inputRef(legacy.hash), git("hash-object", "-w", path));
+
+    const first = sign({ ...body(null, "legacy", goal), inputs: [legacy.hash] }, ana, engine);
+    await store.write([{ op: "append", goal, record: first }]);
+
+    const input = { name: "artifact:evidence", subject: "new-head", content };
+    const envelopes = [
+      attest(runner, input),
+      attest(runner, { ...input, name: "artifact:other" }),
+      attest(bo, input),
+    ];
+    const ids = envelopes.map(attestationId);
+    assert.equal(new Set(ids).size, envelopes.length);
+    assert.ok(envelopes.every((a) => a.hash === legacy.hash));
+    const second = sign({ ...body(recordHash(first), "new", goal), inputs: ids }, ana, engine);
+    await store.write([{ op: "append", goal, record: second, inputs: envelopes }]);
+    // Reuse an identical envelope on another chain.
+    const third = sign({ ...body(null, "reuse", "evidence-reuse"), inputs: [ids[0]!] }, ana, engine);
+    await store.write([{ op: "append", goal: third.goal, record: third, inputs: [envelopes[0]!] }]);
+
+    const reopened = new GitStore(dir);
+    assert.deepEqual(verifyChain(await reopened.records(goal), keys.verify), { ok: true });
+    assert.deepEqual(await reopened.input(first.inputs[0]!), legacy);
+    assert.deepEqual(await Promise.all(second.inputs.map((id) => reopened.input(id))), envelopes);
+    git("update-ref", GitStore.inputRef(ids[0]!), git("rev-parse", GitStore.inputRef(ids[1]!)));
+    assert.equal(await reopened.input(ids[0]!), null, "an envelope at the wrong address does not resolve");
   });
 
   it("creates a claim ref only if absent and deletes it only if unchanged [git.truth#updates]", async () => {

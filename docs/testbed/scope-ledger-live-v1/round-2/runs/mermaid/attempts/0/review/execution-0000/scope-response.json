@@ -1,0 +1,20 @@
+{
+  "requestHash": "63c096504825cdd8c81f6823f75b084ae4eb867c1b7fa879e7ae31c42b3f9132",
+  "decisions": [],
+  "historyAudit": [
+    {
+      "expectationId": "flow.unicode-label-character-integrity",
+      "latestDecisionId": "scope-55392bfbf3bdb03c5f11060873d09e208a2a28892c34d150eba4c94b99d227e4",
+      "assessment": "reaffirmed",
+      "reason": "In goals.json, `flow` supports ordinary labels up to 80 Unicode characters, `direction` permits wrapping, and `api` requires the SVG to visibly contain the supplied labels. Wrapping must preserve the supplied character.",
+      "evidence": "The prior reviewer reported that the candidate API in Node returned the sunflower character's surrogate halves in separate SVG text elements. The current summary says that failure still blocks acceptance and reports no contrary observation. Mounted rendering and reference comparisons remain unverified."
+    },
+    {
+      "expectationId": "notes.loop-label-viewport-visibility",
+      "latestDecisionId": "scope-063810518d16f82f5d5bc459622a4e469c60772b1b92326c3c2a50945508acd7",
+      "assessment": "not-tested",
+      "reason": "The `notes` requirement in goals.json expressly requires ordinary loop labels up to 80 characters to be fully visible within the SVG viewport. The prior probe-assumption decision did not exclude that obligation.",
+      "evidence": "The reviewer reported exercising a loop with a note through the candidate API outside Chromium, but reported no viewport visibility measurement. Chromium exited at startup, leaving mounted label visibility unverified."
+    }
+  ]
+}

@@ -5,7 +5,7 @@
  */
 import type { Hash } from "./hash.ts";
 import { isChoice, isThreshold, measureId, measureKey, type Bound, type GoalId, type MeasureId, type Verdict } from "./goal.ts";
-import type { Inputs } from "./inputs.ts";
+import { attestationId, type Inputs } from "./inputs.ts";
 import type { Obligation, Resolution } from "./resolve.ts";
 
 export type Result = {
@@ -16,7 +16,7 @@ export type Result = {
   value?: number;
   bound: Bound;
   reason?: string;
-  /** Hash of the input read, when there was one. */
+  /** Address of the attestation read, when there was one. */
   input?: Hash;
 };
 
@@ -25,7 +25,7 @@ export function evaluate(o: Obligation, inputs: Inputs): Result {
   const base: Result = { goal: o.boundBy, measure: measureId(o.definition), verdict: "unknown", bound: o.bound };
   const input = inputs.get(o.definition.from);
   if (!input) return { ...base, reason: inputs.missing(o.definition.from) };
-  base.input = input.hash;
+  base.input = attestationId(input);
 
   try {
     switch (o.definition.kind) {

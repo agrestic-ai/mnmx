@@ -102,3 +102,32 @@ test('repair probe allowlist rejects nonvisible mappings, escapes and unbound by
 test('Codex network permission is opt-in and applies only to repair invocations',async t=>{
  for(const enabled of [false,true]){const f=fixture(t),executable=join(f.root,'fake-codex.mjs'),calls=join(f.root,'codex-argv.jsonl');writeFileSync(executable,`#!/usr/bin/env node\nimport{readFileSync,writeFileSync,appendFileSync}from'node:fs';const prompt=readFileSync(0,'utf8'),r=JSON.parse(prompt.split('Request:\\n')[1]);appendFileSync(${JSON.stringify(calls)},JSON.stringify({args:process.argv.slice(2),kind:r.kind,network:r.repairNetworkAccess})+'\\n');writeFileSync(r.workspace+'/value.json',JSON.stringify({value:r.kind==='repair'?1:0,keep:1}));writeFileSync(r.responsePath,JSON.stringify({requestHash:r.requestHash,summary:'built'}));`);chmodSync(executable,0o755);f.config.agents.builder={type:'codex',executable,model:'fixture'};f.config.repairNetworkAccess=enabled;writeFileSync(f.configPath,JSON.stringify(f.config));const result=await run(f.configPath,f.output);assert.equal(result.status,'pass');const executions=readFileSync(calls,'utf8').trim().split('\n').map(JSON.parse);assert.deepEqual(executions.map(e=>e.kind),['build','repair']);assert.equal(executions[0].args.includes('sandbox_workspace_write.network_access=true'),false);assert.equal(executions[0].network,undefined);assert.equal(executions[1].args.includes('sandbox_workspace_write.network_access=true'),enabled);assert.equal(executions[1].network,enabled);const provenance=read(join(f.output,'attempts/1/build/execution-0000/provenance.json'));assert.equal(provenance.repairNetworkAccess,enabled);}
 });
+
+test('post-run compatibility failures accompany an intact gate verdict', async t => {
+ const {attachDiagnostics, withDiagnostics} = await import('../src/diagnostics.mjs');
+ const f = fixture(t, {initialPass: true});
+ const result = await run(f.configPath, f.output);
+ assert.equal(result.compatibility.status, 'unmeasured');
+ const observation = {attempt: 0, identity: result.attempts[0].artifact.files,
+   rows: [{id: 'reload', status: 'fail', detail: 'Reload lost the saved value'}]};
+ const file = join(f.root, 'observations.json');
+ const attach = data => {
+   writeFileSync(file, JSON.stringify(data));
+   attachDiagnostics(f.output, 'external', file);
+ };
+ assert.throws(() => attach({...observation, identity: {}}), /different candidate/);
+ attach(observation);
+ attach(observation);
+ const summary = report(f.output);
+ assert.equal(summary.status, 'pass');
+ assert.equal(summary.compatibility.status, 'known-failures');
+ assert.deepEqual(summary.compatibility.suites[0].failures, observation.rows);
+ assert.deepEqual(withDiagnostics(f.output, read(join(f.output, 'status.json'))), summary);
+ assert.throws(() => attach({...observation, rows: []}), /Empty diagnostic/);
+ assert.throws(() => attach({...observation, rows: [{...observation.rows[0], status: 'pass'}]}), /EEXIST/);
+ const stored = join(f.output, 'supplemental/0/external.json');
+ const tampered = read(stored);
+ tampered.document = tampered.document.replace('"fail"', '"pass"');
+ writeFileSync(stored, JSON.stringify(tampered));
+ assert.throws(() => report(f.output), /diagnostic evidence changed/);
+});

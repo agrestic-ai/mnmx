@@ -1,0 +1,48 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+        "expected": "In `sequenceDiagram\\nparticipant A\\nloop <80 uppercase W characters>\\nA->>A: Check\\nend`, the entire loop label and the enclosed message are visible.",
+        "observed": "The public API returned a 500-unit-wide SVG with the full 80-character label plus the loop prefix on one centered, unwrapped line at 15 units. The short control using `loop Retry` rendered with the same viewport width. The long line appears too wide for the viewport, but Chromium startup failed on both targets before glyph visibility could be measured.",
+        "scopeJustification": "The written goal requires visibility for an 80-character loop label and permits a loop prefix. SVG geometry suggests clipping, but the candidate's mounted glyph visibility and the reference outcome remain unverified. This finding requests no repair.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The notes requirement in goals.json explicitly requires full viewport visibility for ordinary loop labels up to 80 characters and requires display of the enclosed message. The reviewer reported a centered, unwrapped line containing the full label and prefix at 15 units in a 500-unit viewport. That geometry supports the clipping claim. Chromium startup failed before glyph visibility could be measured, so the actionable step is to obtain browser evidence before deciding whether the renderer needs a repair.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": null,
+        "scope": {
+          "expectationId": "notes.loop-label-viewport-visibility",
+          "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests viewport visibility of a sequence loop label. The prior expectation covers preservation of a Unicode character across flowchart node label wrapping.",
+          "reconsiderationReason": null
+        }
+      },
+      "reason": "invalid-probe",
+      "detail": "Probe must name a relative .mjs file",
+      "blocksAcceptance": true
+    }
+  ],
+  "complete": false,
+  "scopeDecisions": [
+    {
+      "id": "scope-5a08fb8225d8c92f85df9c31b4563f9768a69d4022bc56ec0e4366a3d8837cbf",
+      "expectationId": "notes.loop-label-viewport-visibility",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+      "disposition": "probe-assumption",
+      "rationale": "Probe must name a relative .mjs file",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "375a35ce210f79a9a2ed32416952f8b7bcc2cdbed955ccd1e480e7e6ebfa96b9"
+      }
+    }
+  ],
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

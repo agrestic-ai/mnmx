@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "requestHash": {
+      "type": "string",
+      "const": "15ce869eb8df2978256d684854a1b7732d601b7c9849d730602b2e0060ffdd8c"
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "goal-ambiguity",
+              "probe-assumption",
+              "baseline-defect",
+              "out-of-scope"
+            ]
+          },
+          "actionable": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "expectationId": {
+                "type": "string"
+              },
+              "expectation": {
+                "type": "string"
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "requirement",
+                  "probe-assumption",
+                  "original-defect"
+                ]
+              },
+              "newExpectationReason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reconsiderationReason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "expectationId",
+              "expectation",
+              "basis",
+              "newExpectationReason",
+              "reconsiderationReason"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "actionable",
+          "reason",
+          "scope"
+        ]
+      }
+    },
+    "historyAudit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectationId": {
+            "type": "string"
+          },
+          "latestDecisionId": {
+            "type": "string"
+          },
+          "assessment": {
+            "type": "string",
+            "enum": [
+              "reaffirmed",
+              "reconsideration",
+              "probe-correction",
+              "not-tested"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectationId",
+          "latestDecisionId",
+          "assessment",
+          "reason",
+          "evidence"
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestHash",
+    "decisions",
+    "historyAudit"
+  ]
+}

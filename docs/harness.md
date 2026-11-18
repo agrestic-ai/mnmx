@@ -134,8 +134,10 @@ multi-goal request, result records follow the requested target order.
   `signals(goal).rollup` lists the goals serving it that need attention.
 - `lockfile` resolves what goes in `agrestic.lock`; `loosenings` diffs two
   resolutions, or two lockfile entries, and `engine.loosenings` two goal sets.
-- The store keeps every attested input a verdict read, by hash
-  (`store.input(hash)`), so a verdict can be re-run from the repository alone.
+- Use `store.input(id)` with a record's input reference to replay a verdict.
+  `attestationId(envelope)` gives the signed envelope's address, and
+  `envelope.hash` gives the digest of its payload. Existing Git ledgers still
+  resolve their legacy payload-hash references through the original refs.
 
 Claim acquisition and its signed record also commit together. A signing or
 store-write failure leaves neither a claim nor a claim record. Checkpoints

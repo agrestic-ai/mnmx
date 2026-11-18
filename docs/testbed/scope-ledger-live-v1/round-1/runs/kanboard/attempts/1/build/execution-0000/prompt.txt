@@ -1,0 +1,128 @@
+You are the independent builder in an Agrestic reconstruction run. This is a fresh session. Read every file in requirements, including exclusions. Implement ONLY the artifact directory from requirements and the supplied repair feedback. Do not install, import, proxy, or wrap the original target implementation as a substitute for rebuilding it. General-purpose dependencies are allowed. Do not inspect files outside this workspace, other runs, the original project, or held-out checks. Do not change requirements. Return only JSON matching the supplied schema; include requestHash verbatim. Include a concise implementation summary.
+
+Request:
+{
+  "version": 1,
+  "kind": "repair",
+  "attempt": 1,
+  "workspace": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact",
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/requirements",
+  "responsePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/response.json",
+  "feedback": {
+    "attempt": 0,
+    "failed": [],
+    "reviewFindings": [
+      {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "A named getAllProjects request with id \"test\" and valid application credentials succeeds with the lowercase HTTP authentication scheme token `basic`.",
+        "observed": "After a successful create and list with `Basic`, the candidate returned Authentication failed for `basic` with the same credentials. The reference returned the stored project and echoed \"test\".",
+        "scopeJustification": "HTTP authentication scheme tokens are case-insensitive. Changing the scheme token's capitalization leaves the credentials valid.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires HTTP Basic, whose scheme token is case-insensitive. The reviewer reports that the candidate accepted the credentials with `Basic` and rejected the same credentials with `basic`.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "basic-case.mjs",
+        "scope": {
+          "expectationId": "authentication.basic-scheme-case",
+          "expectation": "Accept valid application credentials when the HTTP Basic scheme token is lowercase.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests capitalization of the authentication scheme with valid credentials, independently of invalid-credential handling.",
+          "reconsiderationReason": null
+        }
+      },
+      {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "A single authenticated createProject request declaring `jsonrpc: \"1.0\"` receives a JSON-RPC error and does not create a project.",
+        "observed": "The candidate returned result 2 and persisted \"Wrong version fixture\". The reference returned Invalid Request, and a valid list request showed only the control project.",
+        "scopeJustification": "The specified single-request envelope declares version 2.0. A request explicitly declaring the wrong version is invalid for that envelope. The probe does not require a particular error code or error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry specifies JSON-RPC 2.0, and the README specifies `\\\"jsonrpc\\\":\\\"2.0\\\"` in the single-request envelope. An explicit `\\\"1.0\\\"` value makes that envelope invalid and calls for an error before method dispatch. The reviewer reports that the candidate returned a project ID and persisted the project.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "wrong-version.mjs",
+        "scope": {
+          "expectationId": "authentication.single-request-wrong-version",
+          "expectation": "Reject a single JSON-RPC request that explicitly declares version 1.0, without executing its mutation.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests validation of the version field in a single request with valid credentials and named arguments.",
+          "reconsiderationReason": null
+        }
+      },
+      {
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "requirementQuote": "createProject(name,description) returns positive integer id; getProjectById(project_id), getProjectByName(name), getAllProjects return stored project objects. Projects start with four ordered columns Backlog, Ready, Work in progress, Done (positions 1..4). getColumns(project_id), addColumn(project_id,title,task_limit=0,description=\"\"), updateColumn(column_id,title,task_limit=0,description=\"\"), changeColumnPosition(project_id,column_id,position) and removeColumn(column_id) preserve metadata and contiguous 1-based positions. An occupied column cannot be removed; WIP limits are metadata, not required hard constraints. Omitted updateColumn task_limit and description reset to 0 and an empty string respectively; unlike updateTask, this method does not preserve omitted optional metadata.",
+        "expected": "An otherwise valid createProject request with `{ \"description\": \"Missing name fixture\" }` and no `name` receives a JSON-RPC error and leaves the project list unchanged.",
+        "observed": "The candidate returned result 2 and stored a second project with no name. The reference reported the missing name argument and retained only the control project.",
+        "scopeJustification": "The named project signature requires `name` and declares no default for it. The probe checks omission of that argument without prescribing an error code or message.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The projects-columns entry gives `createProject(name,description)`, and the README's example supplies `name` as a named argument. Omitting that required argument is a JSON-RPC parameter error and should leave the project list unchanged. The reviewer reports that the candidate returned a project ID and stored a second project without a name.\",\"actionable\":true}",
+        "classification": "explicit",
+        "probe": "missing-name.mjs",
+        "scope": {
+          "expectationId": "projects-columns.create-required-name",
+          "expectation": "Reject createProject when its required named `name` argument is omitted, without creating a project.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests validation of a required project creation argument in a valid request envelope.",
+          "reconsiderationReason": null
+        }
+      }
+    ],
+    "reviewSummary": "Only explicitly scoped, reproduced findings are supplied. Preserve all retained checks.",
+    "persistentResults": [],
+    "retainedChecks": [
+      {
+        "id": "review-0a41d49c66c76baa96cea6ef",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import {spawn} from 'node:child_process';\nimport {access,mkdtemp,rm} from 'node:fs/promises';\nimport {resolve,join} from 'node:path';\nimport {tmpdir} from 'node:os';\nimport net from 'node:net';\nconst mode='basic-case';\nconst result=(status,detail)=>({status,detail});\nlet root,child,ended,exit,stderr='',stage='entrypoint',healthy=false,out;\ntry {\n const entry=resolve(process.argv[2],'index.mjs');\n try {await access(entry)} catch(e){if(e.code==='ENOENT')out=result('fail','Missing public index.mjs');else throw e}\n if(!out){\n stage='allocate loopback'; const socket=net.createServer();\n await new Promise((yes,no)=>socket.once('error',no).listen(0,'127.0.0.1',yes));\n const port=socket.address().port;\n await new Promise((yes,no)=>socket.close(e=>e?no(e):yes()));\n root=await mkdtemp(join(tmpdir(),'kanboard-probe-'));\n child=spawn(process.execPath,[entry,'--port',String(port),'--data',root],{cwd:root,stdio:['ignore','ignore','pipe']});\n ended=new Promise(yes=>{child.once('error',e=>{exit={spawn:e.code};yes()});child.once('close',(code,signal)=>{exit={code,signal};yes()})});\n child.stderr.on('data',d=>{stderr=(stderr+String(d)).slice(-2000)});\n const base='http://127.0.0.1:'+port;\n stage='startup';for(let i=0;;i++){try{await fetch(base,{signal:AbortSignal.timeout(300)});break}catch(e){if(exit||i>=39)throw e;await new Promise(r=>setTimeout(r,100))}}\n const rpc=async (method,params,id,scheme='Basic',version='2.0')=>{\n const r=await fetch(base+'/jsonrpc.php',{method:'POST',headers:{'Content-Type':'application/json',Authorization:scheme+' '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64')},body:JSON.stringify({jsonrpc:version,id,method,params}),signal:AbortSignal.timeout(3000)});\n const body=await r.text();let j;try{j=JSON.parse(body)}catch{j={nonJSON:body.slice(0,240)}}return j;\n };\n stage='positive control create and list';\n const created=await rpc('createProject',{name:'Review fixture',description:'kept'},'create');\n const control=await rpc('getAllProjects',{},'before');\n const matches=j=>Array.isArray(j.result)&&j.result.length===1&&String(j.result[0].id)===String(created.result)&&j.result[0].name==='Review fixture'&&j.result[0].description==='kept';\n if(created.id!=='create'||!Number.isInteger(created.result)||created.result<=0||control.id!=='before'||!matches(control)){\n out=result('fail','Positive control failed: '+JSON.stringify({created,control}));\n }else{\n healthy=true; stage=mode;\n const reply=mode==='basic-case'?await rpc('getAllProjects',{},'test','basic'):\n mode==='wrong-version'?await rpc('createProject',{name:'Wrong version fixture',description:'unexpected'},'test','Basic','1.0'):\n await rpc('createProject',{description:'Missing name fixture'},'test');\n stage=mode+' state verification'; const after=await rpc('getAllProjects',{},'after');\n const ok=mode==='basic-case'?reply.id==='test'&&matches(reply):\n reply.jsonrpc==='2.0'&&reply.error&&typeof reply.error==='object'&&!Object.hasOwn(reply,'result');\n out=result(ok&&after.id==='after'&&matches(after)?'pass':'fail',\n JSON.stringify({scenario:mode,response:reply.error??reply.result??reply, responseId:reply.id,projects:Array.isArray(after.result)?after.result.map(p=>({id:p.id,name:p.name,description:p.description})):after}));\n }\n }\n}catch(e){\n if(healthy&&child&&!exit){let timer;await Promise.race([ended,new Promise(r=>{timer=setTimeout(r,175)})]);clearTimeout(timer)}\n const network=e.cause?.code;const resource=/EADDRINUSE|EACCES|EPERM|EMFILE|ENFILE|EAGAIN|ENOMEM/.test((network??'')+' '+stderr);\n const recognized=['ECONNRESET','UND_ERR_SOCKET','EPIPE'].includes(network);\n const product=healthy&&!resource&&!exit?.signal&&!exit?.spawn&&(recognized||(typeof exit?.code==='number'&&['ECONNREFUSED','ECONNRESET','UND_ERR_SOCKET','EPIPE'].includes(network)));\n out=result(product?'fail':'infrastructure',JSON.stringify({stage,exit,stderr,error:String(e),network}));\n}finally{\n if(child&&!exit){child.kill('SIGTERM');const kill=setTimeout(()=>child.kill('SIGKILL'),2000);await ended;clearTimeout(kill)}\n if(root)try{await rm(root,{recursive:true,force:true})}catch(e){out=result('infrastructure','Cleanup failed: '+String(e))}\n}\nconsole.log(JSON.stringify(out));\n",
+        "failing": true,
+        "sha256": "c3256640728a7d9960eed931c3b337dca1d8785f4c08cdc8e6a106a803f5646e",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0000-c3256640728a7d99.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0000-c3256640728a7d99.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "review-1762b20af25bdcbfad32fb58",
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "source": "import {spawn} from 'node:child_process';\nimport {access,mkdtemp,rm} from 'node:fs/promises';\nimport {resolve,join} from 'node:path';\nimport {tmpdir} from 'node:os';\nimport net from 'node:net';\nconst mode='wrong-version';\nconst result=(status,detail)=>({status,detail});\nlet root,child,ended,exit,stderr='',stage='entrypoint',healthy=false,out;\ntry {\n const entry=resolve(process.argv[2],'index.mjs');\n try {await access(entry)} catch(e){if(e.code==='ENOENT')out=result('fail','Missing public index.mjs');else throw e}\n if(!out){\n stage='allocate loopback'; const socket=net.createServer();\n await new Promise((yes,no)=>socket.once('error',no).listen(0,'127.0.0.1',yes));\n const port=socket.address().port;\n await new Promise((yes,no)=>socket.close(e=>e?no(e):yes()));\n root=await mkdtemp(join(tmpdir(),'kanboard-probe-'));\n child=spawn(process.execPath,[entry,'--port',String(port),'--data',root],{cwd:root,stdio:['ignore','ignore','pipe']});\n ended=new Promise(yes=>{child.once('error',e=>{exit={spawn:e.code};yes()});child.once('close',(code,signal)=>{exit={code,signal};yes()})});\n child.stderr.on('data',d=>{stderr=(stderr+String(d)).slice(-2000)});\n const base='http://127.0.0.1:'+port;\n stage='startup';for(let i=0;;i++){try{await fetch(base,{signal:AbortSignal.timeout(300)});break}catch(e){if(exit||i>=39)throw e;await new Promise(r=>setTimeout(r,100))}}\n const rpc=async (method,params,id,scheme='Basic',version='2.0')=>{\n const r=await fetch(base+'/jsonrpc.php',{method:'POST',headers:{'Content-Type':'application/json',Authorization:scheme+' '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64')},body:JSON.stringify({jsonrpc:version,id,method,params}),signal:AbortSignal.timeout(3000)});\n const body=await r.text();let j;try{j=JSON.parse(body)}catch{j={nonJSON:body.slice(0,240)}}return j;\n };\n stage='positive control create and list';\n const created=await rpc('createProject',{name:'Review fixture',description:'kept'},'create');\n const control=await rpc('getAllProjects',{},'before');\n const matches=j=>Array.isArray(j.result)&&j.result.length===1&&String(j.result[0].id)===String(created.result)&&j.result[0].name==='Review fixture'&&j.result[0].description==='kept';\n if(created.id!=='create'||!Number.isInteger(created.result)||created.result<=0||control.id!=='before'||!matches(control)){\n out=result('fail','Positive control failed: '+JSON.stringify({created,control}));\n }else{\n healthy=true; stage=mode;\n const reply=mode==='basic-case'?await rpc('getAllProjects',{},'test','basic'):\n mode==='wrong-version'?await rpc('createProject',{name:'Wrong version fixture',description:'unexpected'},'test','Basic','1.0'):\n await rpc('createProject',{description:'Missing name fixture'},'test');\n stage=mode+' state verification'; const after=await rpc('getAllProjects',{},'after');\n const ok=mode==='basic-case'?reply.id==='test'&&matches(reply):\n reply.jsonrpc==='2.0'&&reply.error&&typeof reply.error==='object'&&!Object.hasOwn(reply,'result');\n out=result(ok&&after.id==='after'&&matches(after)?'pass':'fail',\n JSON.stringify({scenario:mode,response:reply.error??reply.result??reply, responseId:reply.id,projects:Array.isArray(after.result)?after.result.map(p=>({id:p.id,name:p.name,description:p.description})):after}));\n }\n }\n}catch(e){\n if(healthy&&child&&!exit){let timer;await Promise.race([ended,new Promise(r=>{timer=setTimeout(r,175)})]);clearTimeout(timer)}\n const network=e.cause?.code;const resource=/EADDRINUSE|EACCES|EPERM|EMFILE|ENFILE|EAGAIN|ENOMEM/.test((network??'')+' '+stderr);\n const recognized=['ECONNRESET','UND_ERR_SOCKET','EPIPE'].includes(network);\n const product=healthy&&!resource&&!exit?.signal&&!exit?.spawn&&(recognized||(typeof exit?.code==='number'&&['ECONNREFUSED','ECONNRESET','UND_ERR_SOCKET','EPIPE'].includes(network)));\n out=result(product?'fail':'infrastructure',JSON.stringify({stage,exit,stderr,error:String(e),network}));\n}finally{\n if(child&&!exit){child.kill('SIGTERM');const kill=setTimeout(()=>child.kill('SIGKILL'),2000);await ended;clearTimeout(kill)}\n if(root)try{await rm(root,{recursive:true,force:true})}catch(e){out=result('infrastructure','Cleanup failed: '+String(e))}\n}\nconsole.log(JSON.stringify(out));\n",
+        "failing": true,
+        "sha256": "2aa349c8ebce4f3413a100e7f746c9de41eefaa79c21d9e4bd13e5ae7d6fe406",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0001-2aa349c8ebce4f34.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0001-2aa349c8ebce4f34.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      },
+      {
+        "id": "review-c50fb6dcacdc976a8b206d2a",
+        "goalId": "kanboard-workflow",
+        "entryId": "projects-columns",
+        "source": "import {spawn} from 'node:child_process';\nimport {access,mkdtemp,rm} from 'node:fs/promises';\nimport {resolve,join} from 'node:path';\nimport {tmpdir} from 'node:os';\nimport net from 'node:net';\nconst mode='missing-name';\nconst result=(status,detail)=>({status,detail});\nlet root,child,ended,exit,stderr='',stage='entrypoint',healthy=false,out;\ntry {\n const entry=resolve(process.argv[2],'index.mjs');\n try {await access(entry)} catch(e){if(e.code==='ENOENT')out=result('fail','Missing public index.mjs');else throw e}\n if(!out){\n stage='allocate loopback'; const socket=net.createServer();\n await new Promise((yes,no)=>socket.once('error',no).listen(0,'127.0.0.1',yes));\n const port=socket.address().port;\n await new Promise((yes,no)=>socket.close(e=>e?no(e):yes()));\n root=await mkdtemp(join(tmpdir(),'kanboard-probe-'));\n child=spawn(process.execPath,[entry,'--port',String(port),'--data',root],{cwd:root,stdio:['ignore','ignore','pipe']});\n ended=new Promise(yes=>{child.once('error',e=>{exit={spawn:e.code};yes()});child.once('close',(code,signal)=>{exit={code,signal};yes()})});\n child.stderr.on('data',d=>{stderr=(stderr+String(d)).slice(-2000)});\n const base='http://127.0.0.1:'+port;\n stage='startup';for(let i=0;;i++){try{await fetch(base,{signal:AbortSignal.timeout(300)});break}catch(e){if(exit||i>=39)throw e;await new Promise(r=>setTimeout(r,100))}}\n const rpc=async (method,params,id,scheme='Basic',version='2.0')=>{\n const r=await fetch(base+'/jsonrpc.php',{method:'POST',headers:{'Content-Type':'application/json',Authorization:scheme+' '+Buffer.from('jsonrpc:agrestic-test-token').toString('base64')},body:JSON.stringify({jsonrpc:version,id,method,params}),signal:AbortSignal.timeout(3000)});\n const body=await r.text();let j;try{j=JSON.parse(body)}catch{j={nonJSON:body.slice(0,240)}}return j;\n };\n stage='positive control create and list';\n const created=await rpc('createProject',{name:'Review fixture',description:'kept'},'create');\n const control=await rpc('getAllProjects',{},'before');\n const matches=j=>Array.isArray(j.result)&&j.result.length===1&&String(j.result[0].id)===String(created.result)&&j.result[0].name==='Review fixture'&&j.result[0].description==='kept';\n if(created.id!=='create'||!Number.isInteger(created.result)||created.result<=0||control.id!=='before'||!matches(control)){\n out=result('fail','Positive control failed: '+JSON.stringify({created,control}));\n }else{\n healthy=true; stage=mode;\n const reply=mode==='basic-case'?await rpc('getAllProjects',{},'test','basic'):\n mode==='wrong-version'?await rpc('createProject',{name:'Wrong version fixture',description:'unexpected'},'test','Basic','1.0'):\n await rpc('createProject',{description:'Missing name fixture'},'test');\n stage=mode+' state verification'; const after=await rpc('getAllProjects',{},'after');\n const ok=mode==='basic-case'?reply.id==='test'&&matches(reply):\n reply.jsonrpc==='2.0'&&reply.error&&typeof reply.error==='object'&&!Object.hasOwn(reply,'result');\n out=result(ok&&after.id==='after'&&matches(after)?'pass':'fail',\n JSON.stringify({scenario:mode,response:reply.error??reply.result??reply, responseId:reply.id,projects:Array.isArray(after.result)?after.result.map(p=>({id:p.id,name:p.name,description:p.description})):after}));\n }\n }\n}catch(e){\n if(healthy&&child&&!exit){let timer;await Promise.race([ended,new Promise(r=>{timer=setTimeout(r,175)})]);clearTimeout(timer)}\n const network=e.cause?.code;const resource=/EADDRINUSE|EACCES|EPERM|EMFILE|ENFILE|EAGAIN|ENOMEM/.test((network??'')+' '+stderr);\n const recognized=['ECONNRESET','UND_ERR_SOCKET','EPIPE'].includes(network);\n const product=healthy&&!resource&&!exit?.signal&&!exit?.spawn&&(recognized||(typeof exit?.code==='number'&&['ECONNREFUSED','ECONNRESET','UND_ERR_SOCKET','EPIPE'].includes(network)));\n out=result(product?'fail':'infrastructure',JSON.stringify({stage,exit,stderr,error:String(e),network}));\n}finally{\n if(child&&!exit){child.kill('SIGTERM');const kill=setTimeout(()=>child.kill('SIGKILL'),2000);await ended;clearTimeout(kill)}\n if(root)try{await rm(root,{recursive:true,force:true})}catch(e){out=result('infrastructure','Cleanup failed: '+String(e))}\n}\nconsole.log(JSON.stringify(out));\n",
+        "failing": true,
+        "sha256": "07212e990eae136ccd725eac3577af89073b68be84f62e11717b6b71601fb6db",
+        "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0002-07212e990eae136c.mjs",
+        "command": [
+          "/Users/kyle/.nvm/versions/node/v26.13.0/bin/node",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/0002-07212e990eae136c.mjs",
+          "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/artifact"
+        ]
+      }
+    ],
+    "instructions": "Repair the unchanged requirements and failing retained probes. Recheck all earlier passing probes. Quarantined findings are not repair requests. Identify the underlying failure class behind each supplied failure before editing. From the unchanged acceptance entries, audit related public operations, input boundaries, and state-after-failure behavior that could share the cause. Cite the goal ID and entry ID for each related behavior; do not infer new requirements or broaden scope based on quarantined claims. Fix the cause rather than special-casing the reported example. Recheck all previously passing retained checks and run your own meaningful sibling-case checks derived only from the fixed goals. Write REPAIR-REPORT.md in the artifact with the failure class, cited scope, related behavior audited, changes, executed check commands and results, and unresolved limitations. Distinguish executed evidence from assumptions. This report is diagnostic evidence, not an additional acceptance requirement. Executable repair checks are materialized outside the editable artifact but inside this execution workspace. Read /Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json and execute every checks[].command array; this manifest is also referenced by repairCheckManifest. Run all checks, including earlier passing checks, and record actual command results or execution failures honestly. Do not modify the check files or manifest. Self-check results do not replace independent acceptance checks."
+  },
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "repairCheckManifest": {
+    "path": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/1/build/execution-0000/workspace/repair-checks/manifest.json",
+    "sha256": "ac041b1173f2b485dbaabb648c431be3c2e84f63c39523d70e0ac003377bd21d",
+    "files": {
+      "0000-c3256640728a7d99.mjs": "c3256640728a7d9960eed931c3b337dca1d8785f4c08cdc8e6a106a803f5646e",
+      "0001-2aa349c8ebce4f34.mjs": "2aa349c8ebce4f3413a100e7f746c9de41eefaa79c21d9e4bd13e5ae7d6fe406",
+      "0002-07212e990eae136c.mjs": "07212e990eae136ccd725eac3577af89073b68be84f62e11717b6b71601fb6db",
+      "manifest.json": "ac041b1173f2b485dbaabb648c431be3c2e84f63c39523d70e0ac003377bd21d"
+    }
+  },
+  "requestHash": "7cd2135150f81ee6f02ac985694ed1121ffae4a4b55fd3dacd3e7ca2e9e11656"
+}

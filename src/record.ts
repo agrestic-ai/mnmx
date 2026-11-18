@@ -77,7 +77,7 @@ type RecordBase = {
   serves: GoalId[];
   /** The reason; for consequential changes, the tradeoff. */
   why: string;
-  /** Attested inputs read, by content hash; the store keeps their contents. */
+  /** Addresses of signed attestations; older records contain payload hashes. */
   inputs: Hash[];
   /** Every measure: pass, fail or unknown, with value and bound. */
   results: Result[];

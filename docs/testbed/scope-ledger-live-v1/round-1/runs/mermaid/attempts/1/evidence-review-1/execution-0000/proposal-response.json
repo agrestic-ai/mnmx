@@ -1,0 +1,24 @@
+{
+  "requestHash": "c1797fe0637ccbca71f4f2e4385fd67c2dd167c9d833140cadbba05e1aaeebcb",
+  "summary": "Withdrew the loop-label clipping claim as unverified. Chromium failed at startup on both targets with macOS Mach port permission denied, before either render could run. The previously accepted Unicode label probe remains enforced.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+      "expected": "In a sequence diagram with participant A, a loop label of 80 uppercase W characters, and the enclosed self-message `A->>A: Check`, the entire label and message are visible within the SVG viewport.",
+      "observed": "The standalone probe attempted both targets with a short `loop Retry` control followed by the 80-character case. Chromium exited with SIGTRAP after macOS denied Mach port registration (`bootstrap_check_in`, error 1100) in both runs. Neither control nor long-label case reached rendering.",
+      "scopeJustification": "The visibility obligation is explicit. The earlier 500-unit SVG width and unwrapped text suggested clipping, but they did not establish which glyphs were visible when mounted. The browser runs provided no candidate or reference visibility result, so the candidate violation claim is withdrawn.",
+      "classification": "ambiguous",
+      "probe": null,
+      "scope": {
+        "expectationId": "notes.loop-label-viewport-visibility",
+        "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+        "basis": "probe-assumption",
+        "newExpectationReason": null,
+        "reconsiderationReason": null
+      }
+    }
+  ]
+}

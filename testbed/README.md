@@ -1,5 +1,7 @@
 # Maintained testbed
 
+See the [experiment results index](../docs/testbed/README.md) for shared-corpus comparisons and independently observed failures.
+
 `registry.json` inventories 28 scoped reconstructions: 20 small libraries, Redis,
 ripgrep, Excalidraw, and five deeper applications. Each project lives in
 `projects/<id>/`:
@@ -39,8 +41,11 @@ Core needs Node >=22.18 and Python 3. Service needs loopback sockets, Python 3,
 needs Playwright, Chromium and pngjs. Install those development dependencies and
 run `npx playwright install chromium`; a preinstalled runtime may instead set
 `TESTBED_PLAYWRIGHT_MODULE` to its absolute Playwright entry and
-`PLAYWRIGHT_BROWSERS_PATH` to its browsers. The task-app controller/static UI suite
-runs in core; Excalidraw's real browser suite runs in browser.
+`PLAYWRIGHT_BROWSERS_PATH` to its browsers. Core checks task-app’s controller and static
+delivery. The browser profile also runs task-app’s Chromium add, edit, undo and
+reload workflow alongside Excalidraw’s browser checks. Task-app summaries report
+`controller`, `staticUI` and `browser` results separately. Core reports the browser
+as `not-run`, and an unavailable runtime during a browser run reports `infrastructure`.
 
 Validation executes the independent suites against a frozen copy, verifies the
 inputs remain unchanged, and attests results through the current Agrestic engine.
@@ -80,8 +85,10 @@ node scripts/testbed/registry.mjs promote mitt /tmp/mitt-build-unique/generated 
 
 Regeneration gives the builder only goals and an empty workspace, then runs the
 independent suite through Agrestic. It never replaces the tracked candidate.
-Promotion reruns validation and replaces `generated/` only after all checks pass;
-review and commit that diff alongside its generation manifest. Failed builds and
+Promotion reruns validation and replaces `generated/` only after all checks pass,
+including Chromium interaction for task-app. Explicit `validate task-app` and
+task-app regeneration also run the full suite.
+Review and commit that diff alongside its generation manifest. Failed builds and
 checks remain available as evidence. Validation suites are authored from external
 behavioral evidence and independent review, never synthesized from the goal text
 or by the regeneration command. Changing goals does not regenerate their oracle.

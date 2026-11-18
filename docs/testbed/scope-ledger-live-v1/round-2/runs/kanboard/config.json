@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "bundle": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/projects/kanboard/goals",
+  "checks": {
+    "root": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/projects/kanboard/checks",
+    "visible": [
+      {
+        "id": "visible",
+        "cases": "visible-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/visible.mjs",
+          "{candidate}"
+        ]
+      },
+      {
+        "id": "retained-visible",
+        "cases": "retained-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/retained.mjs",
+          "{candidate}"
+        ]
+      }
+    ],
+    "heldout": [
+      {
+        "id": "heldout",
+        "cases": "heldout-cases.json",
+        "command": [
+          "{node}",
+          "{checks}/heldout.mjs",
+          "{candidate}"
+        ]
+      }
+    ]
+  },
+  "agents": {
+    "builder": {
+      "type": "codex",
+      "model": "gpt-6.1-terra",
+      "executable": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    },
+    "reviewer": {
+      "type": "command",
+      "command": [
+        "{node}",
+        "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/adapters/review-with-scope.mjs",
+        "kanboard",
+        "{request}"
+      ]
+    }
+  },
+  "maxRepairs": 2,
+  "agentTimeoutMs": 1800000,
+  "checkTimeoutMs": 180000,
+  "reviewerProbes": {
+    "original": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/projects/kanboard/original-adapter",
+    "timeoutMs": 60000,
+    "repetitions": 2,
+    "evidenceRetries": 2
+  },
+  "repairStrategy": "failure-class",
+  "repairNetworkAccess": true,
+  "scopeLedger": {
+    "file": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/projects/kanboard/scope-ledger.json",
+    "sha256": "3fe1bf9ae057cd4c0e2c0a5878fd42d4bba1f6c8ee816f4d9912bb5890cd2510"
+  },
+  "repairChecks": [
+    {
+      "id": "retained-review-0a41d49c66c76baa96cea6ef",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "file": "retained-probes/review-0a41d49c66c76baa96cea6ef.mjs",
+      "sha256": "c3256640728a7d9960eed931c3b337dca1d8785f4c08cdc8e6a106a803f5646e"
+    },
+    {
+      "id": "retained-review-1762b20af25bdcbfad32fb58",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "file": "retained-probes/review-1762b20af25bdcbfad32fb58.mjs",
+      "sha256": "2aa349c8ebce4f3413a100e7f746c9de41eefaa79c21d9e4bd13e5ae7d6fe406"
+    },
+    {
+      "id": "retained-review-c50fb6dcacdc976a8b206d2a",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "file": "retained-probes/review-c50fb6dcacdc976a8b206d2a.mjs",
+      "sha256": "07212e990eae136ccd725eac3577af89073b68be84f62e11717b6b71601fb6db"
+    }
+  ]
+}

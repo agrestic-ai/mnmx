@@ -7,7 +7,7 @@
  */
 import { hashOf, short, type Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
-import type { Attestation } from "../inputs.ts";
+import { attestationId, type Attestation } from "../inputs.ts";
 import { recordHash, type Record } from "../record.ts";
 import { Contention, MergeConflict, oneAppendPerChain, type ClaimBody, type ClaimLock, type Store, type Write } from "./store.ts";
 
@@ -19,7 +19,7 @@ type Workspace = { head: Hash | null; states: Map<Hash, Files> };
 
 export class MemoryStore implements Store<Patch> {
   readonly #chains = new Map<GoalId, Record[]>();
-  readonly #inputs = new Map<Hash, Attestation>();
+  readonly #inputs = new Map<Hash, string>();
   readonly #claims = new Map<string, ClaimLock>();
   readonly #workspaces = new Map<string, Workspace>();
 
@@ -52,7 +52,8 @@ export class MemoryStore implements Store<Patch> {
   }
 
   async input(hash: Hash): Promise<Attestation | null> {
-    return this.#inputs.get(hash) ?? null;
+    const snapshot = this.#inputs.get(hash);
+    return snapshot === undefined ? null : JSON.parse(snapshot) as Attestation;
   }
 
   async claimed(goal: GoalId): Promise<ClaimLock[]> {
@@ -102,11 +103,13 @@ export class MemoryStore implements Store<Patch> {
 
   async write(writes: Write[]): Promise<void> {
     oneAppendPerChain(writes);
+    const inputs = new Map<Hash, string>();
     // Check everything, then change everything: no await between, so nothing interleaves.
     for (const w of writes) {
       if (w.op === "append") {
         const tip = this.#tip(w.goal);
         if (w.record.prev !== tip) throw new Contention(`record chain for ${w.goal} moved: expected ${w.record.prev}, at ${tip}`);
+        for (const a of w.inputs ?? []) inputs.set(attestationId(a), JSON.stringify(a));
       } else if (w.op === "land") {
         const ws = this.#workspace(w.workspace);
         if (ws.head !== w.expectHead) throw new Contention(`${w.workspace} moved: expected ${w.expectHead}, at ${ws.head}`);
@@ -124,12 +127,12 @@ export class MemoryStore implements Store<Patch> {
         const chain = this.#chains.get(w.goal) ?? [];
         chain.push(w.record);
         this.#chains.set(w.goal, chain);
-        for (const a of w.inputs ?? []) this.#inputs.set(a.hash, a);
       } else if (w.op === "land") this.#workspace(w.workspace).head = w.candidate;
       else if (w.op === "claim") {
         this.#claims.set(`${w.goal}/${w.scope}`, w.lock);
       } else if (w.op === "release") this.#claims.delete(`${w.goal}/${w.scope}`);
     }
+    for (const [id, snapshot] of inputs) this.#inputs.set(id, snapshot);
   }
 
   #tip(goal: GoalId): Hash | null {

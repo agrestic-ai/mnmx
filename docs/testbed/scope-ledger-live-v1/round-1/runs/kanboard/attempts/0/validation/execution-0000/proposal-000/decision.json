@@ -1,0 +1,27 @@
+{
+  "disposition": "accepted",
+  "id": "review-0a41d49c66c76baa96cea6ef",
+  "attempt": 0,
+  "index": 0,
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "authentication",
+    "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+    "expected": "A named getAllProjects request with id \"test\" and valid application credentials succeeds with the lowercase HTTP authentication scheme token `basic`.",
+    "observed": "After a successful create and list with `Basic`, the candidate returned Authentication failed for `basic` with the same credentials. The reference returned the stored project and echoed \"test\".",
+    "scopeJustification": "HTTP authentication scheme tokens are case-insensitive. Changing the scheme token's capitalization leaves the credentials valid.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires HTTP Basic, whose scheme token is case-insensitive. The reviewer reports that the candidate accepted the credentials with `Basic` and rejected the same credentials with `basic`.\",\"actionable\":true}",
+    "classification": "explicit",
+    "probe": "basic-case.mjs",
+    "scope": {
+      "expectationId": "authentication.basic-scheme-case",
+      "expectation": "Accept valid application credentials when the HTTP Basic scheme token is lowercase.",
+      "basis": "requirement",
+      "newExpectationReason": "This tests capitalization of the authentication scheme with valid credentials, independently of invalid-credential handling.",
+      "reconsiderationReason": null
+    }
+  },
+  "sourcePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/validation/execution-0000/proposal-000/source.mjs",
+  "sha256": "c3256640728a7d9960eed931c3b337dca1d8785f4c08cdc8e6a106a803f5646e"
+}

@@ -563,3 +563,14 @@ migrated: mapping their retained gates and resolving historical contradictions
 requires a reviewed migration before enabling this option. Extra probe admissions
 must already have compatible identities in the imported history. The helper does
 not automatically merge divergent scope ledgers or discard contradictory gates.
+
+## Reporting supplemental compatibility results
+
+After independent evaluation of a terminal run, attach a target summary to its frozen attempt. Both `status` and `report` then display the final attempt's measured compatibility beside the original gate verdict, and each evaluated attempt carries its own results. Use these commands to read current results after an external evaluation. The on-disk `status.json` is the snapshot from the last harness execution.
+
+```sh
+agrestic-harness attach-diagnostics RUN_DIRECTORY browser-checks TARGET_SUMMARY.json
+agrestic-harness status RUN_DIRECTORY
+```
+
+The target summary contains a numeric `attempt`, the evaluated file manifest in `identity` (relative paths mapped to SHA-256 digests), and a nonempty `rows` array. Each row requires a unique `id`, a `status` of `pass`, `fail` or `infrastructure`, and a string `detail`. The command checks the manifest against the sealed freeze stage and retains the observations and source digest under `supplemental/<attempt>/`. Identical imports are idempotent. Each distinct evaluation uses its own suite name. Missing observations appear as `unmeasured`. A failing case appears under `known-failures` with its ID and detail. Infrastructure outcomes remain visible within each suite. The gate verdict and CLI exit code continue to express the original acceptance decision.

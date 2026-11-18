@@ -1,0 +1,56 @@
+{
+  "requestHash": "4e9dca501a78d91b94c183f4796dc00c1e91516e2251e2303ae67d0e04c01a21",
+  "ledgerSha256": "2d199574e857264ced9fe09a3e7b087176fd8c331db6cb0a1354a8734ff6018f",
+  "historyAudit": [
+    {
+      "expectationId": "authentication.basic-scheme-case",
+      "latestDecisionId": "scope-ed80f7577d5a17652f618134d1d790e57c7fe854a31ec77c8723f7fad89a1679",
+      "assessment": "not-tested",
+      "reason": "The authentication entry requires HTTP Basic; the existing lowercase-scheme obligation remains required. The summary does not identify a lowercase-scheme check or its result.",
+      "evidence": "The reviewer reports no authentication violations generally, but supplies no specific request or response for this expectation. I did not execute the candidate."
+    },
+    {
+      "expectationId": "authentication.single-request-wrong-version",
+      "latestDecisionId": "scope-f5b2de665e2af7aed2ceac59a6cc2c606302071b2c63ad22d5aa7fe78a34426d",
+      "assessment": "not-tested",
+      "reason": "The authentication entry specifies JSON-RPC 2.0 and README.md supplies the version-2.0 request envelope. The existing rejection obligation remains required; the summary does not establish its current satisfaction.",
+      "evidence": "The reviewer reports invalid-request handling and state-preservation checks generally, without an explicit version-1.0 request, response, or subsequent state observation."
+    },
+    {
+      "expectationId": "projects-columns.create-required-name",
+      "latestDecisionId": "scope-4d8e2b5faf77432c79f8245ec87db54897772a76a3fb792024a9d0b8f417ec81",
+      "assessment": "not-tested",
+      "reason": "The projects-columns entry specifies createProject(name,description), and README.md illustrates named name input. The prior required-name obligation remains required.",
+      "evidence": "No specific omitted-name request, error response, or unchanged-project-list observation is supplied in the proposal."
+    },
+    {
+      "expectationId": "authentication.batch-read-responses",
+      "latestDecisionId": "scope-5687d5404eecf5428ab2e577ffff8ac7fe2e768c72177fa2cf79003131ae2e80",
+      "assessment": "reaffirmed",
+      "reason": "The authentication entry names JSON-RPC 2.0 while README.md illustrates an individual object envelope. The written scope does not clearly settle array batches, so the existing ambiguity remains.",
+      "evidence": "The reviewer explicitly reports that the previously recorded batch ambiguity remains unchanged; no new batch execution evidence is supplied."
+    },
+    {
+      "expectationId": "tasks.create-string-zero-column",
+      "latestDecisionId": "scope-bda6922345a8e7d9dc782816d60f5bcbb96fa81aded05b350108aa0a78c2cd9b",
+      "assessment": "reaffirmed",
+      "reason": "The tasks entry specifies numeric column_id=0. README.md permits decimal strings in returned objects, without settling request-parameter coercion. The existing ambiguity remains.",
+      "evidence": "The reviewer explicitly reports that the string-zero ambiguity remains unchanged; no new string-zero execution evidence is supplied."
+    },
+    {
+      "expectationId": "authentication.null-request-body",
+      "latestDecisionId": "scope-eddeffe93892891f030a46bf7c38d8d611ec520a765ec6df9f63de7bfc354f15",
+      "assessment": "not-tested",
+      "reason": "The authentication entry requires JSON-RPC 2.0 and README.md specifies a request object. The existing requirement to return a JSON-RPC error for null remains required.",
+      "evidence": "The summary reports no invalid-request violations but supplies no null-body request or response establishing the current response format."
+    },
+    {
+      "expectationId": "authentication.single-request-missing-version",
+      "latestDecisionId": "scope-0c0c0ef64364433c56c370758030b0b393fc5c96475ec19506b4791ebd15006d",
+      "assessment": "not-tested",
+      "reason": "README.md specifies the jsonrpc member with value \"2.0\", consistent with the authentication entry. The existing missing-version rejection obligation remains required.",
+      "evidence": "The reviewer supplies only a general invalid-request and state-preservation summary, without a missing-version request, response, or mutation check. No new finding is warranted from that limited evidence."
+    }
+  ],
+  "qualification": "Live Sol interpretation audit, not new executed candidate evidence or an authorized ledger revision."
+}

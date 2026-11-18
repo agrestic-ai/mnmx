@@ -13,7 +13,7 @@ export type Attestation = {
   name: string;
   /** The candidate state this evidence is about. */
   subject: Hash;
-  /** Content hash; the record keeps this, so the verdict is reproducible. */
+  /** Digest of the payload, included in the signed statement. */
   hash: Hash;
   attestedBy: Actor;
   signature: string;
@@ -22,6 +22,11 @@ export type Attestation = {
 
 const statement = (a: Omit<Attestation, "signature" | "content">) =>
   JSON.stringify({ name: a.name, subject: a.subject, hash: a.hash, attestedBy: a.attestedBy });
+
+/** Address of a signed evidence envelope. The statement commits to its payload. */
+export function attestationId(a: Attestation): Hash {
+  return `attestation-v1-${hashOf(a)}`;
+}
 
 /** Produced by the runner or person who did the expensive or human work. */
 export function attest(signer: Signer, input: { name: string; subject: Hash; content: unknown }): Attestation {
@@ -61,11 +66,17 @@ export class Inputs {
     return r ? `input ${name} rejected: ${r.reason}` : `no attested input ${name}`;
   }
 
+  /** Payload digests of admitted evidence. */
   hashes(): Hash[] {
     return [...this.#byName.values()].map((a) => a.hash).sort();
   }
 
-  /** The attestations a verdict read, for the store to keep by hash. */
+  /** Signed envelope addresses for new audit records. */
+  references(): Hash[] {
+    return [...this.#byName.values()].map(attestationId).sort();
+  }
+
+  /** The attestations a verdict read, for the store to keep by address. */
   all(): Attestation[] {
     return [...this.#byName.values()];
   }

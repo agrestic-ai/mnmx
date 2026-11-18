@@ -1,0 +1,24 @@
+{
+  "requestHash": "418239e667c20c03a912595161f448aa109afd12c07893f6396253f6f43b62c6",
+  "summary": "The supplied 23 checks passed. Independent review found one potential edge-label occlusion in the candidate’s SVG. Chromium exited before loading either target because macOS denied Mach port registration, so the occlusion could not be verified in a browser or compared with the reference.",
+  "verdict": "fail",
+  "findings": [
+    {
+      "goalId": "mermaid-renderer",
+      "entryId": "branches",
+      "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+      "expected": "The shortcut edge label remains visible in the rendered branch.",
+      "observed": "For `flowchart LR\\nA[Start] --> B[Middle]\\nB --> D[Finish]\\nA -->|shortcut| D`, the candidate render API emitted `shortcut` centered at (350, 118), then painted the opaque Middle rectangle over x=300–400 and y=100–156. The paint order and geometry suggest occlusion. Chromium startup failed before browser rendering on either target.",
+      "scopeJustification": "The branch requirement explicitly covers edge-label visibility. The observed SVG paint order identifies a candidate risk, but the browser diagnostic did not establish which glyphs were visible. No repair is requested on this evidence.",
+      "classification": "ambiguous",
+      "probe": null,
+      "scope": {
+        "expectationId": "branches.edge-label-visibility",
+        "expectation": "Edge labels in a supported branching and converging flowchart remain visible.",
+        "basis": "probe-assumption",
+        "newExpectationReason": "This concerns a flowchart edge label potentially covered by a node fill. The ledger records Unicode integrity in node labels and viewport visibility of sequence loop labels.",
+        "reconsiderationReason": null
+      }
+    }
+  ]
+}

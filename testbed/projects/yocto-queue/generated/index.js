@@ -1,53 +1,57 @@
 /** A FIFO queue with non-destructive iteration and destructive draining. */
 export default class Queue {
-	#items = [];
-	#head = 0;
+	#head;
+	#tail;
+	#size = 0;
 
 	get size() {
-		return this.#items.length - this.#head;
+		return this.#size;
 	}
 
 	enqueue(value) {
-		this.#items.push(value);
+		const node = {value, next: undefined};
+		if (this.#tail) {
+			this.#tail.next = node;
+		} else {
+			this.#head = node;
+		}
+		this.#tail = node;
+		this.#size++;
 	}
 
 	dequeue() {
-		if (this.size === 0) {
+		const node = this.#head;
+		if (node === undefined) {
 			return undefined;
 		}
 
-		const value = this.#items[this.#head];
-		this.#items[this.#head] = undefined;
-		this.#head++;
-		this.#compactIfEmpty();
-		return value;
+		this.#head = node.next;
+		this.#size--;
+		if (this.#head === undefined) {
+			this.#tail = undefined;
+		}
+		return node.value;
 	}
 
 	peek() {
-		return this.#items[this.#head];
+		return this.#head?.value;
 	}
 
 	clear() {
-		this.#items = [];
-		this.#head = 0;
+		this.#head = undefined;
+		this.#tail = undefined;
+		this.#size = 0;
 	}
 
 	*[Symbol.iterator]() {
-		for (let index = this.#head; index < this.#items.length; index++) {
-			yield this.#items[index];
+		for (let node = this.#head; node; node = node.next) {
+			yield node.value;
 		}
 	}
 
 	*drain() {
 		while (this.size > 0) {
 			yield this.dequeue();
-		}
-	}
-
-	#compactIfEmpty() {
-		if (this.#head === this.#items.length) {
-			this.#items = [];
-			this.#head = 0;
 		}
 	}
 }

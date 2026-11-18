@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import * as agrestic from './index.ts';
 import type {Submission,Preview,Outcome} from './index.ts';
+import {setup} from './setup.ts';
 
 export interface CliAdapter {
   engine: {
@@ -18,6 +19,7 @@ export interface CliAdapter {
 const help=`Usage: agrestic <command> [goal] [--config PATH]
 
   init          Create a non-overwriting, ephemeral demo configuration
+  setup [DIR]   Use Sol to create/update goal-driven AGENTS.md guidance
   read GOAL     Read the configured engine's goal (does not run submission)
   check GOAL    Prepare evidence and preview the submission without landing
   submit GOAL   Explicitly submit through the configured engine
@@ -25,6 +27,8 @@ const help=`Usage: agrestic <command> [goal] [--config PATH]
   --version     Show the package version
 
 Default config: ./agrestic.config.mjs (trusted executable JavaScript).
+Setup options: --dry-run, --model MODEL (default gpt-6.1-sol), --codex PATH.
+Setup requires an authenticated Codex CLI; it does not load the engine config.
 Export an adapter {engine, submission(goal)} or an async factory receiving the
 Agrestic API. Results are JSON. Exit: 0 success; 1 failing/unknown check or rejected
 submission; 2 usage, configuration or execution error.
@@ -82,6 +86,7 @@ export default async ({Engine, MemoryStore, KeyRing, ed25519Signer, goal, attest
 function output(value: unknown) {process.stdout.write(JSON.stringify(value, null, 2)+'\n');}
 
 export async function main(args: string[]): Promise<number> {
+  if(args[0]==='setup'){output(setup(args.slice(1)));return 0;}
   if(args.length===1&&(args[0]==='--help'||args[0]==='-h')||args.length===0){process.stdout.write(help);return 0;}
   if(args.length===1&&(args[0]==='--version'||args[0]==='-v')){
     const packageJson=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')) as {version:string};

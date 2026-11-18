@@ -1,0 +1,52 @@
+{
+  "execution": "execution-0000",
+  "sealHash": "cbcd25c4b8f582e3e9aa8f17ab660ea5d822b87affa8aa577c5bf40dda6be47b",
+  "result": {
+    "accepted": [],
+    "quarantined": [
+      {
+        "index": 0,
+        "finding": {
+          "goalId": "mermaid-renderer",
+          "entryId": "branches",
+          "requirementQuote": "Render a flowchart branch with two distinct destinations and a converging node; all nodes and edge labels remain visible and each specified directed edge has a visible arrowhead. Render subgraph Title ... end with its title and contained nodes, as well as links from its nodes to outside nodes. Cyclic layout, styling directives, advanced shapes and clickable links are excluded.",
+          "expected": "The shortcut edge label remains visible in the rendered branch.",
+          "observed": "For `flowchart LR\\nA[Start] --> B[Middle]\\nB --> D[Finish]\\nA -->|shortcut| D`, the candidate render API emitted `shortcut` centered at (350, 118), then painted the opaque Middle rectangle over x=300–400 and y=100–156. The paint order and geometry suggest occlusion. Chromium startup failed before browser rendering on either target.",
+          "scopeJustification": "The branch requirement explicitly covers edge-label visibility. The observed SVG paint order identifies a candidate risk, but the browser diagnostic did not establish which glyphs were visible. No repair is requested on this evidence.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"probe-assumption\",\"reason\":\"The `flow` goal supports labeled arrows, and `branches` and `api` require visible labels. The reviewer reported that a later opaque rectangle covers the shortcut label’s anchor. This suggests occlusion, but the report supplies no glyph bounds or mounted SVG visibility result. Chromium exited before loading either target.\",\"actionable\":false}",
+          "classification": "ambiguous",
+          "probe": null,
+          "scope": {
+            "expectationId": "branches.edge-label-visibility",
+            "expectation": "Edge labels in a supported branching and converging flowchart remain visible.",
+            "basis": "probe-assumption",
+            "newExpectationReason": "This obligation concerns flowchart edge labels being obscured by other diagram elements. The existing expectations cover Unicode character integrity in flowchart node labels and viewport containment of sequence loop labels.",
+            "reconsiderationReason": null
+          }
+        },
+        "reason": "ambiguous",
+        "detail": "Finding is not explicitly required by the frozen goals",
+        "blocksAcceptance": false
+      }
+    ],
+    "complete": true,
+    "scopeDecisions": [
+      {
+        "id": "scope-7336fc15e30fc444720d25b336c44c23870916d83d0f325e9dc65577dfa7367d",
+        "expectationId": "branches.edge-label-visibility",
+        "goalId": "mermaid-renderer",
+        "entryId": "branches",
+        "expectation": "Edge labels in a supported branching and converging flowchart remain visible.",
+        "disposition": "probe-assumption",
+        "rationale": "The branch requirement explicitly covers edge-label visibility. The observed SVG paint order identifies a candidate risk, but the browser diagnostic did not establish which glyphs were visible. No repair is requested on this evidence.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"probe-assumption\",\"reason\":\"The `flow` goal supports labeled arrows, and `branches` and `api` require visible labels. The reviewer reported that a later opaque rectangle covers the shortcut label’s anchor. This suggests occlusion, but the report supplies no glyph bounds or mounted SVG visibility result. Chromium exited before loading either target.\",\"actionable\":false}",
+        "previous": null,
+        "provenance": {
+          "kind": "review",
+          "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/mermaid/attempts/1/review/execution-0000",
+          "reviewer": "command-adapter",
+          "evidence": "e6423b5cbc98bff87219a04d6083947d1db1ad6c9cf50edc530e31cb1caa2ec9"
+        }
+      }
+    ],
+    "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+  }
+}

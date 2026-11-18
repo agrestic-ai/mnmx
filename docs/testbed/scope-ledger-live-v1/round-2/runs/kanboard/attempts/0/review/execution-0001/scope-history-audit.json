@@ -1,0 +1,42 @@
+{
+  "requestHash": "15ce869eb8df2978256d684854a1b7732d601b7c9849d730602b2e0060ffdd8c",
+  "ledgerSha256": "a3033317c4787967350e94b2091204ef2eca155128436926b1b6181738ba500e",
+  "historyAudit": [
+    {
+      "expectationId": "authentication.basic-scheme-case",
+      "latestDecisionId": "scope-ed80f7577d5a17652f618134d1d790e57c7fe854a31ec77c8723f7fad89a1679",
+      "assessment": "reaffirmed",
+      "reason": "The authentication entry specifies HTTP Basic, whose scheme token is case-insensitive.",
+      "evidence": "The prior reviewer reported that the candidate accepted Basic and rejected basic with identical credentials. The current summary reports three retained failures in aggregate."
+    },
+    {
+      "expectationId": "authentication.single-request-wrong-version",
+      "latestDecisionId": "scope-f5b2de665e2af7aed2ceac59a6cc2c606302071b2c63ad22d5aa7fe78a34426d",
+      "assessment": "reaffirmed",
+      "reason": "The authentication entry and README require version 2.0 in the single-request envelope, so an explicit version 1.0 must be rejected before dispatch.",
+      "evidence": "The prior reviewer reported that the request declaring version 1.0 returned a project ID and persisted the project. The current missing-version observation tests omission."
+    },
+    {
+      "expectationId": "projects-columns.create-required-name",
+      "latestDecisionId": "scope-4d8e2b5faf77432c79f8245ec87db54897772a76a3fb792024a9d0b8f417ec81",
+      "assessment": "reaffirmed",
+      "reason": "The projects-columns entry specifies createProject(name,description) with no default for name, and the README shows name supplied as a named argument.",
+      "evidence": "The prior reviewer reported that omitting name returned an ID and created an unnamed project. The current summary reports three retained failures in aggregate."
+    },
+    {
+      "expectationId": "authentication.batch-read-responses",
+      "latestDecisionId": "scope-5687d5404eecf5428ab2e577ffff8ac7fe2e768c72177fa2cf79003131ae2e80",
+      "assessment": "reaffirmed",
+      "reason": "The authentication entry specifies JSON-RPC 2.0, and the README defines a single request object. The written scope leaves array dispatch and per-call batch responses unsettled.",
+      "evidence": "The current reviewer reports that the adapters differed on the two-read batch. The prior reviewer reported one candidate error and two reference results."
+    },
+    {
+      "expectationId": "tasks.create-string-zero-column",
+      "latestDecisionId": "scope-bda6922345a8e7d9dc782816d60f5bcbb96fa81aded05b350108aa0a78c2cd9b",
+      "assessment": "reaffirmed",
+      "reason": "The tasks entry gives numeric 0 as the column_id default. The README allows decimal strings in returned objects and leaves request coercion unsettled.",
+      "evidence": "The current reviewer reports that the adapters differed on string \"0\". The prior reviewer reported that the candidate rejected it and the reference returned a task ID."
+    }
+  ],
+  "qualification": "Live Sol interpretation audit, not new executed candidate evidence or an authorized ledger revision."
+}

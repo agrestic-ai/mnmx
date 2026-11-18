@@ -1,0 +1,17 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "A single authenticated createProject request declaring `jsonrpc: \"1.0\"` receives a JSON-RPC error and does not create a project.",
+  "observed": "The candidate returned result 2 and persisted \"Wrong version fixture\". The reference returned Invalid Request, and a valid list request showed only the control project.",
+  "scopeJustification": "The specified single-request envelope declares version 2.0. A request explicitly declaring the wrong version is invalid for that envelope. The probe does not require a particular error code or error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry specifies JSON-RPC 2.0, and the README specifies `\\\"jsonrpc\\\":\\\"2.0\\\"` in the single-request envelope. An explicit `\\\"1.0\\\"` value makes that envelope invalid and calls for an error before method dispatch. The reviewer reports that the candidate returned a project ID and persisted the project.\",\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "wrong-version.mjs",
+  "scope": {
+    "expectationId": "authentication.single-request-wrong-version",
+    "expectation": "Reject a single JSON-RPC request that explicitly declares version 1.0, without executing its mutation.",
+    "basis": "requirement",
+    "newExpectationReason": "This tests validation of the version field in a single request with valid credentials and named arguments.",
+    "reconsiderationReason": null
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "goalFiles": {
+    "README.md": "2b72bfafc7c29a738e38ee79aaff642313a24267d339cff5a80d02ebc92ef401",
+    "goals.json": "3f73b6ab8ff31531f7eb853ac2a109762fb7c85109da081f32f4917ca1977738"
+  },
+  "decisions": [
+    {
+      "id": "scope-ed80f7577d5a17652f618134d1d790e57c7fe854a31ec77c8723f7fad89a1679",
+      "expectationId": "authentication.basic-scheme-case",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "expectation": "Accept valid application credentials when the HTTP Basic scheme token is lowercase.",
+      "disposition": "required",
+      "rationale": "HTTP authentication scheme tokens are case-insensitive. Changing the scheme token's capitalization leaves the credentials valid.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires HTTP Basic, whose scheme token is case-insensitive. The reviewer reports that the candidate accepted the credentials with `Basic` and rejected the same credentials with `basic`.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+      }
+    },
+    {
+      "id": "scope-f5b2de665e2af7aed2ceac59a6cc2c606302071b2c63ad22d5aa7fe78a34426d",
+      "expectationId": "authentication.single-request-wrong-version",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "expectation": "Reject a single JSON-RPC request that explicitly declares version 1.0, without executing its mutation.",
+      "disposition": "required",
+      "rationale": "The specified single-request envelope declares version 2.0. A request explicitly declaring the wrong version is invalid for that envelope. The probe does not require a particular error code or error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry specifies JSON-RPC 2.0, and the README specifies `\\\"jsonrpc\\\":\\\"2.0\\\"` in the single-request envelope. An explicit `\\\"1.0\\\"` value makes that envelope invalid and calls for an error before method dispatch. The reviewer reports that the candidate returned a project ID and persisted the project.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+      }
+    },
+    {
+      "id": "scope-4d8e2b5faf77432c79f8245ec87db54897772a76a3fb792024a9d0b8f417ec81",
+      "expectationId": "projects-columns.create-required-name",
+      "goalId": "kanboard-workflow",
+      "entryId": "projects-columns",
+      "expectation": "Reject createProject when its required named `name` argument is omitted, without creating a project.",
+      "disposition": "required",
+      "rationale": "The named project signature requires `name` and declares no default for it. The probe checks omission of that argument without prescribing an error code or message.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The projects-columns entry gives `createProject(name,description)`, and the README's example supplies `name` as a named argument. Omitting that required argument is a JSON-RPC parameter error and should leave the project list unchanged. The reviewer reports that the candidate returned a project ID and stored a second project without a name.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+      }
+    },
+    {
+      "id": "scope-5687d5404eecf5428ab2e577ffff8ac7fe2e768c72177fa2cf79003131ae2e80",
+      "expectationId": "authentication.batch-read-responses",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "expectation": "Accept a JSON-RPC array containing two valid named read calls and return both results with their respective request ids.",
+      "disposition": "ambiguous",
+      "rationale": "The goals name JSON-RPC 2.0 and illustrate single request objects. They do not clearly settle whether the scoped API must implement array batches. Reference support alone does not decide scope.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The authentication entry names JSON-RPC 2.0, and the README specifies an object envelope for individual requests. The written scope leaves array dispatch and batch responses unsettled. The reviewer reports that the candidate returned one error and the reference returned two results.\",\"actionable\":false}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+      }
+    },
+    {
+      "id": "scope-bda6922345a8e7d9dc782816d60f5bcbb96fa81aded05b350108aa0a78c2cd9b",
+      "expectationId": "tasks.create-string-zero-column",
+      "goalId": "kanboard-workflow",
+      "entryId": "tasks",
+      "expectation": "Treat the string `\"0\"` as the default-column sentinel in the createTask request.",
+      "disposition": "ambiguous",
+      "rationale": "The default is specified as numeric `0`. The README expressly allows decimal strings in returned objects, but does not extend that rule to request parameters.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The tasks entry specifies numeric `0` as the default for `column_id`. The README's decimal-string allowance applies to returned objects and leaves coercion of request parameters unsettled. The reviewer reports that the candidate rejected the string value and the reference returned a task ID.\",\"actionable\":false}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "5c783075a48e3a0421ae3c577bd34947305917d1775281b03bbe802ec1bfd05b"
+      }
+    },
+    {
+      "id": "scope-eddeffe93892891f030a46bf7c38d8d611ec520a765ec6df9f63de7bfc354f15",
+      "expectationId": "authentication.null-request-body",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "expectation": "Return a JSON-RPC 2.0 error for a request body containing the JSON literal null.",
+      "disposition": "required",
+      "rationale": "The requirement specifies a JSON-RPC 2.0 endpoint and the README specifies a single-request object envelope. A JSON null body is invalid for that envelope. The probe accepts any HTTP status, JSON-RPC error code, and error id.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires a JSON-RPC 2.0 endpoint, and the README specifies a request object. The JSON literal null is an invalid request and calls for a JSON-RPC error response. The reviewer reports that the candidate returned HTTP 500 with plain text and preserved the fixture. The response format is the observed violation.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/kanboard/attempts/0/review/execution-0001",
+        "reviewer": "command-adapter",
+        "evidence": "149488e08c46c550aea4b9563e00eb45788b305ce0a03b7a87ed7d38fe5737aa"
+      }
+    },
+    {
+      "id": "scope-0c0c0ef64364433c56c370758030b0b393fc5c96475ec19506b4791ebd15006d",
+      "expectationId": "authentication.single-request-missing-version",
+      "goalId": "kanboard-workflow",
+      "entryId": "authentication",
+      "expectation": "Reject a single JSON-RPC request that omits the jsonrpc member, without executing its mutation.",
+      "disposition": "required",
+      "rationale": "The README's single-request envelope includes the jsonrpc member with value \"2.0\". Omitting that member makes the envelope invalid before method dispatch.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires JSON-RPC 2.0, and the README specifies a request object with the jsonrpc member set to \\\"2.0\\\". A request missing that member requires a JSON-RPC error before dispatch. The reviewer reports that the candidate returned a project ID and that a subsequent read confirmed the project was created.\",\"actionable\":true}",
+      "previous": null,
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-2/runs/kanboard/attempts/0/review/execution-0001",
+        "reviewer": "command-adapter",
+        "evidence": "149488e08c46c550aea4b9563e00eb45788b305ce0a03b7a87ed7d38fe5737aa"
+      }
+    }
+  ]
+}

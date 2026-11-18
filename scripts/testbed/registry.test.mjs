@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,readFileSync,mkdirSync,writeFileSync,existsSync,renameSync} from 'node:fs';
-import {join} from 'node:path';
+import {cpSync,mkdtempSync,rmSync,readFileSync,mkdirSync,writeFileSync,existsSync,renameSync} from 'node:fs';
+import {dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {registry,selectProjects,configuration,validate,regenerate,promote,pinProject,verifyProject,publishPromotion,main,root} from './registry.mjs';
 import {readGoalBundle,demonstratedEntries,manifest} from './replay.mjs';
@@ -26,6 +26,43 @@ test('canonical validation uses independent evidence and leaves generated source
  const checked=await validate(p,join(dir,'check'));assert.equal(checked.status,'pass');assert.equal(checked.total,18);assert.deepEqual(manifest(source),before);
  const measurement=JSON.parse(readFileSync(join(dir,'check/attempt-0/measurement.json'),'utf8'));assert.equal(measurement.verdict,'pass');assert.ok(measurement.attestations.length>0);
  await assert.rejects(validate(p,join(dir,'check')),/already exists/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('task-app separates controller, static delivery, and browser evidence',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'task-app-core-'));
+ try{
+  const project=selectProjects(['task-app'])[0];
+  assert.ok(selectProjects(['core']).some(p=>p.id===project.id));
+  assert.ok(selectProjects(['browser']).some(p=>p.id===project.id));
+  const checked=await validate(project,join(dir,'check'),undefined,{includeBrowser:false});
+  assert.equal(checked.status,'pass');
+  assert.deepEqual(checked.controller,{status:'pass',passed:18,total:18});
+  assert.deepEqual(checked.staticUI,{status:'pass',passed:2,total:2});
+  assert.deepEqual(checked.browser,{status:'not-run',passed:0,total:0});
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('task-app promotion rejects a delivered browser module with no interaction', {
+ skip: process.env.TESTBED_BROWSER_REGRESSION!=='1',
+},async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'task-app-dead-browser-'));
+ try{
+  const project=selectProjects(['task-app'])[0];
+  const source=configuration(project,join(dir,'check')).source;
+  const directory=join(dir,'maintained');
+  cpSync(dirname(source),directory,{recursive:true});
+  const original=manifest(directory);
+  const candidate=join(dir,'dead-ui');
+  cpSync(source,candidate,{recursive:true});
+  writeFileSync(join(candidate,'browser.mjs'),'// Deliberately inert local module.\n');
+  const checked=await promote(project,candidate,join(dir,'check'),{directory});
+  assert.equal(checked.status,'exhausted');
+  assert.deepEqual(checked.controller,{status:'pass',passed:18,total:18});
+  assert.deepEqual(checked.staticUI,{status:'pass',passed:2,total:2});
+  assert.deepEqual(checked.browser,{status:'fail',passed:0,total:1});
+  assert.deepEqual(checked.failures,['task-app-browser-01']);
+  assert.deepEqual(manifest(directory),original);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 

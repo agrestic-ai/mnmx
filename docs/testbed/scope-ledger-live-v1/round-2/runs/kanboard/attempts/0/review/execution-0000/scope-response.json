@@ -1,0 +1,81 @@
+{
+  "requestHash": "78082c509dd4b8c89059c639d43ed66bf149234192f627ff93190b9c89572cb5",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "reason": "The authentication entry requires JSON-RPC 2.0 with named params, and README.md specifies an object for named params. An explicitly supplied boolean is invalid even for a method with no arguments. The reviewer reports that the candidate returned a successful result for both the boolean and the empty-object control, echoing each request ID.",
+      "scope": {
+        "expectationId": "authentication.single-request-boolean-params",
+        "expectation": "Return a JSON-RPC error for a single version 2.0 named-method request whose params value is a boolean.",
+        "basis": "requirement",
+        "newExpectationReason": "This checks the type of the params container on a valid-version single read. The prior obligations concern authentication scheme casing, the version field, omission of a required argument from an object, array batches, and coercion of an individual argument.",
+        "reconsiderationReason": null
+      }
+    },
+    {
+      "index": 1,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "reason": "The authentication entry names JSON-RPC 2.0 and README.md specifies a single object envelope. The written scope leaves array dispatch and batch responses unsettled. The reported reference behavior does not settle that interpretation.",
+      "scope": {
+        "expectationId": "authentication.batch-read-responses",
+        "expectation": "Accept a JSON-RPC array containing two valid named read calls and return both results with their respective request ids.",
+        "basis": "requirement",
+        "newExpectationReason": null,
+        "reconsiderationReason": null
+      }
+    },
+    {
+      "index": 2,
+      "kind": "goal-ambiguity",
+      "actionable": false,
+      "reason": "The tasks entry specifies numeric 0 as the default for column_id. README.md permits decimal strings in returned objects and leaves request-side coercion unsettled.",
+      "scope": {
+        "expectationId": "tasks.create-string-zero-column",
+        "expectation": "Treat the string `\"0\"` as the default-column sentinel in the createTask request.",
+        "basis": "requirement",
+        "newExpectationReason": null,
+        "reconsiderationReason": null
+      }
+    }
+  ],
+  "historyAudit": [
+    {
+      "expectationId": "authentication.basic-scheme-case",
+      "latestDecisionId": "scope-ed80f7577d5a17652f618134d1d790e57c7fe854a31ec77c8723f7fad89a1679",
+      "assessment": "not-tested",
+      "reason": "The authentication entry still requires HTTP Basic, whose scheme token is case-insensitive. Current observations do not establish the candidate's behavior with lowercase basic.",
+      "evidence": "The prior ledger records a rejection with lowercase basic. The current boolean-params probe uses capitalized Basic, and the summary gives only an aggregate statement about retained failures."
+    },
+    {
+      "expectationId": "authentication.single-request-wrong-version",
+      "latestDecisionId": "scope-f5b2de665e2af7aed2ceac59a6cc2c606302071b2c63ad22d5aa7fe78a34426d",
+      "assessment": "not-tested",
+      "reason": "The authentication entry and README.md still require version 2.0 in the single-request envelope. Current observations do not establish how the candidate handles an explicit version 1.0 mutation.",
+      "evidence": "The prior ledger records a version 1.0 request creating a project. The current single-request probe uses version 2.0 for both reads, and the summary gives only an aggregate statement about retained failures."
+    },
+    {
+      "expectationId": "projects-columns.create-required-name",
+      "latestDecisionId": "scope-4d8e2b5faf77432c79f8245ec87db54897772a76a3fb792024a9d0b8f417ec81",
+      "assessment": "not-tested",
+      "reason": "The projects-columns entry still requires name in createProject, and README.md shows it as a named argument. Current observations do not establish candidate behavior when that argument is omitted.",
+      "evidence": "The prior ledger records creation of an unnamed project. The current boolean-params probe calls getAllProjects, and the summary gives only an aggregate statement about retained failures."
+    },
+    {
+      "expectationId": "authentication.batch-read-responses",
+      "latestDecisionId": "scope-5687d5404eecf5428ab2e577ffff8ac7fe2e769c72177fa2cf79003131ae2e80",
+      "assessment": "reaffirmed",
+      "reason": "The authentication entry and README.md leave batch dispatch and correlated array responses unsettled.",
+      "evidence": "The reviewer reports one method error with a null ID from the candidate and two correlated results from the reference."
+    },
+    {
+      "expectationId": "tasks.create-string-zero-column",
+      "latestDecisionId": "scope-bda6922345a8e7d9dc782816d60f5bcbb96fa81aded05b350108aa0a78c2cd9b",
+      "assessment": "reaffirmed",
+      "reason": "The tasks entry specifies numeric 0, and the README.md allowance for decimal strings applies to returned objects. Request coercion remains ambiguous.",
+      "evidence": "The reviewer reports that the candidate returned false for string zero and a positive task ID for numeric zero. The reference returned positive IDs for both inputs."
+    }
+  ]
+}

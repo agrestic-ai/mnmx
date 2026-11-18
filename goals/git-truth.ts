@@ -11,7 +11,7 @@ export default demonstratedGoal({
     candidate: "A workspace is a branch and a change is a commit; carrying a change onto a moved head uses merge-tree. The candidate is a function of head, base and change alone, never of the clock, so the state a runner attested is the state submit lands.",
     "git-store": "A git-backed store runs the engine end to end against a real repository. It moves refs without touching a working tree.",
     "memory-store": "An in-memory store, where a state is a set of files and a change is a patch, obeys the same integrity and atomicity guarantees as the git store.",
-    "inputs-kept": "Admitted attested inputs are kept in the store by content hash, in the same write as the record that read them, and can be read back by hash.",
+    "inputs-kept": "Admitted attested inputs are kept in the store by signed-envelope address, in the same write as the record that read them, and can be read back by that address.",
   },
   serves: ["recoverable", "atomic"],
 });

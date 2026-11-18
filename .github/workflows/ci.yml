@@ -56,6 +56,11 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.62.1 pngjs@7.0.0
           npx playwright install --with-deps chromium
       - run: npm run testbed:validate -- ${{ matrix.group }}
+      - name: Reject a task app with disconnected browser controls
+        if: matrix.group == 'browser'
+        env:
+          TESTBED_BROWSER_REGRESSION: '1'
+        run: node --conditions=agrestic-source --test --test-name-pattern='task-app promotion rejects' scripts/testbed/registry.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

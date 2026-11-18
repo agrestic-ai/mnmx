@@ -17,21 +17,38 @@ export function registry(){
  for(const p of data.projects){if(!/^[a-z0-9-]+$/.test(p.id)||ids.has(p.id))throw Error('Invalid/duplicate project');ids.add(p.id);if(!p.suites.length)throw Error('Empty validation suite');}
  return data.projects;
 }
+const matchesProject=(project,selector)=>selector==='all'||project.id===selector||project.profile===selector||project.cohort===selector||project.suites.some(s=>s.profile===selector);
 export function selectProjects(selection=[]){
  const all=registry();if(!selection.length)return all;
  const selected=new Set();
- for(const name of selection){const matches=name==='all'?all:all.filter(p=>p.id===name||p.profile===name||p.cohort===name);if(!matches.length)throw Error('Unknown project/profile: '+name);for(const p of matches)selected.add(p.id);}
+ for(const name of selection){const matches=all.filter(p=>matchesProject(p,name));if(!matches.length)throw Error('Unknown project/profile: '+name);for(const p of matches)selected.add(p.id);}
  return all.filter(p=>selected.has(p.id));
 }
-export function configuration(project,output,source){
+export function configuration(project,output,source,{includeBrowser=true}={}){
  const base=join(root,'testbed/projects',project.id),validation=join(base,'validation');
  const inside=value=>{if(isAbsolute(value)||value.split(/[\\/]/).includes('..'))throw Error('Registry paths must stay within validation');return join(validation,value);};
- return {source:source??join(base,'generated'),bundle:join(base,'goals'),suiteRoot:validation,output:resolve(output),maxRepairs:0,timeoutMs:project.timeoutMs,builder:{handoff:true,timeoutMs:1000},suites:project.suites.map(s=>({...s,cases:inside(s.cases),command:s.command.map(v=>v.replaceAll('{validation}',validation))}))};
+ const suites=project.suites.filter(s=>includeBrowser||s.profile!=='browser');
+ return {source:source??join(base,'generated'),bundle:join(base,'goals'),suiteRoot:validation,output:resolve(output),maxRepairs:0,timeoutMs:project.timeoutMs,builder:{handoff:true,timeoutMs:1000},suites:suites.map(s=>({...s,cases:inside(s.cases),command:s.command.map(v=>v.replaceAll('{validation}',validation))}))};
 }
-export async function validate(project,output,source){
- const result=await runLoop(configuration(project,output,source));
+function evidenceSummary(rows,expected){
+ const status=rows.some(r=>r.status==='infrastructure')?'infrastructure'
+  :rows.some(r=>r.status!=='pass')?'fail'
+  :rows.length===expected?'pass':rows.length?'incomplete':'not-run';
+ return {status,passed:rows.filter(r=>r.status==='pass').length,total:rows.length};
+}
+export async function validate(project,output,source,options){
+ const config=configuration(project,output,source,options);
+ const result=await runLoop(config);
  const rows=existsSync(join(output,'attempt-0/results.json'))?read(join(output,'attempt-0/results.json')):[];
- return {project:project.id,status:result.status,passed:rows.filter(r=>r.status==='pass').length,total:rows.length,failures:rows.filter(r=>r.status!=='pass').map(r=>r.id),output};
+ const summary={project:project.id,status:result.status,passed:rows.filter(r=>r.status==='pass').length,total:rows.length,failures:rows.filter(r=>r.status!=='pass').map(r=>r.id),output};
+ if(project.id==='task-app'){
+  const browserCases=new Set(config.suites.filter(s=>s.profile==='browser').flatMap(s=>read(s.cases).map(c=>c.id)));
+  const controllerCases=config.suites.filter(s=>s.profile!=='browser').flatMap(s=>read(s.cases));
+  summary.controller=evidenceSummary(rows.filter(r=>r.entryId!=='ui'),controllerCases.filter(c=>c.entryId!=='ui').length);
+  summary.staticUI=evidenceSummary(rows.filter(r=>r.entryId==='ui'&&!browserCases.has(r.id)),controllerCases.filter(c=>c.entryId==='ui').length);
+  summary.browser=browserCases.size?evidenceSummary(rows.filter(r=>browserCases.has(r.id)),browserCases.size):{status:'not-run',passed:0,total:0};
+ }
+ return summary;
 }
 export function pinProject(directory){
  return Object.fromEntries(['goals','validation','generated'].map(part=>[part,manifest(join(directory,part))]));
@@ -115,8 +132,8 @@ export function publishPromotion(directory,candidate,provenance,{rename=renameSy
   if(published&&moved)rmSync(backup,{recursive:true});
  }
 }
-export async function promote(project,source,output){
- const directory=join(root,'testbed/projects',project.id),pinned=pinProject(directory);
+export async function promote(project,source,output,{directory=join(root,'testbed/projects',project.id)}={}){
+ const pinned=pinProject(directory);
  // Always rerun independent checks; never trust a caller-supplied success report.
  const checked=await validate(project,output,resolve(source));verifyProject(directory,pinned);if(checked.status!=='pass')return checked;
  const candidate=join(output,'attempt-0/candidate'),generationPath=join(resolve(source),'../generation.json');
@@ -135,10 +152,15 @@ export async function main(args){
  if(sourceIndex>=0){if(!rest[sourceIndex+1]||rest[sourceIndex+1].startsWith('--'))throw Error('--source requires a path');if(command!=='validate')throw Error('--source is only supported by validate');source=resolve(rest[sourceIndex+1]);rest.splice(sourceIndex,2);}
  const runs=join(root,'testbed/runs');mkdirSync(runs,{recursive:true});output??=join(runs,new Date().toISOString().replaceAll(':','-'));
  if(command==='validate'){
-  const selected=selectProjects(rest.length?rest:['core']);
+  const selectors=rest.length?rest:['core'];
+  const selected=selectProjects(selectors);
   if(source&&(selected.length!==1||rest.length!==1||rest[0]!==selected[0].id))throw Error('--source requires exactly one explicit project ID');
   if(existsSync(output))throw Error('Output already exists');mkdirSync(output,{recursive:true});const summaries=[];
-  for(const p of selected){let result;try{result=await validate(p,join(output,p.id),source);}catch(error){result={project:p.id,status:'error',error:error.message};}summaries.push(result);console.log(JSON.stringify(result));}
+  for(const p of selected){
+   const includeBrowser=selectors.some(selector=>selector!=='core'&&matchesProject(p,selector));
+   let result;try{result=await validate(p,join(output,p.id),source,{includeBrowser});}catch(error){result={project:p.id,status:'error',error:error.message};}
+   summaries.push(result);console.log(JSON.stringify(result));
+  }
   save(join(output,'summary.json'),summaries);if(summaries.some(s=>s.status!=='pass'))process.exitCode=1;return;
  }
  if(command==='regenerate'||command==='promote'){

@@ -1,0 +1,17 @@
+{
+  "goalId": "kanboard-workflow",
+  "entryId": "authentication",
+  "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+  "expected": "A named createProject request with id \"missing\" and no jsonrpc member returns a JSON-RPC 2.0 error and leaves the existing project list unchanged.",
+  "observed": "After the valid control created the fixture, the candidate returned result 2 for the unversioned request with params {\"name\":\"Missing version must not create\",\"description\":\"unexpected\"}. The post-request read listed the second project. The reference returned a JSON-RPC error and listed only the fixture.",
+  "scopeJustification": "The README's single-request envelope includes the jsonrpc member with value \"2.0\". Omitting that member makes the envelope invalid before method dispatch.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"none\",\"reason\":\"The authentication entry requires JSON-RPC 2.0, and the README specifies a request object with the jsonrpc member set to \\\"2.0\\\". A request missing that member requires a JSON-RPC error before dispatch. The reviewer reports that the candidate returned a project ID and that a subsequent read confirmed the project was created.\",\"actionable\":true}",
+  "classification": "explicit",
+  "probe": "missing-version.mjs",
+  "scope": {
+    "expectationId": "authentication.single-request-missing-version",
+    "expectation": "Reject a single JSON-RPC request that omits the jsonrpc member, without executing its mutation.",
+    "basis": "requirement",
+    "newExpectationReason": "An omitted version can be accepted through defaulting even when explicit version 1.0 is rejected. This tests a separate condition from the retained wrong-version expectation.",
+    "reconsiderationReason": null
+  }
+}

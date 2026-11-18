@@ -1,0 +1,27 @@
+import {readFileSync,writeFileSync,mkdirSync,cpSync,existsSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+const root=fileURLToPath(new URL('.',import.meta.url));
+const runtime='/tmp/agrestic-scope-runtime-051-20261117/consumer/node_modules/@agrestic/harness/src/';
+const {report,exportScope}=await import(runtime+'harness.mjs');
+const {assertScopeGates}=await import(runtime+'scope.mjs');
+const read=p=>JSON.parse(readFileSync(p,'utf8')),sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
+const save=(p,x)=>writeFileSync(p,JSON.stringify(x,null,2)+'\n',{flag:'wx'});
+const name=process.argv[2];if(!['kanboard','mermaid'].includes(name))throw Error('Known project required');
+const run=join(root,'round-1/runs',name),one=join(root,'round-1/projects',name),two=join(root,'round-2/projects',name);
+if(existsSync(join(two,'config.json')))throw Error('Second round already prepared');
+const status=report(run);if(!['pass','exhausted'].includes(status.status))throw Error('First run is not terminal');
+const exported=exportScope(run,join(two,'scope-ledger.json')),ledger=read(exported.output);
+const probes=status.acceptedProbes,registry=probes.map(p=>({id:'retained-'+p.id,goalId:p.goalId,entryId:p.entryId,scenario:p.finding.expected,expected:p.finding.expected}));
+const pins=probes.map(p=>({...p,id:'retained-'+p.id,priorProbeId:p.id,file:'retained-probes/'+p.id+'.mjs'}));
+assertScopeGates(ledger,registry,pins);
+cpSync(join(one,'checks'),join(two,'checks'),{recursive:true});mkdirSync(join(two,'checks/retained-probes'));
+for(const p of pins){if(sha(p.sourcePath)!==p.sha256)throw Error('Probe changed');cpSync(p.sourcePath,join(two,'checks',p.file));}
+save(join(two,'checks/retained-cases.json'),registry);save(join(two,'checks/retained-probes.json'),pins);
+cpSync(join(root,'legacy-diagnostics',name,'checks/retained.mjs'),join(two,'checks/retained.mjs'));
+const config=read(join(one,'config.json'));config.scopeLedger={file:'./scope-ledger.json',sha256:exported.sha256};
+if(probes.length)config.checks.visible.push({id:'retained-visible',cases:'retained-cases.json',command:['{node}','{checks}/retained.mjs','{candidate}']});
+config.repairChecks=pins.map(p=>({id:p.id,goalId:p.goalId,entryId:p.entryId,file:p.file,sha256:p.sha256}));
+save(join(two,'config.json'),config);save(join(two,'carry-forward.json'),{sourceRun:run,status:status.status,exported,decisionIds:ledger.decisions.map(d=>d.id),probeIds:probes.map(p=>p.id),freshBuild:true,goalsUnchanged:true});
+console.log(JSON.stringify({project:name,decisions:ledger.decisions.length,retainedProbes:probes.length,exported}));

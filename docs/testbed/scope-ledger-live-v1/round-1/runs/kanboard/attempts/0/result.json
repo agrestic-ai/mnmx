@@ -1,0 +1,87 @@
+{
+  "attempt": 0,
+  "candidate": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/freeze/execution-0000/candidate",
+  "artifact": {
+    "files": {
+      "index.mjs": "21a1ed419279c7bcc9684f23587b11171d54ac0d08d5fe927eaaa98aef67adcf"
+    },
+    "archiveSha256": "afee203e9cba26d833dc29ad7ae2b5ef8d2449946220d3dce5f5dfb30d9f2a37"
+  },
+  "visiblePath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/visible.json",
+  "reviewPath": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/kanboard/attempts/0/review/execution-0000/response.json",
+  "mechanicalVerdict": "pass",
+  "reviewVerdict": "fail",
+  "passed": false,
+  "rawReviewVerdict": "fail",
+  "validationComplete": true,
+  "acceptedProbeIds": [
+    "review-0a41d49c66c76baa96cea6ef",
+    "review-1762b20af25bdcbfad32fb58",
+    "review-c50fb6dcacdc976a8b206d2a"
+  ],
+  "quarantined": [
+    {
+      "index": 3,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "authentication",
+        "requirementQuote": "Serve JSON-RPC 2.0 at POST /jsonrpc.php with HTTP Basic jsonrpc:agrestic-test-token for application access and username:password for user access. Echo request id on success; return result on success and error on denied/invalid authentication (error id may be null). Fresh databases have admin/admin browser credentials. API methods use named params with original Kanboard spelling.",
+        "expected": "If batch support is in scope, a two-call batch returns both results with their respective ids.",
+        "observed": "An authenticated array containing getAllProjects with id 71 and getProjectByName for \"control\" with id \"b\" produced one Method not found error with null id on the candidate. The reference returned two successful responses with ids 71 and \"b\".",
+        "scopeJustification": "The goals name JSON-RPC 2.0 and illustrate single request objects. They do not clearly settle whether the scoped API must implement array batches. Reference support alone does not decide scope.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The authentication entry names JSON-RPC 2.0, and the README specifies an object envelope for individual requests. The written scope leaves array dispatch and batch responses unsettled. The reviewer reports that the candidate returned one error and the reference returned two results.\",\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null,
+        "scope": {
+          "expectationId": "authentication.batch-read-responses",
+          "expectation": "Accept a JSON-RPC array containing two valid named read calls and return both results with their respective request ids.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests dispatch and response ID correlation across multiple calls in one array.",
+          "reconsiderationReason": null
+        }
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    },
+    {
+      "index": 4,
+      "finding": {
+        "goalId": "kanboard-workflow",
+        "entryId": "tasks",
+        "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+        "expected": "If decimal-string input coercion is required, `column_id: \"0\"` selects the default first column as numeric `0` does.",
+        "observed": "For createTask with title \"zero\", project_id 1, and column_id \"0\", the candidate returned Invalid column. The reference returned task id 1.",
+        "scopeJustification": "The default is specified as numeric `0`. The README expressly allows decimal strings in returned objects, but does not extend that rule to request parameters.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The tasks entry specifies numeric `0` as the default for `column_id`. The README's decimal-string allowance applies to returned objects and leaves coercion of request parameters unsettled. The reviewer reports that the candidate rejected the string value and the reference returned a task ID.\",\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null,
+        "scope": {
+          "expectationId": "tasks.create-string-zero-column",
+          "expectation": "Treat the string `\"0\"` as the default-column sentinel in the createTask request.",
+          "basis": "requirement",
+          "newExpectationReason": "This tests coercion of an explicitly supplied string separately from default-column selection with an omitted argument or numeric zero.",
+          "reconsiderationReason": null
+        }
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false,
+      "round": 0
+    }
+  ],
+  "persistentResults": [],
+  "evidenceRounds": [
+    {
+      "round": 0,
+      "validationStage": "validation",
+      "complete": true,
+      "acceptedProbeIds": [
+        "review-0a41d49c66c76baa96cea6ef",
+        "review-1762b20af25bdcbfad32fb58",
+        "review-c50fb6dcacdc976a8b206d2a"
+      ],
+      "quarantineCount": 2
+    }
+  ],
+  "evidenceRetries": 0
+}

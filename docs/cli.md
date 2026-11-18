@@ -10,11 +10,42 @@ a scheduler. The executable ships in `@agrestic/engine` and needs Node.js
 ```text
 agrestic --help
 agrestic --version
+agrestic setup [DIRECTORY] [--dry-run] [--model MODEL] [--codex PATH]
 agrestic init [--config PATH]
 agrestic read GOAL [--config PATH]
 agrestic check GOAL [--config PATH]
 agrestic submit GOAL [--config PATH]
 ```
+
+## Set up goal-driven work
+
+Run `agrestic setup` in a project, or `agrestic setup /path/to/project`, to create
+or revise its `AGENTS.md`. Setup calls an authenticated local Codex CLI with
+`gpt-6.1-sol` by default. Sol inspects the project's existing guidance, goals,
+checks and harness configuration in a read-only sandbox and returns a complete
+document. Its instructions preserve project conventions, establish acceptance
+criteria before implementation, and guide independent verification and harness
+run/resume/report usage. Missing harness pieces are described as next steps.
+
+The command writes the returned document after validating the response and
+checking that the original instructions have not changed during the agent call.
+An existing lowercase `agents.md` is updated in place; multiple casing variants
+or a symlink are refused. Identical returned content leaves the file untouched.
+Review the resulting diff as you would any agent-authored guidance.
+
+`--dry-run` returns the proposed `content` in JSON without writing it (it still
+calls the model). `--model MODEL` selects another model and `--codex PATH`
+selects the executable. Normal output includes `path`, `status`
+(`created`, `updated`, or `unchanged`), `model`, and `summary`. Setup requires an
+existing target directory, may make a billable model call, and times out after
+ten minutes. Agent failure or invalid output leaves the original file intact.
+It does not install dependencies, create goals or harness configuration, run a
+build, or load `agrestic.config.mjs`. `--config` applies to engine commands only.
+
+See the [standalone harness guide](standalone-harness.md) for installation and
+configuration. This is separate from the ephemeral `init` demo below.
+
+## Engine commands
 
 `--config` may appear before or after the command. Its default is
 `./agrestic.config.mjs`, resolved from the current working directory. `init`

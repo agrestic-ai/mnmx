@@ -1,3 +1,5 @@
-# Prepared continuation cohort
+# Completed continuation cohort v15
 
-Prepared from /Users/kyle/Code/agrestic/docs/testbed/standalone-5-v14. Prior run states and any explicitly allowed interruptions are recorded in preparation.json; no interrupted run is claimed accepted. Goals are unchanged, admitted probes carried forward, and new original baselines executed. See preparation.json and config-manifest.json. No live builders or reviewers have launched. Runtime packages are referenced in runtime/previous-runtime.json. Use each project config with the pinned standalone harness when ready. Do not change frozen inputs to resume a run.
+All five projects passed their final gates and the 328 checks in the final shared corpus. Memcached passed on the initial attempt. jq, Ninja, Kanboard and Mermaid passed after repairs. The series ended at its ten-cohort budget. [Per-project outcomes](cycle-summary.json) · [Shared-corpus results and limitations](../standalone-iterations/REPORT-up-to-10.md)
+
+Preparation carried forward the v14 goals and admitted probes, then qualified new original baselines before dispatch. [Preparation record](preparation.json) · [Configuration manifest](config-manifest.json) · [Pinned runtime](runtime/previous-runtime.json)

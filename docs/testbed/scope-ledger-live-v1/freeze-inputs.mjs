@@ -1,0 +1,13 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {manifest} from '../../../packages/harness/src/storage.mjs';
+const root=fileURLToPath(new URL('.',import.meta.url)),round=process.argv[2],name=process.argv[3];
+if(!['round-1','round-2'].includes(round)||!['kanboard','mermaid'].includes(name))throw Error('Round and project required');
+const project=join(root,round,'projects',name),reference=join(root,'../standalone-5-v15/projects',name,'goals');
+const identity=manifest(join(root,'projects',name,'goals'));if(JSON.stringify(identity)!==JSON.stringify(manifest(reference)))throw Error('Goal bundle changed');
+const trees=[project,join(root,'projects',name),join(root,'adapters')];
+const record={round,project:name,goalsUnchangedFrom:reference,goals:identity,trees:trees.map(path=>({path,files:manifest(path),exclude:path===project?['input-manifest.json']:[]})),runtime:'/tmp/agrestic-scope-runtime-051-20261117/consumer/node_modules/@agrestic/harness/src/cli.mjs',freshBuild:!JSON.parse(readFileSync(join(project,'config.json'),'utf8')).source};
+if(!record.freshBuild)throw Error('Not a fresh build');
+writeFileSync(join(project,'input-manifest.json'),JSON.stringify(record,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({round,project:name,goalFiles:identity,freshBuild:true}));

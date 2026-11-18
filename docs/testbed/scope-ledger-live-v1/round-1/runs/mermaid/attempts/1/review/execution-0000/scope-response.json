@@ -1,0 +1,27 @@
+{
+  "requestHash": "060c51a0beb6d23696dafd4d47cb71664e664aeec79b98a3aa54262f8b1a3e3a",
+  "decisions": [
+    {
+      "index": 0,
+      "kind": "none",
+      "actionable": true,
+      "reason": "The notes requirement in goals.json explicitly requires full viewport visibility for ordinary loop labels up to 80 characters and requires display of the enclosed message. The reviewer reported a centered, unwrapped line containing the full label and prefix at 15 units in a 500-unit viewport. That geometry supports the clipping claim. Chromium startup failed before glyph visibility could be measured, so the actionable step is to obtain browser evidence before deciding whether the renderer needs a repair.",
+      "scope": {
+        "expectationId": "notes.loop-label-viewport-visibility",
+        "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+        "basis": "requirement",
+        "newExpectationReason": "This tests viewport visibility of a sequence loop label. The prior expectation covers preservation of a Unicode character across flowchart node label wrapping.",
+        "reconsiderationReason": null
+      }
+    }
+  ],
+  "historyAudit": [
+    {
+      "expectationId": "flow.unicode-label-character-integrity",
+      "latestDecisionId": "scope-55392bfbf3bdb03c5f11060873d09e208a2a28892c34d150eba4c94b99d227e4",
+      "assessment": "reaffirmed",
+      "reason": "The flow, direction, and api requirements in goals.json support Unicode node labels, allow wrapping, and require the supplied label to remain visible. Splitting a Unicode character across wrapped lines would alter that label.",
+      "evidence": "The reviewer reported that the persistent Unicode regression passed and that a direct public render API call preserved the sunflower in a bottom-to-top chain. Chromium startup failed, leaving browser rendering unverified."
+    }
+  ]
+}

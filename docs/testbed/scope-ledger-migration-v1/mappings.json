@@ -1,0 +1,44 @@
+{
+  "kanboard": [
+    {
+      "id": "retained-review-effdf50d917f037e269f7fde",
+      "sha256": "168c45d7c6c45be75d247cc3c8fad4df129a80c0515acf9385964bd19b563cec",
+      "expectationId": "authentication.batch-read-responses",
+      "disposition": "ambiguous",
+      "rationale": "The frozen bundle names JSON-RPC 2.0 and illustrates one request object. The acceptance entry leaves handling arrays of calls unsettled. The two-read batch probe measures the exact existing ambiguous expectation."
+    },
+    {
+      "id": "retained-review-94ce5c41aeed7756380c5478",
+      "sha256": "198369f744da6cc8cecac5b8faeb7fe8a5e42d86d54a476fd2f365972ef76207",
+      "expectationId": "authentication.notification-response",
+      "expectation": "An authenticated getAllProjects notification with no id produces no JSON-RPC response body.",
+      "disposition": "ambiguous",
+      "rationale": "Naming JSON-RPC 2.0 supports notification semantics, but the scoped request example has an id and the success rule calls for a result. The bundle does not decide this id-less exchange clearly enough to gate it. This is a single request, separate from batch support."
+    },
+    {
+      "id": "retained-review-749e3a902071b911480d053b",
+      "sha256": "ddf17bbb9d96b1dd9ea64c5de4314e2d26bf086da33f6f428c687d675a77d6d4",
+      "expectationId": "authentication.integer-id-echo",
+      "expectation": "A successful request with integer id 9007199254740993 echoes that integer without rounding.",
+      "disposition": "required",
+      "rationale": "The authentication entry explicitly requires the successful response to echo the request id. Returning the adjacent integer changes the id. This concerns response identity and imposes no new API method or batch behavior."
+    }
+  ],
+  "mermaid": [
+    {
+      "id": "retained-review-49fb6a98644cf38583ae786e-browser-v1",
+      "sha256": "5eec6069cb872668056adc87d3aa967ed2bbe5575636001a427b09e95abe14e6",
+      "expectationId": "branches.edge-label-visibility",
+      "disposition": "required",
+      "rationale": "The branches entry requires all edge labels on the supported branching and converging chart to remain visible. The mounted control and shortcut paint comparison supplies the missing evidence for the existing expectation. The earlier probe-assumption concerned evidence quality."
+    },
+    {
+      "id": "retained-review-a6166b25ed01260530d2d7a5-browser-v1",
+      "sha256": "0ffa5671167c73d5996d35fef639ac13d32c14442cba9ebd512ef9a140cbe23f",
+      "expectationId": "direction.node-label-nonoverlap",
+      "expectation": "Supported flowchart node labels of up to 80 Unicode characters remain separated from other node labels.",
+      "disposition": "required",
+      "rationale": "Direction requires nonoverlap and flow permits Unicode labels. This case measures mounted character ranges of two 24-character sibling labels, separate from character integrity within one label and visibility of edge labels."
+    }
+  ]
+}

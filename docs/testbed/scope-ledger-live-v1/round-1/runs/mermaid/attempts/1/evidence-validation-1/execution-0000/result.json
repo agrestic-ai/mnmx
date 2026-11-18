@@ -1,0 +1,48 @@
+{
+  "accepted": [],
+  "quarantined": [
+    {
+      "index": 0,
+      "finding": {
+        "goalId": "mermaid-renderer",
+        "entryId": "notes",
+        "requirementQuote": "Render sequence notes Note right of A: Text and Note over A,B: Text. Render loop Label ... end around a message sequence, displaying the loop label and enclosed message texts. Exact styling, fonts, SVG classes and pixel positions are unspecified. Ordinary note and loop labels up to 80 characters must be fully visible within the SVG viewport. A loop label may share a text element with a literal loop prefix or be decorated with brackets; no distinct SVG text element is required.",
+        "expected": "In a sequence diagram with participant A, a loop label of 80 uppercase W characters, and the enclosed self-message `A->>A: Check`, the entire label and message are visible within the SVG viewport.",
+        "observed": "The standalone probe attempted both targets with a short `loop Retry` control followed by the 80-character case. Chromium exited with SIGTRAP after macOS denied Mach port registration (`bootstrap_check_in`, error 1100) in both runs. Neither control nor long-label case reached rendering.",
+        "scopeJustification": "The visibility obligation is explicit. The earlier 500-unit SVG width and unwrapped text suggested clipping, but they did not establish which glyphs were visible when mounted. The browser runs provided no candidate or reference visibility result, so the candidate violation claim is withdrawn.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"probe-assumption\",\"reason\":\"The `notes` requirement expressly covers full viewport visibility for ordinary loop labels up to 80 characters. The reviewer withdrew the clipping claim after reporting that Chromium exited on both targets before rendering. Earlier SVG geometry suggested clipping, but the current diagnostic yielded no visibility measurement.\",\"actionable\":false}",
+        "classification": "ambiguous",
+        "probe": null,
+        "scope": {
+          "expectationId": "notes.loop-label-viewport-visibility",
+          "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+          "basis": "probe-assumption",
+          "newExpectationReason": null,
+          "reconsiderationReason": null
+        }
+      },
+      "reason": "ambiguous",
+      "detail": "Finding is not explicitly required by the frozen goals",
+      "blocksAcceptance": false
+    }
+  ],
+  "complete": true,
+  "scopeDecisions": [
+    {
+      "id": "scope-063810518d16f82f5d5bc459622a4e469c60772b1b92326c3c2a50945508acd7",
+      "expectationId": "notes.loop-label-viewport-visibility",
+      "goalId": "mermaid-renderer",
+      "entryId": "notes",
+      "expectation": "An ordinary sequence loop label of up to 80 characters is fully visible within the SVG viewport.",
+      "disposition": "probe-assumption",
+      "rationale": "The visibility obligation is explicit. The earlier 500-unit SVG width and unwrapped text suggested clipping, but they did not establish which glyphs were visible when mounted. The browser runs provided no candidate or reference visibility result, so the candidate violation claim is withdrawn.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"probe-assumption\",\"reason\":\"The `notes` requirement expressly covers full viewport visibility for ordinary loop labels up to 80 characters. The reviewer withdrew the clipping claim after reporting that Chromium exited on both targets before rendering. Earlier SVG geometry suggested clipping, but the current diagnostic yielded no visibility measurement.\",\"actionable\":false}",
+      "previous": "scope-5a08fb8225d8c92f85df9c31b4563f9768a69d4022bc56ec0e4366a3d8837cbf",
+      "provenance": {
+        "kind": "review",
+        "source": "/Users/kyle/Code/agrestic/docs/testbed/scope-ledger-live-v1/round-1/runs/mermaid/attempts/1/evidence-review-1/execution-0000",
+        "reviewer": "command-adapter",
+        "evidence": "4a3904886408f40c20999cdacbea6241f59e8aac9b35a6b5e831b756cd9a1124"
+      }
+    }
+  ],
+  "policy": "explicit reviewer classification, exact goal quote, stable original pass and candidate fail; scope classification remains a reviewer judgment"
+}

@@ -57,7 +57,7 @@ export { GoalGraph } from "./graph.ts";
 export { type DependencyStatus, type DependencyReadiness } from "./dependencies.ts";
 export { resolve, loosenings, serializeObligation, ResolutionError, type Resolution, type Obligation, type Conflict, type SerializedObligation } from "./resolve.ts";
 export { lockfile, readLockfile, writeLockfile, changed, LOCKFILE, type Lockfile } from "./lock.ts";
-export { attest, Inputs, type Attestation, type InputProblem } from "./inputs.ts";
+export { attest, attestationId, Inputs, type Attestation, type InputProblem } from "./inputs.ts";
 export { evaluate, evaluateAll, overall, failing, explain, type Result } from "./measure.ts";
 export { recordHash, sign, verify, verifyChain, landed, type Record, type Unsigned, type RecordKind, type Override, type Expectation, type Claim, type Judgment } from "./record.ts";
 export { ed25519Signer, KeyRing, isPerson, accountable, type Signer, type Verify, type Trust, type Actor } from "./signing.ts";

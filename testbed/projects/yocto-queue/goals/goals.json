@@ -16,7 +16,8 @@
         "yocto-queue-clear",
         "yocto-queue-drain",
         "yocto-queue-partial-drain",
-        "yocto-queue-refill"
+        "yocto-queue-refill",
+        "yocto-queue-retained-storage"
       ],
       "groups": [
         {
@@ -313,6 +314,29 @@
     },
     "acceptance": {
       "refill": "Repeated emptying and refilling does not retain stale values."
+    },
+    "context": {
+      "parent": "yocto-queue.context.implementation"
+    },
+    "serves": [
+      "yocto-queue.context.compatibility"
+    ]
+  },
+  {
+    "id": "yocto-queue-retained-storage",
+    "statement": "A queue held at fixed occupancy during sustained enqueue and dequeue operations keeps its retained storage bounded independently of operation count.",
+    "owner": "op:kyle",
+    "nextReview": {
+      "on": "replay-evaluated"
+    },
+    "hold": {
+      "max": 0
+    },
+    "measure": {
+      "demonstrated": true
+    },
+    "acceptance": {
+      "retained-storage": "At fixed occupancy, including a size-one queue that never empties between enqueue and dequeue pairs, retained storage stays bounded as the operation count grows."
     },
     "context": {
       "parent": "yocto-queue.context.implementation"

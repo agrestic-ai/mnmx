@@ -58,6 +58,12 @@ npx --no-install agrestic-harness resume reconstruction/runs/first
 npx --no-install agrestic-harness report reconstruction/runs/first
 ```
 
+After a separate compatibility evaluation, attach its target summary with
+`agrestic-harness attach-diagnostics RUN_DIRECTORY SUITE TARGET_SUMMARY.json`.
+The status and report commands show the final gate verdict, supplemental failures
+and infrastructure outcomes together. Each attempt retains its own measurements.
+See the [input format and reporting rules](../packages/harness/README.md#reporting-supplemental-compatibility-results).
+
 Use a new run when changing goals or registered cases. Preserve failed outcomes
 instead of editing histories. A provider or infrastructure failure is not a
 product failure; inspect the retained logs before resuming. Resume must use the

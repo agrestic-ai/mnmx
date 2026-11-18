@@ -1,0 +1,24 @@
+{
+  "disposition": "quarantined",
+  "index": 4,
+  "finding": {
+    "goalId": "kanboard-workflow",
+    "entryId": "tasks",
+    "requirementQuote": "createTask(title,project_id,column_id=0,description=\"\",color_id=\"\",score=0,priority=0) returns positive integer id. Default column is first. getTask(task_id) returns id,title,project_id,column_id,description,score,priority,is_active,position,swimlane_id. updateTask(id,title,description,score,priority) changes supplied fields and preserves others. getAllTasks(project_id,status_id=1) lists that project/status. removeTask(task_id) returns true and future getTask returns null or false.",
+    "expected": "If decimal-string input coercion is required, `column_id: \"0\"` selects the default first column as numeric `0` does.",
+    "observed": "For createTask with title \"zero\", project_id 1, and column_id \"0\", the candidate returned Invalid column. The reference returned task id 1.",
+    "scopeJustification": "The default is specified as numeric `0`. The README expressly allows decimal strings in returned objects, but does not extend that rule to request parameters.\n[LIVE_SCOPE_LEDGER_V1]{\"kind\":\"goal-ambiguity\",\"reason\":\"The tasks entry specifies numeric `0` as the default for `column_id`. The README's decimal-string allowance applies to returned objects and leaves coercion of request parameters unsettled. The reviewer reports that the candidate rejected the string value and the reference returned a task ID.\",\"actionable\":false}",
+    "classification": "ambiguous",
+    "probe": null,
+    "scope": {
+      "expectationId": "tasks.create-string-zero-column",
+      "expectation": "Treat the string `\"0\"` as the default-column sentinel in the createTask request.",
+      "basis": "requirement",
+      "newExpectationReason": "This tests coercion of an explicitly supplied string separately from default-column selection with an omitted argument or numeric zero.",
+      "reconsiderationReason": null
+    }
+  },
+  "reason": "ambiguous",
+  "detail": "Finding is not explicitly required by the frozen goals",
+  "blocksAcceptance": false
+}
