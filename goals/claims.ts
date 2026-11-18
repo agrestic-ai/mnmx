@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "claims",
   statement: "A claim reserves part of a goal's work for one actor until it lands, is released or expires, and records progress so another run can resume it.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     names: "A claim names the goal it serves, its scope, an estimate and the observation it expects to change.",
     dependencies: "New claims require every explicit prerequisite to be finished in the loaded definitions. An unsatisfied prerequisite refuses the claim before preparation or writes, naming every unfinished prerequisite and state. Reopening a prerequisite keeps existing claims available for checkpoint and release, but they cannot authorize a new landing until prerequisites finish again. Satisfied prerequisites do not override the requirement that only active goals take claims.",

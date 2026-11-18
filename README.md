@@ -108,6 +108,59 @@ repository for `GitStore`. See [the harness guide](docs/harness.md) for claims,
 attestation, rejection, concurrency, and policy reloads. Do not put private
 keys in source control.
 
+## Goal standard library
+
+Import the authoring helpers from `@agrestic/engine/stdlib`. Adopt a library
+goal with the same owner and review defaults as your other goals.
+
+```ts
+import { goal } from "@agrestic/engine";
+import { buildTests, buildTypecheck } from "@agrestic/engine/stdlib";
+
+const owned = goal.with({ owner: "team:checkout", nextReview: { on: "change" } });
+export default [
+  owned(buildTypecheck()),
+  owned(buildTests()),
+  owned({ id: "checkout", statement: "Checkout ships.", governedBy: ["build.typecheck", "build.tests"] }),
+];
+```
+
+The strict typecheck reads `{ errors }` from `artifact:typecheck`. The suite reads
+`{ ok, failed }` from `artifact:tests`. Use `buildTests({ validateTags: true })`
+when the runner also reports a `mistagged` array of unknown acceptance references.
+`testsFaithful(judge)` adds a separate review goal with a bundled scoring rubric.
+
+Use `owned(demonstratedGoal({ id, acceptance }))` to require passing evidence
+for each named entry under the project's owner and review defaults. A single
+entry supplies its own statement. Supply a summary statement for multiple
+entries. A bare `goal(...)` requires the declaration to supply its own owner.
+
+`acceptanceWithExamples` adds observable examples to an entry. The entry keeps
+its evidence ID. For instance, this lookup contract spells out when an empty
+path takes precedence over a fallback.
+
+```ts
+acceptanceWithExamples("An empty path returns the original root.", [
+  { scenario: 'dlv(undefined, [], "fallback")', result: "returns undefined" },
+])
+```
+
+`compatibilitySlice` expands a project's scope, focus and requirements into
+ordinary goal specs and a submission manifest. A `behaviors` map gives each
+entry its own goal, as in [p-map](testbed/projects/p-map/goals.ts). Use an
+ordered `goals` array to keep an existing goal ID and group related acceptance
+entries, as in [regexparam](testbed/projects/regexparam/goals.ts). An explicit
+statement can also summarize a single detailed entry, as in
+[p-timeout](testbed/projects/p-timeout/goals.ts).
+
+`compatibilityReadme(bundle, markdown)` adds the slice's guidance and protected
+obligations to a project contract. The [obj-str declaration](testbed/projects/obj-str/goals.ts)
+uses the JavaScript variant so one focus statement drives both the goal graph
+and the builder README. [Durable Queue](testbed/projects/durable-queue/goals.ts)
+uses its existing README directly as the standalone goal's statement.
+Run `npm run testbed:expand -- PROJECT` to refresh a declaration's checked-in
+builder inputs.
+
 ## Agent skills
 
 The portable [Agrestic skill](skills/agrestic/SKILL.md) guides an agent using

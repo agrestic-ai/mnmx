@@ -1,16 +1,10 @@
+import { buildTests } from "@agrestic/engine/stdlib";
 import { goal } from "./define.ts";
 
 export default goal({
-  id: "build.tests",
+  ...buildTests({ validateTags: true }),
   statement:
     "npm test runs a passing suite that collectively demonstrates the engine's acceptance requirements, including important end-to-end workflows and failure behavior. Coverage claims refer to acceptance entries that exist.",
-  hold: { max: 0 },
-  measure: {
-    from: "artifact:tests",
-    version: 4,
-    unit: "faults",
-    value: (t: { ok: boolean; failed: number; mistagged: string[] }) => (t.ok ? t.failed : Math.max(1, t.failed)) + t.mistagged.length,
-  },
   acceptance: {
     "names-entries":
       "For the repository runner, tests reference acceptance entries in their titles as goal#entry, for example claims#lock. Passing references are attested per goal for the demonstrated measure; this attribution is distinct from review of the suite's actual coverage.",

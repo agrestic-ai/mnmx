@@ -17,11 +17,17 @@
       "types": "./dist/index.d.ts",
       "agrestic-source": "./src/index.ts",
       "import": "./dist/index.js"
+    },
+    "./stdlib": {
+      "types": "./dist/stdlib.d.ts",
+      "agrestic-source": "./src/stdlib.ts",
+      "import": "./dist/stdlib.js"
     }
   },
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "goals/judges/tests-faithful.md",
     "docs/design.md",
     "docs/harness.md",
     "skills",
@@ -46,6 +52,7 @@
     "testbed:large": "node scripts/testbed/large-suite.mjs",
     "check": "npm run typecheck && npm test && npm run build && npm run package:check && npm run package:smoke && npm run testbed:validate && npm run harness:test",
     "package:check": "node scripts/release/check-package.mjs",
+    "testbed:expand": "node --conditions=agrestic-source scripts/testbed/expand.mjs",
     "testbed:list": "node --conditions=agrestic-source scripts/testbed/registry.mjs list",
     "testbed:validate": "node --conditions=agrestic-source scripts/testbed/registry.mjs validate",
     "testbed:regenerate": "node --conditions=agrestic-source scripts/testbed/registry.mjs regenerate",

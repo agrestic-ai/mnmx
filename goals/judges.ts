@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "judges",
   statement: "A judge is defined once, apart from the goals that use it, and each judged goal owns the criteria it is judged against; judgments guide and never gate.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     definition: "A judge has a stable id, a pinned model and an evaluation prompt, and multiple goals may reference the same judge. Each judged goal owns its criteria: a rubric prompt and a scoring scale.",
     evaluation: "A judgment names the exact head it judged, a score on the goal's own scale (any other score is refused) and the rationale behind it.",

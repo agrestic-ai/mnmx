@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "git.truth",
   statement: "Git is the only source of truth: records, claims and workspaces are refs, and any database is only an index rebuilt from git.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     "record-refs": "Each goal's records live on its own ref, refs/records/<goal>, as commits, so busy goals never contend.",
     write: "The engine reaches git through a store interface. Its one mutation is a write: a set of compare-and-swap updates applied together or not at all, every comparison checked before anything moves; in git it is one update-ref transaction.",

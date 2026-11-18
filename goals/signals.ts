@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "signals",
   statement: "Records are the feedback: every goal exposes signals computed from them, and they roll up its serves edges to the goals it exists for.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     stalled: "Stalled: a goal's gap to its target is still open while its velocity is flat or negative.",
     drift: "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe. A serving goal with no hold imposes no passing-record prerequisite: adding a statement-only serving goal, even one with no records, does not suppress otherwise valid drift.",

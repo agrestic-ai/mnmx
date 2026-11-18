@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "graph",
   statement: "Goals form a graph with four relationships for purpose, policy, prerequisites and organizational context; policy resolution builds each goal's obligations by one law: holds only tighten.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     context: "Goals may inherit organizational context from one parent. Ordered scoped priority groups guide work without imposing descendant targets. Only matching explicit grants permit group adjustments or redelegation; replacement goals must contribute through serves. Context references, scopes, cycles, duplicates and owner mismatches are validated before adoption. Invalid reloads preserve the old definitions.",
     edges: "serves points up and answers why: feedback flows along it. governs points down and answers where: obligations flow along it. dependsOn points to prerequisites and answers what must finish first; it carries neither obligations nor feedback. Graph dependencies and dependents queries return direct prerequisite and reverse links.",

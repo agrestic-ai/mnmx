@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "series",
   statement: "Every record carries every quantity, so each goal accumulates a series per measure with no extra storage, keyed by measure version and, for judgments, by judge.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     views: "Views: trajectory (values on landed heads in time order, smoothed over a window), velocity (change per week, signed so improvement is positive) and gap (distance to a target). Rejected submits are excluded from trajectories.",
     noise: "Every quantity has a noise band: the spread of its value when re-measured on an unchanged state, or the band its measure declares.",

@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "goal.unit",
   statement: "A goal is a statement of what should be true, with one accountable owner and up to three facets, all of which one goal may carry.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     owner: "The owner is accountable: a person (op:), or a team or role (team:, role:) that decides by a process of its own. An agent, a runner, an engine or a bare name cannot own a goal, and is refused when the goal is defined.",
     facets: "The facets are hold (a bound on a mechanical measure; gates every submit it governs), target (a number on a quantity's scale, tracked over time) and judge (a reusable evaluator, with criteria and a scale this goal owns; guides review). One goal may carry all three.",

@@ -22,7 +22,23 @@ try {
   assert.match(run(npm, ['exec', '--offline', '--no', '--', 'agrestic', '--version'], consumer), new RegExp(version.replaceAll('.', '\\.')));
   assert.match(run(npm, ['exec', '--offline', '--no', '--', 'agrestic', '--help'], consumer), /check/);
   run(process.execPath, ['--input-type=module', '-e', 'import {Engine, goal} from "@agrestic/engine"; if(typeof Engine!=="function" || typeof goal!=="function") process.exit(1);'], consumer);
-  writeFileSync(join(consumer, 'types.mts'), 'import {goal, type Goal} from "@agrestic/engine"; const g: Goal = goal({id:"app", statement:"It works", owner:"op:dev", nextReview:{on:"change"}}); console.log(g.id);\n');
+  run(process.execPath, ['--input-type=module', '-e', `
+    import { readFileSync } from 'node:fs';
+    import { agent } from '@agrestic/engine';
+    import { testsFaithful } from '@agrestic/engine/stdlib';
+    const reviewer = agent({ id: 'reviewer', model: 'local', prompt: 'review.md' });
+    readFileSync(testsFaithful(reviewer).criteria.prompt, 'utf8');
+  `], consumer);
+  writeFileSync(join(consumer, 'types.mts'), `
+    import { goal, type Goal } from "@agrestic/engine";
+    import { acceptanceWithExamples, compatibilitySlice, demonstratedGoal } from "@agrestic/engine/stdlib";
+    const acceptance = { start: acceptanceWithExamples("It starts.", [{ scenario: "Fresh install", result: "Ready" }]) };
+    const owned = goal.with({ owner: "op:dev", nextReview: { on: "change" } });
+    const boot: Goal = owned(demonstratedGoal({ id: "boot", acceptance }));
+    const bundle = compatibilitySlice({ project: "app", scope: "README.md", focus: "Startup",
+      owner: "op:dev", nextReview: { on: "change" }, goals: [{ id: "boot", acceptance }] });
+    const goals: Goal[] = bundle.goals.map(spec => goal(spec));
+  `);
   run(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '--noEmit', '--strict', '--module', 'NodeNext', '--target', 'ES2023', '--types', 'node', '--typeRoots', join(root, 'node_modules/@types'), join(consumer, 'types.mts')], consumer);
   // This directory has no installed engine: npm exec must resolve the package and bin itself.
   const standalone = join(temp, 'standalone');

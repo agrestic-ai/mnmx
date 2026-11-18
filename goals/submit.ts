@@ -1,10 +1,8 @@
-import { demonstrated, goal } from "./define.ts";
+import { demonstratedGoal } from "./define.ts";
 
-export default goal({
+export default demonstratedGoal({
   id: "submit",
   statement: "submit is the only write and check previews it: a change lands only when its targets' explicit prerequisites are finished and every governing hold passes on attested evidence about the exact state it would produce, unless that hold is explicitly overridden.",
-  hold: { max: 0 }, // every acceptance entry is demonstrated by a passing test
-  measure: demonstrated,
   acceptance: {
     "protected-context": "Explicit context obligations propagate to all context descendants as protected floors. They may tighten but cannot weaken, conflict or be bypassed by break-glass. Ordinary obligations retain their existing override behavior.",
     "measures-candidate": "A submit resolves the holds governing its target and measures the candidate state (base + change) against each using only attested inputs.",
