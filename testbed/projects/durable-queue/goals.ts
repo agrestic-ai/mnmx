@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { demonstratedGoal } from "@agrestic/engine/stdlib";
+import { demonstratedGoal } from "@mnmx/engine/stdlib";
 
 export default {
   goals: [demonstratedGoal({

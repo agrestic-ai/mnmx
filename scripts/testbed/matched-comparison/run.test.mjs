@@ -13,7 +13,7 @@ const docs = join(repo, 'docs/testbed/matched-comparison');
 const example = join(repo, 'packages/harness/examples/regexparam');
 
 test('paired runner spends the same repair budget and scores fresh defects independently', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'agrestic-pair-test-'));
+  const directory = await mkdtemp(join(tmpdir(), 'mnmx-pair-test-'));
   try {
     const pilot = JSON.parse(await readFile(join(docs, 'regexparam.json'), 'utf8'));
     const fake = join(directory, 'fake-codex');
@@ -36,9 +36,9 @@ console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 100,
 `, { mode: 0o755 });
     await writeFile(spec, JSON.stringify({
       ...pilot,
-      harnessConfig: join(example, 'agrestic-harness.json'),
+      harnessConfig: join(example, 'mnmx-harness.json'),
       maxRepairs: 1,
-      order: ['agrestic', 'simple'],
+      order: ['mnmx', 'simple'],
       provider: { ...pilot.provider, executable: fake },
       pricesUsdPerMillion: { 'gpt-6.2-sol': { input: 10, cachedInput: 1, cacheWriteInput: 5, output: 20 } },
       evaluator: { ...pilot.evaluator, root: join(docs, 'evaluator'), reference: join(example, 'original') },
@@ -59,7 +59,7 @@ console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 100,
       for (const phase of ['build', 'review']) {
         const paths = [
           join(output, 'simple', 'attempts', attempt, phase, 'agent-prompt.txt'),
-          join(output, 'agrestic', 'attempts', attempt, phase, 'execution-0000', 'provider', 'agent-prompt.txt'),
+          join(output, 'mnmx', 'attempts', attempt, phase, 'execution-0000', 'provider', 'agent-prompt.txt'),
         ];
         const prompts = await Promise.all(paths.map(path => readFile(path, 'utf8')));
         assert.equal(prompts[0].replace(/[0-9a-f]{64}/g, '<request hash>'), prompts[1].replace(/[0-9a-f]{64}/g, '<request hash>'));

@@ -1,6 +1,6 @@
 # Matched build–test–repair comparison
 
-The control is a short build–test–review–repair loop. The treatment runs the standalone Agrestic harness with its usual frozen artifacts, engine-backed acceptance checks, and retained stage evidence. Both call the same builder and independent reviewer adapter. This experiment isolates those orchestration differences under matched feedback.
+The control is a short build–test–review–repair loop. The treatment runs the standalone mnmx harness with its usual frozen artifacts, engine-backed acceptance checks, and retained stage evidence. Both call the same builder and independent reviewer adapter. This experiment isolates those orchestration differences under matched feedback.
 
 ## Run a pair
 
@@ -8,7 +8,7 @@ Use Node.js 22.18 or later, build the engine with `npm run build`, and install t
 
 ```sh
 node scripts/testbed/matched-comparison/run.mjs \
-  docs/testbed/matched-comparison/regexparam.json /tmp/agrestic-matched-pair
+  docs/testbed/matched-comparison/regexparam.json /tmp/mnmx-matched-pair
 ```
 
 The spec selects a source-free requirements bundle and the visible checks from a standalone harness config. List only visible assets under `visibleFiles`. Supply a separate evaluator directory with a suite command, disjoint case IDs, a requirement mapping and user-facing defect ID for each case, and an independent pinned reference. Freeze the evaluator before launching either arm. An evaluator author should work from the contract and the reference's public behavior before seeing either arm's output.

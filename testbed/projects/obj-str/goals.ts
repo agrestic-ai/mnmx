@@ -1,4 +1,4 @@
-import { compatibilitySlice, javascriptCompatibilityReadme } from "@agrestic/engine/stdlib";
+import { compatibilitySlice, javascriptCompatibilityReadme } from "@mnmx/engine/stdlib";
 
 const scope = "Convert enumerable object keys with JavaScript truthy values to a space-delimited class-name string. Include inherited enumerable string keys, preserving JavaScript enumeration order.";
 const bundle = compatibilitySlice({

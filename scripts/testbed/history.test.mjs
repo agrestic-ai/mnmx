@@ -9,7 +9,7 @@ import {snapshot, compare, main} from './history.mjs';
 function git(repo, ...args) {return execFileSync('git', ['-C', repo, ...args], {encoding:'utf8'}).trim();}
 
 test('snapshots deduplicate in Git and compare code without index or worktree changes', () => {
-  const repo = mkdtempSync(join(tmpdir(), 'agrestic-history-'));
+  const repo = mkdtempSync(join(tmpdir(), 'mnmx-history-'));
   try {
     git(repo, 'init', '-q');
     git(repo, 'config', 'user.email', 'test@example.invalid');
@@ -27,7 +27,7 @@ test('snapshots deduplicate in Git and compare code without index or worktree ch
     const a = snapshot({repo, project:'demo', runId:'run-1', model:'model-a'});
     assert.equal(git(repo, 'rev-parse', 'refs/tags/testbed/demo/run-1'), a.commit);
     assert.equal(git(repo, 'show', `${a.tag}:generated/index.js`), 'export const value = 1;');
-    assert.equal(git(repo, 'show', `${a.tag}:agrestic-log/run.json`).includes('"model": "model-a"'), true);
+    assert.equal(git(repo, 'show', `${a.tag}:mnmx-log/run.json`).includes('"model": "model-a"'), true);
     assert.equal(a.snapshotStats.generated.files, 1);
     assert.equal(git(repo, 'ls-files', '-s'), beforeIndex);
     assert.equal(git(repo, 'status', '--porcelain'), beforeStatus);
@@ -57,7 +57,7 @@ test('snapshots deduplicate in Git and compare code without index or worktree ch
 });
 
 test('snapshot rejects missing attribution and symlinks', () => {
-  const repo = mkdtempSync(join(tmpdir(), 'agrestic-history-invalid-'));
+  const repo = mkdtempSync(join(tmpdir(), 'mnmx-history-invalid-'));
   try {
     git(repo, 'init', '-q');
     const base = join(repo, 'testbed/projects/demo');
@@ -70,7 +70,7 @@ test('snapshot rejects missing attribution and symlinks', () => {
 });
 
 test('snapshot refuses excluded content and contradictory run metadata', () => {
-  const repo = mkdtempSync(join(tmpdir(), 'agrestic-history-boundary-'));
+  const repo = mkdtempSync(join(tmpdir(), 'mnmx-history-boundary-'));
   try {
     git(repo, 'init', '-q');
     const base = join(repo, 'testbed/projects/demo');
@@ -93,7 +93,7 @@ test('snapshot refuses excluded content and contradictory run metadata', () => {
 });
 
 test('snapshot tags SHA-256 object repositories', (t) => {
-  const repo = mkdtempSync(join(tmpdir(), 'agrestic-history-sha256-'));
+  const repo = mkdtempSync(join(tmpdir(), 'mnmx-history-sha256-'));
   try {
     try {git(repo, 'init', '-q', '--object-format=sha256');}
     catch {t.skip('Git SHA-256 object format unavailable'); return;}

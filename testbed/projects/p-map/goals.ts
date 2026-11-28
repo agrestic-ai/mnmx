@@ -1,4 +1,4 @@
-import { compatibilitySlice } from "@agrestic/engine/stdlib";
+import { compatibilitySlice } from "@mnmx/engine/stdlib";
 
 export default compatibilitySlice({
   project: "p-map",

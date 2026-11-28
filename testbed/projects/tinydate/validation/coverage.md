@@ -35,4 +35,4 @@ The [review](../../runs/tinydate/iteration-1/review/report.md) records diagnosti
 
 The pinned original fails tinydate-R02, tinydate-R05, and tinydate-R06. It renders year 1001 as `1001/99/01/02`. The bundle’s 1000–9999 date range covers this case, so the requirement and all prior cases remain in force.
 
-Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. Agrestic supplies the candidate path.
+Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. mnmx supplies the candidate path.

@@ -11,7 +11,7 @@ ripgrep, Excalidraw, and five deeper applications. Each project lives in
 - `validation/` is the separately authored evaluation suite, fixtures, coverage notes
   and preserved upstream license notices. Builder tests never replace this suite.
 - `generation.json`, when present, records subsequent maintenance or promotion.
-- `agrestic-log/` keeps compact version-controlled summaries of imports and model
+- `mnmx-log/` keeps compact version-controlled summaries of imports and model
   runs, including unsuccessful work. Import time is distinct from unknown original
   generation time; imported models are explicitly `unknown`.
 
@@ -48,7 +48,7 @@ reload workflow alongside Excalidraw’s browser checks. Task-app summaries repo
 as `not-run`, and an unavailable runtime during a browser run reports `infrastructure`.
 
 Validation executes the independent suites against a frozen copy, verifies the
-inputs remain unchanged, and attests results through the current Agrestic engine.
+inputs remain unchanged, and attests results through the current mnmx engine.
 A failed case, missing case, execution error or nonpassing engine verdict fails the
 command. No expected-failure exemption is used. Results and signed measurement
 artifacts go to a new `runs/<timestamp>/` directory (gitignored); pass `--output`
@@ -84,7 +84,7 @@ node scripts/testbed/registry.mjs promote mitt /tmp/mitt-build-unique/generated 
 ```
 
 Regeneration gives the builder only goals and an empty workspace, then runs the
-independent suite through Agrestic. It never replaces the tracked candidate.
+independent suite through mnmx. It never replaces the tracked candidate.
 Promotion reruns validation and replaces `generated/` only after all checks pass,
 including Chromium interaction for task-app. Explicit `validate task-app` and
 task-app regeneration also run the full suite.
@@ -106,7 +106,7 @@ prior experimental artifacts as history rather than editing them in place.
 
 ## Comparing future generations
 
-Each started regeneration writes `agrestic-log/<run-id>.json`, including builder
+Each started regeneration writes `mnmx-log/<run-id>.json`, including builder
 failures and failed validation. It records the model/role/task assertions, start
 and finish times, elapsed duration, content hashes for code/goals/validation,
 independent case counts and failed IDs, and an archived Git revision when available.
@@ -157,7 +157,7 @@ subdirectory without promoting it:
 
 ```sh
 mkdir /tmp/mitt-comparison
-# Replace TAG with the archiveTag recorded in agrestic-log/<run-id>.json.
+# Replace TAG with the archiveTag recorded in mnmx-log/<run-id>.json.
 git archive TAG | tar -x -C /tmp/mitt-comparison
 node scripts/testbed/registry.mjs validate mitt --source /tmp/mitt-comparison/generated
 ```

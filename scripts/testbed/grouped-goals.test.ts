@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GoalError } from "@agrestic/engine";
-import { compatibilitySlice } from "@agrestic/engine/stdlib";
+import { GoalError } from "@mnmx/engine";
+import { compatibilitySlice } from "@mnmx/engine/stdlib";
 import pTimeout from "../../testbed/projects/p-timeout/goals.ts";
 import regexparam from "../../testbed/projects/regexparam/goals.ts";
 

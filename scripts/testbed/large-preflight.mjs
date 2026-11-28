@@ -4,7 +4,7 @@ import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-const dir=mkdtempSync(join(tmpdir(),'agrestic-preflight-'));
+const dir=mkdtempSync(join(tmpdir(),'mnmx-preflight-'));
 try{writeFileSync(join(dir,'probe'),'ok');if(readFileSync(join(dir,'probe'),'utf8')!=='ok')throw Error('Filesystem unavailable');}finally{rmSync(dir,{recursive:true,force:true});}
 const server=createServer();await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});await new Promise(r=>server.close(r));
 if(process.argv.includes('--redis')){execFileSync(process.env.REDIS_CLI||'redis-cli',['--version'],{timeout:5000});execFileSync('tclsh',[],{input:'puts [info patchlevel]\n',timeout:5000});execFileSync('tar',['--version'],{timeout:5000});}

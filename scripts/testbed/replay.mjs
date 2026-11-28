@@ -1,4 +1,4 @@
-/** Durable, resumable replay artifacts and independently attested Agrestic gates. */
+/** Durable, resumable replay artifacts and independently attested mnmx gates. */
 import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync, readdirSync, mkdirSync, cpSync, existsSync, mkdtempSync} from 'node:fs';
 import {resolve, join, relative} from 'node:path';
@@ -138,7 +138,7 @@ async function main() {
     cpSync(join(root,'evaluator','acceptance-cases.json'),join(cycle,'acceptance-cases.json'));
     save(join(cycle,'input-manifest.json'),manifest(join(cycle,'bundle')));
     save(join(cycle,'suite-identity.json'),{sha256:digest(readFileSync(join(cycle,'acceptance-cases.json')))});
-    const sandbox=mkdtempSync(join(tmpdir(),'agrestic-oss-'));
+    const sandbox=mkdtempSync(join(tmpdir(),'mnmx-oss-'));
     cpSync(join(cycle,'bundle'),join(sandbox,'bundle'),{recursive:true});
     mkdirSync(join(sandbox,'output'));
     save(join(cycle,'builder-location.json'),{bundle:join(sandbox,'bundle'),output:join(sandbox,'output'),model:'gpt-6.1-terra',isolation:'instruction-only'});

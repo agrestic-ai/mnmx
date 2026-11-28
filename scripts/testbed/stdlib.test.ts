@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { agent, goal } from "@agrestic/engine";
-import { buildTests, buildTypecheck, demonstratedGoal, testsFaithful } from "@agrestic/engine/stdlib";
+import { agent, goal } from "@mnmx/engine";
+import { buildTests, buildTypecheck, defineVisualLanguage, demonstratedGoal, mnmxVisualLanguage, testsFaithful, visualLanguageGoal } from "@mnmx/engine/stdlib";
 import bundle from "../../testbed/projects/p-map/goals.ts";
 
 test("p-map expands to the builder's exact goals and submission manifest", () => {
@@ -57,4 +57,26 @@ test("standard build holds and the test rubric can be adopted independently", ()
   assert.equal(faithful.hold, undefined);
   assert.equal(faithful.judge?.id, reviewer.id);
   assert.match(readFileSync(faithful.criteria!.prompt, "utf8"), /intended condition/);
+});
+
+test("visual language overrides compose by key and the judge sees the resolved rules", () => {
+  const team = defineVisualLanguage({
+    extends: mnmxVisualLanguage, id: "design.team", name: "Team",
+    tokens: { accent: "#245746" }, rules: { layout: "Keep the task tools on a single rail." },
+  });
+  const product = defineVisualLanguage({
+    extends: team, id: "design.product", name: "Product", tokens: { "space-2": "8px" },
+  });
+  assert.equal(product.tokens.accent, "#245746");
+  assert.equal(product.tokens.paper, mnmxVisualLanguage.tokens.paper);
+  assert.equal(mnmxVisualLanguage.tokens.accent, "#934b32");
+  const judge = agent({ id: "designer", model: "local", prompt: "review.md" });
+  const selected = goal({ ...visualLanguageGoal(product, judge), ...metadata });
+  assert.equal(selected.id, "design.product");
+  assert.equal(selected.acceptance["rule-layout"], team.rules.layout);
+  assert.match(selected.acceptance["token-accent"]!, /#245746/);
+  assert.ok(Object.isFrozen(product.rules));
+  const custom = defineVisualLanguage({ id: "design.print", name: "Print", rules: { type: "Use a serif for captions." } });
+  assert.deepEqual(custom.tokens, {});
+  assert.deepEqual(Object.keys(custom.rules), ["type"]);
 });

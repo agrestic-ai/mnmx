@@ -63,7 +63,7 @@ export async function regenerate(project,output,builder,{logDirectory,archive=tr
  if(existsSync(output))throw Error('Regeneration output already exists');
  const config=builderConfiguration(builder),canonical=join(root,'testbed/projects',project.id);
  const protectedInputs=pinProject(canonical);
- const log=beginGeneration(logDirectory??join(canonical,'agrestic-log'),project.id,config.workers,{previousSource:treeHash(join(canonical,'generated')),source:null,goals:treeHash(join(canonical,'goals')),validation:treeHash(join(canonical,'validation'))});
+ const log=beginGeneration(logDirectory??join(canonical,'mnmx-log'),project.id,config.workers,{previousSource:treeHash(join(canonical,'generated')),source:null,goals:treeHash(join(canonical,'goals')),validation:treeHash(join(canonical,'validation'))});
  const workspace=join(output,'generated'),goals=join(output,'goals');
  let stage='preparation',outcome={status:'error',stage},sourceHash=null,integrityPassed=false,primaryError=null;
  try{
@@ -140,7 +140,7 @@ export async function promote(project,source,output,{directory=join(root,'testbe
  const generation=existsSync(generationPath)?read(generationPath):null;
  const linked=generation?.project===project.id&&generation.hashes?.source===treeHash(candidate)?{runId:generation.runId,archivedRevision:generation.archivedRevision,archiveTag:generation.archiveTag}:null;
  const previous=join(directory,'generation.json');
- publishPromotion(directory,candidate,{method:'Independent validation through Agrestic before promotion',source:relative(root,resolve(source)),generation:linked,files:manifest(candidate),goals:pinned.goals,validation:pinned.validation,previous:existsSync(previous)?{generationSha256:digest(readFileSync(previous))}:project.provenance});
+ publishPromotion(directory,candidate,{method:'Independent validation through mnmx before promotion',source:relative(root,resolve(source)),generation:linked,files:manifest(candidate),goals:pinned.goals,validation:pinned.validation,previous:existsSync(previous)?{generationSha256:digest(readFileSync(previous))}:project.provenance});
  return checked;
 }
 export async function main(args){

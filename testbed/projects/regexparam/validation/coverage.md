@@ -33,4 +33,4 @@ Full path-to-regexp grammar, escaping arbitrary regex metacharacters in static r
 
 The [review](../../runs/regexparam/iteration-1/review/report.md) records diagnostic behavior where the requirements leave semantics open.
 
-Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. Agrestic supplies the candidate path.
+Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. mnmx supplies the candidate path.

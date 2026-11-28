@@ -13,7 +13,7 @@ function git(repo, args, input) {
   return execFileSync('git', ['-C', repo, ...args], {
     input, encoding: input === undefined ? 'utf8' : undefined,
     maxBuffer: 16 * 1024 * 1024,
-    env: {...process.env, GIT_AUTHOR_NAME: 'Agrestic Testbed', GIT_AUTHOR_EMAIL: 'testbed@agrestic.invalid', GIT_COMMITTER_NAME: 'Agrestic Testbed', GIT_COMMITTER_EMAIL: 'testbed@agrestic.invalid'},
+    env: {...process.env, GIT_AUTHOR_NAME: 'mnmx Testbed', GIT_AUTHOR_EMAIL: 'testbed@mnmx.invalid', GIT_COMMITTER_NAME: 'mnmx Testbed', GIT_COMMITTER_EMAIL: 'testbed@mnmx.invalid'},
     stdio: ['pipe', 'pipe', 'pipe'],
   });
 }
@@ -100,7 +100,7 @@ export function snapshot({repo=defaultRepo, project, runId, model, sourceDirecto
   const record = {...metadata, schemaVersion: metadata.schemaVersion ?? 1, project, runId, model, snapshotStats};
   const log = jsonBlob(repo, record);
   const logTree = output(repo, ['mktree', '-z'], Buffer.from(`100644 blob ${log}\trun.json\0`));
-  roots.push(`040000 tree ${logTree}\tagrestic-log\0`);
+  roots.push(`040000 tree ${logTree}\tmnmx-log\0`);
   const rootTree = output(repo, ['mktree', '-z'], Buffer.from(roots.join('')));
   const commit = output(repo, ['commit-tree', rootTree, '-m', `testbed ${project} ${runId} (${model})`]);
   // The old-object precondition makes the tag immutable even under concurrent writers.
@@ -114,7 +114,9 @@ function resolveCommit(repo, ref) {
   return output(repo, ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`]);
 }
 function readMetadata(repo, commit) {
-  return JSON.parse(output(repo, ['show', `${commit}:agrestic-log/run.json`]));
+  // Immutable snapshot tags retain the directory name used when they were written.
+  const log = output(repo, ['ls-tree', '--name-only', commit, 'mnmx-log']) || 'agrestic-log';
+  return JSON.parse(output(repo, ['show', `${commit}:${log}/run.json`]));
 }
 
 /** Returns code change counts and the two recorded, caller-reported run metrics. */

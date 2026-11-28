@@ -9,13 +9,13 @@ Each `testbed/projects/<project>/` has:
 
 - `generated/`: the current reviewed implementation, committed with the repository.
 - `goals/` and `validation/`: separate maintained requirements and independent tests.
-- `agrestic-log/`: compact JSON summaries identifying the run, model, role, task,
+- `mnmx-log/`: compact JSON summaries identifying the run, model, role, task,
   start/end times, validation outcome, content hashes, and archived Git revision.
 
 Generation snapshots are Git commits referenced by immutable
 `testbed/<project>/<run-id>` tags. A snapshot includes the generated source,
 requirements, independent validation material, and its run metadata. It does not
-copy the whole Agrestic repository into each experiment. Git shares identical
+copy the whole mnmx repository into each experiment. Git shares identical
 file contents across trees and can delta-compress related revisions when packed.
 Unchanged validators and fixtures therefore do not require a fresh full copy in
 each archived run. Snapshots preserve source files exactly, including build output used by a project.

@@ -134,8 +134,8 @@ async function compare(specFile, output) {
       throw Error('Pricing requires nonnegative per-million rates for every token type and model');
     }
   }
-  const order = spec.order ?? ['simple', 'agrestic'];
-  if (order.length !== 2 || new Set(order).size !== 2 || !order.every(arm => ['simple','agrestic'].includes(arm))) throw Error('Invalid arm order');
+  const order = spec.order ?? ['simple', 'mnmx'];
+  if (order.length !== 2 || new Set(order).size !== 2 || !order.every(arm => ['simple','mnmx'].includes(arm))) throw Error('Invalid arm order');
   if (!spec.evaluator?.author || !spec.evaluator?.reference) throw Error('Evaluator author and independent reference required');
   const evaluatorRoot = realpathSync(resolve(base, spec.evaluator.root));
   const reference = realpathSync(resolve(base, spec.evaluator.reference));
@@ -224,7 +224,7 @@ async function compare(specFile, output) {
       attempts.push({ attempt, liveAccepted: passed, freshPassed: userDefects.length === 0, success: passed && userDefects.length === 0, userDefects, rows });
       for (const phase of ['build', 'review']) {
         const base = join(output, arm, 'attempts', String(attempt), phase);
-        records.push(read(join(base, ...(arm === 'agrestic' ? ['execution-0000', 'provider'] : []), 'provider.json')));
+        records.push(read(join(base, ...(arm === 'mnmx' ? ['execution-0000', 'provider'] : []), 'provider.json')));
       }
     }
     const first = attempts[0];

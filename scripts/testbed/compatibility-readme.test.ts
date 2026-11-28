@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { compatibilityReadme, compatibilitySlice } from "@agrestic/engine/stdlib";
+import { compatibilityReadme, compatibilitySlice } from "@mnmx/engine/stdlib";
 import durableQueue from "../../testbed/projects/durable-queue/goals.ts";
 import objStr from "../../testbed/projects/obj-str/goals.ts";
 

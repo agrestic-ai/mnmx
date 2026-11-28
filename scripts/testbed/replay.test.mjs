@@ -34,7 +34,7 @@ test('frozen manifests detect modified and added requirements',()=>{
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
-test('real Agrestic check gates independently attested results and refuses mutated suites',async()=>{
+test('real mnmx check gates independently attested results and refuses mutated suites',async()=>{
   const {gate,digest}=await import('./replay.mjs');
   const {mkdirSync}=await import('node:fs');
   const dir=mkdtempSync(join(tmpdir(),'gate-fixture-'));

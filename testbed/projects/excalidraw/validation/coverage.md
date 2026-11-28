@@ -23,9 +23,9 @@ The frozen iteration-1 build reproduced the three known registered failures and 
 Run from this directory with Node, the bundled Playwright Chromium and bundled `pngjs`. The shared harness copies the input build into a temporary directory, serves it over loopback, uses fresh 1200 × 900 browser contexts and disables native file pickers. The original-only launcher adapts its unlabeled menu. Candidate commands require the accessible controls from the bundle.
 
 ```sh
-node baseline.mjs /tmp/agrestic-excalidraw-original/dist visible
-node baseline.mjs /tmp/agrestic-excalidraw-original/dist heldout
-EXCALIDRAW_EVIDENCE_DIR=/tmp/excalidraw-original-evidence node baseline.mjs /tmp/agrestic-excalidraw-original/dist independent
+node baseline.mjs /tmp/mnmx-excalidraw-original/dist visible
+node baseline.mjs /tmp/mnmx-excalidraw-original/dist heldout
+EXCALIDRAW_EVIDENCE_DIR=/tmp/excalidraw-original-evidence node baseline.mjs /tmp/mnmx-excalidraw-original/dist independent
 node visible.mjs ../../runs/excalidraw/iteration-1/frozen
 node heldout.mjs ../../runs/excalidraw/iteration-1/frozen
 EXCALIDRAW_EVIDENCE_DIR=/tmp/excalidraw-frozen-evidence node independent.mjs ../../runs/excalidraw/iteration-1/frozen

@@ -30,7 +30,7 @@ if(process.argv[2]==='--apply-recorded-repair') {
   writeFileSync(join(dirname(requestPath),'response.json'),JSON.stringify({requestHash:request.requestHash})+'\n');
 } else {
   if(process.argv.length>3) throw Error('Usage: node scripts/testbed/regexparam-demo.mjs [new-output-directory]');
-  const output=process.argv[2]?resolve(process.argv[2]):join(mkdtempSync(join(tmpdir(),'agrestic-regexparam-proof-')),'run');
+  const output=process.argv[2]?resolve(process.argv[2]):join(mkdtempSync(join(tmpdir(),'mnmx-regexparam-proof-')),'run');
   const suiteRoot=join(proof,'suite');
   const config={source:join(project,'iteration-2/frozen'),bundle:join(project,'iteration-2/bundle'),suiteRoot,
     suites:[{id:'stable',cases:join(suiteRoot,'stable-cases.json'),command:[process.execPath,join(suiteRoot,'stable-probes.mjs'),'{candidate}']},

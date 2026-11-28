@@ -26,7 +26,7 @@ export function prepare(project,iteration=1,options={}){
   if(existsSync(run))throw Error('Run already prepared: '+run);
   mkdirSync(run,{recursive:true});cpSync(source,join(run,'bundle'),{recursive:true});
   const requirements=manifest(join(run,'bundle'));save(join(run,'input-manifest.json'),requirements);
-  const sandbox=mkdtempSync(join(tmpdir(),`agrestic-context-${project}-`));
+  const sandbox=mkdtempSync(join(tmpdir(),`mnmx-context-${project}-`));
   cpSync(join(run,'bundle'),join(sandbox,'bundle'),{recursive:true});mkdirSync(join(sandbox,'output'));
   const state={project,iteration,run,bundle:join(sandbox,'bundle'),output:join(sandbox,'output'),sourceBundle:source,...(options.suiteConfig?{suiteConfig:resolve(options.suiteConfig)}:{}),isolation:'fresh-context agent; shared-filesystem instruction isolation',created:new Date().toISOString()};
   save(join(run,'prepared.json'),state);return state;

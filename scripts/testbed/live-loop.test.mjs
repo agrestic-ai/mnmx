@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {runLiveLoop} from './live-loop.mjs';
 
 function fixture(t){
- const root=mkdtempSync(join(tmpdir(),'agrestic-live-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const root=mkdtempSync(join(tmpdir(),'mnmx-live-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
  const bundle=join(root,'bundle'),suiteRoot=join(root,'suite');mkdirSync(bundle);mkdirSync(suiteRoot);
  writeFileSync(join(bundle,'goals.json'),JSON.stringify([{id:'behavior',statement:'Return 2 and be ready',owner:'op:kyle',nextReview:{on:'checked'},hold:{max:0},measure:{demonstrated:true},acceptance:{correct:'Return 2 and ready=true'}}]));
  writeFileSync(join(suiteRoot,'cases.json'),JSON.stringify([{id:'C1',goalId:'behavior',entryId:'correct',scenario:'value',expected:'2'}]));

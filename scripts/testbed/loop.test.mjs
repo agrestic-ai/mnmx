@@ -7,7 +7,7 @@ import {runLoop} from './loop.mjs';
 import {manifest} from './replay.mjs';
 
 function fixture(t,{mode='repair',probe='normal',maxRepairs=2}={}) {
-  const root=mkdtempSync(join(tmpdir(),'agrestic-feedback-test-'));
+  const root=mkdtempSync(join(tmpdir(),'mnmx-feedback-test-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   for(const dir of ['source','bundle','suite']) mkdirSync(join(root,dir));
   writeFileSync(join(root,'source/value.json'),JSON.stringify({value:1,keep:'unchanged'}));

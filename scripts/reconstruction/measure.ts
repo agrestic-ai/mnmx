@@ -1,5 +1,5 @@
 /**
- * Measure a reconstruction of Agrestic against Agrestic's own goals, using the
+ * Measure a reconstruction of mnmx against mnmx's own goals, using the
  * engine itself. The shared runner does the expensive work and attests it; the
  * engine then checks the results against the holds in goals/.
  *
@@ -7,7 +7,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { Engine, MemoryStore, ed25519Signer, KeyRing, type Patch } from "@agrestic/engine";
+import { Engine, MemoryStore, ed25519Signer, KeyRing, type Patch } from "@mnmx/engine";
 import goals from "../../goals/index.ts";
 import { run } from "../runner.ts";
 
@@ -31,7 +31,7 @@ const found = await run(sandbox, subject, goals, runner);
 
 const preview = await engine.check({
   requestId: `reconstruction:${subject.slice(0, 12)}`,
-  goal: "agrestic",
+  goal: "mnmx",
   base,
   change: { files: {} },
   actor,

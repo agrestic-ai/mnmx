@@ -32,4 +32,4 @@ Version 2 retains all 16 registered cases and adds 3 supplemental cases. The fro
 
 Internal representation, general throughput benchmarks, TypeScript declarations and concurrent mutation during iteration are outside this coverage.
 
-Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. Agrestic supplies the candidate path.
+Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. mnmx supplies the candidate path.

@@ -4,6 +4,7 @@ import {extname, resolve, sep} from 'node:path';
 
 export async function measureLabels(target, spec) {
   const root = await realpath(target);
+  // The archived reviewer environment has its own pinned Chromium installation.
   process.env.PLAYWRIGHT_BROWSERS_PATH ??= '/tmp/agrestic-deep-browsers';
   const playwright = process.env.TESTBED_PLAYWRIGHT_MODULE ??
     '/Users/kyle/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';

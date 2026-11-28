@@ -28,4 +28,4 @@ Version 2 retains all 16 registered cases and adds 3 supplemental cases. The fro
 
 Async-context propagation, array-like map inputs, source iterator failures, TypeScript declarations, and whether promises dropped under default clear stay unresolved. The historical C10 verifies that default clear removes work without invoking it. Clear on a function returned by limitFunction is outside the listed wrapper surface.
 
-Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. Agrestic supplies the candidate path.
+Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. mnmx supplies the candidate path.

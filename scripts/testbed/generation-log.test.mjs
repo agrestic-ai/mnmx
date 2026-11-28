@@ -39,7 +39,7 @@ test('failed nonempty generations retain a Git snapshot and compact log revision
   const record=JSON.parse(readFileSync(join(logs,readdirSync(logs)[0]),'utf8'));
   assert.match(record.archivedRevision,/^[a-f0-9]{40,64}$/);assert.ok(record.archiveTag);assert.equal(record.result.stage,'builder');
   assert.equal(execFileSync('git',['-C',directory,'show',record.archiveTag+':generated/partial.js'],{encoding:'utf8'}),'// partial implementation');
-  const preserved=JSON.parse(execFileSync('git',['-C',directory,'show',record.archiveTag+':agrestic-log/run.json'],{encoding:'utf8'}));assert.equal(preserved.workers[0].model,'reported-model');assert.equal(preserved.endedAt,record.endedAt);assert.equal(preserved.durationMs,record.durationMs);assert.equal(preserved.hashes.source,record.hashes.source);
+  const preserved=JSON.parse(execFileSync('git',['-C',directory,'show',record.archiveTag+':mnmx-log/run.json'],{encoding:'utf8'}));assert.equal(preserved.workers[0].model,'reported-model');assert.equal(preserved.endedAt,record.endedAt);assert.equal(preserved.durationMs,record.durationMs);assert.equal(preserved.hashes.source,record.hashes.source);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 

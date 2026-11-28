@@ -32,4 +32,4 @@ Streaming and backpressure through pMapIterable, the pMapStop early-stop sentine
 
 The [review](../../runs/p-map/iteration-1/review/report.md) records diagnostic behavior where the requirements leave semantics open.
 
-Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. Agrestic supplies the candidate path.
+Suite commands need Node 22+ on PATH and refer only to scripts and case files inside the suite directory. When relocating the suite, rebase the absolute suiteRoot, cases, and script paths in suite-config.json. mnmx supplies the candidate path.
