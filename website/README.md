@@ -1,6 +1,12 @@
-# Agrestic landing-page prototype
+# mnmx homepage
 
-Static HTML and CSS with an illustrative goal and development history. No JavaScript, build step, or runtime dependencies. Google Fonts supplies DM Sans and Manrope; system fonts are the fallback. The example does not show live project data.
+The homepage for [mnmx.ai](https://mnmx.ai) uses static HTML and CSS with a goal hierarchy drawn from the regexparam testbed and examples from the standard library. The landing page has no JavaScript or build step. The goal explorer uses browser JavaScript and a generated static snapshot. Google Fonts supplies DM Sans and Manrope; system fonts are the fallback. The example does not show live project data.
+
+The [homepage design goal](../goals/homepage-design.ts) inherits the [mnmx visual language](../src/visual-language.ts) and adds criteria for the Emperador panel and its legibility.
+
+The panel uses a local [marble texture](./emperador-marble.jpg) generated with the built-in ImageGen tool. Its source prompt was:
+
+> A flat, edge-to-edge photographic material scan of honed Dark Emperador marble. Deep espresso and tobacco brown angular breccia, translucent umber patches, and an irregular branching network of fine cream and caramel calcite veins. A hand-sized crop, square, evenly lit, no glare, edges, objects, or lettering.
 
 ## Preview
 
@@ -12,31 +18,48 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory website
 
 Open http://127.0.0.1:4173. The page also works directly from `index.html`.
 
-## GitHub Pages
+## Hosted documentation
 
-`.github/workflows/pages.yml` uploads this directory and deploys it on changes to `website/` on `main`, or on a manual dispatch. It uses GitHub Actions publishing, so a separate `gh-pages` branch is unnecessary. Relative asset paths support both a repository URL and a custom domain.
+The homepage links to the [goal definition guide](docs/index.html) and its [CLI reference](docs/cli.html). From the repository root, run `npm run docs:build` to regenerate the static pages and downloadable goal bundle, or `npm run docs:check` to check freshness. Both pages work in the local preview above.
 
-Preparation status on 2026-11-12: repository `agrestic-ai/agrestic` is private, default branch is `main`, and Pages is not enabled. This prototype has not been published and DNS has not been changed. Repository/docs links currently require access. Before a public launch, make those destinations publicly available or replace them with public documentation. Pages from a private organization repository requires a supported GitHub plan; enabling Pages does not itself make the source public.
+Review changes to website copy and CLI help against the [project writing rubric](../goals/judges/crisp-analytical-american-english.md). Read each sentence beside its heading, code example, and controls. Cut it if those already tell the reader the same thing. Check command names, defaults, and exceptions against the implementation.
 
-1. Enable Pages with **Settings → Pages → Source → GitHub Actions**.
-2. Push these files to `main`, then verify the deployment at the URL returned by the workflow.
-3. Verify ownership of `agrestic.ai` in the organization's Pages settings and add the provided verification TXT record to Cloudflare.
-4. Set the repository's Pages custom domain to `agrestic.ai` **before** pointing DNS at GitHub. A `CNAME` file is not used by this Actions deployment.
-5. Inspect existing Cloudflare DNS records, then configure the records below. Preserve mail, verification, and unrelated service records. Resolve existing conflicting web records before adding replacements.
-6. Once DNS and GitHub's certificate are ready, enable **Enforce HTTPS** and verify the apex plus `www` redirect.
+Edit field explanations in `scripts/website/goal-fields.ts`. Typechecking checks the field list against `GoalSpec`. The generator evaluates the sample evidence with the engine. Both executable help screens and the command reference use the command lists in `src/cli-help.ts` and `packages/harness/src/cli-help.mjs`. The Pages workflow regenerates the docs before packaging the site.
 
-### Planned Cloudflare records
+## Standard library
 
-Use DNS-only records during the initial GitHub domain and certificate setup.
+Open [the standard library](library/index.html) to browse public runtime exports from `@mnmx/engine/stdlib`. The index and detail pages work as static HTML. JavaScript adds search, category filters, and copying code examples.
 
-| Type | Name | Target |
-| --- | --- | --- |
-| A | @ | 185.199.108.153 |
-| A | @ | 185.199.109.153 |
-| A | @ | 185.199.110.153 |
-| A | @ | 185.199.111.153 |
-| CNAME | www | agrestic-ai.github.io |
+Edit descriptions and examples in `scripts/website/library-entries.mjs`. Evaluation metadata, source excerpts, and reviewer prompts come from the linked library definitions and bundled rubrics. Run `npm run docs:build` after editing library entries, definitions, or rubrics. `npm run docs:check` verifies the generated pages.
 
-Recheck GitHub's current targets before applying. Cloudflare OAuth connectivity is configured, but DNS write access has not been tested; a later DNS change may require authorization for the zone.
+## Goal explorer
 
-References: [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), [custom domains and DNS records](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+Open `explorer/index.html` to browse the maintained testbed, including from a local checkout. Regenerate the snapshot after changing the registry, goals, or evaluation cases.
+
+```sh
+node scripts/website/testbed-catalog.mjs
+node scripts/website/testbed-catalog.mjs --check
+```
+
+The generator follows the registry, includes the goal statements, acceptance entries and relationships, and counts registered eval cases. It displays examples from visible, stable, breadth and browser suites and labels the historical import baseline with its date. No tests or candidates run in the explorer.
+
+The [testbed registry](../testbed/registry.json) selects the built-in projects and supplies a plain-language summary for each. Maintainers can list additional public repositories and packages in [curated-sources.json](../scripts/website/curated-sources.json) using IDs such as `github:owner/repo` and `npm:@scope/package`. Each selected source publishes `mnmx-goals.json` at its root, as an array of goal definitions or an object with `version: 1`, `name`, `goals`, and an optional project-level `summary`. A bundle can name its top goal with `projectGoal` (a goal ID). The detail screen nests goals by `serves`, labels scoped priorities separately, and retains independent roots. For a single-goal bundle without a summary, the explorer shows the goal statement. The builder also recognizes `goals/goals.json`. It reads the default GitHub branch or latest npm release and includes only explicitly selected sources.
+
+Changes to the registry, goal bundles or eval data on main trigger a rebuild. Once the selection includes external sources, the publishing workflow also refreshes them every four hours. If a fetch or validation fails, the build stops before publishing and visitors keep the last successful catalog. Open explorer tabs check the published snapshot every five minutes while visible.
+
+## Cloudflare Pages
+
+The production project is `mnmx`, on the `main` branch. Its public deployment is [mnmx.pages.dev](https://mnmx.pages.dev). The custom hostnames `mnmx.ai` and `www.mnmx.ai` both target `mnmx.pages.dev` through proxied Cloudflare DNS records. Activation requires delegating the domain to Cloudflare at the registrar.
+
+The Pages workflow publishes the generated site to GitHub Pages and uses Direct Upload for Cloudflare Pages. The Cloudflare job requires the repository Actions secrets `CLOUDFLARE_API_TOKEN` (Pages edit access) and `CLOUDFLARE_ACCOUNT_ID`. For a manual upload, use an authenticated Wrangler CLI from the repository root.
+
+```sh
+public_dir=$(mktemp -d)
+node scripts/website/testbed-catalog.mjs
+npm run docs:build
+cp -R website/docs website/explorer website/library "$public_dir/"
+cp website/index.html website/style.css website/icon.svg website/emperador-marble.jpg "$public_dir/"
+npx wrangler pages deploy "$public_dir" --project-name mnmx --branch main
+```
+
+After deploying, compare the served HTML, CSS, icon, and marble texture with the files in `website/`. The hosted documentation is included in the static deployment.

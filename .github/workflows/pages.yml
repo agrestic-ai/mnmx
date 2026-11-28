@@ -1,11 +1,21 @@
-name: Deploy landing page
+name: Publish website, docs and catalogs
 
 on:
   push:
     branches: [main]
     paths:
       - 'website/**'
+      - 'src/**'
+      - 'goals/judges/*.md'
+      - 'packages/harness/src/cli-help.mjs'
+      - 'testbed/registry.json'
+      - 'testbed/projects/**/goals/goals.json'
+      - 'testbed/projects/**/validation/**/*.json'
+      - 'testbed/projects/**/mnmx-log/import.json'
+      - 'scripts/website/**'
       - '.github/workflows/pages.yml'
+  schedule:
+    - cron: '17 */4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +26,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.catalog.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the catalogs and documentation
+        id: catalog
+        env:
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          if [[ "$TRIGGER" == schedule ]] && node -e 'process.exit(require("./scripts/website/curated-sources.json").length ? 1 : 0)'; then
+            exit 0
+          fi
+          node scripts/website/testbed-catalog.mjs
+          npm run docs:build
+          mkdir public
+          cp -R website/docs website/explorer website/library website/index.html website/style.css website/icon.svg website/emperador-marble.jpg public/
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.catalog.outputs.publish == 'true'
+        with:
+          path: public
+
   deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -25,11 +64,23 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: website
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  cloudflare:
+    needs: build
+    if: needs.build.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+      - run: mkdir public && tar -xf artifact.tar -C public
+      - name: Deploy to mnmx on Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy public --project-name=mnmx --branch=main

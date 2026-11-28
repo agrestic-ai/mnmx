@@ -3,120 +3,99 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3eb">
-  <meta name="description" content="Agrestic keeps development goals, progress, and decisions in Git so people and agents can work toward the same goals across multiple attempts and conversations.">
-  <meta property="og:title" content="Agrestic: Software development organized around goals">
-  <meta property="og:description" content="Development goals, progress, and decisions in Git, across agent runs and conversations.">
+  <meta name="theme-color" content="#f6f0e7">
+  <meta name="description" content="Connect short-term work to long-term goals. Run the mnmx standard library of goals and evals with your own Codex or Claude subscription, or use Pi with OpenRouter.">
+  <meta property="og:title" content="mnmx — Goal and eval standard library and harness">
+  <meta property="og:description" content="Run reusable goals and evals with Codex, Claude Code, or Pi with OpenRouter.">
+  <link rel="canonical" href="https://mnmx.ai/">
+  <meta property="og:url" content="https://mnmx.ai/">
   <meta property="og:type" content="website">
-  <title>Agrestic: Software development organized around goals</title>
+  <title>mnmx — Goal and eval standard library and harness</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=goals">
+  <link rel="stylesheet" href="./style.css?v=emperador-stone">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="shell">
     <header>
-      <a class="wordmark" href="./" aria-label="Agrestic home"><span class="mark" aria-hidden="true">a<span>•</span></span>agrestic</a>
+      <a class="wordmark" href="./" aria-label="mnmx home"><span class="mark" aria-hidden="true">m<span>•</span></span>mnmx</a>
       <nav aria-label="Main navigation">
-        <a class="example-link" href="#example">Example</a>
-        <a href="https://github.com/agrestic-ai/agrestic/tree/main/docs">Docs <span aria-hidden="true">↗</span></a>
-        <a class="nav-github" href="https://github.com/agrestic-ai/agrestic">GitHub <span aria-hidden="true">↗</span></a>
+        <a href="./library/index.html">Standard library</a>
+        <a href="./explorer/index.html">Goal explorer</a>
+        <a href="./docs/index.html">Docs</a>
+        <a class="nav-github" href="https://github.com/agrestic-ai/mnmx">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <h1 id="hero-title">Software development organized around goals</h1>
-          <p class="intro">Agrestic keeps development goals, progress, and decisions in Git. People and agents can work toward the same goals across multiple attempts and conversations, with a record of what has happened so far.</p>
+          <h1 id="hero-title">Reusable goals and evals, with a harness to run them.</h1>
+          <p class="intro">Use the mnmx standard library to connect short-term work to long-term goals. The harness checks each implementation against those goals. Use your own Codex or Claude subscription, or run Pi with a provider such as OpenRouter.</p>
           <div class="actions">
-            <a class="button primary" href="https://github.com/agrestic-ai/agrestic/tree/main/docs">Read the documentation <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="https://github.com/agrestic-ai/agrestic">View the project <span aria-hidden="true">↗</span></a>
+            <a class="button primary" href="./library/index.html">Explore the library <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="#harness">See how the harness works <span aria-hidden="true">↓</span></a>
           </div>
         </div>
-        <figure class="goal-map">
-          <figcaption>Example goal and related work</figcaption>
+        <figure class="goal-map" id="example">
+          <figcaption>Goal hierarchy for <code>regexparam</code></figcaption>
           <div class="parent-goal">
             <span class="goal-symbol" aria-hidden="true">◎</span>
-            <p>People can download their filtered reports as CSV files.</p>
+            <div>
+              <h2>Long-term goal</h2>
+              <p>Keep existing routes working as the parser changes.</p>
+            </div>
           </div>
-          <ul class="related-goals" aria-label="Goals that serve the report export goal">
-            <li>Generate the file</li>
-            <li>Add the download control</li>
-            <li>Handle large reports</li>
-          </ul>
-          <a class="map-link" href="#example">See the development history <span aria-hidden="true">↓</span></a>
+          <div class="child-goals">
+            <h3>Short-term goals</h3>
+            <ul class="related-goals">
+              <li>Match routes with optional parameters.</li>
+              <li>Build paths from named parameter values.</li>
+            </ul>
+          </div>
+          <p class="map-eval"><strong>Example eval</strong> For <code>/users/:id?</code>, check that both <code>/users</code> and <code>/users/42</code> match.</p>
+          <a class="map-link" href="./explorer/index.html#project=testbed%2Fregexparam&amp;goal=regexparam-parse">Explore the regexparam goals <span aria-hidden="true">→</span></a>
         </figure>
       </section>
 
-      <div class="overview">
-        <section aria-labelledby="define-title">
-          <h2 id="define-title">Describe what the software should do</h2>
-          <p>Define the outcome you want, who is responsible for it, and how you will evaluate progress. Connect smaller goals to the larger purpose they serve, and specify which work depends on something else being finished.</p>
-          <p>The implementation can change as you learn. The goal gives those changes a purpose you can review and revise.</p>
-        </section>
-        <section aria-labelledby="continuity-title">
-          <h2 id="continuity-title">Carry the work across agent runs</h2>
-          <p>A conversation contains instructions, questions, and explanations. Development also needs a record of which goals are active, what has been attempted, what the results showed, and where work stopped.</p>
-          <p>Agrestic provides records for work assignments, checkpoints, changes, and reviews. Your integration can give the next person or agent the relevant goal and its history when work resumes.</p>
-        </section>
-      </div>
-
-      <section class="example" id="example" aria-labelledby="example-title">
-        <div class="example-heading">
-          <h2 id="example-title">Example: adding report exports</h2>
-          <p class="caption">Illustrative development history</p>
+      <section class="library" id="library" aria-labelledby="library-title">
+        <div class="library-heading">
+          <h2 id="library-title">Inside the standard library</h2>
+          <p>Import a goal from <code>@mnmx/engine/stdlib</code>, assign an owner, and supply evidence from your project. You can reuse the same definition across projects.</p>
+          <a class="library-source" href="./library/index.html">Browse the standard library <span aria-hidden="true">→</span></a>
         </div>
-        <div class="example-layout">
-          <div class="example-goal">
-            <h3>The goal</h3>
-            <p class="goal-statement">People can download their filtered reports as CSV files.</p>
-            <p>The goal describes the expected behavior: exported rows match the selected filters, spreadsheet applications can read the file, and large reports can be exported without exhausting server memory.</p>
-            <p>Related goals cover generating the file, adding the download control, and handling large reports.</p>
-          </div>
-          <ol class="history" aria-label="Work recorded against the report export goal">
-            <li>
-              <h3>Initial implementation</h3>
-              <p>An agent adds CSV generation and records test results for small reports.</p>
-            </li>
-            <li>
-              <h3>Review</h3>
-              <p>A reviewer reports that large exports use too much memory. The finding is recorded against the goal.</p>
-            </li>
-            <li>
-              <h3>Further development</h3>
-              <p>Another agent receives the goal and recorded feedback, changes file generation to stream rows, and submits new results.</p>
-            </li>
-          </ol>
-        </div>
-        <p class="example-note">The goal remains the reference for each attempt. The history connects the changes to the results and feedback that prompted them.</p>
+        <dl class="library-entries">
+          <dt><a href="./library/build-typecheck.html"><code>build.typecheck</code></a></dt>
+          <dd>The eval passes when the compiler reports zero errors for a strict TypeScript build.</dd>
+          <dt><a href="./library/build-tests.html"><code>build.tests</code></a></dt>
+          <dd>The eval checks that the test run succeeded with zero failures.</dd>
+          <dt><a href="./library/tests-faithful.html"><code>tests.faithful</code></a></dt>
+          <dd>Your reviewer uses a shared rubric to assess whether the tests cover the behavior users rely on and to identify gaps.</dd>
+        </dl>
       </section>
 
-      <section class="text-section" aria-labelledby="review-title">
-        <h2 id="review-title">Review goals as the software changes</h2>
+      <section class="text-section" id="harness" aria-labelledby="harness-title">
+        <h2 id="harness-title">How the harness runs the evals</h2>
         <div>
-          <p>Some goals describe a feature that can be finished. Others describe behavior you want to maintain, such as preserving compatibility or keeping response times within a target.</p>
-          <p>Agrestic records measurements and review results against goals. You can inspect those results over time and specify when a goal should be reviewed again. People or the software coordinating the agents decide what to work on next.</p>
-          <p>Requirements can also control which changes are accepted. Those checks are part of the development process, alongside defining the work, attempting it, and reviewing the results.</p>
+          <p>Choose an agent for each role. Codex can plan, Claude Code can build, and Pi can review through OpenRouter. The harness calls your authenticated CLIs and checks each build against the same goals. In the <code>regexparam</code> example, a check caught an extra trailing slash when an optional parameter was missing.</p>
+          <p>The harness sends the failure to the builder for repair. After the repair rounds, it runs held-out cases and saves the results alongside each attempt.</p>
+          <a class="text-link" href="https://github.com/agrestic-ai/mnmx/blob/main/packages/harness/examples/regexparam/README.md">Run the regexparam example <span aria-hidden="true">↗</span></a>
         </div>
       </section>
-
-      <section class="text-section integration" aria-labelledby="integration-title">
-        <h2 id="integration-title">Using Agrestic</h2>
+      <section class="text-section testbed-examples" aria-labelledby="testbed-title">
+        <h2 id="testbed-title">Inside the testbed</h2>
         <div>
-          <p>Agrestic is a Node.js library with an optional command-line interface. Your integration runs agents and tests, supplies results, and calls Agrestic to read goals, record progress, and submit changes.</p>
-          <p>With Git storage, goal definitions and recorded history stay with the project across agent sessions.</p>
-          <a class="button primary" href="https://github.com/agrestic-ai/agrestic/blob/main/docs/harness.md">See the integration guide <span aria-hidden="true">↗</span></a>
+          <p>See which checks cover optional routes in <a href="./explorer/index.html#project=testbed%2Fregexparam&amp;goal=regexparam-parse">regexparam</a>, or explore editing and undo in the <a href="./explorer/index.html#project=testbed%2Ftask-app&amp;goal=task-app">task app</a>.</p>
+          <a class="button primary" href="./explorer/index.html">Browse testbed projects <span aria-hidden="true">→</span></a>
         </div>
       </section>
     </main>
 
     <footer>
-      <a class="wordmark" href="./">agrestic<span class="footer-dot">.</span></a>
-      <span>Node.js library</span>
+      <a class="wordmark" href="./">mnmx<span class="footer-dot">.</span></a>
       <div>
-        <a href="https://github.com/agrestic-ai/agrestic/blob/main/LICENSE">MIT license</a>
-        <a href="https://github.com/agrestic-ai/agrestic">Source <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/agrestic-ai/mnmx/blob/main/LICENSE">MIT license</a>
+        <a href="https://github.com/agrestic-ai/mnmx">Source <span aria-hidden="true">↗</span></a>
       </div>
     </footer>
   </div>

@@ -1,0 +1,238 @@
+"use strict";
+const byId = id => document.getElementById(id);
+const bundled = () => window.mnmxTestbed ?? [];
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function link(text, project, goal) {
+  const a = el("a", text);
+  const route = new URLSearchParams({ project });
+  if (goal) route.set("goal", goal);
+  a.href = "#" + route;
+  return a;
+}
+function projectSummary(project) {
+  if (project.summary) return project.summary;
+  if (project.goals.length === 1) return project.goals[0].statement;
+  return "";
+}
+function goalText(goal, cases) {
+  return [goal.id, goal.statement, ...Object.entries(goal.acceptance ?? {}).flat(),
+    ...cases.filter(c => c.goalId === goal.id).map(c => c.description ?? c.id)].join(" ").toLowerCase();
+}
+
+function showGoal(project, goal, open) {
+  const box = el("details", undefined, "goal");
+  box.open = open;
+  box.dataset.goal = goal.id;
+  const heading = el("summary");
+  heading.append(el("span", goal.id, "goal-id"));
+  const start = goal.statement.split(/\n|(?<=[.!?])\s/u)[0];
+  const preview = start.length > 210 ? start.slice(0, 207).replace(/\s+\S*$/, "") + "…" : start;
+  heading.append(el("span", preview, "goal-preview"));
+  box.append(heading);
+  if (preview !== goal.statement) box.append(el("p", goal.statement, "full-statement"));
+  for (const [label, ids] of [["Serves", goal.serves], ["Context parent", goal.parent ? [goal.parent] : []], ["Depends on", goal.dependsOn]]) {
+    if (!ids?.length) continue;
+    const line = el("p", label + " · ");
+    ids.forEach((id, i) => {
+      if (i) line.append(", ");
+      line.append(project.goals.some(g => g.id === id) ? link(id, project.key, id) : id);
+    });
+    box.append(line);
+  }
+  const entries = el("dl");
+  for (const [id, rule] of Object.entries(goal.acceptance ?? {})) {
+    const body = el("dd", rule);
+    const cases = (project.evaluations ?? []).filter(c => c.goalId === goal.id && c.entryId === id);
+    if (cases.length) {
+      const list = el("ul");
+      for (const c of cases) list.append(el("li", c.description && c.description !== rule ? c.id + " · " + c.description : "Eval " + c.id));
+      body.append(list);
+    }
+    entries.append(el("dt", id), body);
+  }
+  box.append(entries);
+  return box;
+}
+
+function renderIndex() {
+  const query = byId("search").value.trim().toLowerCase();
+  const list = byId("projects");
+  list.replaceChildren();
+  for (const p of bundled()) {
+    const matchesProject = [p.name, p.key, projectSummary(p)].join(" ").toLowerCase().includes(query);
+    const matches = matchesProject ? [] : p.goals.filter(g => goalText(g, p.evaluations ?? []).includes(query));
+    if (!matchesProject && !matches.length) continue;
+    const item = el("li");
+    item.append(link(p.name, p.key));
+    const summary = projectSummary(p);
+    if (summary) item.append(el("p", summary));
+    if (matches.length) {
+      const results = el("ul", undefined, "goal-results");
+      for (const g of matches) {
+        const row = el("li");
+        row.append(link(g.id, p.key, g.id));
+        results.append(row);
+      }
+      item.append(results);
+    }
+    list.append(item);
+  }
+  const n = list.children.length;
+  byId("count").textContent = n ? n + (n === 1 ? " project" : " projects") : "No projects match this search.";
+}
+
+// Build a forest of recorded relationships. Additional paths to an existing
+// node stay visible as links, including back-edges in a cyclic source.
+function hierarchy(project) {
+  const nodes = new Map(project.goals.map(goal => [goal.id, { goal, edges: [] }]));
+  const hasParent = new Set();
+  function connect(parent, child, label) {
+    if (!nodes.has(parent) || !nodes.has(child)) return;
+    nodes.get(parent).edges.push({ child, label });
+    hasParent.add(child);
+  }
+  for (const goal of project.goals) {
+    for (const parent of new Set(goal.serves)) connect(parent, goal.id, "Serving goals");
+    for (const child of goal.priorities ?? []) connect(goal.id, child, "Priorities");
+  }
+  const roots = [...nodes.keys()].filter(id => !hasParent.has(id));
+  const primary = project.projectGoal ?? (roots.length === 1 ? roots[0] : undefined);
+  const placed = new Set();
+  function branch(id) {
+    const { goal, edges } = nodes.get(id);
+    if (placed.has(id)) return { goal, reference: true };
+    placed.add(id);
+    const children = edges.map(({ child, label }) => ({ label, branch: branch(child) }));
+    return { goal, children };
+  }
+  const main = nodes.has(primary) ? branch(primary) : undefined;
+  const others = [];
+  for (const id of [...roots, ...nodes.keys()]) {
+    if (!placed.has(id)) others.push(branch(id));
+  }
+  return { main, others };
+}
+
+function renderDetail(p, target, preserve) {
+  const article = byId("project");
+  const nav = byId("goal-nav");
+  const sameProject = article.dataset.project === p.key;
+  const openGoals = new Set(sameProject ? [...article.querySelectorAll(".goal[open]")].map(box => box.dataset.goal) : []);
+  article.replaceChildren();
+  nav.replaceChildren();
+  article.dataset.project = p.key;
+  const summary = projectSummary(p);
+  article.append(el("p", p.key.startsWith("testbed/") ? "mnmx testbed" : p.key, "source-name"), el("h1", p.name));
+  if (summary) article.append(el("p", summary, "project-summary"));
+
+  const tree = hierarchy(p);
+  function draw(node, container, menu, root = false) {
+    const { goal } = node;
+    if (node.reference) {
+      container.append(link(goal.id, p.key, goal.id));
+      return;
+    }
+    const navRow = el("li");
+    const jump = link(goal.id, p.key, goal.id);
+    if (target === goal.id) jump.setAttribute("aria-current", "location");
+    navRow.append(jump);
+    menu.append(navRow);
+    const open = openGoals.has(goal.id) || (target === goal.id && !preserve);
+    const box = showGoal(p, goal, open);
+    if (root) box.classList.add("root-goal");
+    container.append(box);
+    const subnav = el("ul");
+    const groups = new Map();
+    for (const { label, branch } of node.children) {
+      if (!groups.has(label)) {
+        const list = el("ul", undefined, "branches");
+        container.append(el("p", label, "relation-label"), list);
+        groups.set(label, list);
+      }
+      const row = el("li");
+      groups.get(label).append(row);
+      draw(branch, row, subnav);
+    }
+    if (subnav.childElementCount) navRow.append(subnav);
+  }
+  const menu = el("ul");
+  if (tree.main) {
+    article.append(el("h2", "Project goal"));
+    draw(tree.main, article, menu, true);
+  }
+  if (tree.others.length) {
+    article.append(el("h2", tree.main ? "Other project goals" : "Goals"));
+    for (const node of tree.others) draw(node, article, menu);
+  }
+  nav.append(menu);
+  if (!p.goals.length) article.append(el("p", "This project has no goals."));
+  const stats = [p.goals.length + (p.goals.length === 1 ? " goal" : " goals")];
+  if (typeof p.registered === "number") stats.push(p.registered + " registered eval cases");
+  const b = p.baseline;
+  if (b) stats.push(`Import baseline · ${b.passed} of ${b.total} passed on ${b.recordedAt.slice(0,10)}`);
+  article.append(el("p", stats.join(" · "), "evidence"));
+}
+
+function focusGoal(id) {
+  const box = [...byId("project").querySelectorAll(".goal")].find(box => box.dataset.goal === id);
+  if (box) {
+    box.open = true;
+    box.querySelector("summary").focus({ preventScroll: true });
+    box.scrollIntoView({ block: "start" });
+  }
+}
+
+function render(navigate = false, preserve = false) {
+  const route = new URLSearchParams(location.hash.slice(1));
+  const key = route.get("project"), target = route.get("goal");
+  const p = bundled().find(p => p.key === key);
+  byId("index-screen").hidden = Boolean(key);
+  byId("detail-screen").hidden = !key;
+  document.title = p ? p.name + " goals · mnmx" : "Goal explorer · mnmx";
+  if (!key) {
+    renderIndex();
+  } else if (!p) {
+    byId("project").replaceChildren(el("h1", "Project unavailable"), el("p", "This project is no longer in the catalog."));
+    byId("goal-nav").replaceChildren();
+  } else {
+    if (byId("project").dataset.project !== key) byId("goal-menu").open = !matchMedia("(max-width: 760px)").matches;
+    renderDetail(p, target, preserve);
+  }
+  if (navigate && target && p) focusGoal(target);
+  else if (navigate) window.scrollTo(0, 0);
+}
+
+// The site publishes a complete curated snapshot. Refresh open tabs without
+// disturbing a reader's search or expanded goals when the snapshot changes.
+let refreshing = false;
+let lastCheck = Date.now();
+function refreshCatalog() {
+  if (refreshing || document.hidden || Date.now() - lastCheck < 5 * 60 * 1000) return;
+  refreshing = true;
+  lastCheck = Date.now();
+  const before = JSON.stringify(bundled());
+  const script = document.createElement("script");
+  script.src = "./testbed.js?v=" + lastCheck;
+  script.onload = () => {
+    script.remove();
+    refreshing = false;
+    if (JSON.stringify(bundled()) !== before) render(false, true);
+  };
+  script.onerror = () => { script.remove(); refreshing = false; };
+  document.head.append(script);
+}
+byId("search").oninput = () => render();
+window.addEventListener("hashchange", () => render(true));
+byId("detail-screen").addEventListener("click", event => {
+  const anchor = event.target.closest("a");
+  if (anchor && anchor.hash === location.hash) focusGoal(new URLSearchParams(anchor.hash.slice(1)).get("goal"));
+});
+render(Boolean(new URLSearchParams(location.hash.slice(1)).get("goal")));
+setInterval(refreshCatalog, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", refreshCatalog);
