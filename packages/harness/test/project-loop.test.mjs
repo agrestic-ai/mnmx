@@ -1,0 +1,243 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFile,execFileSync} from 'node:child_process';
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
+
+const cli = fileURLToPath(new URL('cli.js',import.meta.resolve('@mnmx/engine')));
+const harness = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
+const read = file => JSON.parse(readFileSync(file,'utf8'));
+const run = promisify(execFile);
+function fixture(t) {
+  const root=mkdtempSync(join(tmpdir(),'mnmx-simultaneous-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const project=join(root,'project');
+  mkdirSync(project);
+  const git=(...args)=>execFileSync('git',['-C',project,...args],{encoding:'utf8'}).trim();
+  git('init','-q');
+  writeFileSync(join(project,'README.md'),'Project promise');
+  git('add','README.md');
+  git('-c','user.name=test','-c','user.email=test@example.invalid','commit','-qm','base');
+  const invoke=(...args)=>run(process.execPath,[cli,...args],{cwd:project});
+  execFileSync(process.execPath,[cli,'init'],{cwd:project});
+  mkdirSync(join(project,'node_modules/@mnmx'),{recursive:true});
+  symlinkSync(fileURLToPath(new URL('../',import.meta.url)),join(project,'node_modules/@mnmx/harness'),'dir');
+  const adapter=join(root,'worker.mjs');
+  writeFileSync(adapter,`
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {join} from 'node:path';
+const request=JSON.parse(readFileSync(process.argv[2],'utf8'));
+let response={requestHash:request.requestHash};
+if(request.kind==='critique-review'){
+  const id=request.goal.id;
+  const marker=join(process.argv[3],id);
+  writeFileSync(marker,request.workspace);
+  const waitFor=process.env.WAIT_FOR==='peer' ? (id==='project.behavior'?'project.verification':'project.behavior') : process.env.WAIT_FOR;
+  if(waitFor){
+    for(let n=0;n<100 && !existsSync(join(process.argv[3],waitFor));n++)await new Promise(r=>setTimeout(r,50));
+    if(!existsSync(join(process.argv[3],waitFor)))throw Error('Second worker never started');
+  }
+  Object.assign(response,{summary:'Missing example',gap:'Missing example',nextStep:'Write example',readyToPlan:true,evidence:[{path:'README.md',quote:'Project promise'}]});
+} else if(request.kind==='critique-plan'){
+  Object.assign(response,{summary:'Write example',plan:[{action:'Write example',goals:[request.reviews[0].goalId],rationale:'Example missing',verify:'Read example',tradeoff:null}],goalProposals:[]});
+} else if(request.kind==='critique-implement'){
+  writeFileSync(join(request.workspace,request.queueItem.id+'.txt'),'verified');
+  Object.assign(response,{summary:'Wrote example',verified:true,verification:'Read example'});
+} else throw Error('unexpected dispatch '+request.kind);
+writeFileSync(request.responsePath,JSON.stringify(response));
+`);
+  const configPath=join(project,'mnmx/loop.json');
+  const agent={type:'command',command:[process.execPath,adapter,'{request}',root]};
+  writeFileSync(configPath,JSON.stringify({...read(configPath),agents:{builder:agent,reviewer:agent},maxRepairs:0}));
+  return {root,project,git,invoke,configPath};
+}
+
+test('two initialized loops dispatch distinct items in parallel and publish verified local branches',async t=>{
+  const {project,git,invoke}=fixture(t);
+  const base=git('rev-parse','HEAD');
+  writeFileSync(join(project,'README.md'),'Private uncommitted edits');
+  const [a,b]=await Promise.all([
+    run(process.execPath,[cli,'loop'],{cwd:project,env:{...process.env,WAIT_FOR:'peer'}}),
+    run(process.execPath,[harness,'loop','--turns','1'],{cwd:project,env:{...process.env,WAIT_FOR:'peer'}})
+  ]);
+  const turns=[a,b].map(r=>JSON.parse(r.stdout).turns[0]);
+  assert.equal(new Set(turns.map(turn=>turn.worktree)).size,2);
+  for(const turn of turns){
+    assert.equal(turn.status,'implemented');
+    assert.equal(turn.base,base);
+    assert.equal(git('show',turn.branch+':'+turn.item.id+'.txt'),'verified');
+    assert.equal(existsSync(join(project,turn.item.id+'.txt')),false);
+    assert.equal(lstatSync(turn.critique).isDirectory(),true);
+  }
+  assert.equal(git('rev-parse','HEAD'),base);
+  assert.equal(readFileSync(join(project,'README.md'),'utf8'),'Private uncommitted edits');
+  assert.equal(JSON.parse((await invoke('loop')).stdout).status,'empty');
+  assert.equal(JSON.parse((await invoke('read','project.behavior')).stdout).goal.id,'project.behavior');
+});
+
+test('failed verification preserves the worktree and permits retry of the same stable item',async t=>{
+  const {project,invoke,configPath}=fixture(t);
+  const config=read(configPath);
+  writeFileSync(configPath,JSON.stringify({...config,loopCheck:[process.execPath,'-e','process.exit(1)']}));
+  let failed;
+  try { await invoke('loop','--goal','project.behavior'); } catch(error){ failed=JSON.parse(error.stdout); }
+  assert.equal(failed?.status,'blocked',JSON.stringify(failed));
+  assert.equal(existsSync(join(failed.turns[0].worktree,'project.behavior.txt')),true);
+  writeFileSync(configPath,JSON.stringify(config));
+  assert.equal(JSON.parse((await invoke('loop','--goal','project.behavior')).stdout).status,'completed');
+  assert.equal(existsSync(join(project,'project.behavior.txt')),false);
+});
+
+test('ordered loops report the owner while one worker runs and enforce the configured order',async t=>{
+  const {root,project,invoke,configPath}=fixture(t);
+  writeFileSync(configPath,JSON.stringify({...read(configPath),queueMode:'ordered'}));
+  const owner=run(process.execPath,[cli,'loop'],{cwd:project,env:{...process.env,WAIT_FOR:'continue'}});
+  try {
+    for(let n=0;n<100 && !existsSync(join(root,'project.behavior'));n++)await new Promise(r=>setTimeout(r,50));
+    const status=JSON.parse((await invoke('loop','--status')).stdout);
+    assert.equal(status.claims[0].item,'project.behavior');
+    assert.equal(status.runs[0].status,'running');
+    await assert.rejects(invoke('loop'), error=>error.code===1 && JSON.parse(error.stdout).status==='held');
+    assert.equal(existsSync(join(root,'project.verification')),false);
+  } finally {
+    writeFileSync(join(root,'continue'),'continue');
+    await owner;
+  }
+  assert.equal(JSON.parse((await invoke('loop')).stdout).turns[0].item.id,'project.verification');
+});
+
+test('one invocation runs both workers and waits for both candidate receipts',async t=>{
+  const {project}=fixture(t);
+  const {stdout}=await run(process.execPath,[cli,'loop','--workers','2'],{cwd:project,env:{...process.env,WAIT_FOR:'peer'}});
+  const result=JSON.parse(stdout);
+  assert.equal(result.status,'completed');
+  assert.deepEqual(result.workers.map(w=>w.turns[0].item.id).sort(),['project.behavior','project.verification']);
+  assert.ok(result.workers.every(w=>w.turns[0].candidate));
+});
+
+test('a restart waits for an orphaned reviewer and then reclaims its interrupted item', {skip:process.platform==='win32'}, async t=>{
+  const {root,project,invoke}=fixture(t);
+  const proc=execFile(process.execPath,[cli,'loop','--goal','project.behavior'],{cwd:project,env:{...process.env,WAIT_FOR:'continue'}});
+  const exited=new Promise(resolve=>proc.once('exit',resolve));
+  try {
+    for(let n=0;n<120 && !existsSync(join(root,'project.behavior'));n++)await new Promise(r=>setTimeout(r,50));
+    assert.ok(existsSync(join(root,'project.behavior')));
+    proc.kill('SIGKILL');
+    await exited;
+    await assert.rejects(invoke('loop','--goal','project.behavior'),e=>e.code===1 && JSON.parse(e.stdout).status==='held');
+    writeFileSync(join(root,'continue'),'continue');
+    let result;
+    for(let n=0;n<20 && !result;n++){
+      try { result=JSON.parse((await invoke('loop','--goal','project.behavior')).stdout); }
+      catch(error){ if(error.code!==1) throw error; await new Promise(r=>setTimeout(r,100)); }
+    }
+    assert.equal(result?.status,'completed');
+    assert.equal(result.recovered[0].item,'project.behavior');
+    assert.ok(existsSync(result.recovered[0].worktree));
+  } finally {
+    writeFileSync(join(root,'continue'),'continue');
+    proc.kill();
+  }
+});
+
+test('workers share startup recovery, take fresh items and resume scoped checks on retained candidates',async t=>{
+  const {root,project,configPath,invoke}=fixture(t);
+  const config=read(configPath);
+  const log=join(root,'launches');
+  const script=join(root,'check.mjs');
+  writeFileSync(script,`
+import {appendFileSync,existsSync} from 'node:fs';
+const [mode,item,log]=process.argv.slice(2);
+appendFileSync(log,mode+' '+item+'\\n');
+if(mode==='editor'){console.error('editor aborted');process.exit(19);}
+if(!existsSync('../'+item+'.txt'))throw Error('missing candidate fixture');
+console.log('MNMX '+JSON.stringify({scope:mode,name:'check '+item,pass:true}));
+`);
+  const runner=(id,scopes,desktop,requires=[])=>({id,build:'v1',desktop,scopes,requires,cwd:'mnmx',
+    command:['{node}',script,id,'{item}',log]});
+  config.verification={runners:[runner('editor',['simulation','screenshot'],true),
+    runner('simulation',['simulation'],false),runner('screenshot',['screenshot'],true,['display'])]};
+  config.items=['a','b','c','d'].map((id,i)=>({id,goal:i%2?'project.verification':'project.behavior',
+    expects:'Write '+id,evidence:i<2?['simulation','screenshot']:['simulation']}));
+  writeFileSync(configPath,JSON.stringify(config));
+  await assert.rejects(run(process.execPath,[cli,'loop','--workers','2','--turns','2'],{cwd:project,env:{...process.env,WAIT_FOR:'peer'}}),e=>{
+    const result=JSON.parse(e.stdout);
+    assert.equal(result.status,'pending');
+    assert.deepEqual(result.workers.map(w=>w.turns.map(turn=>turn.status)),[['pending','implemented'],['pending','implemented']]);
+    return true;
+  });
+  const pending=JSON.parse((await invoke('loop','--status')).stdout).pending;
+  assert.deepEqual(pending.map(p=>p.item.id).sort(),['a','b']);
+  assert.ok(pending.every(p=>p.candidate && p.evidence.remaining.join()==='screenshot'));
+  assert.ok(pending.every(p=>p.evidence.checks.some(c=>c.assertions.some(a=>a.scope==='simulation' && a.pass))));
+  const startup=pending.flatMap(p=>p.evidence.checks).find(c=>c.runner==='editor');
+  assert.equal(startup.started,false);
+  assert.equal(startup.exit.code,19);
+  assert.match(startup.diagnostic,/editor aborted/);
+  assert.equal(readFileSync(log,'utf8').match(/^editor /gm).length,1);
+  config.verification.capabilities=['display'];
+  writeFileSync(configPath,JSON.stringify(config));
+  const resumed=JSON.parse((await invoke('loop','--workers','2')).stdout);
+  assert.equal(resumed.status,'completed');
+  assert.ok(resumed.workers.every(w=>pending.some(p=>p.candidate===w.turns[0].resumedFrom)));
+  assert.deepEqual(JSON.parse((await invoke('loop','--status')).stdout).pending,[]);
+  assert.equal(readFileSync(log,'utf8').match(/^editor /gm).length,1);
+});
+
+test('completion follows the claimed item through unrelated queue edits and retains changed assignments',async t=>{
+  for (const relevant of [false,true]) {
+    const {root,project,configPath}=fixture(t);
+    const config=read(configPath);
+    config.items=['claimed','other'].map(id=>({id,goal:'project.behavior',expects:id}));
+    writeFileSync(configPath,JSON.stringify(config));
+    const worker=run(process.execPath,[cli,'loop'],{cwd:project,env:{...process.env,WAIT_FOR:'continue'}});
+    for(let n=0;n<100 && !existsSync(join(root,'project.behavior'));n++)await new Promise(r=>setTimeout(r,50));
+    config.items.pop();
+    if(relevant) config.items[0].expects='changed outcome';
+    writeFileSync(configPath,JSON.stringify(config));
+    writeFileSync(join(root,'continue'),'continue');
+    if(relevant) await assert.rejects(worker,e=>{
+      const report=JSON.parse(e.stdout);
+      assert.equal(report.status,'pending');
+      assert.ok(report.turns[0].candidate);
+      return true;
+    });
+    else assert.equal(JSON.parse((await worker).stdout).status,'completed');
+  }
+});
+
+test('desktop policy skips the editor and a reported assertion reaches the implementor for repair',async t=>{
+  const {root,configPath,invoke}=fixture(t);
+  const config=read(configPath);
+  const adapter=join(root,'worker.mjs');
+  writeFileSync(adapter,readFileSync(adapter,'utf8').replace("'verified');","request.previousFailure?.check?.evidence?.failure ?? 'bad');"));
+  const script=join(root,'assert.mjs');
+  writeFileSync(script,`
+import {readFileSync} from 'node:fs';
+const pass=readFileSync('a.txt','utf8')==='doorway offset 240 cm';
+console.log('MNMX '+JSON.stringify({name:'doorway',scope:'simulation',pass,diagnostic:'doorway offset 240 cm'}));
+process.exitCode=pass?0:1;
+`);
+  config.maxRepairs=1;
+  config.items=[{id:'a',goal:'project.behavior',expects:'Fix doorway',evidence:['simulation','controller']}];
+  config.verification={desktop:false,runners:[
+    {id:'editor',desktop:true,build:'v1',command:[process.execPath,'-e','process.exit(1)'],scopes:['simulation']},
+    {id:'sim',desktop:false,build:'v1',command:[process.execPath,script],scopes:['simulation']},
+    {id:'pad',desktop:false,build:'v1',command:[process.execPath,script],scopes:['controller'],requires:['gamepad']}
+  ]};
+  writeFileSync(configPath,JSON.stringify(config));
+  await assert.rejects(invoke('loop'),e=>{
+    const [turn]=JSON.parse(e.stdout).turns;
+    assert.equal(turn.status,'pending',turn.reason);
+    assert.equal(turn.attempts,2);
+    assert.deepEqual(turn.evidence.remaining,['controller']);
+    assert.deepEqual(turn.evidence.checks.map(c=>c.runner),['sim']);
+    const failed=read(join(turn.critique,'implementation','verification-failure.json')).check.evidence.checks[0];
+    assert.deepEqual([failed.started,failed.exit.code,failed.status],[true,1,'assertion-failed']);
+    return true;
+  });
+  await assert.rejects(invoke('loop'),e=>JSON.parse(e.stdout).turns.length===0);
+});

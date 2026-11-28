@@ -6,11 +6,11 @@ export const hash=x=>createHash('sha256').update(x).digest('hex');
 export const read=p=>JSON.parse(readFileSync(p,'utf8'));
 export function save(p,v,tempDirectory=dirname(p)){const tmp=join(tempDirectory,basename(p)+'.tmp-'+randomUUID());writeFileSync(tmp,JSON.stringify(v,null,2)+'\n',{flag:'wx'});try{linkSync(tmp,p);}finally{unlinkSync(tmp);}}
 export function manifest(root){
- const files={};
+ const files=[];
  function walk(dir){for(const e of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
   const p=join(dir,e.name);if(e.isSymbolicLink())throw Error('Symlink forbidden: '+p);
-  if(e.isDirectory())walk(p);else if(e.isFile())files[relative(root,p)]=hash(readFileSync(p));else throw Error('Unsupported file: '+p);
- }}walk(root);return files;
+  if(e.isDirectory())walk(p);else if(e.isFile())files.push([relative(root,p),hash(readFileSync(p))]);else throw Error('Unsupported file: '+p);
+ }}walk(root);return Object.fromEntries(files);
 }
 export function verify(root,expected){if(JSON.stringify(manifest(root))!==JSON.stringify(expected))throw Error('Frozen files changed: '+root);}
 export function seal(dir){const files=manifest(dir);save(join(dir,'seal.json'),files,dirname(dir));return files;}

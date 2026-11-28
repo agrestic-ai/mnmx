@@ -1,0 +1,326 @@
+import {isDeepStrictEqual} from 'node:util';
+import {hashOf} from '@mnmx/engine';
+import {assignment, ready, verifyCandidate} from './project-verification.mjs';
+import {execFileSync} from 'node:child_process';
+import {readdirSync, writeFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync} from 'node:fs';
+import {basename, dirname, join, relative, resolve, sep} from 'node:path';
+import {hostname} from 'node:os';
+import {randomUUID} from 'node:crypto';
+import {projectQueue, projectSettings, queueGoal} from '@mnmx/engine/project';
+import {normalizeAgent} from './contracts.mjs';
+import {critiqueSettings, runCritique} from './critique.mjs';
+import {checkProject, implement} from './critique-loop.mjs';
+import {argv} from './process.mjs';
+import {alive, hash, read, save} from './storage.mjs';
+
+function git(directory, ...args) {
+  return execFileSync('git', ['-C', directory, ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe']}).trim();
+}
+
+function commit(work, message) {
+  git(work, '-c','user.name=mnmx', '-c','user.email=loop@mnmx.invalid', 'commit','-qm',message);
+  return git(work, 'rev-parse', 'HEAD');
+}
+
+// Only copy the two explicitly selected controls from the invoking checkout.
+// Refuse to follow a symlink from the checked-out revision outside this worktree.
+function copyControls(project, work, settings) {
+  const controls = [[relative(project,settings.configPath),settings.configText],[relative(project,settings.goalsPath),settings.goalsText]];
+  for (const [path,content] of controls) {
+    let parent = work;
+    for (const component of path.split(sep).slice(0,-1)) {
+      parent = join(parent,component);
+      if (!existsSync(parent)) mkdirSync(parent);
+      if (!lstatSync(parent).isDirectory()) throw Error('Invalid worktree control directory: '+parent);
+    }
+    const target = join(work,path);
+    if (lstatSync(target,{throwIfNoEntry:false})?.isSymbolicLink()) throw Error('Symlinked worktree control: '+path);
+    writeFileSync(target,content);
+  }
+  git(work,'--literal-pathspecs','add','--force','--',...controls.map(([path])=>path));
+  if (git(work,'diff','--cached','--name-only')) commit(work,'Snapshot mnmx loop configuration');
+}
+
+async function reviewItem(work, common, history, item, maxRepairs, spec, verify, previousEvidence) {
+  const load = () => {
+    const {config, configPath, goals} = projectSettings(work);
+    return critiqueSettings(configPath, {...config, goals});
+  };
+  const settings = await load();
+  const builder = normalizeAgent(structuredClone(settings.config.agents?.builder ?? {type:'codex'}),'builder');
+  const repairs = maxRepairs ?? settings.config.maxRepairs ?? 2;
+  if (!Number.isSafeInteger(repairs) || repairs < 0) throw Error('maxRepairs must be a nonnegative integer');
+  const review = await runCritique(settings,{project:work, history, historyProject:common, desktop:spec.desktop, item, goal:item.goal, budget:1}, false);
+  review.item = item;
+  review.verify = verify;
+  if (previousEvidence) review.previousFailure = {reason:previousEvidence.failure,evidence:previousEvidence};
+  review.desktop = spec.desktop;
+  const output = review.output;
+  const result = output.plan.length ? await implement(settings,builder,work,review,1,repairs,load)
+    : {status:output.goalProposals.length ? 'proposed' : 'no-action', changed:[]};
+  if (!output.plan.length && settings.config.loopCheck) {
+    const command = argv(settings.config.loopCheck,{node:process.execPath,workspace:work});
+    const failure = await checkProject(command,work,output.run,settings.timeoutMs);
+    if (failure) Object.assign(result,{status:'blocked',reason:failure.reason});
+  }
+  if (!output.plan.length && verify && result.status !== 'blocked') {
+    result.resumeStatus = result.status;
+    result.evidence = await verify(output.run);
+    if (result.evidence.failure) {
+      review.previousFailure = {reason:result.evidence.failure,evidence:result.evidence};
+      review.repairAction = {action:item.expects,goals:[item.goal],rationale:result.evidence.failure,
+        verify:'Run the registered checks for '+item.id,tradeoff:null};
+      return {...await implement(settings,builder,work,review,1,repairs,load),critique:output.run,
+        reviewedGoals:output.reviewedGoals,goalProposals:output.goalProposals};
+    }
+    else if (result.evidence.remaining.length) Object.assign(result,{status:'pending',reason:'Awaiting evidence: '+result.evidence.remaining.join(', ')});
+  }
+  return {...result, critique:output.run, reviewedGoals:output.reviewedGoals, goalProposals:output.goalProposals};
+}
+
+// An abruptly terminated wrapper can leave its detached reviewer running.
+// Reclaim early only when both the recorded owner and its local process tree have exited.
+function hasUnfinishedProcess(dir) {
+  if (!existsSync(dir)) return false;
+  if (existsSync(join(dir,'invocation.json')) && !existsSync(join(dir,'exit.json'))) {
+    if (!existsSync(join(dir,'process.json'))) return true;
+    const processInfo = read(join(dir,'process.json'));
+    if (processInfo.host !== hostname() || alive(processInfo.pid) ||
+        (process.platform !== 'win32' && alive(-processInfo.pid))) return true;
+  }
+  return readdirSync(dir,{withFileTypes:true}).some(entry => entry.isDirectory() && hasUnfinishedProcess(join(dir,entry.name)));
+}
+
+async function recoverInterrupted(queue,root) {
+  const {claims} = await queue.engine.read(queueGoal);
+  const recovered = [];
+  for (const {body,token} of claims) {
+    const match = /^(run-[a-zA-Z0-9]+)-([1-9][0-9]*)$/.exec(body.worker ?? '');
+    if (!match || !body.queueItem) continue;
+    const run = join(root,match[1]);
+    const receiptPath = join(run,'claim-'+match[2]+'.json');
+    if (!existsSync(receiptPath) || !existsSync(join(run,'owner.json'))) continue;
+    const owner = read(join(run,'owner.json'));
+    if (owner.host !== hostname() || alive(owner.pid)) continue;
+    const receipt = read(receiptPath);
+    if (receipt.token !== token || !receipt.history || hasUnfinishedProcess(receipt.history)) continue;
+    if (await queue.engine.release({goal:queueGoal,actor:queue.actor,scope:body.scope,token,why:'Recover interrupted loop '+body.worker})) {
+      recovered.push({item:body.queueItem,worktree:receipt.worktree});
+    }
+  }
+  return recovered;
+}
+
+function checkpointEntry(root, head) {
+  if (!head || !/^[a-f0-9]{64}$/.test(head)) return null;
+  const file = join(root,'pending',head+'.json');
+  if (!existsSync(file)) return null;
+  const entry = read(file);
+  if (hashOf(entry) !== head) throw Error('Candidate checkpoint changed: '+file);
+  return entry;
+}
+
+async function pendingItems(queue,root) {
+  const entries = new Map();
+  for (const record of await queue.engine.records(queueGoal)) {
+    if (record.kind === 'land') entries.delete(record.queueItem);
+    if (record.kind === 'checkpoint' && record.queueItem && record.head) {
+      const entry = checkpointEntry(root,record.head);
+      if (entry) entries.set(record.queueItem,entry);
+    }
+  }
+  return entries;
+}
+
+export async function projectLoop(directory, {turns=1, goal, maxRepairs, budget, history} = {}) {
+  if (!Number.isSafeInteger(turns) || turns < 1) throw Error('turns must be a positive integer');
+  if (budget !== undefined && budget !== 1) throw Error('Initialized loops review one claimed item per turn. Use --turns for more items.');
+  const project = realpathSync(directory);
+  const common = realpathSync(git(project,'rev-parse','--path-format=absolute','--git-common-dir'));
+  const coordinator = projectQueue(project);
+  const root = join(coordinator.state,'loops');
+  const prefix = git(project,'rev-parse','--show-prefix');
+  const initial = coordinator.settings;
+  if (goal && initial.mode === 'ordered') throw Error('An ordered project queue chooses its own next item');
+  if (goal && !initial.items.some(item => item.goal === goal)) throw Error('No eligible queue item for goal '+goal);
+  mkdirSync(root,{recursive:true});
+  const run = mkdtempSync(join(root,'run-'));
+  save(join(run,'owner.json'),{pid:process.pid,host:hostname(),started:new Date().toISOString()});
+  const recovered = await recoverInterrupted(coordinator,root);
+  const report = {run, project, status:'completed', turns:[], ...(recovered.length && {recovered})};
+  for (let turn=1; turn<=turns; turn++) {
+    const base = git(project,'rev-parse','HEAD');
+    const queue = projectQueue(project,base);
+    const request = queue.queue(queueGoal);
+    if (goal) {
+      if (request.mode === 'ordered') throw Error('An ordered project queue chooses its own next item');
+      request.items = request.items.filter(item => item.goal === goal);
+    }
+    const pending = await pendingItems(queue,root);
+    const waiting = request.items.filter(item => pending.has(item.id) && !ready(root,pending.get(item.id),assignment(queue.settings,item.id)));
+    if (request.mode === 'ordered' && waiting.length) request.items = request.items.slice(0,request.items.indexOf(waiting[0]));
+    else request.items = request.items.filter(item => !waiting.includes(item));
+    const worker = basename(run)+'-'+turn;
+    const repairs = maxRepairs ?? queue.settings.config.maxRepairs ?? 2;
+    const timeout = queue.settings.config.agentTimeoutMs ?? 1200000;
+    if (!Number.isSafeInteger(repairs) || repairs < 0 || !Number.isSafeInteger(timeout) || timeout < 1) throw Error('Invalid loop timeout or repair limit');
+    const ttlHours = Math.max(24,Math.ceil((5 + 2 * repairs) * timeout / 3600000) + 2);
+    const claim = await queue.engine.claimNext({...request, worker, ttlHours});
+    if (claim.status !== 'claimed') {
+      if (claim.status === 'empty' && waiting.length) {
+        report.queue = {status:'pending',items:waiting.map(i=>i.id)};
+        report.status = 'pending';
+        break;
+      }
+      report.queue = claim;
+      if (!report.turns.length) report.status = claim.status;
+      break;
+    }
+    const branch = 'codex/mnmx-'+randomUUID();
+    const worktree = join(run,'work-'+turn);
+    const work = join(worktree,prefix);
+    const entry = {turn, item:claim.item, base, worktree, branch};
+    let completed = false;
+    try {
+      const spec = assignment(queue.settings,claim.item.id);
+      entry.assignment = spec;
+      const retained = checkpointEntry(root,claim.checkpoint);
+      if (retained && !ready(root,retained,spec)) {
+        // The previous owner may have parked the item between our scan and acquisition.
+        turn--;
+        entry.status = 'deferred';
+        continue;
+      }
+      const itemHistory = resolve(history ?? join(root,'history'),hash(claim.item.id));
+      save(join(run,'claim-'+turn+'.json'),{...entry, history:itemHistory, scope:claim.scope, token:claim.token, expires:claim.expires});
+      git(project,'worktree','add','-b',branch,worktree,retained?.candidate ?? base);
+      let parent = worktree;
+      for (const component of prefix.split('/').filter(Boolean)) {
+        parent = join(parent,component);
+        if (!existsSync(parent)) mkdirSync(parent);
+        if (!lstatSync(parent).isDirectory()) throw Error('Invalid worktree project directory: '+parent);
+      }
+      const resumeVerification = retained?.resumeStatus && isDeepStrictEqual(retained.assignment.item,spec.item) &&
+        isDeepStrictEqual(retained.assignment.goals,spec.goals) && isDeepStrictEqual(retained.assignment.reviewScope,spec.reviewScope) && spec.item.evidence?.length;
+      if (!resumeVerification) copyControls(project,work,queue.settings);
+      let start = git(work,'rev-parse','HEAD');
+      const verify = spec.item.evidence?.length ? (dir,prior) => verifyCandidate(root,spec,work,dir,timeout,prior) : undefined;
+      if (resumeVerification) {
+        const prior = (retained.evidence?.checks ?? []).filter(c => c.status === 'passed' &&
+          spec.runners.some(r => hashOf(r) === c.registration));
+        const dir = join(run,'resume-'+turn);
+        mkdirSync(dir);
+        const legacyFailure = spec.loopCheck && await checkProject(argv(spec.loopCheck,{workspace:work,node:process.execPath}),work,dir,timeout);
+        const evidence = await verify(dir,prior);
+        if (legacyFailure) evidence.failure = legacyFailure.reason;
+        Object.assign(entry,{changed:[],critique:retained.critique,resumedFrom:retained.candidate,evidence,
+          resumeStatus:retained.resumeStatus,status:evidence.remaining.length ? 'pending' : retained.resumeStatus,
+          ...(evidence.remaining.length && {reason:'Awaiting evidence: '+evidence.remaining.join(', ')})});
+        if (evidence.failure) {
+          copyControls(project,work,queue.settings);
+          start = git(work,'rev-parse','HEAD');
+          Object.assign(entry,await reviewItem(work,common,itemHistory,claim.item,maxRepairs,spec,verify,evidence));
+        }
+      } else Object.assign(entry,await reviewItem(work,common,itemHistory,claim.item,maxRepairs,spec,verify));
+      if (entry.status === 'blocked') throw Error(entry.reason);
+      if (git(work,'symbolic-ref','--short','HEAD') !== branch || git(work,'rev-parse','HEAD') !== start ||
+          git(work,'diff','--cached','--name-only')) throw Error('Worker changed its assigned branch, HEAD or index');
+      if (git(work,'diff','--name-only','HEAD','--',relative(project,queue.settings.configPath),relative(project,queue.settings.goalsPath))) throw Error('Queue controls changed during the assigned implementation');
+      if (entry.changed.length) {
+        git(work,'--literal-pathspecs','add','-A','--',...entry.changed);
+        if (!git(work,'diff','--cached','--name-only')) throw Error('Verified edits produced no committable change');
+        commit(work,'Implement queue item '+claim.item.id);
+      }
+      if (git(worktree,'status','--porcelain=v1','--untracked-files=all')) throw Error('Worker left changes outside the verified candidate. Inspect its retained worktree.');
+      entry.candidate = git(work,'rev-parse','HEAD');
+      const current = projectSettings(project);
+      const changedAssignment = !isDeepStrictEqual(assignment(current,claim.item.id),spec);
+      if (changedAssignment || entry.status === 'pending') {
+        entry.resumeStatus ??= entry.status === 'pending' ? 'implemented' : entry.status;
+        entry.status = 'pending';
+        entry.revalidate = changedAssignment;
+        if (changedAssignment) entry.reason = 'Claimed requirements changed. Revalidate the candidate against the updated assignment.';
+        entry.retryWhen = changedAssignment ? 'Updated assignment is available' : entry.evidence.remaining.map(scope => {
+          const runners = spec.runners.filter(r => r.scopes.includes(scope)).map(r => ({
+            runner:r.id, build:r.build, desktopRequired:r.desktop && !spec.desktop,
+            missingCapabilities:(r.requires ?? []).filter(c=>!spec.capabilities.includes(c))
+          }));
+          return {scope,runners,condition:'Enable a compatible runner, register a new build, or supply the missing capability'};
+        });
+        const head = hashOf(entry);
+        mkdirSync(join(root,'pending'),{recursive:true});
+        save(join(root,'pending',head+'.json'),entry);
+        await queue.engine.checkpoint({...request,scope:claim.scope,token:claim.token,head,why:entry.reason});
+        report.status = 'pending';
+        continue;
+      }
+      const receipt = join(run,'candidate-'+turn+'.json');
+      save(receipt,entry);
+      const outcome = await projectQueue(work,entry.candidate).finish(claim.scope,claim.token,{
+        revision:entry.candidate, status:entry.status, report:receipt,
+      });
+      if (outcome.kind !== 'land') throw Error(outcome.reasons.join('\n'));
+      completed = true;
+    } catch (error) {
+      Object.assign(entry,{status:'blocked',reason:error.message});
+      report.status = 'blocked';
+    } finally {
+      if (!completed) await queue.engine.release({...request, scope:claim.scope, token:claim.token, why:'Isolated turn stopped before completion'});
+      if (entry.status !== 'deferred') {
+        save(join(run,'turn-'+turn+'.json'),entry);
+        report.turns.push(entry);
+      }
+    }
+    if (!completed) break;
+  }
+  save(join(run,'result.json'),report);
+  return report;
+}
+
+export async function projectLoops(project, {workers=1, ...options} = {}) {
+  if (!Number.isSafeInteger(workers) || workers < 1) throw Error('workers must be a positive integer');
+  if (workers === 1) return projectLoop(project,options);
+  const {items,mode} = projectSettings(project);
+  const available = items.filter(item => !options.goal || item.goal === options.goal).length;
+  const count = mode === 'ordered' ? 1 : Math.min(workers,Math.max(1,available));
+  const outcomes = await Promise.allSettled(Array.from({length:count}, () => projectLoop(project,options)));
+  const results = outcomes.map(outcome => outcome.status === 'fulfilled' ? outcome.value :
+    {status:'blocked',reason:String(outcome.reason?.message ?? outcome.reason)});
+  let status = 'empty';
+  if (results.some(result => result.status === 'blocked')) status = 'blocked';
+  else if (results.some(result => result.status === 'pending')) status = 'pending';
+  else if (results.some(result => result.status === 'completed')) status = 'completed';
+  else if (results.some(result => result.status === 'held')) status = 'held';
+  return {status, requestedWorkers:workers, workers:results};
+}
+
+export async function projectLoopStatus(project) {
+  const coordinator = projectQueue(project);
+  const root = join(coordinator.state,'loops');
+  const view = await coordinator.engine.read(queueGoal);
+  const claims = view.claims.map(({body}) => ({item:body.queueItem,worker:body.worker,owner:body.actor,expires:body.expires}));
+  const runs = [];
+  for (const name of existsSync(root) ? readdirSync(root).filter(n => /^run-[A-Za-z0-9]+$/.test(n)) : []) {
+    const run = join(root,name);
+    if (!existsSync(join(run,'owner.json'))) continue;
+    const owner = read(join(run,'owner.json'));
+    const result = join(run,'result.json');
+    if (existsSync(result)) {
+      const {status,turns} = read(result);
+      runs.push({run,started:owner.started,status,turns});
+    } else {
+      const status = owner.host !== hostname() ? 'remote' : alive(owner.pid) ? 'running' : 'interrupted';
+      const claims = readdirSync(run).filter(n=>/^claim-\d+\.json$/.test(n)).sort((a,b)=>parseInt(a.slice(6))-parseInt(b.slice(6)));
+      const turns = claims.map(file => {
+        const {turn,item,branch,worktree} = read(join(run,file));
+        for (const phase of ['turn','candidate']) {
+          const saved = join(run,phase+'-'+turn+'.json');
+          if (existsSync(saved)) return read(saved);
+        }
+        return {turn,item,branch,worktree};
+      });
+      runs.push({run,started:owner.started,status,turns});
+    }
+  }
+  return {claims,pending:[...(await pendingItems(coordinator,root)).values()],runs:runs.sort((a,b)=>b.started.localeCompare(a.started))};
+}

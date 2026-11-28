@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const temp = mkdtempSync(join(tmpdir(), 'agrestic-harness-package-'));
+const temp = mkdtempSync(join(tmpdir(), 'mnmx-harness-package-'));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const env = {...process.env, npm_config_cache: join(temp, 'cache')};
 function run(command, args, cwd) {
@@ -26,10 +26,10 @@ try {
   mkdirSync(consumer);
   writeFileSync(join(consumer,'package.json'), JSON.stringify({private:true,type:'module'}));
   run(npm, ['install','--offline','--ignore-scripts','--no-audit','--no-fund',...tarballs], consumer);
-  assert.match(run(npm,['exec','--offline','--no','--','agrestic-harness','--help'],consumer), /resume/);
-  const installed = join(consumer,'node_modules/@agrestic/harness');
+  assert.match(run(npm,['exec','--offline','--no','--','mnmx-harness','--help'],consumer), /resume/);
+  const installed = join(consumer,'node_modules/@mnmx/harness');
   const pkg = JSON.parse(readFileSync(join(installed,'package.json')));
-  assert.equal(pkg.name,'@agrestic/harness');
+  assert.equal(pkg.name,'@mnmx/harness');
   cpSync(join(root,'packages/harness/test'),join(installed,'test'),{recursive:true});
   process.stdout.write(run(process.execPath,['--test','test/*.test.mjs'],installed));
   console.log('Packed harness: installed CLI and behavior tests pass outside the source repository.');

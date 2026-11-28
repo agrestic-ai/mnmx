@@ -2,7 +2,7 @@
 
 This example reconstructs a scoped `regexparam` API from a fixed requirements
 bundle. It is a small end-to-end harness proof, not full upstream conformance.
-The goals retain the historical Agrestic experiment's contracts unchanged.
+The goals retain the historical mnmx experiment's contracts unchanged.
 Eleven visible and eleven held-out cases each cover all eleven acceptance
 entries. The held-out cases use different examples and run only after all live
 build/review/repair work ends; they never become repair feedback.
@@ -11,10 +11,10 @@ With Node.js 22.18+, the harness installed, and an authenticated `codex` executa
 on PATH, run from this directory:
 
 ```sh
-agrestic-harness run agrestic-harness.json --output ./runs/fresh-1
+mnmx-harness run mnmx-harness.json --output ./runs/fresh-1
 ```
 
-That command automatically launches a fresh Terra builder and independent Sol
+That command runs a Sol 6.2 planner, a Terra builder, and an independent Sol 6.2
 reviewer, performs at most two repairs, preserves every attempt, and evaluates
 held-out checks at the end. Model names are configuration values; your account
 must have access to the selected models. Use a new output directory each run.
@@ -23,7 +23,7 @@ The Codex adapter invokes the Codex CLI without requiring this chat.
 To demonstrate a live repair of the preserved historical failed artifact:
 
 ```sh
-agrestic-harness run agrestic-harness.repair.json --output ./runs/repair-1
+mnmx-harness run mnmx-harness.repair.json --output ./runs/repair-1
 ```
 
 This starts with `failed/`, runs independent checks/review, and asks Terra to fix
@@ -36,9 +36,9 @@ upstream original.
 After an interruption:
 
 ```sh
-agrestic-harness resume ./runs/fresh-1
-agrestic-harness status ./runs/fresh-1
-agrestic-harness report ./runs/fresh-1
+mnmx-harness resume ./runs/fresh-1
+mnmx-harness status ./runs/fresh-1
+mnmx-harness report ./runs/fresh-1
 ```
 
 `original/` is evaluator-only baseline material. Its `index.js` is the unchanged
@@ -51,3 +51,20 @@ copy `original/` or `checks/` into their workspace.
 The local runtime provides instruction-based read isolation, not a malicious
 agent sandbox. For stronger secrecy, run a command adapter in an isolated
 container that receives only the disclosed bundle and its workspace.
+
+Both example configs pin `original/` for reviewer probes. A reviewer finding
+can trigger a repair when it cites an explicit acceptance entry and its probe
+repeatedly passes the original and fails the candidate. Visible check failures
+can also trigger repairs.
+
+To compare work loops, copy the fresh config alongside the original, set
+`agents.builder.subagents` to `true` in the copy, and run it into a second
+directory. Replay both reviewers' probes against both final candidates and the
+pinned original with the same installed harness.
+
+```sh
+mnmx-harness compare ./runs/fresh-1 ./runs/delegated-1 --output ./comparison
+```
+
+Read `comparison/comparison.json` for the three observations per probe and
+`attempts[].delegation` in each run report for evidence of worker activity.

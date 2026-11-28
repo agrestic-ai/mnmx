@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const entry=process.env.AGRESTIC_HARNESS_TEST_ENTRY;
+const entry=process.env.MNMX_HARNESS_TEST_ENTRY;
 const {run,resume,report,exportScope}=await import(entry??'../src/harness.mjs');
 const {emptyScope,validateScope,scopeRecord,reviseScope,assertScopeGates,scopeMapping,scopeSummary}=await import(entry?new URL('./scope.mjs',entry).href:'../src/scope.mjs');
 const {hash,read,manifest}=await import(entry?new URL('./storage.mjs',entry).href:'../src/storage.mjs');
 const quote='Serve JSON-RPC 2.0 and preserve state.';
 const scope={expectationId:'rpc.batch',expectation:'Accept arrays of valid calls as a batch.',newExpectationReason:'Batch processing is separate from single requests.',reconsiderationReason:null,basis:'requirement'};
 function fixture(t){
- const proof=process.env.AGRESTIC_SCOPE_PROOF_DIR;if(proof)mkdirSync(proof,{recursive:true});const root=mkdtempSync(join(proof??tmpdir(),'agrestic-scope-'));if(!proof)t.after(()=>rmSync(root,{recursive:true,force:true}));else writeFileSync(join(root,'proof-fixture.json'),JSON.stringify({test:t.name,adapter:'synthetic command adapter; no live model dispatch',module:entry??'source'},null,2)+'\n');for(const d of ['goals','checks','original'])mkdirSync(join(root,d));
+ const proof=process.env.MNMX_SCOPE_PROOF_DIR;if(proof)mkdirSync(proof,{recursive:true});const root=mkdtempSync(join(proof??tmpdir(),'mnmx-scope-'));if(!proof)t.after(()=>rmSync(root,{recursive:true,force:true}));else writeFileSync(join(root,'proof-fixture.json'),JSON.stringify({test:t.name,adapter:'synthetic command adapter; no live model dispatch',module:entry??'source'},null,2)+'\n');for(const d of ['goals','checks','original'])mkdirSync(join(root,d));
  writeFileSync(join(root,'goals/goals.json'),JSON.stringify([{id:'rpc',statement:'RPC service',owner:'op:test',nextReview:{on:'review'},hold:{max:0},measure:{demonstrated:true},acceptance:{behavior:quote}}]));writeFileSync(join(root,'goals/README.md'),'Unchanged public behavior.');
  writeFileSync(join(root,'original/value.json'),'1');
  writeFileSync(join(root,'checks/cases.json'),JSON.stringify([{id:'visible',goalId:'rpc',entryId:'behavior',scenario:'single call',expected:'works'}]));

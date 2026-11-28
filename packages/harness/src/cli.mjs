@@ -1,37 +1,103 @@
 #!/usr/bin/env node
-import {run,resume,report,exportScope} from './harness.mjs';
-import {attachDiagnostics,withDiagnostics} from './diagnostics.mjs';
-import {read,save} from './storage.mjs';
+import {harnessCommands, harnessNotes, help} from './cli-help.mjs';
+import {run, resume, report, compare, exportScope, critique, critiqueLoop} from './harness.mjs';
+import {criterionHistory, reviewProfile} from './critique.mjs';
+import {doctor, summary} from './operator.mjs';
+import {liveStatus, requestAbort} from './run-control.mjs';
+import {parseArgs} from 'node:util';
+import {attachDiagnostics, withDiagnostics} from './diagnostics.mjs';
+import {read, save} from './storage.mjs';
 import {reviseScope} from './scope.mjs';
-import {resolve,join} from 'node:path';
-const help=`Usage:
-  agrestic-harness run CONFIG.json --output RUN_DIRECTORY
-  agrestic-harness resume RUN_DIRECTORY
-  agrestic-harness status RUN_DIRECTORY
-  agrestic-harness report RUN_DIRECTORY
-  agrestic-harness attach-diagnostics RUN_DIRECTORY SUITE TARGET_SUMMARY.json
-  agrestic-harness scope-export RUN_DIRECTORY --output NEW_LEDGER.json
-  agrestic-harness scope-revise LEDGER.json GOALS_DIRECTORY REVISION.json --output NEW_LEDGER.json
+import {resolve, join} from 'node:path';
 
-Each run freezes goals/checks and preserves every agent execution and candidate.
-Resume reuses completed stages; interrupted executions remain as evidence.
-Codex adapters launch fresh codex exec sessions; command adapters receive {request}.
-Exit: 0 pass (or status/help), 1 completed but not accepted, 2 execution/config error.
-`;
-try{
- const [command,...args]=process.argv.slice(2);let result;
- if(!command||['--help','-h'].includes(command)){console.log(help);}
- else if(command==='run'){if(args.length!==3||args[1]!=='--output')throw Error(help);result=await run(args[0],args[2]);}
- else if(command==='resume'){if(args.length!==1)throw Error(help);result=await resume(args[0]);}
- else if(command==='report'){if(args.length!==1)throw Error(help);result=report(args[0]);}
- else if(command==='scope-export'){if(args.length!==3||args[1]!=='--output')throw Error(help);console.log(JSON.stringify(exportScope(args[0],args[2]),null,2));}
- else if(command==='scope-revise'){if(args.length!==5||args[3]!=='--output')throw Error(help);save(resolve(args[4]),reviseScope(read(resolve(args[0])),resolve(args[1]),read(resolve(args[2]))));console.log(JSON.stringify({output:resolve(args[4]),qualification:'Trusted reviewed input; reviewer identity is recorded, not authenticated.'}));}
- else if(command==='attach-diagnostics'){
-   if(args.length!==3)throw Error(help);
-   attachDiagnostics(args[0],args[1],args[2]);
-   console.log(JSON.stringify(withDiagnostics(args[0],read(join(args[0],'status.json'))),null,2));
- }
- else if(command==='status'){if(args.length!==1)throw Error(help);console.log(JSON.stringify(withDiagnostics(args[0],read(join(resolve(args[0]),'status.json'))),null,2));}
- else throw Error(help);
- if(result){console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='pass'?0:result.status==='evidence-incomplete'?2:1;}
-}catch(e){console.error(e.stack??String(e));process.exitCode=2;}
+async function execute([command, ...args]) {
+  let result;
+  if (!command || ['--help', '-h'].includes(command)) {
+    return {result: {commands: harnessCommands, notes: harnessNotes}, text: help};
+  }
+  if (command === 'critique' || command === 'loop') {
+    const {positionals, values} = parseArgs({args, allowPositionals: true, options: {
+      goal: {type: 'string'}, budget: {type: 'string'}, project: {type: 'string'}, history: {type: 'string'},
+      ...(command === 'loop' ? {turns: {type: 'string'}, 'max-repairs': {type: 'string'}} : {})
+    }});
+    if (values.budget !== undefined) values.budget = Number(values.budget);
+    if (command === 'loop') {
+      if (positionals.length > 1) throw Error('Expected at most one loop config. See mnmx-harness --help.');
+      const {'max-repairs': repairs, ...options} = values;
+      const loop = await critiqueLoop(positionals[0], {...options, turns: Number(values.turns),
+        ...(repairs !== undefined && {maxRepairs: repairs.trim() ? Number(repairs) : NaN})});
+      return {result: loop, exitCode: loop.status === 'completed' ? 0 : 1};
+    }
+    if (positionals.length !== 1) throw Error('Expected one critique config. See mnmx-harness --help.');
+    return {result: await critique(positionals[0], values)};
+  }
+  switch (command) {
+    case 'review':
+      if (args.length !== 2 || args[0] !== '--profile') throw Error(help);
+      return {result: await reviewProfile(args[1])};
+    case 'evidence': {
+      const {positionals, values} = parseArgs({args, allowPositionals:true, options:{history:{type:'string'}}});
+      if (positionals.length !== 1) throw Error(help);
+      return {result: criterionHistory(resolve(values.history ?? '.mnmx/critiques'), positionals[0])};
+    }
+    case 'doctor':
+      if (args.length !== 1) throw Error(help);
+      result = doctor(args[0]);
+      return {result, exitCode: result.ok ? 0 : 1};
+    case 'abort':
+      if (args.length !== 1) throw Error(help);
+      return {result: requestAbort(resolve(args[0]))};
+    case 'run':
+      if (args.length !== 3 || args[1] !== '--output') throw Error(help);
+      result = await run(args[0], args[2]);
+      break;
+    case 'resume':
+      if (args.length !== 1) throw Error(help);
+      result = await resume(args[0]);
+      break;
+    case 'report': {
+      const {positionals, values} = parseArgs({args, allowPositionals:true, options:{summary:{type:'boolean'}}});
+      if (positionals.length !== 1) throw Error(help);
+      result = report(positionals[0]);
+      if (values.summary) return {result, text:summary(result), exitCode:result.status === 'pass' ? 0 : result.status === 'evidence-incomplete' ? 2 : 1};
+      break;
+    }
+    case 'compare':
+      if (args.length !== 4 || args[2] !== '--output') throw Error(help);
+      return {result: await compare(args[0], args[1], args[3])};
+    case 'scope-export':
+      if (args.length !== 3 || args[1] !== '--output') throw Error(help);
+      return {result: exportScope(args[0], args[2])};
+    case 'scope-revise': {
+      if (args.length !== 5 || args[3] !== '--output') throw Error(help);
+      const output = resolve(args[4]);
+      save(output, reviseScope(read(resolve(args[0])), resolve(args[1]), read(resolve(args[2]))));
+      return {result: {output, qualification: 'Trusted reviewed input; reviewer identity is recorded, not authenticated.'}};
+    }
+    case 'attach-diagnostics':
+      if (args.length !== 3) throw Error(help);
+      attachDiagnostics(args[0], args[1], args[2]);
+      return {result: withDiagnostics(args[0], read(join(args[0], 'status.json')))};
+    case 'status':
+      if (args.length !== 1) throw Error(help);
+      return {result: withDiagnostics(args[0], liveStatus(resolve(args[0])))};
+    default:
+      throw Error(help);
+  }
+  return {result, exitCode: result.status === 'pass' ? 0 : result.status === 'evidence-incomplete' ? 2 : 1};
+}
+
+try {
+  const args = process.argv.slice(2);
+  if (args[0] === '--json') {
+    const {runJson} = await import('@mnmx/engine/cli-json');
+    process.exitCode = await runJson(args.slice(1), execute);
+  } else {
+    const {result, text, exitCode = 0} = await execute(args);
+    console.log(text ?? JSON.stringify(result, null, args[0] === 'scope-revise' ? undefined : 2));
+    process.exitCode = exitCode;
+  }
+} catch (error) {
+  console.error(error.stack ?? String(error));
+  process.exitCode = 2;
+}

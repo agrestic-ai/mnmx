@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {run,resume,report} from '../src/harness.mjs';
+import {run,resume,report,compare} from '../src/harness.mjs';
 import {manifest,read} from '../src/storage.mjs';
 import {responseSchema} from '../src/contracts.mjs';
 function fixture(t,{states=[{value:1,keep:0},{value:1,keep:1}],proposals,interrupt=false,evidenceRetries=2}={}){
- const root=mkdtempSync(join(tmpdir(),'agrestic-probes-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));for(const d of ['bundle','checks','original'])mkdirSync(join(root,d));
+ const root=mkdtempSync(join(tmpdir(),'mnmx-probes-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));for(const d of ['bundle','checks','original'])mkdirSync(join(root,d));
  const goal={id:'behavior',statement:'Values behave correctly',owner:'op:test',nextReview:{on:'review'},hold:{max:0},measure:{demonstrated:true},acceptance:{value:'The public value must equal one and keep must equal one.'}};
  writeFileSync(join(root,'bundle/goals.json'),JSON.stringify([goal]));writeFileSync(join(root,'original/value.json'),JSON.stringify({value:1,keep:1}));
  for(const split of ['visible','heldout'])writeFileSync(join(root,'checks',split+'.json'),JSON.stringify([{id:split,goalId:'behavior',entryId:'value',scenario:'public value',expected:'one'}]));
@@ -109,4 +109,52 @@ test('repairs execute seeded and admitted checks from a bound in-workspace manif
 
 test('repair-check mutations are rejected and preserved; resume materializes pristine new files',async t=>{
  for(const mutation of ['program','manifest','addition']){const f=fixture(t),adapter=join(f.root,'adapter.mjs'),marker=join(f.root,'mutated-once'),code=readFileSync(adapter,'utf8');const mutate=`if(r.kind==='repair'&&!existsSync(${JSON.stringify(marker)})){writeFileSync(${JSON.stringify(marker)},'yes');${mutation==='program'?"writeFileSync(r.feedback.retainedChecks[0].path,'// altered');":mutation==='manifest'?"writeFileSync(r.repairCheckManifest.path,'{}');":"writeFileSync(r.repairCheckManifest.path.replace('manifest.json','extra.mjs'),'// added');"}writeFileSync(r.workspace+'/partial-repair.txt','preserved partial repair');}`;writeFileSync(adapter,code.replace("writeFileSync(r.workspace+'/value.json',JSON.stringify(states[r.attempt]));", "writeFileSync(r.workspace+'/value.json',JSON.stringify(states[r.attempt]));"+mutate));await assert.rejects(run(f.configPath,f.output),/Frozen files changed: .*repair-checks/);const failed=join(f.output,'attempts/1/build/execution-0000'),before=manifest(failed);assert.ok(existsSync(join(failed,'error.json')));assert.ok(existsSync(join(failed,'seal.json')));assert.equal(readFileSync(join(failed,'workspace/artifact/partial-repair.txt'),'utf8'),'preserved partial repair');const r=await resume(f.output);assert.equal(r.status,'pass');assert.deepEqual(manifest(failed),before);const next=read(join(f.output,'attempts/1/build/execution-0001/request.json'));assert.equal(readFileSync(next.feedback.retainedChecks[0].path,'utf8'),f.source);assert.deepEqual(manifest(join(f.output,'attempts/1/build/execution-0001/workspace/repair-checks')),next.repairCheckManifest.files);}
+});
+
+test('comparison replays shared and quarantined probes on both frozen finals and original',async t=>{
+ const shared="console.log(JSON.stringify({status:'fail',detail:'also fails on original'}));";
+ const a=fixture(t,{states:[{value:1,keep:0}],proposals:[{classification:'explicit',probe:'shared.mjs',source:shared}]});
+ const b=fixture(t,{states:[{value:1,keep:1}],proposals:[{classification:'explicit',probe:'same.mjs',source:shared},{classification:'ambiguous',probe:null}]});
+ for(const f of [a,b]){
+  const adapter=join(f.root,'adapter.mjs');
+  writeFileSync(adapter,readFileSync(adapter,'utf8').replace("if(r.kind==='review'){","if(r.kind==='review'){writeFileSync(r.probes+'/comparison/keep.mjs',"+JSON.stringify(f.source)+");"));
+  assert.equal((await run(f.configPath,f.output)).status,'pass');
+ }
+ const prior=[a,b].map(f=>manifest(f.output));
+ const dest=join(a.root,'comparison');
+ const result=await compare(a.output,b.output,dest);
+ assert.deepEqual(read(join(dest,'comparison.json')),result);
+ assert.equal(result.probes.length,2);
+ const finding=result.probes.find(p=>p.origins[0].disposition==='original-failed');
+ assert.deepEqual(finding.origins.map(o=>o.run),['left','right']);
+ assert.deepEqual(Object.values(finding.results).map(r=>r.status),['fail','fail','fail']);
+ const coverage=result.probes.find(p=>p.origins[0].disposition==='coverage');
+ assert.deepEqual(Object.values(coverage.results).map(r=>r.status),['pass','fail','pass']);
+ assert.equal(coverage.results.left.observations.length,2);
+ assert.equal(result.left.status,'pass');
+ assert.equal(result.omissions[0].disposition,'ambiguous');
+ assert.deepEqual([a,b].map(f=>manifest(f.output)),prior);
+ await assert.rejects(compare(a.output,b.output,dest),/already exists/);
+ await assert.rejects(compare(a.output,b.output,join(b.output,'nested')),/separate/);
+ await assert.rejects(compare(a.output,a.output,join(a.root,'same')),/distinct runs/);
+});
+
+test('comparison retains corrected evidence from earlier attempts and rejects different originals',async t=>{
+ const a=fixture(t),b=fixture(t,{states:[{value:1,keep:0}]});
+ evidenceAdapter(a,'correct');
+ assert.equal((await run(a.configPath,a.output)).status,'pass');
+ assert.equal((await run(b.configPath,b.output)).status,'exhausted');
+ const result=await compare(a.output,b.output,join(a.root,'paired'));
+ assert.equal(result.probes.length,1);
+ const [probe]=result.probes;
+ assert.deepEqual(probe.origins.map(o=>[o.run,o.attempt,o.round,o.disposition]),[['left',0,1,'accepted'],['right',0,0,'accepted']]);
+ assert.deepEqual(Object.values(probe.results).map(r=>r.status),['pass','pass','fail']);
+ assert.equal(result.omissions[0].disposition,'invalid-probe');
+ assert.equal(result.right.status,'exhausted');
+ const c=fixture(t);
+ writeFileSync(join(c.root,'original','revision.txt'),'different pinned content');
+ await run(c.configPath,c.output);
+ const dest=join(a.root,'mismatch');
+ await assert.rejects(compare(a.output,c.output,dest),/differ in pinned reference/);
+ assert.equal(existsSync(dest),false);
 });

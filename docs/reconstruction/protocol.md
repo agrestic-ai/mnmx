@@ -1,12 +1,12 @@
 # Reconstruction protocol
 
 The README asks: if every artifact were deleted and regenerated from the goals,
-would we be satisfied? This experiment runs that question against Agrestic
+would we be satisfied? This experiment runs that question against mnmx
 itself and uses the answer to refine the goals.
 
 ## Loop
 
-1. **Goals.** `goals/` holds Agrestic's own goals in its own format. Holds are
+1. **Goals.** `goals/` holds mnmx's own goals in its own format. Holds are
    mechanical (exports, a publishable build, no network or program in the
    package, zero deps, strict typecheck, tests that pass and reference existing acceptance entries, and how many of each goal's acceptance entries no passing test
    names); the principles from the README are the roots every other goal

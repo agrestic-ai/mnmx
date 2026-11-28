@@ -10,7 +10,7 @@ Identify the core user journeys and externally observable contracts: input/outpu
 formats, API/CLI names clients depend on, persisted data, integrations, supported
 runtime, error behavior, and state transitions. Include relevant invariants such
 as authorization, atomicity, retries, concurrency and expiry only where the
-project actually has them. Do not import Agrestic-specific features into other
+project actually has them. Do not import mnmx-specific features into other
 repositories.
 
 Separate three kinds of evidence:

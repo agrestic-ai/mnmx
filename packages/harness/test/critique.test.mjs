@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {critique} from '../src/harness.mjs';
+import {read} from '../src/storage.mjs';
+import {snapshotProject} from '../src/critique-project.mjs';
+
+const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'mnmx-critique-test-'));
+  t.after(() => rmSync(root, {recursive: true, force: true}));
+  const project = join(root, 'app');
+  const bundle = join(root, 'bundle');
+  mkdirSync(project);
+  mkdirSync(bundle);
+  writeFileSync(join(project, 'setup.md'), 'Set CONFIG before running setup.');
+  const goals = ['a', 'b', 'c', 'legacy'].map(id => ({
+    id, statement: 'Make ' + id + ' easy to use.', owner: 'op:ana', nextReview: {on: 'release'},
+    ...(id === 'legacy' ? {} : {critique: 'What makes ' + id + ' difficult?'}),
+  }));
+  writeFileSync(join(bundle, 'goals.json'), JSON.stringify(goals));
+  const adapter = join(root, 'reviewer.mjs');
+  writeFileSync(adapter, `
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const req = JSON.parse(readFileSync(process.argv[2]));
+const fault = process.argv[3];
+const result = {requestHash: req.requestHash};
+if (req.kind === 'critique-select') Object.assign(result, {
+  goalId: fault === 'invalid-selection' ? 'legacy' : req.eligibleIds.at(-1),
+  reason: 'Review changed behavior.', inspect: 'Trace setup.md.'
+});
+if (req.kind === 'critique-review') {
+  if (existsSync(join(req.workspace, '.mnmx'))) throw Error('History visible inside snapshot');
+  if (fault === 'mutate') writeFileSync(join(req.workspace, 'setup.md'), 'changed');
+  const clean = fault === 'clean';
+  Object.assign(result, {
+    summary: clean ? 'Instructions are sufficient.' : 'CONFIG has no example.',
+    evidence: [{path: 'setup.md', quote: fault === 'bad-quote' || (fault === 'bad-second-quote' && process.argv[2].endsWith(join('2-review', 'request.json'))) ? 'absent text' : 'Set CONFIG'}],
+    gap: clean ? null : 'Missing example.', nextStep: clean ? null : 'Add an example.', readyToPlan: clean
+  });
+}
+if (req.kind === 'critique-plan') Object.assign(result, {
+  summary: 'Review complete.', plan: fault === 'clean' ? [] : [{
+    action: 'Document CONFIG once.', goals: fault === 'bad-plan' ? ['legacy'] : req.reviews.map(r => r.goalId),
+    rationale: 'Addresses the common gap.', verify: 'Try the example.', tradeoff: null
+  }]
+});
+writeFileSync(req.responsePath, JSON.stringify(result));
+`);
+  const config = join(root, 'critique.json');
+  const configure = fault => writeFileSync(config, JSON.stringify({version: 1, source: 'app', bundle: 'bundle',
+    agents: {reviewer: {type: 'command', command: [process.execPath, adapter, '{request}', fault]}}}));
+  configure('ok');
+  const history = join(project, '.mnmx', 'critiques');
+  const records = () => readdirSync(join(history, 'reviews')).sort().map(file => read(join(history, 'reviews', file)));
+  return {root, project, config, configure, records, history};
+}
+
+test('CLI honors a named first goal, passes the refreshed full index, and merges actions in one plan', t => {
+  const f = fixture(t);
+  const result = JSON.parse(execFileSync(process.execPath, [cli, 'critique', f.config, '--goal', 'b', '--budget', '2']));
+  assert.deepEqual(result.reviewedGoals, ['b', 'c']);
+  const request = read(join(result.run, '2-select/request.json'));
+  assert.deepEqual(request.index.map(g => g.id), ['a', 'b', 'c']);
+  assert.deepEqual(request.eligibleIds, ['a', 'c']);
+  assert.equal(request.index[1].lastReview.summary, 'CONFIG has no example.');
+  assert.deepEqual(f.records().map(r => r.mode), ['manual', 'model']);
+  assert.equal(result.plan.length, 1);
+  assert.deepEqual(result.plan[0].goals, ['b', 'c']);
+  assert.deepEqual(result, read(join(result.run, 'plan.json')));
+});
+
+test('coverage spans short runs and counts successful automatic selections independently of manual reviews', async t => {
+  const f = fixture(t);
+  const once = goal => critique(f.config, {goal, budget: 1});
+  await once('a');
+  await once();
+  await once();
+  await once('c');
+  await once();
+  assert.deepEqual(f.records().map(r => [r.goalId, r.mode]), [
+    ['a', 'manual'], ['c', 'model'], ['c', 'model'], ['c', 'manual'], ['b', 'coverage'],
+  ]);
+  const next = await critique(f.config, {budget: 10});
+  assert.equal(new Set(next.reviewedGoals).size, 3);
+  assert.equal(next.reviewedGoals.length, 3);
+});
+
+test('citation failure preserves earlier reviews for coverage in the next run', async t => {
+  const f = fixture(t);
+  await critique(f.config, {goal: 'a', budget: 1});
+  await critique(f.config, {budget: 1});
+  const previousRuns = new Set(readdirSync(f.history).filter(name => name.startsWith('run-')));
+  f.configure('bad-second-quote');
+  await assert.rejects(critique(f.config, {budget: 2}), /evidence does not match the project snapshot/);
+  const failedRuns = readdirSync(f.history).filter(name => name.startsWith('run-') && !previousRuns.has(name));
+  assert.equal(failedRuns.length, 1);
+  assert.equal(existsSync(join(f.history, failedRuns[0], 'plan.json')), false);
+  assert.deepEqual(f.records().map(r => [r.goalId, r.mode]), [
+    ['a', 'manual'], ['c', 'model'], ['c', 'model'],
+  ]);
+  f.configure('ok');
+  const result = await critique(f.config, {budget: 1});
+  assert.deepEqual(f.records().map(r => [r.goalId, r.mode]), [
+    ['a', 'manual'], ['c', 'model'], ['c', 'model'], ['b', 'coverage'],
+  ]);
+  assert.deepEqual(result.reviewedGoals, ['b']);
+  assert.deepEqual(read(join(result.run, 'plan.json')).reviewedGoals, ['b']);
+});
+
+test('no material gap can end a run early with an empty plan', async t => {
+  const f = fixture(t);
+  f.configure('clean');
+  const result = await critique(f.config);
+  assert.equal(result.reviewedGoals.length, 1);
+  assert.deepEqual(result.plan, []);
+  assert.equal(f.records()[0].gap, null);
+});
+
+test('a changed question gets fresh coverage and revision history reflects working files', async t => {
+  const f = fixture(t);
+  const before = await critique(f.config, {goal: 'a', budget: 1});
+  const specPath = join(f.root, 'bundle', 'goals.json');
+  const specs = read(specPath);
+  specs[0].critique = 'What does installation require?';
+  writeFileSync(specPath, JSON.stringify(specs));
+  writeFileSync(join(f.project, 'setup.md'), 'Set CONFIG according to the example.');
+  const after = await critique(f.config, {budget: 1});
+  const row = read(join(after.run, 'index.json')).find(g => g.id === 'a');
+  assert.equal(row.lastReview, null);
+  assert.equal(row.critique, specs[0].critique);
+  assert.notEqual(before.revision, after.revision);
+});
+
+test('Git snapshots include edits and new files while excluding ignored files, symlinks and history', t => {
+  const f = fixture(t);
+  execFileSync('git', ['init', '--quiet'], {cwd: f.project});
+  writeFileSync(join(f.project, '.gitignore'), 'ignored\n');
+  execFileSync('git', ['add', 'setup.md'], {cwd: f.project});
+  writeFileSync(join(f.project, 'setup.md'), 'working copy');
+  writeFileSync(join(f.project, 'new-file'), 'also visible');
+  writeFileSync(join(f.project, 'ignored'), 'private');
+  symlinkSync(f.config, join(f.project, 'outside'));
+  const history = join(f.project, 'custom-history');
+  mkdirSync(history);
+  writeFileSync(join(history, 'log'), 'private');
+  const snapshot = join(f.root, 'snapshot');
+  mkdirSync(snapshot);
+  const {files} = snapshotProject(f.project, snapshot, history);
+  assert.deepEqual(Object.keys(files), ['.gitignore', 'new-file', 'setup.md']);
+  assert.equal(readFileSync(join(snapshot, 'setup.md'), 'utf8'), 'working copy');
+  const scoped = join(f.root,'scoped');
+  mkdirSync(scoped);
+  assert.deepEqual(Object.keys(snapshotProject(f.project, scoped, history, {include:['ignored','outside','custom-history']}).files), ['ignored']);
+  assert.throws(() => snapshotProject(f.project, scoped, history, {include:['../critique.json']}), /project-relative/);
+});
+
+test('invalid responses and edits never publish a plan or advance incomplete reviews', async t => {
+  const f = fixture(t);
+  await assert.rejects(critique(f.config, {goal: 'legacy'}), /no critique question/);
+  await assert.rejects(critique(f.config, {budget: 0}), /positive integer/);
+  for (const [fault, pattern] of [['invalid-selection', /goalId/], ['bad-quote', /evidence/], ['mutate', /files changed/], ['bad-plan', /goals/]]) {
+    f.configure(fault);
+    await assert.rejects(critique(f.config, {budget: 1}), pattern);
+  }
+  assert.deepEqual(f.records().map(r => r.sequence), [1]);
+  for (const dir of readdirSync(f.history).filter(name => name.startsWith('run-'))) {
+    assert.equal(existsSync(join(f.history, dir, 'plan.json')), false);
+  }
+  f.configure('ok');
+  assert.equal((await critique(f.config, {budget: 1})).reviewedGoals.length, 1);
+});
+
+test('recurring profile carries criterion evidence and scoped changes across reviews', t => {
+  const f = fixture(t);
+  const specs = read(join(f.root, 'bundle/goals.json'));
+  specs[0].acceptance = {setup:'Setup works during ordinary use.'};
+  writeFileSync(join(f.root, 'bundle/goals.json'), JSON.stringify(specs));
+  const profiles = join(f.project, 'mnmx/profiles');
+  mkdirSync(profiles, {recursive:true});
+  const config = {...read(f.config), source:'../..', bundle:'../../../bundle', goal:'a', budget:1,
+    scope:{include:['setup.md','Docs'], exclude:['Docs/cache']}};
+  writeFileSync(join(profiles,'refinement.json'), JSON.stringify(config));
+  const script = join(f.root, 'reviewer.mjs');
+  writeFileSync(script, readFileSync(script,'utf8').replace("const clean = fault === 'clean';", `
+    const clean = false;
+    result.criteria = {setup:{demonstrated:'Instructions name CONFIG.',unverified:'Ordinary setup completion.',build:null,
+      evidence:[{path:'setup.md',quote:'Set CONFIG'}]}};
+  `));
+  const invoke = (...args) => JSON.parse(execFileSync(process.execPath, [cli,...args], {cwd:f.project}));
+  const dependencies = join(f.project, 'node_modules/@mnmx');
+  mkdirSync(dependencies, {recursive:true});
+  symlinkSync(fileURLToPath(new URL('../', import.meta.url)), join(dependencies, 'harness'), 'dir');
+  const engine = fileURLToPath(new URL('cli.js', import.meta.resolve('@mnmx/engine')));
+  const first = JSON.parse(execFileSync(process.execPath, [engine, 'review','--profile','refinement'], {cwd:f.project}));
+  mkdirSync(join(f.project,'Docs/cache'), {recursive:true});
+  writeFileSync(join(f.project,'Docs/cache/noise'), 'ignored');
+  writeFileSync(join(f.project,'Docs/playtest.txt'), 'observed');
+  const second = invoke('review','--profile','refinement');
+  const req = read(join(second.run,'1-review/request.json'));
+  assert.equal(req.priorCriteria.setup.revision, first.revision);
+  assert.equal(req.priorCriteria.setup.unverified,'Ordinary setup completion.');
+  assert.deepEqual(req.index[0].lastReview.snapshotChanges, {count:1,paths:['Docs/playtest.txt']});
+  const result = invoke('evidence','a#setup');
+  assert.equal(result.entries.length, 2);
+  assert.equal(result.latest.revision, second.revision);
+  assert.equal(result.latest.evidence[0].path, 'setup.md');
+});

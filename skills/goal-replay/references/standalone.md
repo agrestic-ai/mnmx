@@ -2,9 +2,9 @@
 
 Use this workflow when an existing project should supply goals from which a
 fresh agent can build a functionally equivalent implementation. It uses the
-separately installed `@agrestic/harness`; do not assume the `agrestic` engine CLI
+separately installed `@mnmx/harness`; do not assume the `mnmx` engine CLI
 or an installed skill includes that runtime. Inspect the installed harness's
-README and `agrestic-harness --help` before generating a config if versions
+README and `mnmx-harness --help` before generating a config if versions
 have changed. Do not claim an npm release exists without checking.
 
 ## Prepare the project
@@ -34,7 +34,7 @@ scenarios, not undisclosed product requirements. Add boundaries, negative cases,
 and state after failure. Scope a manageable compatibility slice honestly when
 full reconstruction would exceed the user's budget.
 
-Use the existing Agrestic JSON format when the project has one. A simple
+Use the existing mnmx JSON format when the project has one. A simple
 acceptance goal looks like:
 
 ```json
@@ -86,8 +86,9 @@ A config uses paths relative to the config file:
     }]
   },
   "agents": {
+    "orchestrator": {"type": "codex", "model": "gpt-6.2-sol"},
     "builder": {"type": "codex", "model": "gpt-6.1-terra"},
-    "reviewer": {"type": "codex", "model": "gpt-6.1-sol"}
+    "reviewer": {"type": "codex", "model": "gpt-6.2-sol"}
   },
   "maxRepairs": 2,
   "agentTimeoutMs": 1200000,
@@ -95,8 +96,8 @@ A config uses paths relative to the config file:
 }
 ```
 
-The Codex adapter needs an installed, authenticated `codex` executable and access
-to the configured models. Use model names available to the target user; do not
+Each role accepts `codex`, `pi`, or `claude` and needs its CLI installed,
+authenticated, and able to access the configured model. Use model names available to the target user; do not
 assume these experiment settings are universal. A command adapter can integrate
 another provider: `{ "type": "command", "command": ["/path/to/adapter", "{request}"] }`.
 It must follow the installed package's request/response contract and launch a
@@ -105,15 +106,15 @@ fresh session for each task. Never label a prerecorded response as a live call.
 With the package installed in the target repository, launch from that repository:
 
 ```sh
-npx --no-install agrestic-harness run reconstruction/harness.json --output reconstruction/runs/first
-npx --no-install agrestic-harness status reconstruction/runs/first
-npx --no-install agrestic-harness resume reconstruction/runs/first
-npx --no-install agrestic-harness report reconstruction/runs/first
+npx --no-install mnmx-harness run reconstruction/harness.json --output reconstruction/runs/first
+npx --no-install mnmx-harness status reconstruction/runs/first
+npx --no-install mnmx-harness resume reconstruction/runs/first
+npx --no-install mnmx-harness report reconstruction/runs/first
 ```
 
-`run` dispatches builders and reviewers itself. No chat agent should manually
-produce responses for an automated run. The first build is goals-only; repairs
-use visible failures and scoped review findings and are explicitly coached.
+`run` dispatches the configured orchestrator, builder, and reviewer. The first
+plan derives from the goals bundle. Repairs use visible failures and scoped
+review findings. Each session produces its own response.
 Held-out evaluation is deferred until the live repair sequence is finished.
 A fixed-input run never changes goals or cases to obtain a passing verdict.
 

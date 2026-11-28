@@ -37,3 +37,14 @@ test('custom adapter runtime validation still accepts exact partial quotes but r
  const wrong=structuredClone(response);wrong.findings[0].goalId='storage';assert.throws(()=>validateResponse(request,wrong,goals),/exact acceptance text/);
  const prose=structuredClone(response);prose.findings[0].requirementQuote='README-only sentence';assert.throws(()=>validateResponse(request,prose,goals),/exact acceptance text/);
 });
+
+test('each failed visible case requires a unique reason and noncompliance requires a mapped finding',()=>{
+ const request={kind:'review',requestHash:'bound',results:[{id:'v1',goalId:'routing',entryId:'parse'}],failedCaseIds:['v1']};
+ const disposition={caseId:'v1',compliant:true,reason:'The expected wording is unspecified.'};
+ const response={requestHash:'bound',verdict:'pass',findings:[],summary:'Reviewed.',dispositions:[disposition]};
+ validateResponse(request,response,goals);
+ for(const dispositions of [[],[disposition,disposition],[{...disposition,caseId:'elsewhere'}],[{...disposition,reason:' '}]]){
+  assert.throws(()=>validateResponse(request,{...response,dispositions},goals),/disposition/i);
+ }
+ assert.throws(()=>validateResponse(request,{...response,dispositions:[{...disposition,compliant:false}]},goals),/mapped finding/);
+});

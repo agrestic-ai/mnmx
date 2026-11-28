@@ -1,0 +1,283 @@
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync} from 'node:fs';
+import {dirname, join, resolve, sep} from 'node:path';
+import {tmpdir} from 'node:os';
+import {Worker} from 'node:worker_threads';
+import {goal, GoalGraph, hashOf} from '@mnmx/engine';
+import {maintainProjectGoals} from '@mnmx/engine/stdlib';
+import {runAgent} from './agents.mjs';
+import {normalizeAgent} from './contracts.mjs';
+import {criterionFields, goalDecision, responseContract, selection, synthesis, validate} from './critique-contracts.mjs';
+import {projectManifest, reviewScope, snapshotProject} from './critique-project.mjs';
+import {hash, lock, read, save, verify} from './storage.mjs';
+
+export async function loadCritique(configPath, defaults) {
+  if (!defaults && !configPath.endsWith('.json')) {
+    // Goal modules often import other goal modules. A fresh module cache must cover the whole tree.
+    return new Promise((resolve, reject) => {
+      // An inline import also works for API callers running Node with --input-type.
+      const loader = import.meta.resolve('./critique-config.mjs');
+      const worker = new Worker(`import(${JSON.stringify(loader)})`, {eval: true, workerData: configPath});
+      worker.once('message', settings => { resolve(settings); void worker.terminate(); });
+      worker.once('error', reject);
+      worker.once('exit', code => reject(Error('Critique config exited before returning settings: ' + code)));
+    });
+  }
+  return critiqueSettings(configPath, defaults ?? read(configPath));
+}
+
+export async function critiqueSettings(configPath, config) {
+  if (config?.version !== 1) throw Error('Expected critique config version 1');
+  let goals;
+  if (config.engine) goals = config.engine.graph.all();
+  else if (config.goals) goals = new GoalGraph(config.goals).all();
+  else {
+    if (!config.bundle) throw Error('Critique needs a goal bundle, goals array or engine');
+    const specs = read(resolve(dirname(configPath), config.bundle, 'goals.json'));
+    if (!Array.isArray(specs)) throw Error('Expected a goals.json array');
+    goals = new GoalGraph(specs.map(spec => goal(spec))).all();
+  }
+  const eligible = goals.filter(g => g.critique).sort((a, b) => a.id.localeCompare(b.id, 'en'));
+  if (!eligible.length) throw Error('Add a critique question to at least one goal');
+  const timeoutMs = config.agentTimeoutMs ?? 1200000;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw Error('Invalid agentTimeoutMs');
+  const adapter = normalizeAgent(structuredClone(config.agents?.reviewer ?? {type: 'codex'}), 'reviewer');
+  const reviewGoals = await Promise.all(eligible.map(async ({id, statement, critique, acceptance, state}) => {
+    const row = {id, statement, critique, acceptance, state};
+    if (config.engine) {
+      const signals = await config.engine.signals(id);
+      row.signals = {stalled: signals.stalled, drifting: signals.drift.drifting,
+        overdue: signals.followUp.overdueReview, gap: signals.quantity?.gap ?? null};
+    }
+    return row;
+  }));
+  const {source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history} = config;
+  if (history !== undefined && (typeof history !== 'string' || !history.trim())) throw Error('Expected a history directory');
+  const coverageEvery = config.coverageEvery ?? 3;
+  if (!Number.isSafeInteger(coverageEvery) || coverageEvery < 1) throw Error('coverageEvery must be a positive integer');
+  const definitions = Object.fromEntries(goals.map(g => [g.id, hashOf(g)]));
+  return {config: {source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, adapter, timeoutMs};
+}
+
+function reviewRecords(dir) {
+  return readdirSync(dir).filter(file => /^\d+\.json$/.test(file)).sort().map(file => read(join(dir, file)));
+}
+
+export function criterionHistory(root, reference) {
+  const parts = reference.split('#');
+  if (parts.length !== 2 || parts.some(p => !p)) throw Error('Expected GOAL#CRITERION');
+  const [goalId, entryId] = parts;
+  const entries = reviewRecords(join(root, 'reviews')).filter(r => r.goalId === goalId && Object.hasOwn(r.criteria ?? {}, entryId))
+    .map(r => ({sequence: r.sequence, at: r.at, revision: r.revision, scope:r.scope ?? {}, criterion: r.acceptance[entryId], ...r.criteria[entryId]}));
+  return {reference, latest: entries.at(-1) ?? null, entries};
+}
+
+function goalIndex(goals, prior, files, snapshots, scope) {
+  const changes = new Map();
+  const latest = new Map(prior.map(review => [review.goalId, review]));
+  const scopeHash = hashOf(scope);
+  const lastInScope = new Map(prior.filter(r => hashOf(r.scope ?? {}) === scopeHash).map(r => [r.goalId, r]));
+  return goals.map(g => {
+    const definition = hashOf([g.statement, g.critique, g.acceptance]);
+    const row = {id: g.id, statement: g.statement, critique: g.critique, definition, state: g.state, lastReview: null};
+    const last = latest.get(g.id);
+    if (last?.definition === definition) {
+      row.lastReview = digest(last);
+    }
+    const baseline = lastInScope.get(g.id);
+    if (baseline?.definition === definition && row.lastReview) {
+      const previous = join(snapshots, baseline.revision + '.json');
+      if (/^[a-f0-9]{64}$/.test(baseline.revision) && existsSync(previous)) {
+        if (!changes.has(baseline.revision)) {
+          const before = read(previous);
+          const paths = [...new Set([...Object.keys(before), ...Object.keys(files)])].filter(p => files[p] !== before[p]).sort();
+          changes.set(baseline.revision, {count: paths.length, paths: paths.slice(0, 50)});
+        }
+        row.lastReview.comparedRevision = baseline.revision;
+        row.lastReview.snapshotChanges = changes.get(baseline.revision);
+      }
+    }
+    if (g.signals) row.signals = g.signals;
+    return row;
+  });
+}
+
+function digest(review) {
+  return {sequence: review.sequence, at: review.at, revision: review.revision, scope:review.scope ?? {}, summary: review.summary, gap: review.gap, nextStep: review.nextStep};
+}
+
+async function ask(session, name, kind, data, fields, instruction) {
+  const {run, workspace, revision, adapter, timeoutMs} = session;
+  const dir = join(run, name);
+  mkdirSync(dir);
+  const responsePath = join(dir, 'response.json');
+  if (session.desktop === false) instruction += ' Desktop launches are disabled. Inspect the supplied files and evidence.';
+  const body = {kind, revision, workspace, responsePath, instruction, ...data};
+  const requestHash = hash(JSON.stringify(body));
+  const request = {...body, requestHash};
+  const schema = responseContract(requestHash, fields);
+  save(join(dir, 'request.json'), request);
+  save(join(dir, 'response-schema.json'), schema);
+  const prompt = instruction + '\nInspect only the supplied project snapshot. Keep it unchanged. Return JSON matching the response schema and copy requestHash verbatim.\n' + JSON.stringify(request);
+  await runAgent(adapter, request, schema, prompt, {cwd: workspace, dir, timeoutMs});
+  verify(workspace, session.files);
+  const response = read(responsePath);
+  // Older command reviewers return only a plan. Maintenance actions are routed below.
+  if (kind === 'critique-plan' && adapter.type === 'command' && response?.plan && response.goalProposals === undefined) response.goalProposals = [];
+  if (kind === 'critique-review' && adapter.type === 'command' && fields.criteria && response.criteria === undefined) {
+    response.criteria = Object.fromEntries(Object.keys(data.goal.acceptance).map(id => [id, {
+      demonstrated: null, unverified: 'Reviewer supplied no criterion-level assessment.', build: null, evidence: [],
+    }]));
+  }
+  validate(schema, response);
+  delete response.requestHash;
+  return response;
+}
+
+async function investigate(session, index, goalById, budget, first, reviewsDir, history) {
+  const reviews = [];
+  const seen = new Set();
+  let automatic = history.filter(review => review.mode !== 'manual').length;
+  while (reviews.length < budget && seen.size < index.length) {
+    const turn = reviews.length + 1;
+    const remaining = index.filter(row => !seen.has(row.id));
+    let choice, mode;
+    if (first && turn === 1) {
+      mode = 'manual';
+      choice = {goalId: first, reason: 'Requested by the user.', inspect: goalById.get(first).critique};
+    } else if ((automatic + 1) % session.coverageEvery === 0) {
+      mode = 'coverage';
+      const oldest = remaining.reduce((a, b) => (a.lastReview?.sequence ?? 0) <= (b.lastReview?.sequence ?? 0) ? a : b);
+      choice = {goalId: oldest.id, reason: 'Least recently reviewed eligible goal.', inspect: oldest.critique};
+    } else {
+      mode = 'model';
+      const eligibleIds = remaining.map(row => row.id);
+      choice = await ask(session, turn + '-select', 'critique-select', {index, eligibleIds},
+        selection(eligibleIds), 'Choose the eligible goal whose investigation is most likely to change the plan. Explain why now and what project evidence to inspect.');
+    }
+    const g = goalById.get(choice.goalId);
+    const focus = {...(session.item && {queueItem:session.item}), id: g.id, statement: g.statement, critique: g.critique, acceptance: g.acceptance};
+    const priorCriteria = Object.fromEntries(Object.entries(g.acceptance).flatMap(([id, statement]) => {
+      const byScope = new Map();
+      for (const review of history) {
+        if (review.goalId !== g.id || !Object.hasOwn(review.criteria ?? {}, id)) continue;
+        if (review.acceptance[id] !== statement) { byScope.clear(); continue; }
+        const key = hashOf(review.scope ?? {});
+        byScope.delete(key);
+        byScope.set(key, {revision: review.revision, scope: review.scope ?? {}, ...review.criteria[id]});
+      }
+      const records = [...byScope.values()];
+      return records.length ? [[id, {...records.pop(), otherScopes: records}]] : [];
+    }));
+    const result = await ask(session, turn + '-review', 'critique-review', {goal: focus, priorCriteria, choice, index},
+      criterionFields(g.acceptance), (session.item ? 'Investigate only the assigned queueItem and its expected outcome within this goal. ' : '') + 'Investigate the selected goal in the project files. Start with priorCriteria and the snapshot changes. For each acceptance entry record what the evidence demonstrates and what remains unverified. For text, cite exact excerpts by relative path. For inspected captures, cite their path, SHA-256 and a specific observation, including a timestamp for video. Claim only what you could inspect. Use null for an unknown build or absent demonstration. Name a build only when the evidence identifies it. Describe the material gap and a concrete next step, or use null for both if no material gap was found. Summarize the finding in one sentence. Set readyToPlan only when further eligible investigations are unlikely to change the plan.');
+    if ((result.gap === null) !== (result.nextStep === null)) throw Error('A material gap needs a next step');
+    const criteria = Object.values(result.criteria ?? {});
+    if (criteria.some(c => (!c.demonstrated && !c.unverified) || ((c.demonstrated || c.build) && !c.evidence.length))) throw Error('A criterion needs cited evidence for demonstrated behavior or an unverified question');
+    for (const {path, quote, sha256} of [...result.evidence, ...criteria.flatMap(c => c.evidence)]) {
+      if (!Object.hasOwn(session.files, path) || (sha256 !== undefined ? sha256 !== session.files[path] : !readFileSync(join(session.workspace, path), 'utf8').includes(quote))) {
+        throw Error('Critique evidence does not match the project snapshot: ' + path);
+      }
+    }
+    const row = index.find(item => item.id === g.id);
+    const sequence = history.length + turn;
+    const review = {...choice, mode, sequence, at: new Date().toISOString(), revision: session.revision,
+      scope:session.scope, definition: row.definition, critique: g.critique, acceptance: g.acceptance, ...result};
+    save(join(reviewsDir, String(sequence).padStart(12, '0') + '.json'), review);
+    row.lastReview = digest(review);
+    reviews.push(review);
+    seen.add(g.id);
+    if (mode !== 'manual') automatic++;
+    if (result.readyToPlan) break;
+  }
+  return reviews;
+}
+
+export async function reviewProfile(name, directory = process.cwd()) {
+  if (typeof name !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name)) throw Error('Expected a profile name containing letters, digits, underscores or hyphens');
+  const base = join(directory, 'mnmx', 'profiles', name);
+  const paths = [base + '.json', base + '.mjs'].filter(existsSync);
+  if (paths.length !== 1) throw Error('Expected one review profile at ' + base + '.json or .mjs');
+  const settings = await loadCritique(realpathSync(paths[0]));
+  try {
+    return (await runCritique(settings, {project: settings.config.source ? undefined : directory})).output;
+  } catch (error) {
+    if (error.message.startsWith('Process failed:')) error.message += '\nRetry with mnmx-harness review --profile ' + name;
+    throw error;
+  }
+}
+
+export async function critique(configFile, options = {}) {
+  const settings = await loadCritique(realpathSync(configFile));
+  try {
+    return (await runCritique(settings, options)).output;
+  } catch (error) {
+    if (error.message.startsWith('Process failed:')) error.message += '\nRetry the critique command with the same config and options.';
+    throw error;
+  }
+}
+
+export async function runCritique(settings, {goal: first = settings.config.goal, budget = settings.config.budget ?? 3, project: projectOption, history: historyOption, item, historyProject, desktop}, decideGoalChanges = false) {
+  if (!Number.isSafeInteger(budget) || budget < 1) throw Error('Review budget must be a positive integer');
+  const {config, base, eligible, adapter, timeoutMs} = settings;
+  const goalById = new Map(eligible.map(g => [g.id, g]));
+  if (first !== undefined && !goalById.has(first)) throw Error('Goal has no critique question or does not exist: ' + first);
+  if (!projectOption && !config.source) throw Error('Supply --project DIRECTORY or set source in the config');
+  const project = realpathSync(projectOption ?? resolve(base, config.source));
+  if (!statSync(project).isDirectory()) throw Error('Expected project directory');
+  const historyRoot = resolve(historyOption ?? (config.history ? resolve(base, config.history) : join(project, '.mnmx', 'critiques')));
+  mkdirSync(historyRoot, {recursive: true});
+  const root = realpathSync(historyRoot);
+  if (project === root || project.startsWith(root + sep)) throw Error('Use a dedicated critique history directory');
+  const release = lock(root);
+  let workspace;
+  try {
+    const identity = join(root, 'project.json');
+    if (!existsSync(identity)) save(identity, {project:historyProject ?? project});
+    if (read(identity).project !== (historyProject ?? project)) throw Error('Critique history belongs to a different project');
+    const reviewsDir = join(root, 'reviews');
+    mkdirSync(reviewsDir, {recursive: true});
+    const history = reviewRecords(reviewsDir);
+    const run = mkdtempSync(join(root, 'run-'));
+    workspace = realpathSync(mkdtempSync(join(tmpdir(), 'mnmx-critique-project-')));
+    // Keep whole-project edit detection for implementation loops that review a subset.
+    const baseline = (decideGoalChanges || item) && Object.keys(config.scope).length
+      ? projectManifest(project, root, config.scope.include) : null;
+    const {revision, files} = snapshotProject(project, workspace, root, config.scope);
+    const snapshots = join(root, 'snapshots');
+    mkdirSync(snapshots, {recursive: true});
+    const snapshot = join(snapshots, revision + '.json');
+    if (!existsSync(snapshot)) save(snapshot, files);
+    const index = goalIndex(eligible, history, files, snapshots, config.scope);
+    const session = {item, desktop, scope: config.scope, coverageEvery: config.coverageEvery, run, workspace, revision, files, adapter, timeoutMs};
+    save(join(run, 'index.json'), index);
+    const reviews = await investigate(session, index, goalById, budget, first, reviewsDir, history);
+    const goalIds = reviews.map(r => r.goalId);
+    const result = await ask(session, 'plan', 'critique-plan', {index, reviews}, synthesis(goalIds),
+      'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.');
+    const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
+    const steps = [...result.plan, ...result.goalProposals];
+    if (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id)))) {
+      throw Error('Plan actions must address reviewed material gaps');
+    }
+    const plan = [];
+    const goalProposals = [...result.goalProposals];
+    const maintenanceId = maintainProjectGoals().id;
+    for (const step of result.plan) {
+      if (step.goals.includes(maintenanceId)) goalProposals.push(step);
+      else plan.push(step);
+    }
+    const output = {revision, reviewedGoals: goalIds, summary: result.summary, plan, goalProposals, run};
+    if (decideGoalChanges && goalById.get(maintenanceId)?.state === 'active' && goalProposals.length) {
+      const decision = await ask(session, 'goal-decision', 'critique-goal-decision', {goalProposals, reviews, plan},
+        goalDecision(goalProposals),
+        'Decide whether one proposed goal revision is worth implementing this turn. Compare it with the existing commitments, cited evidence, and independent implementation work. Prefer stable goals. Accept only a specific change that would materially improve a decision and warrants the turn. Implementation failures or wording preferences alone are insufficient. Return its zero-based proposalIndex and the exact goal IDs to add, revise or remove, including any dependent definitions that need edits. To defer all proposals, return null and an empty list. Record the reason.');
+      if ((decision.proposalIndex === null) !== (decision.affectedGoalIds.length === 0)) throw Error('An accepted proposal must name affected goal IDs and a deferral must name none');
+      output.goalDecision = decision;
+    }
+    save(join(run, 'plan.json'), output);
+    return {output, files:baseline ?? files, history: root, explicitPaths:config.scope.include};
+  } finally {
+    try { if (workspace) rmSync(workspace, {recursive: true, force: true}); }
+    finally { release(); }
+  }
+}

@@ -1,0 +1,179 @@
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {goal} from '@mnmx/engine';
+import {runAgent} from './agents.mjs';
+import {normalizeAgent} from './contracts.mjs';
+import {implementation, responseContract, validate} from './critique-contracts.mjs';
+import {changesSinceReview} from './critique-project.mjs';
+import {loadCritique, runCritique} from './critique.mjs';
+import {argv, execute} from './process.mjs';
+import {hash, lock, read, save} from './storage.mjs';
+
+function loadProjectSettings(configFile, directory) {
+  if (configFile) {
+    const path = realpathSync(configFile);
+    return loadCritique(path);
+  }
+  for (const name of ['critique.config.mjs', 'critique.json', 'scripts/critique.config.mjs', 'mnmx-harness.json']) {
+    const path = join(directory, name);
+    if (existsSync(path)) return loadCritique(path);
+  }
+  const defaults = {version: 1, source: '.'};
+  if (existsSync(join(directory, 'goals', 'goals.json'))) defaults.bundle = 'goals';
+  else defaults.goals = [goal({
+    id: 'project.behavior', statement: 'The project delivers the behavior it promises its users.',
+    owner: 'role:maintainer', nextReview: {on: 'next loop turn'},
+    critique: 'Trace a documented use case through its implementation and tests. Which concrete gap matters most to a user, and how could a small change be verified?',
+  })];
+  return loadCritique(join(directory, 'critique.json'), defaults);
+}
+
+export async function checkProject(command, project, dir, timeoutMs) {
+  const checkDir = join(dir, 'check');
+  mkdirSync(checkDir);
+  try {
+    await execute(command, {cwd: project, dir: checkDir, timeoutMs});
+    return null;
+  } catch (error) {
+    const exitPath = join(checkDir, 'exit.json');
+    if (!existsSync(exitPath)) throw error;
+    const {code, signal, error: cause} = read(exitPath);
+    // Interruptions and launch failures end the loop. A failed or timed-out check
+    // can give the builder evidence about the implementation.
+    const failedCheck = !cause && !signal && Number.isInteger(code) && code !== 0;
+    if (!failedCheck && cause !== 'timeout') throw error;
+    return {reason: error.message, command, code, signal, cause, directory: checkDir,
+      stdoutTail: readFileSync(join(checkDir, 'stdout.log'), 'utf8').slice(-4000),
+      stderrTail: readFileSync(join(checkDir, 'stderr.log'), 'utf8').slice(-4000)};
+  }
+}
+
+async function verifyGoalChanges(before, loadSettings, acceptedIds) {
+  try {
+    const {definitions: after} = await loadSettings();
+    const ids = new Set([...Object.keys(before), ...Object.keys(after)]);
+    const changed = [...ids].filter(id => before[id] !== after[id]);
+    const unexpected = changed.filter(id => !acceptedIds.includes(id));
+    if (unexpected.length) return {reason: 'Restore goal definitions outside the accepted change: ' + unexpected.join(', ')};
+    const missing = acceptedIds.filter(id => !changed.includes(id));
+    if (missing.length) return {reason: 'Accepted goal revisions still missing: ' + missing.join(', ')};
+    return null;
+  } catch (error) {
+    return {reason: 'Cannot verify the current goal graph: ' + error.message};
+  }
+}
+
+export async function implement(settings, builder, project, review, turn, maxRepairs, loadSettings) {
+  const {output, files, history} = review;
+  const root = join(output.run, 'implementation');
+  const decision = output.goalDecision;
+  const accepted = decision?.proposalIndex != null;
+  const action = accepted ? output.goalProposals[decision.proposalIndex] : review.repairAction ?? output.plan[0];
+  const scope = accepted
+    ? 'Apply only the accepted goal revision to the listed goal IDs. Verify the definition and its references now. Outcomes due in the future can remain pending.'
+    : 'Work within the current goal definitions and acceptance criteria. Preserve them on this turn.';
+  const findings = read(join(output.run, 'plan', 'request.json')).reviews.filter(r => action.goals.includes(r.goalId));
+  const command = settings.config.loopCheck && argv(settings.config.loopCheck, {node: process.execPath, workspace: project});
+  const instructions = 'Respect existing user edits, project conventions, and the scope of the action. Leave changes in the working tree without committing, staging, pushing or deploying. Run the relevant local verification described by the plan. Report exactly what you ran and its result. Set verified to false if verification failed or could not be performed.';
+  if (changesSinceReview(project, history, files, review.explicitPaths).length) throw Error('Project files changed during critique. Start a fresh turn.');
+
+  let previousFailure = review.previousFailure;
+  for (let repair = 0; ; repair++) {
+    const dir = repair === 0 ? root : join(root, 'repair-' + repair);
+    mkdirSync(dir);
+    const task = previousFailure
+      ? 'Recover from the previous verification failure. Inspect the existing edits and failure evidence, fix the cause within the original action, and rerun verification.'
+      : 'Implement the selected action in the current project.';
+    const instruction = task + ' ' + scope + ' ' + (review.verify
+      ? 'Leave edits in the worktree. MNMX runs the registered verification commands. Leave all verifier launches to MNMX. Report implementation readiness in verified and explain any remaining issue in verification.'
+      : instructions) + (review.desktop === false ? ' Desktop launches are disabled for this project.' : '');
+    const body = {kind: 'critique-implement', turn, attempt: repair + 1, workspace: project, revision: output.revision,
+      action, findings, ...(review.item && {queueItem:review.item}), instruction, responsePath: join(dir, 'response.json'), ...(accepted && {goalDecision: decision}), ...(previousFailure && {previousFailure})};
+    const requestHash = hash(JSON.stringify(body));
+    const request = {...body, requestHash};
+    const schema = responseContract(requestHash, implementation);
+    save(join(dir, 'request.json'), request);
+    save(join(dir, 'response-schema.json'), schema);
+    const prompt = instruction + '\nReturn JSON matching the schema and copy requestHash verbatim.\n' + JSON.stringify(request);
+    await runAgent(builder, request, schema, prompt, {cwd: project, dir, timeoutMs: settings.timeoutMs});
+    const response = read(body.responsePath);
+    validate(schema, response);
+    let checkFailure = (response.verified || review.verify) && command ? await checkProject(command, project, dir, settings.timeoutMs) : null;
+    if ((response.verified || review.verify) && !checkFailure) {
+      checkFailure = await verifyGoalChanges(settings.definitions, loadSettings, decision?.affectedGoalIds ?? []);
+    }
+    const changed = changesSinceReview(project, history, files, review.explicitPaths);
+    const result = {action, attempts: repair + 1, summary: response.summary, verification: response.verification, changed};
+    if (review.verify && !checkFailure && changed.length) {
+      const evidence = await review.verify(dir);
+      result.evidence = evidence;
+      if (evidence.failure) checkFailure = {reason:evidence.failure, evidence};
+      else if (evidence.remaining.length) return {...result, status:'pending', reason:'Awaiting evidence: '+evidence.remaining.join(', ')};
+    }
+    if (response.verified && !checkFailure) {
+      if (!changed.length) return {...result, status: 'blocked', reason: 'Implementation produced no change to the reviewed project files.'};
+      return {...result, status: 'implemented'};
+    }
+    const reason = checkFailure?.reason ?? response.verification;
+    previousFailure = {reason, summary: response.summary, verification: response.verification, changed, check: checkFailure};
+    save(join(dir, 'verification-failure.json'), previousFailure);
+    if (repair >= maxRepairs) return {...result, status: 'blocked', reason};
+  }
+}
+
+export async function critiqueLoop(configFile, {turns, goal: first, project: projectOption, maxRepairs: repairOption, ...options} = {}) {
+  if (!Number.isSafeInteger(turns) || turns < 1) throw Error('--turns must be a positive integer');
+  const project = realpathSync(projectOption ?? process.cwd());
+  if (!statSync(project).isDirectory()) throw Error('Expected a project directory');
+  const initialized = join(project, 'mnmx', 'loop.json');
+  if (existsSync(initialized)) {
+    if (configFile && realpathSync(resolve(configFile)) !== realpathSync(initialized)) {
+      throw Error('This project uses a shared loop queue. Put reviewer, builder and check settings in mnmx/loop.json and rerun without a separate config.');
+    }
+    const {projectLoop} = await import('./project-loop.mjs');
+    return projectLoop(project, {turns, goal:first, maxRepairs:repairOption, ...options});
+  }
+  const loadSettings = () => loadProjectSettings(configFile, project);
+  const settings = await loadSettings();
+  const {config} = settings;
+  const maxRepairs = repairOption ?? config.maxRepairs ?? 2;
+  if (!Number.isSafeInteger(maxRepairs) || maxRepairs < 0) throw Error('maxRepairs must be a nonnegative integer');
+  const builder = normalizeAgent(structuredClone(config.agents?.builder ?? {type: 'codex'}), 'builder');
+  if (config.loopCheck !== undefined) argv(config.loopCheck, {});
+  const root = join(project, '.mnmx', 'loops');
+  mkdirSync(root, {recursive: true});
+  const release = lock(root);
+  try {
+    const run = mkdtempSync(join(root, 'run-'));
+    const report = {run, project, requestedTurns: turns, maxRepairs, turns: [], status: 'completed'};
+    for (let turn = 1; turn <= turns; turn++) {
+      const entry = {turn};
+      let review;
+      try {
+        const current = turn === 1 ? settings : await loadSettings();
+        const turnSettings = {...settings, eligible: current.eligible, definitions: current.definitions};
+        review = await runCritique(turnSettings, {...options, project, goal: turn === 1 ? first : undefined}, true);
+        entry.critique = review.output.run;
+        entry.reviewedGoals = review.output.reviewedGoals;
+        entry.goalProposals = review.output.goalProposals;
+        if (review.output.goalDecision) entry.goalDecision = review.output.goalDecision;
+        if (entry.goalDecision?.proposalIndex != null || review.output.plan.length) {
+          Object.assign(entry, await implement(turnSettings, builder, project, review, turn, maxRepairs, loadSettings));
+        }
+        else entry.status = entry.goalProposals.length ? 'proposed' : 'no-action';
+      } catch (error) {
+        entry.status = 'blocked';
+        entry.reason = String(error.message ?? error);
+        if (review) entry.changed = changesSinceReview(project, review.history, review.files, review.explicitPaths);
+      }
+      report.turns.push(entry);
+      save(join(run, 'turn-' + turn + '.json'), entry);
+      if (entry.status === 'blocked') {
+        report.status = 'blocked';
+        break;
+      }
+    }
+    save(join(run, 'result.json'), report);
+    return report;
+  } finally { release(); }
+}

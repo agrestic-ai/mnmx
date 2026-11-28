@@ -1,6 +1,6 @@
 import {readFileSync,existsSync,realpathSync} from 'node:fs';
 import {resolve,join,relative,isAbsolute} from 'node:path';
-import {goal,GoalGraph,Engine,MemoryStore,KeyRing,ed25519Signer,attest,acceptanceInput} from '@agrestic/engine';
+import {goal,GoalGraph,Engine,MemoryStore,KeyRing,ed25519Signer,attest,acceptanceInput} from '@mnmx/engine';
 import {read,hash,manifest} from './storage.mjs';
 import {argv} from './process.mjs';
 import {emptyScope,validateScope,assertScopeGates} from './scope.mjs';
@@ -35,6 +35,7 @@ export function normalize(input,base){
  c.repairStrategy??='targeted';if(!['targeted','failure-class'].includes(c.repairStrategy))throw Error('Invalid repairStrategy: expected targeted or failure-class');
  if(c.repairNetworkAccess===undefined)c.repairNetworkAccess=false;if(typeof c.repairNetworkAccess!=='boolean')throw Error('repairNetworkAccess must be boolean');
  for(const key of ['maxRepairs','agentTimeoutMs','checkTimeoutMs'])if(!Number.isSafeInteger(c[key])||c[key]<(key==='maxRepairs'?0:1))throw Error('Invalid '+key);
+ if(c.reviewDispositions!==undefined && typeof c.reviewDispositions!=='boolean')throw Error('reviewDispositions must be boolean');
  if(c.reviewerProbes){
   const p=c.reviewerProbes;
   if(typeof p!=='object'||typeof p.original!=='string')throw Error('reviewerProbes.original directory required');
@@ -72,17 +73,44 @@ export function normalize(input,base){
   });
  }
 
- for(const role of ['builder','reviewer']){
-  const a=c.agents?.[role];if(!a||!['codex','command'].includes(a.type))throw Error('agents.'+role+' requires codex or command adapter');
-  if(a.type==='command'){argv(a.command,{});if(!a.command.some(x=>x.includes('{request}')))throw Error('Command adapter requires {request}');}
-  else{a.executable??='codex';a.model??=role==='builder'?'gpt-6.1-terra':'gpt-6.1-sol';if(typeof a.executable!=='string'||typeof a.model!=='string')throw Error('Invalid codex adapter');}
+ // Command builders can run offline. Only add a provider to those runs when configured.
+ const runtimes=['codex','pi','claude'];
+ const builder=c.agents?.builder;
+ if(c.agents?.orchestrator===undefined&&(runtimes.includes(builder?.type)||builder?.subagents===true)){
+  c.agents.orchestrator={type:'codex'};
+  if(builder.type==='codex')c.agents.orchestrator.executable=builder.executable;
  }
+ for(const role of ['builder','reviewer','orchestrator']){
+  if(role==='orchestrator'&&(c.agents[role]===undefined||c.agents[role]===false))continue;
+  normalizeAgent(c.agents?.[role],role);
+ }
+ if(builder.subagents&&!c.agents.orchestrator)throw Error('agents.builder.subagents requires an orchestrator');
  return c;
+}
+export function normalizeAgent(a,role){
+  if(!a||!['codex','pi','claude','command'].includes(a.type))throw Error('agents.'+role+' requires a codex, pi, claude or command adapter');
+  if(a.repeatToolLimit !== undefined && (role !== 'reviewer' || a.type !== 'pi' || !Number.isSafeInteger(a.repeatToolLimit) || a.repeatToolLimit < 2)) throw Error('repeatToolLimit requires a Pi reviewer and an integer of at least 2');
+  if(role==='builder'){
+   if(a.subagents!==undefined&&typeof a.subagents!=='boolean')throw Error('agents.builder.subagents must be boolean');
+   if(a.subagentPrompt!==undefined&&typeof a.subagentPrompt!=='string')throw Error('agents.builder.subagentPrompt must be a string');
+  }else if(a.subagents!==undefined||a.subagentPrompt!==undefined){
+   throw Error('Subagent options belong under agents.builder');
+  }
+  if(a.type==='command'){argv(a.command,{});if(!a.command.some(x=>x.includes('{request}')))throw Error('Command adapter requires {request}');}
+  else{
+   a.executable??=a.type;
+   if(a.type==='codex')a.model??=role==='builder'?'gpt-6.1-terra':'gpt-6.2-sol';
+   if(typeof a.executable!=='string'||!a.executable.trim()||(a.model!==undefined&&(typeof a.model!=='string'||!a.model.trim())))throw Error('Invalid '+a.type+' adapter');
+  }
+ return a;
 }
 const string={type:'string'};
 export function responseSchema(kind,options={}){
  const fields={requestHash:options.requestHash?{type:'string',const:options.requestHash}:string,summary:string};
+ if(kind==='coordinate')fields.nextTask={type:['string','null']};
+ if(kind==='plan')fields.plan={type:'array',items:string,minItems:1};
  if(kind==='review'){fields.verdict={type:'string',enum:['pass','fail']};fields.findings={type:'array',items:{type:'object',additionalProperties:false,properties:Object.fromEntries(['goalId','entryId','requirementQuote','expected','observed','scopeJustification'].map(k=>[k,string])),required:['goalId','entryId','requirementQuote','expected','observed','scopeJustification']}};}
+ if(kind==='review'&&options.failedCaseIds?.length)fields.dispositions={type:'array',items:{type:'object',additionalProperties:false,required:['caseId','compliant','reason'],properties:{caseId:{type:'string',enum:options.failedCaseIds},compliant:{type:'boolean'},reason:string}}};
  if(kind==='review'&&options.probes){const f=fields.findings.items;f.properties.classification={type:'string',enum:['explicit','ambiguous','out-of-scope']};f.properties.probe={type:['string','null']};f.required.push('classification','probe');}
  if(kind==='review'&&options.scope){const f=fields.findings.items;f.properties.scope={type:'object',additionalProperties:false,properties:{expectationId:{type:'string',pattern:'^[-A-Za-z0-9_.:]{1,160}$'},expectation:string,basis:{type:'string',enum:['requirement','probe-assumption','original-defect']},newExpectationReason:{type:['string','null']},reconsiderationReason:{type:['string','null']}},required:['expectationId','expectation','newExpectationReason','reconsiderationReason','basis']};f.required.push('scope');}
  if(kind==='review'&&options.goals!==undefined){
@@ -99,10 +127,22 @@ export function responseSchema(kind,options={}){
  return {type:'object',additionalProperties:false,properties:fields,required:Object.keys(fields)};
 }
 export function validateResponse(request,response,goals){
- const fields=Object.keys(responseSchema(request.kind,{probes:!!request.probes}).properties);
+ const fields=Object.keys(responseSchema(request.kind,{failedCaseIds:request.failedCaseIds,probes:!!request.probes}).properties);
  if(!response||typeof response!=='object'||Object.keys(response).some(k=>!fields.includes(k))||response.requestHash!==request.requestHash||typeof response.summary!=='string'||!response.summary.trim())throw Error('Invalid or unbound agent response');
+ if(request.kind==='coordinate'&&response.nextTask!==null&&(typeof response.nextTask!=='string'||!response.nextTask.trim()))throw Error('Expected an implementor assignment or null');
+ if(request.kind==='plan'&&(!Array.isArray(response.plan)||!response.plan.length||response.plan.some(step=>typeof step!=='string'||!step.trim())))throw Error('Expected a nonempty implementation plan with nonblank steps');
  if(request.kind==='review'){
   if(!['pass','fail'].includes(response.verdict)||!Array.isArray(response.findings)||(response.verdict==='pass')!==(response.findings.length===0))throw Error('Invalid review verdict/findings');
+  if(request.failedCaseIds?.length){
+   const pending=new Set(request.failedCaseIds);
+   if(!Array.isArray(response.dispositions))throw Error('Missing visible case dispositions');
+   for(const d of response.dispositions){
+    if(!d||!pending.delete(d.caseId)||typeof d.compliant!=='boolean'||typeof d.reason!=='string'||!d.reason.trim())throw Error('Invalid visible case disposition');
+    const row=request.results.find(r=>r.id===d.caseId);
+    if(!d.compliant&&!response.findings.some(f=>f.goalId===row.goalId&&f.entryId===row.entryId))throw Error('Noncompliant case needs a mapped finding: '+d.caseId);
+   }
+   if(pending.size)throw Error('Missing dispositions for '+[...pending].join(', '));
+  }
   for(const f of response.findings){if(request.probes&&(!['explicit','ambiguous','out-of-scope'].includes(f.classification)||(typeof f.probe!=='string'&&f.probe!==null)))throw Error('Probe finding needs classification and probe');for(const k of ['goalId','entryId','requirementQuote','expected','observed','scopeJustification'])if(typeof f[k]!=='string'||!f[k].trim())throw Error('Finding missing '+k);const g=goals.find(g=>g.id===f.goalId);if(!g||typeof g.acceptance[f.entryId]!=='string'||!g.acceptance[f.entryId].includes(f.requirementQuote))throw Error('Finding does not cite exact acceptance text');}
  }
 }

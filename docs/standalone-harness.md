@@ -1,9 +1,9 @@
 # Standalone reconstruction harness
 
-`@agrestic/harness` runs a build → check → review → repair sequence from a project
-configuration. It launches the configured builder and reviewer executables
+`@mnmx/harness` runs a plan → build → check → review → repair sequence from a project
+configuration. It launches the configured orchestrator, builder, and reviewer executables
 itself, retains attempts and process evidence, and resumes interrupted runs.
-It is separate from `@agrestic/engine`'s `agrestic read/check/submit` CLI and from
+It is separate from `@mnmx/engine`'s `mnmx read/check/submit` CLI and from
 the historical filesystem-handoff drivers in `scripts/testbed`.
 
 The package source and detailed runtime contract are in
@@ -35,17 +35,17 @@ unresolved Unicode finding; they are not reported as fully accepted artifacts.
 
 ## Run from another project
 
-Install the harness into that project's dependencies. For the Codex adapter,
-install and authenticate the `codex` executable and select models the account
-can use. The adapter launches fresh sessions; this chat is not required to
-coordinate them. Other runtimes can implement the command adapter contract.
+Install the harness into that project's dependencies. Choose `codex`, `pi`, or `claude`
+independently for each role. Install and authenticate the corresponding CLIs.
+The harness launches a fresh session for each stage. Other runtimes can
+implement the command adapter contract.
 
 Prepare a source-free goals bundle, independent visible and held-out probes,
 and a config. Paths inside the config resolve relative to the config file.
 Then, from the target project:
 
 ```sh
-npx --no-install agrestic-harness run reconstruction/harness.json --output reconstruction/runs/first
+npx --no-install mnmx-harness run reconstruction/harness.json --output reconstruction/runs/first
 ```
 
 The output directory must be new. The harness performs the bounded live sequence
@@ -53,13 +53,13 @@ and evaluates the preserved artifacts with held-out checks afterward. To inspect
 or continue that run:
 
 ```sh
-npx --no-install agrestic-harness status reconstruction/runs/first
-npx --no-install agrestic-harness resume reconstruction/runs/first
-npx --no-install agrestic-harness report reconstruction/runs/first
+npx --no-install mnmx-harness status reconstruction/runs/first
+npx --no-install mnmx-harness resume reconstruction/runs/first
+npx --no-install mnmx-harness report reconstruction/runs/first
 ```
 
 After a separate compatibility evaluation, attach its target summary with
-`agrestic-harness attach-diagnostics RUN_DIRECTORY SUITE TARGET_SUMMARY.json`.
+`mnmx-harness attach-diagnostics RUN_DIRECTORY SUITE TARGET_SUMMARY.json`.
 The status and report commands show the final gate verdict, supplemental failures
 and infrastructure outcomes together. Each attempt retains its own measurements.
 See the [input format and reporting rules](../packages/harness/README.md#reporting-supplemental-compatibility-results).
@@ -89,7 +89,9 @@ explicit exclusions; a large test count does not establish full equivalence.
 
 ## Evidence boundaries
 
-The first build receives the requirements. Repairs receive visible check
+The orchestrator plans from the requirements. The builder implements the plan directly
+by default. With `agents.builder.subagents` enabled, the orchestrator manages
+implementation and assigns edits to workers using the builder model. Repairs receive visible check
 failures and scoped reviewer findings. Held-out results are measured after the
 live sequence and do not feed those repairs. Every attempt remains available
 for same-case repair and regression comparisons.

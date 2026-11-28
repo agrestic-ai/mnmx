@@ -19,7 +19,7 @@ establish that a feature is present.
 - **Replay:** rebuild from existing goals, measure, evaluate, then refine gaps.
   Read [replay.md](references/replay.md).
 - **Bootstrap and replay:** do both in order.
-- **Standalone build/review/repair:** run the installed `@agrestic/harness` with
+- **Standalone build/review/repair:** run the installed `@mnmx/harness` with
   automatic fresh builder and reviewer sessions. Read
   [standalone.md](references/standalone.md) for packaging the goals and checks,
   configuring adapters, and running from the target project.
@@ -63,7 +63,7 @@ free unless they are themselves requirements. Do not make an existing defect
 normative because a test or implementation reproduces it.
 
 Prefer the repo's own goal format. For a new format, readable Markdown is
-enough; do not introduce Agrestic or another engine just to use this skill.
+enough; do not introduce mnmx or another engine just to use this skill.
 Keep goal IDs stable and separate mechanical acceptance from qualitative review.
 A goal says what must be true and how a harness could observe it, without
 embedding the old implementation.

@@ -1,14 +1,14 @@
 # Driving the engine from a harness
 
-Agrestic is headless. A harness (a CI job, an agent loop, a bot) owns attention
+mnmx is headless. A harness (a CI job, an agent loop, a bot) owns attention
 and execution; the engine owns goals, evidence and history. A project can call
 the API directly or expose its harness through the optional
-[`agrestic` CLI](cli.md). The CLI loads project configuration and calls the
+[`mnmx` CLI](cli.md). The CLI loads project configuration and calls the
 same engine methods; it does not schedule or run an agent. The harness makes
 three calls.
 
 ```typescript
-import { Engine, GitStore, KeyRing, ed25519Signer, attest } from "@agrestic/engine";
+import { Engine, GitStore, KeyRing, ed25519Signer, attest } from "@mnmx/engine";
 import goals from "./goals/index.ts"; // the goal files in force at the base revision
 
 const trust = new KeyRing()
@@ -132,7 +132,7 @@ multi-goal request, result records follow the requested target order.
 - `series` and `signals` read trajectories, velocity, gaps, noise bands, ratchet
   proposals, friction, sizing, calibration and follow-ups out of the records;
   `signals(goal).rollup` lists the goals serving it that need attention.
-- `lockfile` resolves what goes in `agrestic.lock`; `loosenings` diffs two
+- `lockfile` resolves what goes in `mnmx.lock`; `loosenings` diffs two
   resolutions, or two lockfile entries, and `engine.loosenings` two goal sets.
 - Use `store.input(id)` with a record's input reference to replay a verdict.
   `attestationId(envelope)` gives the signed envelope's address, and
@@ -186,7 +186,7 @@ const claim = await engine.claim({
 // After doing the work privately, submit with scope: "pipes" and a new requestId.
 ```
 
-Import `goal` from `@agrestic/engine`. Omitted `dependsOn` means no
+Import `goal` from `@mnmx/engine`. Omitted `dependsOn` means no
 prerequisites. Lists must contain distinct valid goal ids; the loaded graph
 refuses missing goals and cycles. `engine.graph.dependencies(id)` and
 `engine.graph.dependents(id)` expose direct links in either direction.
@@ -289,7 +289,7 @@ await engine.judge({
 });
 ```
 
-Import `judgeIdentity` from `@agrestic/engine`. The definition revision identifies
+Import `judgeIdentity` from `@mnmx/engine`. The definition revision identifies
 the shared judge, not the goal. The harness supplies this revision; the engine
 checks the judge id and the goal's scale, but does not verify git provenance or
 execute a model. Operators omit `judge` to record their own assessment.

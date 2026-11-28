@@ -46,7 +46,7 @@ export async function executeProbe(source,target,dir,config){
  catch(e){result={status:'invalid',detail:e.message};}
  save(join(dir,'observation.json'),result);return result;
 }
-async function repeated(source,target,dir,config){
+export async function repeated(source,target,dir,config){
  const observations=[];for(let i=0;i<config.repetitions;i++)observations.push(await executeProbe(source,target,join(dir,String(i)),config));
  const statuses=new Set(observations.map(x=>x.status));const status=statuses.size===1?observations[0].status:'flaky';
  return {status,observations};
