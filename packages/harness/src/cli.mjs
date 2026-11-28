@@ -18,7 +18,7 @@ async function execute([command, ...args]) {
   if (command === 'critique' || command === 'loop') {
     const {positionals, values} = parseArgs({args, allowPositionals: true, options: {
       goal: {type: 'string'}, budget: {type: 'string'}, project: {type: 'string'}, history: {type: 'string'},
-      ...(command === 'loop' ? {turns: {type: 'string'}, 'max-repairs': {type: 'string'}} : {})
+      ...(command === 'loop' ? {turns: {type: 'string'}, 'max-repairs': {type: 'string'}} : {'plan-input-token-limit': {type:'string'}})
     }});
     if (values.budget !== undefined) values.budget = Number(values.budget);
     if (command === 'loop') {
@@ -29,7 +29,9 @@ async function execute([command, ...args]) {
       return {result: loop, exitCode: loop.status === 'completed' ? 0 : 1};
     }
     if (positionals.length !== 1) throw Error('Expected one critique config. See mnmx-harness --help.');
-    return {result: await critique(positionals[0], values)};
+    const {'plan-input-token-limit': limit, ...options} = values;
+    if (limit !== undefined) options.planInputTokenLimit = limit.trim() ? Number(limit) : NaN;
+    return {result: await critique(positionals[0], options)};
   }
   switch (command) {
     case 'review':

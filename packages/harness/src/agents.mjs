@@ -13,7 +13,7 @@ export function saveResponse(path, response) {
  }
 }
 
-export async function runAgent(adapter, request, schema, prompt, {cwd, dir, timeoutMs}) {
+export async function runAgent(adapter, request, schema, prompt, {cwd, dir, timeoutMs, onUsage}) {
  const {kind, workspace, bundle, responsePath} = request;
  if (kind.startsWith('critique-')) {
    channel('mnmx.cli.progress').publish({stage: kind, turn: request.turn, attempt: request.attempt, directory: dir});
@@ -91,11 +91,22 @@ export async function runAgent(adapter, request, schema, prompt, {cwd, dir, time
   return typeof result.session_id === 'string' ? [result.session_id] : [];
  } else if (adapter.type === 'codex') {
   const sessions = [];
+  let usage = null, incomplete = false;
   for (const line of output.split('\n')) {
    let event;
    try { event = JSON.parse(line); } catch { continue; }
-   if (event.type === 'thread.started' && typeof event.thread_id === 'string') sessions.push(event.thread_id);
+   if (onUsage && event?.type === 'turn.completed') {
+    const {input_tokens: inputTokens, cached_input_tokens: cachedInputTokens, output_tokens: outputTokens} = event.usage ?? {};
+    if ([inputTokens, cachedInputTokens, outputTokens].every(n => Number.isSafeInteger(n) && n >= 0) && cachedInputTokens <= inputTokens) {
+     usage ??= {inputTokens:0, cachedInputTokens:0, outputTokens:0};
+     usage.inputTokens += inputTokens;
+     usage.cachedInputTokens += cachedInputTokens;
+     usage.outputTokens += outputTokens;
+    } else incomplete = true;
+   }
+   if (event?.type === 'thread.started' && typeof event.thread_id === 'string') sessions.push(event.thread_id);
   }
+  onUsage?.(incomplete ? null : usage);
   return sessions;
  }
  return [];

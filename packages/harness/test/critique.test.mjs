@@ -211,3 +211,49 @@ test('recurring profile carries criterion evidence and scoped changes across rev
   assert.equal(result.latest.revision, second.revision);
   assert.equal(result.latest.evidence[0].path, 'setup.md');
 });
+
+test('standalone critique counts Codex turns by stage and checks the threshold before planning', t => {
+  const f = fixture(t);
+  const executable = join(f.root, 'codex.mjs');
+  writeFileSync(executable, `#!/usr/bin/env node
+import {readFileSync, writeFileSync} from 'node:fs';
+import {dirname, join} from 'node:path';
+const path = process.argv[process.argv.indexOf('--output-last-message') + 1];
+const {kind, requestHash} = JSON.parse(readFileSync(join(dirname(path), 'request.json')));
+const responses = {
+  'critique-select': {goalId:'a', reason:'First goal.', inspect:'setup.md'},
+  'critique-review': {summary:'Clear.', evidence:[{path:'setup.md', quote:'Set CONFIG'}], gap:null, nextStep:null, readyToPlan:true},
+  'critique-plan': {summary:'Complete.', plan:[], goalProposals:[]}
+};
+writeFileSync(path, JSON.stringify({requestHash, ...responses[kind]}));
+for (const input_tokens of [4, 6]) console.log(JSON.stringify({type:'turn.completed',
+  usage:{input_tokens, cached_input_tokens:2, output_tokens:1}}));
+`, {mode:0o755});
+  writeFileSync(f.config, JSON.stringify({...read(f.config), agents:{reviewer:{type:'codex', executable}}}));
+  const invoke = limit => JSON.parse(execFileSync(process.execPath, [cli, 'critique', f.config, '--plan-input-token-limit', limit]));
+  const deferred = invoke('20');
+  assert.equal(deferred.reason, 'input-token-limit');
+  assert.equal(deferred.synthesis, 'deferred');
+  assert.equal(deferred.reviews[0].goalId, 'a');
+  assert.deepEqual(deferred, read(join(deferred.run, 'review.json')));
+  assert.equal(existsSync(join(deferred.run, 'plan')), false);
+  assert.deepEqual(deferred.usage.total, {inputTokens:20, cachedInputTokens:8, outputTokens:4});
+  const planned = invoke('21');
+  assert.deepEqual(planned.usage.stages.map(s => s.stage), ['1-select', '1-review', 'plan']);
+  for (const stage of planned.usage.stages) assert.deepEqual(stage.tokens, {inputTokens:10, cachedInputTokens:4, outputTokens:2});
+  assert.deepEqual(planned.usage.total, {inputTokens:30, cachedInputTokens:12, outputTokens:6});
+});
+
+test('a profile with a planning threshold preserves the review when usage is unavailable', t => {
+  const f = fixture(t);
+  const profiles = join(f.project, 'mnmx/profiles');
+  mkdirSync(profiles, {recursive:true});
+  writeFileSync(join(profiles, 'limited.json'), JSON.stringify({...read(f.config), source:'../..', bundle:'../../../bundle',
+    goal:'a', budget:1, planInputTokenLimit:100}));
+  const result = JSON.parse(execFileSync(process.execPath, [cli, 'review', '--profile', 'limited'], {cwd:f.project}));
+  assert.equal(result.reason, 'usage-unavailable');
+  assert.equal(result.usage.total, null);
+  assert.deepEqual(result.usage.stages, [{stage:'1-review', kind:'critique-review', tokens:null}]);
+  assert.equal(existsSync(join(result.run, 'plan')), false);
+  assert.equal(f.records().length, 1);
+});

@@ -50,12 +50,12 @@ export async function critiqueSettings(configPath, config) {
     }
     return row;
   }));
-  const {source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history} = config;
+  const {source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit} = config;
   if (history !== undefined && (typeof history !== 'string' || !history.trim())) throw Error('Expected a history directory');
   const coverageEvery = config.coverageEvery ?? 3;
   if (!Number.isSafeInteger(coverageEvery) || coverageEvery < 1) throw Error('coverageEvery must be a positive integer');
   const definitions = Object.fromEntries(goals.map(g => [g.id, hashOf(g)]));
-  return {config: {source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, adapter, timeoutMs};
+  return {config: {source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, adapter, timeoutMs};
 }
 
 function reviewRecords(dir) {
@@ -118,7 +118,9 @@ async function ask(session, name, kind, data, fields, instruction) {
   save(join(dir, 'request.json'), request);
   save(join(dir, 'response-schema.json'), schema);
   const prompt = instruction + '\nInspect only the supplied project snapshot. Keep it unchanged. Return JSON matching the response schema and copy requestHash verbatim.\n' + JSON.stringify(request);
-  await runAgent(adapter, request, schema, prompt, {cwd: workspace, dir, timeoutMs});
+  let tokens = null;
+  await runAgent(adapter, request, schema, prompt, {cwd: workspace, dir, timeoutMs, onUsage: value => { tokens = value; }});
+  session.stages.push({stage: name, kind, tokens});
   verify(workspace, session.files);
   const response = read(responsePath);
   // Older command reviewers return only a plan. Maintenance actions are routed below.
@@ -216,8 +218,21 @@ export async function critique(configFile, options = {}) {
   }
 }
 
-export async function runCritique(settings, {goal: first = settings.config.goal, budget = settings.config.budget ?? 3, project: projectOption, history: historyOption, item, historyProject, desktop}, decideGoalChanges = false) {
+function reviewUsage(stages) {
+  const total = {inputTokens:0, cachedInputTokens:0, outputTokens:0};
+  for (const {tokens} of stages) {
+    if (!tokens) return {stages, total:null};
+    for (const key of Object.keys(total)) total[key] += tokens[key];
+  }
+  return {stages, total};
+}
+
+export async function runCritique(settings, {goal: first = settings.config.goal, budget = settings.config.budget ?? 3, project: projectOption, history: historyOption, item, historyProject, desktop, planInputTokenLimit = settings.config.planInputTokenLimit}, decideGoalChanges = false) {
   if (!Number.isSafeInteger(budget) || budget < 1) throw Error('Review budget must be a positive integer');
+  if (planInputTokenLimit !== undefined) {
+    if (!Number.isSafeInteger(planInputTokenLimit) || planInputTokenLimit < 0) throw Error('planInputTokenLimit must be a nonnegative integer');
+    if (decideGoalChanges || item) throw Error('planInputTokenLimit applies only to standalone critiques and recurring review profiles');
+  }
   const {config, base, eligible, adapter, timeoutMs} = settings;
   const goalById = new Map(eligible.map(g => [g.id, g]));
   if (first !== undefined && !goalById.has(first)) throw Error('Goal has no critique question or does not exist: ' + first);
@@ -248,10 +263,17 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const snapshot = join(snapshots, revision + '.json');
     if (!existsSync(snapshot)) save(snapshot, files);
     const index = goalIndex(eligible, history, files, snapshots, config.scope);
-    const session = {item, desktop, scope: config.scope, coverageEvery: config.coverageEvery, run, workspace, revision, files, adapter, timeoutMs};
+    const session = {stages: [], item, desktop, scope: config.scope, coverageEvery: config.coverageEvery, run, workspace, revision, files, adapter, timeoutMs};
     save(join(run, 'index.json'), index);
     const reviews = await investigate(session, index, goalById, budget, first, reviewsDir, history);
     const goalIds = reviews.map(r => r.goalId);
+    const usage = reviewUsage(session.stages);
+    if (planInputTokenLimit !== undefined && (!usage.total || usage.total.inputTokens >= planInputTokenLimit)) {
+      const reason = usage.total ? 'input-token-limit' : 'usage-unavailable';
+      const output = {revision, reviewedGoals:goalIds, synthesis:'deferred', reason, planInputTokenLimit, reviews, usage, run};
+      save(join(run, 'review.json'), output);
+      return {output, files, history:root, explicitPaths:config.scope.include};
+    }
     const result = await ask(session, 'plan', 'critique-plan', {index, reviews}, synthesis(goalIds),
       'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.');
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
@@ -274,6 +296,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       if ((decision.proposalIndex === null) !== (decision.affectedGoalIds.length === 0)) throw Error('An accepted proposal must name affected goal IDs and a deferral must name none');
       output.goalDecision = decision;
     }
+    output.usage = reviewUsage(session.stages);
     save(join(run, 'plan.json'), output);
     return {output, files:baseline ?? files, history: root, explicitPaths:config.scope.include};
   } finally {
