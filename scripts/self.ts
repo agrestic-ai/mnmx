@@ -1,15 +1,15 @@
 /**
- * This repository's own harness. It keeps Agrestic's records in this
+ * This repository's own harness. It keeps mnmx's records in this
  * repository's git, under refs/records, so the project's goals gather series,
  * judgments and signals over time like any other workspace's.
  *
  *   npm run self -- observe                 run the runner on main's head and record what it found
  *   npm run self -- judge <goal> <score> <rationale.md> [<commit>]
  *                                           record the goal's judge scoring a commit (default: main's head)
- *   npm run self -- signals [<goal>]        print a goal's signals (default: agrestic)
- *   npm run self -- lock [--check]          write agrestic.lock, or check it is current and list loosenings
+ *   npm run self -- signals [<goal>]        print a goal's signals (default: mnmx)
+ *   npm run self -- lock [--check]          write mnmx.lock, or check it is current and list loosenings
  *
- * The identities it signs for keep their keys in .agrestic/keys, which is
+ * The identities it signs for keep their keys in .mnmx/keys, which is
  * never committed: the runner, the engine, the harness agent, the judge
  * runner, and the operator they act on behalf of. Run it on a clean checkout:
  * the goals in force are the ones in the working tree.
@@ -29,14 +29,14 @@ import {
   writeLockfile,
   LOCKFILE,
   type Signer,
-} from "@agrestic/engine";
+} from "@mnmx/engine";
 import goals from "../goals/index.ts";
 import { run } from "./runner.ts";
 
 const OPERATOR = "op:kyle";
-const PROJECT = "agrestic";
+const PROJECT = "mnmx";
 const root = git(["rev-parse", "--show-toplevel"], process.cwd());
-const home = join(root, ".agrestic");
+const home = join(root, ".mnmx");
 
 const trust = new KeyRing();
 const signer = (id: string): Signer => {

@@ -1,122 +1,168 @@
 #!/usr/bin/env node
 /** Optional local harness adapter. Importing the library never loads this module. */
-import {readFileSync,writeFileSync,realpathSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {engineCommands, engineNotes, help} from './cli-help.ts';
+import {runJson, type CommandResult} from './cli-json.ts';
+import {createRequire} from 'node:module';
+import {parseArgs} from 'node:util';
+import {createStarterFile, initializeGoals, loopConfig, projectQueue} from './project.ts';
+import {channel} from 'node:diagnostics_channel';
+import {readFileSync,writeFileSync,realpathSync,existsSync,lstatSync} from 'node:fs';
+import {basename,dirname,resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
-import * as agrestic from './index.ts';
-import type {Submission,Preview,Outcome} from './index.ts';
+import * as mnmx from './index.ts';
+import type {ClaimNextRequest,ClaimNextResult,Submission,Preview,Outcome} from './index.ts';
+import {firstCommit,ensurePilot,localPilot,localPilotState,pilotCommand} from './pilot.ts';
 import {setup} from './setup.ts';
 
 export interface CliAdapter {
   engine: {
+    claimNext?(request: ClaimNextRequest): Promise<ClaimNextResult>;
     read(goal: string): Promise<unknown>;
     check(request: Submission<unknown>): Promise<Preview>;
     submit(request: Submission<unknown>): Promise<Outcome>;
   };
+  queue?: (goal: string) => ClaimNextRequest | Promise<ClaimNextRequest>;
   submission?: (goal: string) => Submission<unknown> | Promise<Submission<unknown>>;
 }
 
-const help=`Usage: agrestic <command> [goal] [--config PATH]
-
-  init          Create a non-overwriting, ephemeral demo configuration
-  setup [DIR]   Use Sol to create/update goal-driven AGENTS.md guidance
-  read GOAL     Read the configured engine's goal (does not run submission)
-  check GOAL    Prepare evidence and preview the submission without landing
-  submit GOAL   Explicitly submit through the configured engine
-  --help        Show this help
-  --version     Show the package version
-
-Default config: ./agrestic.config.mjs (trusted executable JavaScript).
-Setup options: --dry-run, --model MODEL (default gpt-6.1-sol), --codex PATH.
-Setup requires an authenticated Codex CLI; it does not load the engine config.
-Export an adapter {engine, submission(goal)} or an async factory receiving the
-Agrestic API. Results are JSON. Exit: 0 success; 1 failing/unknown check or rejected
-submission; 2 usage, configuration or execution error.
-`;
-
-const scaffold=`// Ephemeral demonstration: each CLI invocation creates a new MemoryStore and keys.
-// For durable operation, configure GitStore, retained keys and real candidate changes.
-// The CLI supplies the API so this works with npx without a local package install.
-import {existsSync} from 'node:fs';
+const pilotScaffold=`// Pilot the committed HEAD with the CLI's Git-backed adapter.
 import {fileURLToPath} from 'node:url';
-import {spawnSync} from 'node:child_process';
-
-export default async ({Engine, MemoryStore, KeyRing, ed25519Signer, goal, attest}) => {
-  const trust = new KeyRing();
-  const identity = id => {
-    const key = ed25519Signer(id);
-    trust.add(id, key.publicKey);
-    return key.signer;
-  };
-  const signer = identity('engine:demo');
-  const actor = identity('agent:demo');
-  identity('op:demo');
-  const runner = identity('runner:demo-tests');
-  const store = new MemoryStore();
-  const base = store.seed('main', {'demo.txt': 'before'});
-  const engine = new Engine({store, signer, trust, goals: [goal({
-    id: 'demo', owner: 'op:demo', workspace: 'main',
-    statement: 'The working directory npm test command passes (ephemeral demo).',
-    nextReview: {on: 'next demonstration'},
-    measure: {from: 'artifact:demo-tests', version: 1, unit: 'passing runs', value: result => result.passed},
-    hold: {min: 1},
-  })]});
-  return {engine, async submission(id) {
-    const change = {files: {'demo.txt': 'after'}};
-    const subject = await store.candidate('main', base, base, change);
-    const inputs = [];
-    const cwd = fileURLToPath(new URL('.', import.meta.url));
-    // Missing package.json means absent evidence, so check returns unknown.
-    // These tests describe this working directory, not a durable Git candidate.
-    if (existsSync(new URL('./package.json', import.meta.url))) {
-      const tested = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['test'], {
-        cwd, encoding: 'utf8', timeout: 60000, maxBuffer: 4 * 1024 * 1024,
-      });
-      if (tested.stdout) process.stderr.write(tested.stdout);
-      if (tested.stderr) process.stderr.write(tested.stderr);
-      if (tested.error) throw tested.error;
-      inputs.push(attest(runner, {name: 'artifact:demo-tests', subject, content: {passed: tested.status === 0 ? 1 : 0}}));
-    }
-    return {requestId: 'demo-submission', goal: id, base, change, actor,
-      onBehalfOf: 'op:demo', why: 'Explicit ephemeral CLI demonstration', inputs};
-  }};
-};
+export default ({localPilot}) => localPilot(fileURLToPath(new URL('.', import.meta.url)));
 `;
 
-function output(value: unknown) {process.stdout.write(JSON.stringify(value, null, 2)+'\n');}
+const scaffold=`import {fileURLToPath} from 'node:url';
+export default ({localProject}) => localProject(fileURLToPath(new URL('.', import.meta.url)));
+`;
 
-export async function main(args: string[]): Promise<number> {
-  if(args[0]==='setup'){output(setup(args.slice(1)));return 0;}
-  if(args.length===1&&(args[0]==='--help'||args[0]==='-h')||args.length===0){process.stdout.write(help);return 0;}
+const progress = channel('mnmx.cli.progress');
+
+function safeLabel(value: string): string | undefined {
+  return /^[\w@.+-]+$/.test(value) && value!=='.' && value!=='..' ? value : undefined;
+}
+
+async function execute(args: string[]): Promise<CommandResult> {
+  if(args[0]==='review' || args[0]==='loop'){
+    if(args[0]==='review' && (args.length!==3 || args[1]!=='--profile')) throw Error('Usage: mnmx review --profile NAME');
+    const require=createRequire(resolve('package.json'));
+    let entry: string;
+    try { entry=require.resolve('@mnmx/harness'); }
+    catch { throw Error('Install @mnmx/harness in this project to run reviews and loops.'); }
+    const harness=await import(pathToFileURL(entry).href);
+    if(args[0]==='loop'){
+      const {values} = parseArgs({args:args.slice(1), options:{turns:{type:'string'}, goal:{type:'string'},workers:{type:'string'},status:{type:'boolean'}}});
+      if(!existsSync(loopConfig)) throw Error('Run mnmx init --goals from the project root first.');
+      if(typeof harness.projectLoops!=='function') throw Error('Update @mnmx/harness to a version supporting initialized loops.');
+      if(values.status){
+        if(values.turns!==undefined || values.goal!==undefined || values.workers!==undefined) throw Error('Use mnmx loop --status on its own');
+        return {result:await harness.projectLoopStatus(process.cwd())};
+      }
+      const result=await harness.projectLoops(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,workers:Number(values.workers ?? 1)});
+      return {result, exitCode:result.status==='blocked' ? 2 : ['held','pending'].includes(result.status) ? 1 : 0};
+    }
+    if(typeof harness.reviewProfile!=='function') throw Error('Update @mnmx/harness to a version that supports review profiles.');
+    return {result: await harness.reviewProfile(args[2])};
+  }
+  if(args[0]==='pilot'){return {result: await pilotCommand(args.slice(1))};}
+  if(args[0]==='setup'){return {result: setup(args.slice(1))};}
+  if(args.length===1&&(args[0]==='--help'||args[0]==='-h')||args.length===0){return {result: {commands: engineCommands, notes: engineNotes}, text: help};}
   if(args.length===1&&(args[0]==='--version'||args[0]==='-v')){
     const packageJson=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')) as {version:string};
-    process.stdout.write(packageJson.version+'\n');return 0;
+    return {result: {version: packageJson.version}, text: packageJson.version+'\n'};
   }
-  const positional: string[]=[];let config='agrestic.config.mjs',configured=false;
+  const positional: string[]=[];let config='mnmx.config.mjs',configured=false;
+  let goalsOnly=false;
+  let item: string | undefined, claimToken: string | undefined;
   for(let i=0;i<args.length;i++){
     const arg=args[i]!;
-    if(arg==='--config'){
+    if(arg==='--goals' && args[0]==='init' && !goalsOnly){ goalsOnly=true; }
+    else if(arg==='--config'){
       const path=args[++i];if(configured||!path||path.startsWith('-'))throw Error('--config requires one path');
       configured=true;config=path;
-    }else if(arg.startsWith('-'))throw Error('Unknown option: '+arg);
+    }else if(arg==='--item' || arg==='--claim-token'){
+      const value=args[++i];
+      if(!value || value.startsWith('-')) throw Error(arg+' requires a value');
+      if(arg==='--item' && item===undefined) item=value;
+      else if(arg==='--claim-token' && claimToken===undefined) claimToken=value;
+      else throw Error('Repeated option '+arg);
+    }else if(arg.startsWith('-'))throw Error(`Unknown option: ${arg}. Run mnmx --help to see the supported options.`);
     else positional.push(arg);
   }
   const [command,id]=positional;
-  if(command==='init'){
-    if(positional.length!==1)throw Error('Usage: agrestic init [--config PATH]');
-    const path=resolve(config);writeFileSync(path,scaffold,{flag:'wx'});
-    output({created:path,mode:'ephemeral-demo',next:'agrestic read demo'});return 0;
+  if(item!==undefined || claimToken!==undefined){
+    if(!['check','submit'].includes(command??'') || !item || !claimToken) throw Error('Use --item ID and --claim-token TOKEN together on check or submit');
+    mnmx.queueScope(item);
   }
-  if(!['read','check','submit'].includes(command??'')||positional.length!==2)throw Error('Usage: agrestic read|check|submit GOAL [--config PATH]');
-  const loaded: unknown=(await import(pathToFileURL(resolve(config)).href)).default;
-  const adapter: CliAdapter=typeof loaded==='function'?await loaded(agrestic):loaded;
+  if(command==='init'){
+    if(positional.length!==1)throw Error('Usage: mnmx init [--config PATH]');
+    const path=resolve(config);
+    if(existsSync(path) && !goalsOnly) throw Error('Config already exists: '+path);
+    firstCommit(dirname(path),'rerun mnmx init');
+    const state=localPilotState(dirname(path));
+    ensurePilot(state);
+    const project=initializeGoals(dirname(path));
+    const created=createStarterFile(path,scaffold);
+    if(!created && !goalsOnly) throw Error('Config already exists: '+path);
+    if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,scaffold);
+    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',state,...project,next:'mnmx loop'}};
+  }
+  if(!['read','check','submit','claim-next'].includes(command??'')||positional.length!==2)throw Error('Usage: mnmx read|check|submit|claim-next GOAL [--config PATH]');
+  progress.publish({stage: 'load-config', goal: id});
+  const configUrl = pathToFileURL(resolve(config)).href;
+  const loaded: unknown = (await import(configUrl).catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND" &&
+        "url" in error && error.url === configUrl) {
+      if (configured) throw Error(`Cannot find the config "${config}". Check the path passed to --config.`);
+      throw Error("Cannot find mnmx.config.mjs. Run from the project directory or pass --config PATH. For a new setup, run mnmx init in a Git project with a commit.");
+    }
+    const selected=safeLabel(basename(config)) ?? 'selected config';
+    let dependency: string | undefined;
+    if(error instanceof Error && 'code' in error && error.code==='ERR_MODULE_NOT_FOUND'){
+      if('url' in error && typeof error.url==='string'){
+        try {dependency=safeLabel(basename(fileURLToPath(error.url)));} catch { /* Use generic guidance. */ }
+      }else{
+        const name=/^Cannot find package '([^']+)'/.exec(error.message)?.[1];
+        if(name && /^(?:@[\w.-]+\/)?[\w.-]+$/.test(name)) dependency=name;
+      }
+    }
+    if(dependency) throw Error(`Cannot load config "${selected}": missing dependency "${dependency}". Restore the dependency or correct the import.`);
+    throw Error(`Cannot load config "${selected}". Check the selected config and its imports.`);
+  })).default;
+  const adapter: CliAdapter=typeof loaded==='function'?await loaded({...mnmx,localPilot,localProject:(directory:string) => id==='demo' ? localPilot(directory) : projectQueue(directory)}):loaded;
   if(!adapter||typeof adapter!=='object'||!adapter.engine||typeof adapter.engine.read!=='function'||typeof adapter.engine.check!=='function'||typeof adapter.engine.submit!=='function')throw Error('Config must export an adapter with engine.read, engine.check and engine.submit');
-  if(command==='read'){output(await adapter.engine.read(id!));return 0;}
+  if(command==='claim-next'){
+    if(typeof adapter.queue!=='function' || typeof adapter.engine.claimNext!=='function') throw Error('Config must supply queue(goal) and engine.claimNext for claim-next');
+    const request=await adapter.queue(id!);
+    if(request?.goal!==id) throw Error('queue(goal) must target the requested goal');
+    const result=await adapter.engine.claimNext(request);
+    return {result, exitCode: result.status==='claimed' ? 0 : 1};
+  }
+  if(command==='read'){
+    progress.publish({stage: 'read', goal: id});
+    return {result: await adapter.engine.read(id!)};
+  }
   if(typeof adapter.submission!=='function')throw Error('Config must supply submission(goal) for check and submit');
-  const request=await adapter.submission(id!);
+  progress.publish({stage: 'prepare-submission', goal: id});
+  let request=await adapter.submission(id!);
   if(!request||request.goal!==id)throw Error('submission(goal) must target exactly the requested goal');
-  if(command==='check'){const result=await adapter.engine.check(request);output(result);return result.verdict==='pass'?0:1;}
-  const result=await adapter.engine.submit(request);output(result);return result.kind==='reject'?1:0;
+  if(item && claimToken){
+    const scope=mnmx.queueScope(item);
+    if((request.scope!==undefined && request.scope!==scope) || (request.claimToken!==undefined && request.claimToken!==claimToken)) throw Error('Claim options disagree with the configured submission');
+    request={...request, scope, claimToken, requestId:mnmx.hashOf([request.requestId,scope,claimToken])};
+  }
+  progress.publish({stage: command, goal: id});
+  if(command==='check'){
+    const result=await adapter.engine.check(request);
+    return {result, exitCode: result.verdict==='pass'?0:1};
+  }
+  const result=await adapter.engine.submit(request);
+  return {result, exitCode: result.kind==='reject'?1:0};
+}
+
+export async function main(args: string[]): Promise<number> {
+  if (args[0] === '--json') return runJson(args.slice(1), execute);
+  const {result, text, exitCode = 0} = await execute(args);
+  process.stdout.write(text ?? JSON.stringify(result, null, 2) + '\n');
+  return exitCode;
 }
 
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){

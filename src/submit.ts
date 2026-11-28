@@ -38,6 +38,8 @@ export type Submission<Change> = {
   inputs?: Attestation[];
   /** The claim this work completes; released when it lands. */
   scope?: string;
+  /** Acquisition returned by claim-next. Required to complete a queue item. */
+  claimToken?: string;
   /** Break-glass: a named person lands despite exactly these failing holds. */
   override?: { holds: GoalId[]; reason: string; expires?: string };
   /** Landing is not success: when should the outcome be observable? */
@@ -48,6 +50,8 @@ export type Submission<Change> = {
 export type Preview = {
   contexts?: { [goal: GoalId]: ResolvedGoalContext };
   verdict: Verdict;
+  /** Override eligibility for the measured request; absent when measurement did not run. */
+  overrideEligibility?: { eligible: boolean; reasons: string[] };
   dependencies: { [goal: GoalId]: DependencyReadiness };
   head: Hash | null;
   candidate: Hash | null;
@@ -85,7 +89,8 @@ export async function check<C>(ctx: Context<C>, s: Submission<C>): Promise<Previ
     return { ...contextView, verdict: "fail", head, candidate: null, results: [], blocks: [m.conflict], rejectedInputs: [], locks, frozen, dependencies };
   }
   const blocks = failing(m.results).map(explain);
-  return { ...contextView, verdict: m.verdict, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen, dependencies };
+  const decision = overrideDecision(ctx, s, goals, m);
+  return { ...contextView, verdict: m.verdict, overrideEligibility: { eligible: decision.kind === "allow", reasons: decision.reasons }, head, candidate: m.candidate, results: m.results, blocks, rejectedInputs: m.inputs.rejected, locks, frozen, dependencies };
 }
 
 // ----------------------------------------------------------------- submit
@@ -105,31 +110,33 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
       })));
       try {
         const prior = await priorOutcome(ctx, ids, s.requestId);
-        if (prior) return prior;
+        if (prior) {
+          if (prior.records.some(r => r.claimToken !== s.claimToken || (s.claimToken !== undefined && r.scope !== s.scope))) {
+            throw new Error("submit request ID already used for a different claim");
+          }
+          return prior;
+        }
         await checkServes(ctx, goals, s);
         // Each attempt is authorized afresh, inside the queue, before anything
         // moves. The claims it authorizes are released by their token in the
         // same write as the land, so a claim replaced since makes the write a
         // Contention rather than completing someone else's claim.
         const { blocks, claims, dependencies } = await gates(ctx, goals, s);
-        if (blocks.length) return await reject(ctx, s, goals, null, blocks, expectedHeads);
+        if (blocks.length) return await reject(ctx, s, goals, null, blocks, expectedHeads, dependencies);
 
         const head = await ctx.store.head(ws);
         const m = await measure(ctx, s, goals, head);
-        if ("conflict" in m) return await reject(ctx, s, goals, null, [m.conflict], expectedHeads);
+        if ("conflict" in m) return await reject(ctx, s, goals, null, [m.conflict], expectedHeads, dependencies);
 
-        let override: Override | undefined;
-        if (m.verdict !== "pass") {
-          if (!s.override) return await reject(ctx, s, goals, m, failing(m.results).map(explain), expectedHeads);
-          const protectedFailures = unique(m.perGoal.flatMap(p =>
-            p.results.filter((r, index) => r.verdict !== "pass" && p.resolution.obligations[index]!.protectedBy?.length)));
-          if (protectedFailures.length) return await reject(ctx, s, goals, m, protectedFailures.map(r => `${r.goal}: protected context obligation cannot be overridden`), expectedHeads);
-          override = breakGlass(ctx, s, goals, m.results);
-        }
+        const decision = overrideDecision(ctx, s, goals, m);
+        if (decision.kind === "invalid") throw decision.error;
+        if (decision.kind === "reject") return await reject(ctx, s, goals, m, decision.reasons, expectedHeads, dependencies);
+        const override = decision.kind === "allow" ? decision.override : undefined;
 
         // Land and record are one step: the head, every target's record and the
         // claims this completes move in one store write, or nothing does.
         const review = s.nextReview ?? (s.expect ? { at: s.expect.observableBy } : undefined);
+        const items = Object.fromEntries(claims.filter(c => c.body.queueItem).map(c => [c.body.goal, c.body.queueItem!]));
         const entries: Entry[] = m.perGoal.map((p) => ({
           body: {
             ...(override ? { kind: "override" as const, override } : { kind: "land" as const }),
@@ -145,6 +152,8 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
             results: p.results,
             ...dependencyEvidence(dependencies[p.goal.id]!),
             ...(s.scope ? { scope: s.scope } : {}),
+            ...(Object.hasOwn(items, p.goal.id) && {queueItem: items[p.goal.id]!}),
+            ...(s.claimToken !== undefined && {claimToken: s.claimToken}),
             ...(s.expect ? { expect: s.expect } : {}),
             ...(review ? { review } : {}),
           },
@@ -263,13 +272,37 @@ async function checkServes<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>):
 /** A submit naming a claim's scope completes that claim, so it must hold it, live, on every target. */
 async function claimAuthority<C>(ctx: Context<C>, goals: Goal[], s: Submission<C>): Promise<{ held: ClaimLock[]; blocks: string[] }> {
   const out = { held: [] as ClaimLock[], blocks: [] as string[] };
-  if (!s.scope) return out;
+  if (!s.scope) {
+    if (s.claimToken !== undefined) out.blocks.push("claim token requires a scope");
+    return out;
+  }
   for (const g of goals) {
-    const auth = await authority(ctx, g.id, s.scope, s.actor.id);
+    const auth = await authority(ctx, g.id, s.scope, s.actor.id, s.claimToken);
     if ("reason" in auth) out.blocks.push(auth.reason);
     else out.held.push(auth.lock);
   }
   return out;
+}
+
+type OverrideDecision =
+  | { kind: "unneeded"; reasons: string[] }
+  | { kind: "reject"; reasons: string[] }
+  | { kind: "invalid"; reasons: string[]; error: Error }
+  | { kind: "allow"; reasons: string[]; override: Override };
+
+/** Decide from the current measurement without writing or changing it. */
+function overrideDecision<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured): OverrideDecision {
+  if (m.verdict === "pass") return { kind: "unneeded", reasons: ["measurement passed; no override is needed"] };
+  if (!s.override) return { kind: "reject", reasons: failing(m.results).map(explain) };
+  const protectedFailures = unique(m.perGoal.flatMap(p =>
+    p.results.filter((r, index) => r.verdict !== "pass" && p.resolution.obligations[index]!.protectedBy?.length)));
+  if (protectedFailures.length) return { kind: "reject", reasons: protectedFailures.map(r => `${r.goal}: protected context obligation cannot be overridden`) };
+  try {
+    return { kind: "allow", reasons: [], override: breakGlass(ctx, s, goals, m.results) };
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    return { kind: "invalid", reasons: [error.message], error };
+  }
 }
 
 /**
@@ -352,13 +385,14 @@ function targets<C>(ctx: Context<C>, s: Submission<C>): Goal[] {
 const workspaceOf = (goals: Goal[]): string => goals[0]!.workspace!;
 
 /** A rejection is recorded too, on every target at once, with the inputs it read. */
-async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[], expectedHeads: Map<GoalId, Hash | null>): Promise<Rejected> {
+async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[], expectedHeads: Map<GoalId, Hash | null>, dependencies: { [goal: GoalId]: DependencyReadiness }): Promise<Rejected> {
   const onBehalfOf = m?.onBehalfOf ?? accountable(s.actor.id, s.onBehalfOf, ctx.trust);
   const entries: Entry[] = goals.map((g) => {
     const p = m?.perGoal.find((x) => x.goal.id === g.id);
     return {
       body: {
         kind: "reject",
+        ...(s.claimToken !== undefined && {claimToken: s.claimToken, ...(s.scope && {scope: s.scope})}),
         requestId: s.requestId,
         goal: g.id,
         lock: p?.resolution.lock ?? ctx.resolve(g.id).lock,
@@ -369,7 +403,7 @@ async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Me
         inputs: m?.inputs.references() ?? [],
         results: p?.results ?? [],
         reasons,
-        ...dependencyEvidence(dependencyReadiness(ctx.graph, g.id)),
+        ...dependencyEvidence(dependencies[g.id]!),
       },
       actor: s.actor,
       inputs: m?.inputs.all() ?? [],

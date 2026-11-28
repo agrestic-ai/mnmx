@@ -206,6 +206,8 @@ type About = {
    * own. They gate only through a hold on the `demonstrated` measure.
    */
   acceptance?: { [entry: string]: string };
+  /** A question for investigating the gap between this goal and the project. */
+  critique?: string;
   /** The accountable owner: a person (op:), or a team or role (team:, role:) with a decision process of its own. */
   owner: Actor;
   /** Why this goal exists: the goals it is in service of. Feedback flows up. */
@@ -262,6 +264,7 @@ export type Goal = {
   id: GoalId;
   statement: string;
   acceptance: { [entry: string]: string };
+  critique?: string;
   owner: Actor;
   serves: GoalId[];
   governedBy: GoalId[];
@@ -281,6 +284,12 @@ export type Goal = {
 
 export class GoalError extends Error {
   override name = "GoalError";
+}
+
+export function validateCritique(id: GoalId, value: unknown): void {
+  if (value !== undefined && (typeof value !== "string" || !value.trim())) {
+    throw new GoalError(`goal "${id}": critique must be a nonempty question or instruction`);
+  }
 }
 
 /**
@@ -322,7 +331,7 @@ export function goal<M extends MeasureSpec = never>(spec: GoalSpec<M>): Goal {
  * A `goal` for a set of goals that share fields, so each file states only what
  * is its own. A goal's own value wins over the default.
  *
- *   import { goal as base } from "@agrestic/engine";
+ *   import { goal as base } from "@mnmx/engine";
  *   export const goal = base.with({ owner: "op:ana", nextReview: { at: "2026-12-01T00:00:00Z" } });
  */
 goal.with = <D extends GoalDefaults>(defaults: D) =>
@@ -339,6 +348,7 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
   if (!spec.owner?.trim()) fail("every live goal has one accountable owner");
   if (!OWNER.test(spec.owner)) fail(`owner "${spec.owner}" is not a person (op:), a team (team:) or a role (role:), so it cannot be accountable`);
   const acceptance = spec.acceptance ?? {};
+  validateCritique(spec.id, spec.critique);
   const entries = Object.keys(acceptance);
   const texts = Object.values(acceptance);
   for (const e of entries) if (!ENTRY_ID.test(e)) fail(`acceptance entry id "${e}" is not lowercase words joined by hyphens`);
@@ -408,6 +418,7 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
     state,
   };
   if (hold !== undefined) out.hold = hold;
+  if (spec.critique !== undefined) out.critique = spec.critique;
   if (spec.target !== undefined) out.target = spec.target;
   if (m) out.measure = m;
   if (spec.judge) out.judge = spec.judge;

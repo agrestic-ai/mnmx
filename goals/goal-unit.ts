@@ -4,6 +4,7 @@ export default demonstratedGoal({
   id: "goal.unit",
   statement: "A goal is a statement of what should be true, with one accountable owner and up to three facets, all of which one goal may carry.",
   acceptance: {
+    critique: "A goal may carry a nonempty critique question or instruction for investigating a project revision. The field is optional and does not affect holds, targets or judging.",
     owner: "The owner is accountable: a person (op:), or a team or role (team:, role:) that decides by a process of its own. An agent, a runner, an engine or a bare name cannot own a goal, and is refused when the goal is defined.",
     facets: "The facets are hold (a bound on a mechanical measure; gates every submit it governs), target (a number on a quantity's scale, tracked over time) and judge (a reusable evaluator, with criteria and a scale this goal owns; guides review). One goal may carry all three.",
     acceptance: "A goal may list acceptance entries, each keyed by an id unique within the goal (lowercase words joined by hyphens) and each one condition of its statement that can be checked on its own. An entry id that is not one, an empty entry or one listed twice is refused.",

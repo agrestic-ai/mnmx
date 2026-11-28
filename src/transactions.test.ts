@@ -37,7 +37,7 @@ function setup(targets = ["work"]) {
   const base = store.seed("main", { "a": "a" });
   const goals = targets.map((id) => goal({ id, statement: "Ship work", owner: who.ana.id, workspace: "main", nextReview: { at: "2026-12-01T00:00:00.000Z" } }));
   const options = { goals, store, signer: who.engine, trust: who.keys, now: time.now };
-  return { who, store, base, first: new Engine(options), second: new Engine(options) };
+  return { who, store, time, base, first: new Engine(options), second: new Engine(options) };
 }
 
 describe("transactions", () => {
@@ -112,5 +112,79 @@ describe("transactions", () => {
     };
     await assert.rejects(first.checkpoint({ goal: "work", scope: "scope", actor: who.ana, head: base, why: "progress" }), Contention);
     assert.equal((await first.records("work")).length, 2);
+  });
+});
+
+
+describe("claim-next", () => {
+  const items = [{id: "231", expects: "Verify inspection timing"}, {id: "232", expects: "Verify delivery"}];
+
+  it("validates the full queue before acquiring and keeps tracker IDs distinct", async () => {
+    const {who, first} = setup();
+    const request = {goal: "work", actor: who.ana, why: "review", mode: "parallel" as const};
+    await assert.rejects(first.claimNext({...request, items: [items[0]!, items[0]!]}), /duplicate queue item/);
+    assert.equal((await first.records("work")).length, 0);
+    const queue = ["Park/231", "park/231"].map(id => ({id, expects: "deliver"}));
+    const a = await first.claimNext({...request, items: queue});
+    const b = await first.claimNext({...request, items: queue});
+    assert.equal(a.status, "claimed");
+    assert.equal(b.status, "claimed");
+    assert.notEqual(a.scope, b.scope);
+  });
+
+  it("orders work across engines, exposes checkpoints, and optionally skips occupied items", async () => {
+    const {who, base, first, second} = setup();
+    const request = {goal: "work", actor: who.ana, items, why: "scheduled review", worker: "daily-review"};
+    const a = await first.claimNext(request);
+    assert.equal(a.status, "claimed");
+    await first.checkpoint({...request, scope: a.scope, token: a.token, head: base});
+    const waiting = await second.claimNext({...request, actor: who.bo});
+    assert.deepEqual(waiting, {status: "held", held: [{item: items[0], owner: who.ana.id, worker: "daily-review", expires: a.expires, checkpoint: base}]});
+    const parallel = await second.claimNext({...request, mode: "parallel", actor: who.bo});
+    assert.equal(parallel.status, "claimed");
+    assert.equal(parallel.item.id, "232");
+  });
+
+  it("rejects a stale token even when the new worker uses the same signer", async () => {
+    const {who, time, base, first, second} = setup();
+    const request = {goal: "work", actor: who.ana, items, why: "review", ttlHours: 1};
+    const old = await first.claimNext(request);
+    assert.equal(old.status, "claimed");
+    await first.checkpoint({...request, scope: old.scope, token: old.token, head: base});
+    time.tick(2);
+    const current = await second.claimNext(request);
+    assert.equal(current.status, "claimed");
+    assert.notEqual(current.token, old.token);
+    assert.equal(current.checkpoint, base);
+    const submission = {...request, requestId: "land-current", scope: current.scope, base, change: {files: {}}};
+    for (const token of [undefined, old.token]) {
+      const stale = {...submission, ...(token && {claimToken: token}), requestId: "stale-" + token};
+      assert.equal((await first.check(stale)).verdict, "fail");
+      assert.equal((await first.submit(stale)).kind, "reject");
+    }
+    await assert.rejects(first.checkpoint({...request, scope: old.scope, token: old.token, head: base}), /stale claim token/);
+    assert.equal(await first.release({...request, scope: old.scope, token: old.token}), false);
+    const landed = await second.submit({...submission, claimToken: current.token});
+    assert.equal(landed.kind, "land");
+    assert.equal(landed.records[0]?.queueItem, "231");
+    assert.deepEqual(await second.submit({...submission, claimToken: current.token}), landed);
+    const next = await first.claimNext({...request, items: [{...items[0]!, expects:"Reworded"}, items[1]!]});
+    assert.equal(next.status, "claimed");
+    assert.equal(next.item.id, "232");
+  });
+
+  it("never reopens an item completed between selection and acquisition", async () => {
+    const {who, base, first, second, store} = setup();
+    const request = {goal: "work", actor: who.ana, items, why: "review"};
+    store.duringWrite = async () => {
+      const winner = await second.claimNext(request);
+      assert.equal(winner.status, "claimed");
+      assert.equal((await second.submit({goal: "work", scope: winner.scope, claimToken: winner.token,
+        base, change: {files: {}}, actor: who.ana, requestId: "race", why: "complete"})).kind, "land");
+    };
+    const next = await first.claimNext(request);
+    assert.equal(next.status, "claimed");
+    assert.equal(next.item.id, "232");
+    assert.equal((await first.claimNext({...request, items: [items[0]!]})).status, "empty");
   });
 });

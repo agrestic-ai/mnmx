@@ -1,4 +1,4 @@
-# Agrestic — Goal & Compliance Engine
+# mnmx — Goal & Compliance Engine
 
 Nov 1, 2026 · @H
 
@@ -8,7 +8,7 @@ This document is the engine design behind the ideas in the [README](../README.md
 
 The fundamental unit is the goal. Principles, constraints, objectives, policy packages and projects are all goals, differing only in which fields they fill in. The engine needs nothing else except a record of what happened and one way to change things.
 
-**Agrestic is headless.** It keeps goals, evidence and history, and decides what may land. It does not run agents or choose what to work on: external harnesses do, through three calls, `read`, `check` and `submit`. One harness can tend many goals and many harnesses can share one; a goal's history outlives any agent session.
+**mnmx is headless.** It keeps goals, evidence and history, and decides what may land. It does not run agents or choose what to work on: external harnesses do, through three calls, `read`, `check` and `submit`. One harness can tend many goals and many harnesses can share one; a goal's history outlives any agent session.
 
 |  | Name | Definition |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ What this replaces:
 
 ## What exists
 
-The package implements `goal` files and resolution with a lockfile; attested inputs kept by hash; `read`, `check` and `submit` over a git store and an in-memory one, where a land, its records and the claims it completes are one atomic write; claims, checkpoints, observe and judgment records, every chain verified when read; series, noise bands, ratchet proposals and signals computed from records and rolled up the `serves` edges. A small `agrestic` command wrapper can load a project's harness configuration and call the same API. It does not schedule work, run agents, or listen on a network. This repository is its own first workspace: `scripts/self.ts` keeps Agrestic's records in its git, observes `main` with a trusted runner, records judges' scores, and keeps `agrestic.lock` current. The build plan at the end describes the development sequence; its phases are goals in `goals/phases.ts`, each waiting on the one before.
+The package implements `goal` files and resolution with a lockfile; attested inputs kept by hash; `read`, `check` and `submit` over a git store and an in-memory one, where a land, its records and the claims it completes are one atomic write; claims, checkpoints, observe and judgment records, every chain verified when read; series, noise bands, ratchet proposals and signals computed from records and rolled up the `serves` edges. A small `mnmx` command wrapper can load a project's harness configuration and call the same API. It does not schedule work, run agents, or listen on a network. This repository is its own first workspace: `scripts/self.ts` keeps mnmx's records in its git, observes `main` with a trusted runner, records judges' scores, and keeps `mnmx.lock` current. The build plan at the end describes the development sequence; its phases are goals in `goals/phases.ts`, each waiting on the one before.
 
 ## Goals
 
@@ -110,7 +110,7 @@ export default goal({
 });
 ```
 
-The judge's identity is its own id and definition commit, supplied by the harness through `judgeIdentity(reviewer, revision)`. A harness or trusted runner executes it against the project at an exact subject head, using the selected goal's statement and criteria, and returns a score with evidence and remaining gaps in the rationale. Agrestic validates the score against that goal's scale and records it on that goal's chain. Scores and agreement are scoped to the goal and subject, so sharing a judge does not mix evaluations. Whoever landed the subject may not score it. Judgments never gate or ratchet.
+The judge's identity is its own id and definition commit, supplied by the harness through `judgeIdentity(reviewer, revision)`. A harness or trusted runner executes it against the project at an exact subject head, using the selected goal's statement and criteria, and returns a score with evidence and remaining gaps in the rationale. mnmx validates the score against that goal's scale and records it on that goal's chain. Scores and agreement are scoped to the goal and subject, so sharing a judge does not mix evaluations. Whoever landed the subject may not score it. Judgments never gate or ratchet.
 
 Judge definitions and goal criteria are versioned in git. The harness loads the definitions in force before a change and retains their revisions for reproducible evaluation. Changing a judge definition starts a new judge series; changing a goal's criteria changes what that goal asks the judge to evaluate. Each judgment record keeps what it was judged against, the goal's statement, acceptance entries and criteria as they stood, so a later edit to the goal never relabels an old score.
 
@@ -186,7 +186,7 @@ For a goal with a workspace, the engine follows accepted `governs` edges, transi
 3. **Conflicts fail loudly.** Incompatible choices, or bounds no value can satisfy, stop resolution until an owner settles it.
 4. **Authority follows imposition.** An owner may change their own goal within what governs it. Loosening an inherited bound needs the owner of the goal that imposed it; `open` is that owner delegating in advance.
 
-The result and its hash go in `agrestic.lock`. Adopting a policy is the governed goal's owner adding a `governs` edge to the goal files, and that is itself a submit, so nothing is adopted silently. An edge names a goal in the set in force; pinning it to an exact revision of a published policy package belongs with package fetching. The engine can say what a proposed goal set would loosen; fetching packages and opening adoption submits is a harness's job, and no such bot exists yet.
+The result and its hash go in `mnmx.lock`. Adopting a policy is the governed goal's owner adding a `governs` edge to the goal files, and that is itself a submit, so nothing is adopted silently. An edge names a goal in the set in force; pinning it to an exact revision of a published policy package belongs with package fetching. The engine can say what a proposed goal set would loosen; fetching packages and opening adoption submits is a harness's job, and no such bot exists yet.
 
 ## Doing work
 
@@ -323,13 +323,13 @@ The rollup is what makes a principle more than a sentence. A principle has no me
 
 **Steering** is ordinary work on the goals themselves: tighten or open a hold, set or move a target, add or retire a goal, reassign an owner. Each is a submit with its own record.
 
-**Evidence for loosening, checked mechanically.** The engine detects a loosening by diffing the resolved rules at base and head, as resolutions or as two versions of `agrestic.lock`. A loosening should cite records (for example, a hold that blocked 14 changes, 12 later overridden) and carry the owner's approval; a policy can hold on both, with an approval measure for the owner's sign-off. The owner decides whether the evidence persuades.
+**Evidence for loosening, checked mechanically.** The engine detects a loosening by diffing the resolved rules at base and head, as resolutions or as two versions of `mnmx.lock`. A loosening should cite records (for example, a hold that blocked 14 changes, 12 later overridden) and carry the owner's approval; a policy can hold on both, with an approval measure for the owner's sign-off. The owner decides whether the evidence persuades.
 
 Collaboration falls out of the same pieces: many actors claim and submit to one goal, the merge queue orders them, and every record names who did what.
 
 ## Build plan
 
-Start by observing, not owning: the first version runs inside existing CI and writes records, and each later phase has to be earned by what the records show. The `@agrestic/engine` package exports `goal`, `resolve`, `read`, `check`, `submit` and `series`, with what a harness needs to sign, trust, attest and store. Its `agrestic` command is an optional wrapper over a project-provided harness configuration; future GitHub checks and SDK or MCP adapters can use the same API. The wrapper does not change the engine's headless behavior. Each phase below is a goal in `goals/phases.ts` whose acceptance entries are its *done when*.
+Start by observing, not owning: the first version runs inside existing CI and writes records, and each later phase has to be earned by what the records show. The `@mnmx/engine` package exports `goal`, `resolve`, `read`, `check`, `submit` and `series`, with what a harness needs to sign, trust, attest and store. Its `mnmx` command is an optional wrapper over a project-provided harness configuration; future GitHub checks and SDK or MCP adapters can use the same API. The wrapper does not change the engine's headless behavior. Each phase below is a goal in `goals/phases.ts` whose acceptance entries are its *done when*.
 
 1. **Observe.** `goal` files, `resolve` with lockfile, and `check` as a CI status writing signed records; holds report but don't block. One real chain: base → TypeScript style → one service. *Done when:* every pilot merge has a record, missing evidence reports unknown, and 100% of sampled verdicts replay identically.
 2. **Gate.** Holds block through existing branch protection and its merge queue; break-glass with the repair-only freeze; the base package's holds on goals themselves. *Done when:* false blocks stay under 2% of pull requests for four weeks, with no unrecorded merges, and every block names the goal that imposed it.

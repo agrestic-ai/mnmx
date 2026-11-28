@@ -21,6 +21,9 @@ export type ClaimBody = {
   record?: Hash;
   /** Unique acquisition identity, including when an actor immediately reclaims. */
   nonce?: string;
+  /** Permanent item ID from the project queue. */
+  queueItem?: string;
+  worker?: string;
 };
 
 export type ClaimLock = { body: ClaimBody; token: string };

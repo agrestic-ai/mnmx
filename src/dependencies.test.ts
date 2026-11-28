@@ -279,6 +279,24 @@ for (const operation of ["claim", "check", "submit"] as const) {
   });
 }
 
+it("records the gated dependency state on a measured rejection across a reload [records#dependencies]", async () => {
+  const inspection = define({ id: "inspection", statement: "inspection passes", hold: { choice: true },
+    measure: { from: "artifact:inspection", version: 1, check: (value: boolean, wanted: boolean) => value === wanted } });
+  const definitions = (state: Lifecycle) => [...house(state).map((g) => g.id === "plumbing" ? { ...g, governedBy: ["inspection"] } : g), inspection];
+  const r = rig(definitions("finished"));
+  const candidate = r.store.candidate.bind(r.store);
+  r.store.candidate = async (...args) => { r.engine.reload(definitions("active")); return candidate(...args); };
+  const request = requests(r).submit;
+  const out = await r.engine.submit(request);
+  assert.equal(out.kind, "reject");
+  assert.ok(out.records[0]!.results.length, "the rejection includes measured results");
+  assert.deepEqual(out.records[0]!.dependencies, finished);
+  assert.ok(verify(out.records[0]!, r.who.keys.verify));
+  assert.equal((await r.engine.read("plumbing")).dependencies.satisfied, false);
+  assert.equal(await r.store.head("checkout"), r.base);
+  assert.deepEqual(await r.engine.submit(request), out);
+});
+
 it("a contended submit retries under its captured definitions and audits them [submit#retry-concurrent]", async () => {
   const r = rig(house("finished"));
   const write = r.store.write.bind(r.store);

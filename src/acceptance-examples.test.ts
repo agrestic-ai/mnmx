@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { acceptanceInput, goal } from "./goal.ts";
-import { acceptanceWithExamples, compatibilitySlice } from "@agrestic/engine/stdlib";
+import { acceptanceWithExamples, compatibilitySlice } from "@mnmx/engine/stdlib";
 
 const accountability = { owner: "team:compatibility", nextReview: { on: "release" } };
 

@@ -8,7 +8,7 @@ import { Engine, GitStore, goal, type Goal, type DependencyReadiness } from "./i
 import { actors } from "./testing/fixture.ts";
 
 it("Git persists dependency rejection, completion reload, claim and landing across engine restarts [submit#dependencies] [records#dependencies]", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "agrestic-dependencies-"));
+  const dir = await mkdtemp(join(tmpdir(), "mnmx-dependencies-"));
   const git = (...args: string[]) => execFileSync("git", args, {
     cwd: dir, encoding: "utf8", env: { ...process.env,
       GIT_AUTHOR_NAME: "test", GIT_AUTHOR_EMAIL: "test@example.com",

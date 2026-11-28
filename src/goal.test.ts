@@ -108,6 +108,18 @@ describe("goal", () => {
     goal({ id: "x", statement: "s", owner: "op:a", measure: score, target: 4, ...review });
   });
 
+  it("keeps critique guidance optional and independent of facets [goal.unit#critique]", () => {
+    const spec = { id: "x", statement: "s", owner: "op:a", ...review };
+    assert.equal(Object.hasOwn(goal(spec), "critique"), false);
+    const g = goal({ ...spec, critique: "Where do callers need help?" });
+    assert.equal(g.critique, "Where do callers need help?");
+    assert.deepEqual(facets(g), []);
+    for (const invalid of [null, false, "  "]) {
+      assert.throws(() => goal({ ...spec, critique: invalid as string }), /critique/);
+      assert.throws(() => new GoalGraph([{ ...g, critique: invalid as string }]), /critique/);
+    }
+  });
+
   it("keys acceptance entries by id and refuses malformed ones [goal.unit#acceptance]", () => {
     const base = { id: "x", statement: "s", owner: "op:a" };
     assert.throws(() => goal({ ...base, ...review, acceptance: { a: "a", b: "" } }), /nonempty/);

@@ -398,6 +398,19 @@ describe("break-glass and repairs", () => {
     const inputs = evidence(who.runner, candidate, 60);
     const override = { holds: ["coverage"], reason: "hotfix for outage INC-7" };
 
+    const request = { requestId: "r9", goal: "checkout", base, change, actor: who.ana, why: "h", inputs, override };
+    const before = { records: await engine.records("checkout"), claims: await store.claimed("checkout") };
+    const invalid = await engine.check({ ...request, override: { holds: ["base"], reason: "x" } });
+    assert.equal(invalid.verdict, "fail");
+    assert.equal(invalid.overrideEligibility!.eligible, false);
+    assert.match(invalid.overrideEligibility!.reasons[0]!, /missing coverage/);
+    const preview = await engine.check(request);
+    assert.equal(preview.verdict, "fail");
+    assert.deepEqual(preview.overrideEligibility, { eligible: true, reasons: [] });
+    assert.equal(await store.head("checkout"), base);
+    assert.deepEqual(await engine.records("checkout"), before.records);
+    assert.deepEqual(await store.claimed("checkout"), before.claims);
+
     await assert.rejects(engine.submit({ requestId: "r9", goal: "checkout", base, change, actor: who.builder, onBehalfOf: "op:ana", why: "h", inputs, override }), /only a named person can break glass/);
     await assert.rejects(engine.submit({ requestId: "r9", goal: "checkout", base, change, actor: who.ana, why: "h", inputs, override: { holds: ["base"], reason: "x" } }), /must name every failing hold; missing coverage/);
     await assert.rejects(engine.submit({ requestId: "r9", goal: "checkout", base, change, actor: who.ana, why: "h", inputs, override: { holds: ["coverage", "base"], reason: "x" } }), /names base, which is not failing/);

@@ -6,8 +6,8 @@ import { goal } from "./define.ts";
  * the package must do, so a change lands only when each of their holds passes.
  */
 export default goal({
-  id: "agrestic",
-  statement: "Agrestic is the TypeScript package @agrestic/engine, and its work lands on this repository's main branch.",
+  id: "mnmx",
+  statement: "mnmx is the TypeScript package @mnmx/engine, and its work lands on this repository's main branch.",
   workspace: "main",
   serves: ["phase.observe", "phase.gate", "phase.harness", "phase.learn", "phase.judge"],
   governedBy: [

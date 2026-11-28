@@ -8,7 +8,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const temp = mkdtempSync(join(tmpdir(), 'agrestic-git-install-'));
+const temp = mkdtempSync(join(tmpdir(), 'mnmx-git-install-'));
 const repo = join(temp, 'repository'), consumer = join(temp, 'consumer');
 const run = (command, args, cwd) => execFileSync(command, args, {cwd, encoding: 'utf8', timeout: 180000, maxBuffer: 8 * 1024 * 1024});
 try {
@@ -26,9 +26,9 @@ try {
   assert(!existsSync(join(repo, 'dist')), 'Fixture must require a build');
   writeFileSync(join(consumer, 'package.json'), JSON.stringify({private: true, type: 'module'}));
   run(npm, ['install', '--no-audit', '--no-fund', `git+${pathToFileURL(repo).href}`], consumer);
-  assert(existsSync(join(consumer, 'node_modules/@agrestic/engine/dist/cli.js')));
-  assert.match(run(npm, ['exec', '--offline', '--no', '--', 'agrestic', '--help'], consumer), /Usage: agrestic/);
-  run(process.execPath, ['--input-type=module', '-e', 'import {Engine} from "@agrestic/engine"; if(typeof Engine!=="function") process.exit(1);'], consumer);
+  assert(existsSync(join(consumer, 'node_modules/@mnmx/engine/dist/cli.js')));
+  assert.match(run(npm, ['exec', '--offline', '--no', '--', 'mnmx', '--help'], consumer), /Usage: mnmx/);
+  run(process.execPath, ['--input-type=module', '-e', 'import {Engine} from "@mnmx/engine"; if(typeof Engine!=="function") process.exit(1);'], consumer);
   console.log('Source-only Git dependency: prepare built the library, declarations and working CLI.');
 } finally {
   rmSync(temp, {recursive: true, force: true});

@@ -56,6 +56,15 @@ it('protects inherited holds from overrides and weakening [submit#protected-cont
   const r = rig(goals);
   assert.deepEqual(r.engine.resolve('experiment').obligations[0]!.protectedBy, ['company']);
   const request = { goal: 'experiment', requestId: 'unsafe', base: r.base, change: { files: { 'x': 'unsafe' } }, actor: r.who.ana, why: 'profit', override: { holds: ['safety'], reason: 'profit' } };
+  const records = await r.engine.records('experiment');
+  const claims = await r.store.claimed('experiment');
+  const preview = await r.engine.check(request);
+  assert.notEqual(preview.verdict, 'pass');
+  assert.equal(preview.overrideEligibility!.eligible, false);
+  assert.match(preview.overrideEligibility!.reasons[0]!, /protected/);
+  assert.equal(await r.store.head('checkout'), r.base);
+  assert.deepEqual(await r.engine.records('experiment'), records);
+  assert.deepEqual(await r.store.claimed('experiment'), claims);
   const out = await r.engine.submit(request); assert.equal(out.kind, 'reject');
   if (out.kind !== 'reject') assert.fail();
   assert.match(out.reasons[0]!, /protected/); assert.equal(await r.store.head('checkout'), r.base);

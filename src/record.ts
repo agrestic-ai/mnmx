@@ -32,6 +32,7 @@ export type Expectation = {
 };
 
 export type Claim = {
+  worker?: string;
   scope: string;
   estimate: string;
   /** The observation this work expects to change. */
@@ -90,6 +91,10 @@ type RecordBase = {
   expect?: Expectation;
   review?: Review;
   claim?: Claim;
+  /** Stable queue item on acquisition, checkpoint and successful completion. */
+  queueItem?: string;
+  /** Acquisition identity on a submission made with a claim token. */
+  claimToken?: string;
   /** The claim scope a land completed. */
   scope?: string;
   judgment?: Judgment;
@@ -136,7 +141,7 @@ export function assertRecord(value: unknown): asserts value is Record {
         (result.input !== undefined && typeof result.input !== "string") ||
         ((result.measure as ObjectValue).unit !== undefined && typeof (result.measure as ObjectValue).unit !== "string")) fail();
   }
-  for (const name of ["head", "scope"]) if (r[name] !== undefined && typeof r[name] !== "string") fail();
+  for (const name of ["head", "scope", "queueItem", "claimToken"]) if (r[name] !== undefined && typeof r[name] !== "string") fail();
   if (r.reasons !== undefined && !strings(r.reasons)) fail();
   if (r.context !== undefined && (!validContextSnapshot(r.context) || r.context.goal !== r.goal)) fail();
   if (r.dependencies !== undefined) {
@@ -151,6 +156,7 @@ export function assertRecord(value: unknown): asserts value is Record {
     }
   }
   if (r.claim !== undefined && (!object(r.claim) || !fields(r.claim, ["scope", "estimate", "expects", "expires"]) ||
+      (r.claim.worker !== undefined && typeof r.claim.worker !== "string") ||
       (r.claim.branch !== undefined && typeof r.claim.branch !== "string") ||
       (r.claim.ended !== undefined && r.claim.ended !== "released" && r.claim.ended !== "expired"))) fail();
   if (r.override !== undefined && (!object(r.override) || !strings(r.override.holds) || !fields(r.override, ["reason", "expires", "repair"]))) fail();

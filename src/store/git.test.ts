@@ -27,7 +27,7 @@ async function commit(branch: string, file: string, content: string, message: st
 }
 
 before(async () => {
-  dir = await mkdtemp(join(tmpdir(), "agrestic-"));
+  dir = await mkdtemp(join(tmpdir(), "mnmx-"));
   git("init", "-q", "-b", "main");
   await writeFile(join(dir, "index.ts"), "export const v = 1;\n");
   git("add", "index.ts");
@@ -251,7 +251,7 @@ describe("GitStore", () => {
     assert.equal(out.head, change);
     assert.equal(await store.head("main"), change);
     assert.equal((await engine.read("checkout")).certification, "certified");
-    assert.equal(git("log", "-1", "--format=%s", "refs/records/checkout"), `agrestic land ${(await store.recordHead("checkout"))!}`);
+    assert.equal(git("log", "-1", "--format=%s", "refs/records/checkout"), `mnmx land ${(await store.recordHead("checkout"))!}`);
     for (const hash of out.records[0]!.inputs) assert.ok(await store.input(hash), "every input the verdict read is in the repository");
     assert.deepEqual(tree(), untouched, "the land moved refs only: the checked-out files and the index are as they were");
   });

@@ -17,7 +17,7 @@ then the complete check before proposing a change.
 
 `testbed/` is the maintained collection of regenerated programs. Its README
 explains listing projects, validating a candidate, and regenerating one through
-Agrestic. Commit generated source alongside its provenance. Temporary work,
+mnmx. Commit generated source alongside its provenance. Temporary work,
 agent responses, and validation run directories are not the maintained source.
 
 Keep independent validation outside the generation inputs. A failed validation

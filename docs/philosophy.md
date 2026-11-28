@@ -1,4 +1,4 @@
-# Agrestic philosophy
+# mnmx philosophy
 
 **Goal loops.** Building and designing products is a process, and processes run
 on feedback loops: define a goal and its constraints, decide and act, collect

@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { acceptanceInput, attest, type Attestation, type Goal, type Hash, type Signer } from "@agrestic/engine";
+import { acceptanceInput, attest, type Attestation, type Goal, type Hash, type Signer } from "@mnmx/engine";
 
 export type Run = {
   inputs: Attestation[];

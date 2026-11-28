@@ -1,5 +1,5 @@
 {
-  "name": "@agrestic/engine",
+  "name": "@mnmx/engine",
   "version": "0.1.0",
   "description": "Goal & compliance engine: goals, evidence, history, and one write path. Headless; harnesses call read, check and submit.",
   "keywords": [
@@ -15,12 +15,22 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "agrestic-source": "./src/index.ts",
+      "mnmx-source": "./src/index.ts",
       "import": "./dist/index.js"
+    },
+    "./project": {
+      "types": "./dist/project.d.ts",
+      "mnmx-source": "./src/project.ts",
+      "import": "./dist/project.js"
+    },
+    "./cli-json": {
+      "types": "./dist/cli-json.d.ts",
+      "mnmx-source": "./src/cli-json.ts",
+      "import": "./dist/cli-json.js"
     },
     "./stdlib": {
       "types": "./dist/stdlib.d.ts",
-      "agrestic-source": "./src/stdlib.ts",
+      "mnmx-source": "./src/stdlib.ts",
       "import": "./dist/stdlib.js"
     }
   },
@@ -28,21 +38,28 @@
   "files": [
     "dist",
     "goals/judges/tests-faithful.md",
+    "goals/judges/errors-humane.md",
+    "goals/judges/visual-language.md",
+    "goals/judges/crisp-analytical-american-english.md",
     "docs/design.md",
     "docs/harness.md",
     "skills",
     "docs/cli.md",
+    "docs/pilot.md",
+    "examples/pilot/observe-github.sh",
     "docs/standalone-harness.md"
   ],
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
+    "docs:build": "node scripts/website/build-docs.mjs",
+    "docs:check": "node scripts/website/build-docs.mjs --check",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --conditions=agrestic-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts' 'scripts/**/*.test.ts' 'scripts/**/*.test.mjs'",
-    "self": "node --conditions=agrestic-source scripts/self.ts",
-    "measure": "node --conditions=agrestic-source scripts/reconstruction/measure.ts",
+    "test": "node --conditions=mnmx-source --test --test-reporter=spec 'src/**/*.test.ts' 'goals/**/*.test.ts' 'scripts/**/*.test.ts' 'scripts/**/*.test.mjs'",
+    "self": "node --conditions=mnmx-source scripts/self.ts",
+    "measure": "node --conditions=mnmx-source scripts/reconstruction/measure.ts",
     "prepublishOnly": "npm run check",
     "testbed:report": "node scripts/testbed/report.mjs",
     "testbed:loop": "node scripts/testbed/loop.mjs",
@@ -50,13 +67,13 @@
     "testbed:live": "node scripts/testbed/live-suite.mjs",
     "testbed:deep": "node scripts/testbed/deep-suite.mjs",
     "testbed:large": "node scripts/testbed/large-suite.mjs",
-    "check": "npm run typecheck && npm test && npm run build && npm run package:check && npm run package:smoke && npm run testbed:validate && npm run harness:test",
+    "check": "npm run docs:check && npm run typecheck && npm test && npm run build && npm run package:check && npm run package:smoke && npm run testbed:validate && npm run harness:test",
     "package:check": "node scripts/release/check-package.mjs",
-    "testbed:expand": "node --conditions=agrestic-source scripts/testbed/expand.mjs",
-    "testbed:list": "node --conditions=agrestic-source scripts/testbed/registry.mjs list",
-    "testbed:validate": "node --conditions=agrestic-source scripts/testbed/registry.mjs validate",
-    "testbed:regenerate": "node --conditions=agrestic-source scripts/testbed/registry.mjs regenerate",
-    "testbed:promote": "node --conditions=agrestic-source scripts/testbed/registry.mjs promote",
+    "testbed:expand": "node --conditions=mnmx-source scripts/testbed/expand.mjs",
+    "testbed:list": "node --conditions=mnmx-source scripts/testbed/registry.mjs list",
+    "testbed:validate": "node --conditions=mnmx-source scripts/testbed/registry.mjs validate",
+    "testbed:regenerate": "node --conditions=mnmx-source scripts/testbed/registry.mjs regenerate",
+    "testbed:promote": "node --conditions=mnmx-source scripts/testbed/registry.mjs promote",
     "testbed:snapshot": "node scripts/testbed/history.mjs snapshot",
     "testbed:compare": "node scripts/testbed/history.mjs compare",
     "prepare": "npm run build",
@@ -73,14 +90,14 @@
     "access": "public"
   },
   "bin": {
-    "agrestic": "./dist/cli.js"
+    "mnmx": "./dist/cli.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/agrestic-ai/agrestic.git"
+    "url": "git+https://github.com/agrestic-ai/mnmx.git"
   },
-  "homepage": "https://github.com/agrestic-ai/agrestic#readme",
+  "homepage": "https://mnmx.ai",
   "bugs": {
-    "url": "https://github.com/agrestic-ai/agrestic/issues"
+    "url": "https://github.com/agrestic-ai/mnmx/issues"
   }
 }

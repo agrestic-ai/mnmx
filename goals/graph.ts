@@ -14,7 +14,7 @@ export default demonstratedGoal({
     "choice-fixed": "A check's choice is fixed by the governing goal unless marked open: a governed goal that declares a different choice than one it inherits is a resolution error naming both goals.",
     authority: "Authority follows imposition: a governed goal that declares a looser threshold than one it inherits is a resolution error naming both goals, unless the imposing goal marked the bound open, which is its owner loosening in advance.",
     conflicts: "Conflicts (incompatible choices, unsatisfiable bounds) fail loudly and stop resolution until an owner settles them.",
-    lockfile: "The resolved obligations of every workspace goal and their hash go in a lockfile, agrestic.lock; the hash is stable while nothing changes and moves when a bound does, and a loosening is found by diffing the resolved rules of two goal sets.",
+    lockfile: "The resolved obligations of every workspace goal and their hash go in a lockfile, mnmx.lock; the hash is stable while nothing changes and moves when a bound does, and a loosening is found by diffing the resolved rules of two goal sets.",
   },
   serves: ["policy.as.goals", "goal.loops"],
 });

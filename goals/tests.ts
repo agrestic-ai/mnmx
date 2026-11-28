@@ -1,4 +1,4 @@
-import { buildTests } from "@agrestic/engine/stdlib";
+import { buildTests } from "@mnmx/engine/stdlib";
 import { goal } from "./define.ts";
 
 export default goal({

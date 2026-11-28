@@ -7,10 +7,10 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const cli = fileURLToPath(new URL('./cli.ts', import.meta.url));
-const revised = '# Project rules\n\nKeep local notes.\n\nUse Agrestic to check goals.\n';
+const revised = '# Project rules\n\nKeep local notes.\n\nUse mnmx to check goals.\n';
 
 function temporary(run: (root: string) => void) {
-  const root = mkdtempSync(join(tmpdir(), 'agrestic-setup-'));
+  const root = mkdtempSync(join(tmpdir(), 'mnmx-setup-'));
   try {
     run(root);
   } finally {
@@ -61,7 +61,7 @@ test('setup asks Sol for guidance and creates AGENTS.md in the selected director
   assert.equal(args[0], 'exec');
   assert.equal(args[args.indexOf('--model') + 1], 'gpt-6.1-sol');
   assert.equal(args[args.indexOf('--sandbox') + 1], 'read-only');
-  assert.match(prompt, /Agrestic/);
+  assert.match(prompt, /mnmx/);
 }));
 
 test('setup previews the proposed revision of lowercase instructions and reports identical reruns', () => temporary(root => {

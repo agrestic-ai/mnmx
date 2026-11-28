@@ -11,7 +11,7 @@ import { resolve } from "./resolve.ts";
  * Files write the governs edge from the governed side (`governedBy`), because
  * adoption is the governed owner's decision; the graph presents both directions.
  */
-import { immutablePolicy, validateDependencies, validateLifecycle, GoalError, type Goal, type GoalId } from "./goal.ts";
+import { immutablePolicy, validateCritique, validateDependencies, validateLifecycle, GoalError, type Goal, type GoalId } from "./goal.ts";
 
 export class GoalGraph {
   readonly #goals = new Map<GoalId, Goal>();
@@ -26,6 +26,7 @@ export class GoalGraph {
     }
     for (const g of this.#goals.values()) {
       validateLifecycle(g.id, g.state);
+      validateCritique(g.id, g.critique);
       validateContext(g.id, g.context);
       validateDependencies(g.id, g.dependsOn);
       for (const up of g.serves) push(this.#servedBy, this.get(up, `${g.id} serves`).id, g);

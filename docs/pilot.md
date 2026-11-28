@@ -1,0 +1,61 @@
+# Pilot one CI decision
+
+Start with a local rehearsal. The first live question is whether someone can recover a merge decision from Git without the original checkout, conversation, or signing keys.
+
+## Rehearse with a project you trust
+
+Use Git with SHA-1 repositories, Node 22.18 or later, and npm. Install the packed CLI as shown in the [README](../README.md#run-the-pilot-locally). From the project root, run:
+
+```sh
+npx --no-install mnmx init
+npx --no-install mnmx check demo
+npx --no-install mnmx submit demo
+npx --no-install mnmx read demo
+```
+
+The local starter uses the root package's committed `npm test` script. Each check and submission gets a fresh detached checkout. A lockfile triggers `npm ci`. Missing tests, dependencies without a lockfile, an unsuccessful install, or an interrupted test produce `unknown`. A completed test command with a nonzero exit produces `fail`. Missing evidence and failures both record a rejection on submit. An execution or storage error exits 2. For this rehearsal use trusted project scripts, since they run as your local user.
+
+In a throwaway project, commit a passing test, submit, and save its SHA. Commit a change that breaks the test, fix it only in your working tree, then submit again. Expect a rejection for the second commit. A subsequent `read demo` shows the latest record. The starter stores its decisions and keys under `$(git rev-parse --path-format=absolute --git-common-dir)/mnmx-pilot`. Only the bare audit repository's pilot branch can advance. The project's branch stays under its existing merge process.
+
+## Recover a decision on a separate checkout
+
+Use the same packed CLI version as the writer. Give the reader a read-only URL or path to `audit.git` and an independently trusted copy of `public.json`. Keep `private.json` on the writer. Back up the bare repository with **all refs**, the public keys and the exact CLI package used for the pilot. Back up the private keys separately for writer recovery.
+
+```sh
+git clone --mirror "$AUDIT_URL" reader.git
+mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$GOOD_SHA" local-pass
+mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$BAD_SHA" local-fail
+```
+
+Replay verifies the goal's signed record chain, the retained candidate, the evidence address, runner signature and policy lock. It reruns the measure and compares the result with the signed decision. A verified rejection exits 0 and prints its original verdict. A verification error exits 2. `git clone --mirror` matters because the audit history and evidence live under custom refs. To list recorded run IDs, use `git --git-dir=reader.git log refs/records/demo --format=%H` and inspect a commit with `git --git-dir=reader.git show COMMIT:record.json`.
+
+## Observe an existing GitHub Actions workflow
+
+Use a trusted recorder with Git, Bash, the GitHub CLI and the packed `mnmx` executable on PATH. Choose one existing **push** workflow that tests the exact default-branch commit. Its overall conclusion is the pilot input. Confirm that a skipped test job cannot make the selected workflow report success. The collector reads GitHub and writes a local audit repository. The recorder can be a separate machine from the runners that execute project code.
+
+1. Give the recorder read access to the source repo and Actions workflow runs. Keep one state directory per project and workflow. Initialize a new directory under an existing private parent with `mnmx pilot init "$STATE"`.
+2. Keep a current read-only clone of the source on the recorder. Fetch the pilot branch and note the commit immediately before the observation window and the final commit in the window.
+3. Run the collector below from the mnmx checkout or installed package directory. Supply a first-parent range on the named branch. The starting commit is exclusive. Revisit open windows after CI finishes. An API error stops collection and a retry can repeat the window.
+
+```sh
+bash examples/pilot/observe-github.sh "$STATE" "$SOURCE_CLONE" \
+  owner/project ci.yml main "$START_COMMIT" "$END_COMMIT"
+```
+
+The collector looks up the latest matching push run by workflow, branch and exact SHA. Completed success and failure map to `pass` and `fail`. Missing runs, pending runs and other conclusions map to `unknown`. A pending observation has its own run ID, so its eventual completion can add a decision. Repeated delivery of the same SHA, run ID and verdict returns the original decision. A conflicting result for the same run ID is an error. Use a stable run ID per execution attempt. [GitHub workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
+
+Each receipt prints the candidate, run ID, verdict and audit decision. Replay using the CI goal and the printed identifiers:
+
+```sh
+mnmx pilot replay reader.git "$PUBLIC_KEYS" pilot.ci "$SHA" "$RUN_ID"
+```
+
+For CI systems with their own trusted result feed, the collector's write operation is `mnmx pilot record STATE LOCAL_REPO COMMIT RUN pass|fail|unknown`. It trusts the caller to report the result for that exact commit. Restrict access to the recorder and its keys accordingly. Locally generated signatures identify the recorder as the source of the observation. Use the GitHub run ID and attempt to inspect the provider's evidence.
+
+## Decide whether to gate
+
+Start with one week of observation. Record the source repository, workflow, start and end SHAs and dates, the person reviewing disagreements, and the expected added wait per change. Reconcile every default-branch first-parent commit in that window against the ledger. Report unobserved commits, unknown results and provider errors separately. For sampled passes, failures and unknowns, ask a second engineer to replay the decision with only the mirror, pinned CLI and public keys.
+
+Before enabling enforcement, require a record for every merge, identical replay for every sampled decision and a team decision on disputed outcomes. A post-merge observation cannot enforce a pre-merge rule. Enabling a required check in the team's merge queue is a separate integration and decision. Pause the collector by stopping its invocations and retain the audit repo for readers.
+
+If the team later enables gating, review four weeks of raw counts. Measure false blocks as PRs incorrectly blocked divided by all pilot PRs, aiming for under 2%, and report unrecorded merges, later-discovered defects, added wait and operator minutes. Have a person adjudicate suspected false blocks. Record at least one occasion when someone used the history, what they recovered and how long it took. Decide whether to keep the integration after reviewing those costs and outcomes together.

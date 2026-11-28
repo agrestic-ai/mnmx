@@ -28,6 +28,7 @@ export function demonstratedGoal({ id, statement, owner, nextReview, acceptance,
 type BehaviorGoal = {
   id: string;
   statement?: string;
+  critique?: string;
   acceptance: Record<string, string>;
 };
 
@@ -71,8 +72,8 @@ export function compatibilitySlice({ project, scope, focus, owner, nextReview, b
     if (!definition || !definition.acceptance || typeof definition.acceptance !== "object" || Array.isArray(definition.acceptance)) {
       throw new GoalError(`slice "${project}" needs an acceptance map for each goal`);
     }
-    if (Object.keys(definition).some(key => !["id", "statement", "acceptance"].includes(key))) {
-      throw new GoalError(`slice "${project}" behavior goals accept only id, statement and acceptance`);
+    if (Object.keys(definition).some(key => !["id", "statement", "acceptance", "critique"].includes(key))) {
+      throw new GoalError(`slice "${project}" behavior goals accept only id, statement, acceptance and critique`);
     }
     if (typeof definition.id !== "string") throw new GoalError(`slice "${project}" needs a string goal id`);
     if (definition.statement !== undefined && typeof definition.statement !== "string") {
@@ -160,6 +161,32 @@ export function buildTests({ validateTags = false } = {}) {
   };
 }
 
+/** A reusable editorial standard for public prose, reviewed against its source facts. */
+export function crispAnalyticalAmericanEnglish(judge: Judge, prompt = fileURLToPath(new URL("../goals/judges/crisp-analytical-american-english.md", import.meta.url))) {
+  return {
+    id: "prose.crisp-analytical-american-english",
+    statement: "Use Crisp Analytical American English for reader-facing prose. Lead with the material point, support it with concrete facts, and preserve technical meaning.",
+    judge,
+    criteria: {
+      prompt,
+      scale: { 1: "Obscures or changes the claim", 3: "Accurate but needs editorial work", 5: "Clear, concrete, and faithful to the evidence" },
+    },
+  };
+}
+
+/** Review changed user-facing errors using the project's reviewer and the shared recovery rubric. */
+export function errorsHumane(judge: Judge, prompt = fileURLToPath(new URL("../goals/judges/errors-humane.md", import.meta.url))) {
+  return {
+    id: "errors.humane",
+    statement: "Errors help the user recover and never expose internals.",
+    judge,
+    criteria: {
+      prompt,
+      scale: { 1: "Misleading, unsafe, or exposes internals", 3: "Accurate but unhelpful", 5: "Gives an accurate, actionable recovery step" },
+    },
+  };
+}
+
 /** The harness supplies the reviewer. The package ships the goal’s scoring rubric. */
 export function testsFaithful(judge: Judge, prompt = fileURLToPath(new URL("../goals/judges/tests-faithful.md", import.meta.url))) {
   return {
@@ -206,3 +233,22 @@ export function acceptanceWithExamples(
 }
 
 export { compatibilityReadme, javascriptCompatibilityReadme } from "./compatibility-readme.ts";
+
+export { defineVisualLanguage, mnmxVisualLanguage, visualLanguageGoal, type VisualLanguage } from "./visual-language.ts";
+
+/** Opt the critique loop into reviewing and accepting evidence-based goal revisions. */
+export function maintainProjectGoals() {
+  return {
+    id: "goals.maintain",
+    statement: "Keep the project's goals stable until the critique loop accepts a revision grounded in project evidence.",
+    critique: "Compare the current goals with project commitments, user feedback and verification results. Would a specific change to a goal alter what the project works on or accepts? For stalled work, identify what the goals miss and whether implementation or missing evidence explains the stall. Propose the smallest worthwhile revision, citing its evidence, or report no gap.",
+    acceptance: {
+      revise: "Suggest revising stale goals when evidence shows the intended outcome has changed. Preserve goal and acceptance IDs when the same obligation continues.",
+      prune: "Identify duplicate or obsolete obligations and the references, dependencies and checks that a merger or retirement would affect.",
+      expand: "Propose a goal or acceptance entry for an uncovered outcome within the project's purpose. Describe observable success and how to verify it. Include a critique question when future turns should investigate the proposed goal.",
+      plateau: "When comparable attempts repeatedly stall, trace the recurring gap to its cause. Suggest expanding the goals if an omitted outcome or success condition would guide the next attempt. A valid goal that the implementation keeps missing calls for work on the implementation.",
+      restraint: "Choose the smallest revision that changes a real decision. Prefer an entry in an existing goal when it covers the same outcome. Give recent revisions time to produce evidence before revisiting them. Wording preferences alone warrant no edit.",
+      evidence: "Trace each edit to a project commitment or a concrete finding. A failing implementation still needs to meet a valid goal. When the evidence supports the existing goals, leave them in place.",
+    },
+  };
+}

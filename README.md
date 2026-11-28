@@ -1,65 +1,98 @@
-# Agrestic
+# mnmx
 
-`@agrestic/engine` is a goal and compliance engine for work done by people and
-agents together. It keeps goals, evidence and history in git, and decides what
-may land: a change needs finished prerequisites and every governing hold
-to pass on attested evidence, and every land, rejection, claim and judgment is a signed
-record on the goal's own chain. It is headless. A harness, whether a CI job, an
-agent loop or a bot, owns attention and execution and makes three calls:
-`read`, `check` and `submit`.
+Min-maxing your goals. [mnmx.ai](https://mnmx.ai)
 
-Agrestic is a library with an optional `agrestic` command wrapper. It is not
-an autonomous agent. A harness owns scheduling, building, testing, signing and
-key management. The engine checks goals and evidence, then records the
-decision and lands eligible work atomically. It requires Node.js 22.18 or
-later, has no runtime package dependencies, and requires `git` for its
-production `GitStore`.
+`@mnmx/engine` decides which changes people and agents can land. A change needs
+completed prerequisites, and every governing hold must pass on attested evidence.
+The engine lands eligible work atomically. It keeps goals, evidence, and history in
+Git. Each goal has its own chain of signed records for changes that land,
+rejections, claims, and judgments.
+
+A harness runs the work. A CI job, agent loop, or bot schedules work, runs builds
+and tests, handles signing, and manages keys. It calls the engine through `read`,
+`check`, and `submit`.
+
+The engine is a headless library with an optional `mnmx` command wrapper. It
+requires Node.js 22.18 or later and has no runtime package dependencies. Its
+production `GitStore` requires `git`.
+
+## Run the pilot locally
+
+From this checkout, build and pack the CLI. Install the resulting tarball in a trusted Node project with a committed test script. Use its absolute path in the install command.
+
+```sh
+# In the mnmx checkout
+npm ci
+npm pack --pack-destination /tmp
+
+# In the project you want to try
+npm install --no-save --package-lock=false /tmp/mnmx-engine-0.1.0.tgz
+npx --no-install mnmx init
+npx --no-install mnmx submit demo
+npx --no-install mnmx read demo
+```
+
+The starter runs the tests in a fresh checkout of the project's committed HEAD. Its signed decision survives the next CLI invocation in a separate bare Git repository. A failing test records a rejection. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. [Pilot guide](docs/pilot.md)
 
 ## Install
 
 After publication to npm:
 
 ```sh
-npm install @agrestic/engine
-npx @agrestic/engine --help
+npm install @mnmx/engine
+npx @mnmx/engine --help
 ```
 
 Once these changes are pushed, you can also install from a pinned Git commit:
 
 ```sh
 # Replace COMMIT with the full commit SHA you want to install.
-npm install 'git+https://github.com/agrestic-ai/agrestic.git#COMMIT'
+npm install 'git+https://github.com/agrestic-ai/mnmx.git#COMMIT'
 ```
 
 Git installation builds JavaScript and declarations through `prepare`; npm must
 be allowed to run that build script. Registry installations use the compiled
-package and need no TypeScript build tool. The source repository is [agrestic-ai/agrestic](https://github.com/agrestic-ai/agrestic).
+package and need no TypeScript build tool. The source repository is [agrestic-ai/mnmx](https://github.com/agrestic-ai/mnmx).
 GitHub hosting does not publish the package to npm.
 
 ## Command line
 
-The package's `agrestic` bin loads a project `agrestic.config.mjs` and calls
+The package's `mnmx` bin loads a project `mnmx.config.mjs` and calls
 its engine. It supports `setup`, `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
-Run `agrestic setup [DIRECTORY]` to have Sol inspect a project and create or revise
+Run `mnmx setup [DIRECTORY]` to have Sol inspect a project and create or revise
 its `AGENTS.md` for goal-driven development and harness use, preserving existing
 project conventions. It requires an authenticated Codex CLI; `--dry-run` previews
 the revision, and `--model` overrides the default `gpt-6.1-sol`.
-`init` creates a non-overwriting, ephemeral demo config; its `demo` goal
-holds on an actual `npm test` result when a package file is present. The
-demo's memory store and keys are recreated on each invocation. A production
-config must supply durable storage, trusted identities, and candidate-bound
-evidence. Run `node dist/cli.js --help` after building this checkout. Once
-the package is published, `npx @agrestic/engine init` will scaffold the demo
-in a new directory. See [CLI usage and configuration](docs/cli.md).
+`init` creates a Git-backed local starter. `pilot init`, `pilot record` and
+`pilot replay` operate the separate CI audit repository. See the [pilot guide](docs/pilot.md)
+and [CLI configuration](docs/cli.md).
+
+To dispatch simultaneous workers from a Git project, run `mnmx init` once, then `mnmx loop --workers 2` or `mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops)
+
+Manual and scheduled workers can use `mnmx claim-next GOAL` to acquire the next project queue item before dispatch. A successful submission closes the item using its acquisition token. [Queue configuration](docs/cli.md#claim-the-next-queue-item)
+
+Agents can use `mnmx --json check demo` to receive live JSON Lines progress and the final verdict. Both executables also accept a command as JSON over stdin. [Agent protocol](docs/cli.md#json-mode-for-agents)
 
 For automatic goals-to-artifacts reconstruction, the separate
-[`@agrestic/harness`](packages/harness/README.md) launches fresh builders and
-reviewers, checks each candidate, preserves attempts, and resumes interrupted
-runs. It supports Codex CLI and command adapters. See the
+[`@mnmx/harness`](packages/harness/README.md) uses Sol 6.2 to plan each build, Terra to
+implement it, and a fresh Sol 6.2 session to review it. All three models are
+configurable. The harness checks each candidate and resumes interrupted runs. It supports
+Codex, Pi, Claude Code, and custom command adapters. See the
 [standalone workflow](docs/standalone-harness.md) for using it in another project
 and the shipped [goal-replay skill](skills/goal-replay/SKILL.md) for deriving
 reconstructable goals from an existing codebase. The harness is separately
 packaged; it is not yet claimed to be published to npm.
+
+Give a goal a `critique` question to have the harness investigate the current project and produce a prioritized plan. This checkout includes questions for `errors.humane`, `code.focus`, and `tests.faithful`. From the repository root with the harness installed:
+
+```sh
+mnmx-harness critique scripts/critique.config.mjs
+mnmx-harness critique scripts/critique.config.mjs --goal errors.humane --budget 1
+```
+
+The automatic loop remembers past reviews across runs. [Critique configuration and outputs](packages/harness/README.md#critique-a-project)
+
+To critique and implement the highest-priority action on each turn, run `mnmx-harness loop --turns 5` from the project you want to edit. Each turn reviews the updated working tree. [Loop configuration and verification](packages/harness/README.md#critique-and-implement-for-n-turns)
 
 ## Try it locally
 
@@ -114,12 +147,12 @@ keys in source control.
 
 ## Goal standard library
 
-Import the authoring helpers from `@agrestic/engine/stdlib`. Adopt a library
+Import the authoring helpers from `@mnmx/engine/stdlib`. Adopt a library
 goal with the same owner and review defaults as your other goals.
 
 ```ts
-import { goal } from "@agrestic/engine";
-import { buildTests, buildTypecheck } from "@agrestic/engine/stdlib";
+import { goal } from "@mnmx/engine";
+import { buildTests, buildTypecheck } from "@mnmx/engine/stdlib";
 
 const owned = goal.with({ owner: "team:checkout", nextReview: { on: "change" } });
 export default [
@@ -132,7 +165,48 @@ export default [
 The strict typecheck reads `{ errors }` from `artifact:typecheck`. The suite reads
 `{ ok, failed }` from `artifact:tests`. Use `buildTests({ validateTags: true })`
 when the runner also reports a `mistagged` array of unknown acceptance references.
+
+Add `owned(maintainProjectGoals())` from `@mnmx/engine/stdlib` to the
+project's goals to get suggestions for stale requirements, overlapping goals
+and missing outcomes. Run
+`mnmx-harness critique critique.config.mjs --goal goals.maintain --budget 1`
+to review the goal set. The critiquer returns proposed revisions in
+`goalProposals`. Use `mnmx-harness loop --goal goals.maintain --budget 1 --turns 1`
+to let the loop accept and verify one revision when the evidence warrants it.
+Ordinary implementation turns must preserve the goal definitions. [Configuration example](packages/harness/README.md#maintain-the-projects-goals)
+
 `testsFaithful(judge)` adds a separate review goal with a bundled scoring rubric.
+Use `owned(errorsHumane(judge))` to review user-facing errors. The bundled rubric
+asks the reviewer to quote each changed message and check that its recovery advice
+works for that caller. See [the CLI and HTTP service trial](https://github.com/agrestic-ai/mnmx/blob/main/docs/testbed/errors-humane.md).
+
+Use `owned(crispAnalyticalAmericanEnglish(judge))` to adopt **Crisp Analytical
+American English** for public prose. The reviewer compares a passage with its
+source, quotes a consequential edit, and checks the facts and qualifications.
+See the [blind comparison of the homepage and README](https://github.com/agrestic-ai/mnmx/blob/main/docs/testbed/crisp-analytical-american-english.md).
+
+A visual language has named CSS values and design rules. Adopt the homepage
+language directly with `owned(visualLanguageGoal(mnmxVisualLanguage, judge))`,
+or derive a house style from it. Each supplied key replaces one inherited value.
+A child can itself be a parent.
+
+```ts
+import { defineVisualLanguage, mnmxVisualLanguage, visualLanguageGoal } from "@mnmx/engine/stdlib";
+
+const studio = defineVisualLanguage({
+  extends: mnmxVisualLanguage,
+  id: "design.studio",
+  name: "Studio",
+  tokens: { accent: "#245746" },
+  rules: { layout: "Align the task list and its filters on a shared left edge." },
+});
+const studioGoal = owned(visualLanguageGoal(studio, judge));
+```
+
+Here `judge` is the project's reviewer. The builder and reviewer receive the
+resolved tokens and rules as acceptance entries. To start a language from
+scratch, omit `extends` and supply its own rules and optional tokens.
+[Task app side-by-side trial](docs/testbed/visual-language/README.md)
 
 Use `owned(demonstratedGoal({ id, acceptance }))` to require passing evidence
 for each named entry under the project's owner and review defaults. A single
@@ -167,8 +241,8 @@ builder inputs.
 
 ## Agent skills
 
-The portable [Agrestic skill](skills/agrestic/SKILL.md) guides an agent using
-Agrestic in a project. It contains instructions, not the package, a runtime,
+The portable [mnmx skill](skills/mnmx/SKILL.md) guides an agent using
+mnmx in a project. It contains instructions, not the package, a runtime,
 or signing credentials. [Install and packaging instructions](skills/README.md)
 cover ChatGPT/Codex and Claude Code.
 
@@ -187,7 +261,7 @@ makes a fresh goals-only attempt; `npm run testbed:promote -- PROJECT SOURCE_DIR
 validation. Read [test bed instructions](testbed/README.md) before those
 commands. Nonempty generation attempts are automatically archived as compact Git tags,
 with per-run model, work, and timing summaries under each project’s
-`agrestic-log/`. See [generation history](docs/testbed-history.md) for snapshot
+`mnmx-log/`. See [generation history](docs/testbed-history.md) for snapshot
 and comparison guidance.
 
 ## How it works
@@ -204,21 +278,22 @@ See [the philosophy](docs/philosophy.md) for the reasoning behind goal loops, re
 | Path | What it contains |
 | --- | --- |
 | [`src/`](src/) | Engine, optional CLI, store, policy, and records implementation |
-| [`goals/`](goals/) | Agrestic's own goals and acceptance entries |
+| [`goals/`](goals/) | mnmx's own goals and acceptance entries |
 | [`testbed/`](testbed/) | Maintained generated projects, goals, validators, and provenance |
-| [`skills/`](skills/) | Portable Agrestic agent skill and installation guide |
+| [`skills/`](skills/) | Portable mnmx agent skill and installation guide |
 | [`scripts/`](scripts/) | Repository harnesses, checks, and testbed commands |
 | [`examples/`](examples/) | Example goal definitions and inherited context |
 | [`docs/`](docs/) | Design, harness, release guidance, and research archive |
 
 ## Development
 
-Run `npm ci` and `npm run check` from the repository root. `check` runs typechecking, unit and harness tests, a clean build, package inspection, and the default **core** testbed validation. Run `npm run testbed:validate -- service` and `npm run testbed:validate -- browser` with their documented prerequisites for the other profiles. CI runs the core profile by default; service and browser are separate validation profiles. See [Contributing](CONTRIBUTING.md) and [Release preparation](docs/release.md). Agrestic is MIT licensed; see [LICENSE](LICENSE).
+Run `npm ci` and `npm run check` from the repository root. `check` runs typechecking, unit and harness tests, a clean build, package inspection, and the default **core** testbed validation. Run `npm run testbed:validate -- service` and `npm run testbed:validate -- browser` with their documented prerequisites for the other profiles. CI runs the core profile by default; service and browser are separate validation profiles. See [Contributing](CONTRIBUTING.md) and [Release preparation](docs/release.md). mnmx is MIT licensed; see [LICENSE](LICENSE).
 
 ## Further reading
 
+- [Goal definition field guide](https://mnmx.ai/docs/) and [CLI command reference](https://mnmx.ai/docs/cli.html)
 - [Design](docs/design.md), [CLI guide](docs/cli.md), and [harness guide](docs/harness.md)
 - [Maintained testbed](testbed/README.md) and [generation history](docs/testbed-history.md)
 - [Agent skill](skills/README.md)
 - [Documentation index and research archive](docs/README.md)
-- [Agrestic's own goals](goals/README.md)
+- [mnmx's own goals](goals/README.md)

@@ -1,5 +1,5 @@
 /**
- * Agrestic's own goals: what must be true of this package, in its own format.
+ * mnmx's own goals: what must be true of this package, in its own format.
  * They are the test of "recoverable, not regenerable": given only these, a
  * harness should be able to rebuild something we would be satisfied with.
  *
@@ -10,8 +10,9 @@
  * demonstrated by passing tests, or on a mechanical check.
  */
 import principles from "./principles.ts";
+import maintain from "./maintain.ts";
 import phases from "./phases.ts";
-import agrestic from "./agrestic.ts";
+import mnmx from "./mnmx.ts";
 import tsPackage from "./ts-package.ts";
 import headless from "./headless.ts";
 import goalUnit from "./goal-unit.ts";
@@ -29,6 +30,9 @@ import publishable from "./publishable.ts";
 import zeroDeps from "./zero-deps.ts";
 import typecheck from "./typecheck.ts";
 import tests from "./tests.ts";
+import homepageDesign from "./homepage-design.ts";
+import prose from "./prose.ts";
+import errorsHumane from "./errors-humane.ts";
 import testsFaithful from "./tests-faithful.ts";
 import codeStory from "./code-story.ts";
 import codeNarrative from "./code-narrative.ts";
@@ -39,6 +43,7 @@ import codeCost from "./code-cost.ts";
 
 export default [
   ...principles,
+  maintain,
   ...phases,
   codeStory,
   codeNarrative,
@@ -47,6 +52,9 @@ export default [
   codeFidelity,
   codeCost,
   testsFaithful,
+  errorsHumane,
+  prose,
+  homepageDesign,
   headless,
   goalUnit,
   graph,
@@ -64,5 +72,5 @@ export default [
   typecheck,
   tests,
   tsPackage,
-  agrestic,
+  mnmx,
 ];

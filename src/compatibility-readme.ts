@@ -50,7 +50,7 @@ function renderReadme(
 
 ## Goal schema
 
-The JSON root is an array of Agrestic goal specifications. ${schema} owner, nextReview, hold and measure are engine metadata: owner is ${charter.owner}; review ${reviewText}; hold.max=0; measure.demonstrated=true. A host may hydrate each specification through goal(spec); the reconstructed ${product} need not depend on Agrestic. Implement every acceptance entry; the metadata does not prescribe internal implementation.
+The JSON root is an array of mnmx goal specifications. ${schema} owner, nextReview, hold and measure are engine metadata: owner is ${charter.owner}; review ${reviewText}; hold.max=0; measure.demonstrated=true. A host may hydrate each specification through goal(spec); the reconstructed ${product} need not depend on mnmx. Implement every acceptance entry; the metadata does not prescribe internal implementation.
 
 
 ## Inherited goal context (version ${submission.version})
@@ -63,7 +63,7 @@ Project focus: ${focus.statement}
 
 \`context.parent\` is the single accountable context parent; \`serves\` links contribution, not policy inheritance. \`context.obligations\` protects measured policy goals throughout the context subtree. \`groups\` are ordered guidance; \`grants\` and \`adjustments\` carry the authority and rationale for local changes. Guidance goals have no acceptance claims. \`submission.json\` explicitly identifies them and tells the harness to place its aggregate submission under the implementation context. It still measures every ${original}behavioral goal.
 
-These are reconstruction harness definitions, not requirements to add Agrestic or organizational APIs to the reconstructed product. Lifecycle remains explicitly declared; no artificial dependency ordering is added to independent behavioral requirements. Priorities guide work and tradeoffs within the stated scope; they never waive a required behavior. Report unresolved ambiguity in BUILDER-REPORT.md.
+These are reconstruction harness definitions, not requirements to add mnmx or organizational APIs to the reconstructed product. Lifecycle remains explicitly declared; no artificial dependency ordering is added to independent behavioral requirements. Priorities guide work and tradeoffs within the stated scope; they never waive a required behavior. Report unresolved ambiguity in BUILDER-REPORT.md.
 `;
 }
 

@@ -35,7 +35,7 @@ export class GitStore implements Store<Hash> {
 
   constructor(dir: string, options: GitStoreOptions = {}) {
     this.dir = dir;
-    const who = options.committer ?? { name: "agrestic", email: "engine@agrestic.invalid" };
+    const who = options.committer ?? { name: "mnmx", email: "engine@mnmx.invalid" };
     this.#env = {
       ...process.env,
       GIT_AUTHOR_NAME: who.name,
@@ -105,7 +105,7 @@ export class GitStore implements Store<Hash> {
     // the merge commit takes its parents' latest date, never the clock.
     const at = Math.max(...(await this.#git(["show", "-s", "--format=%ct", head, change])).split("\n").map(Number));
     const date = `${at} +0000`;
-    const message = `agrestic land ${short(change)} on ${workspace}`;
+    const message = `mnmx land ${short(change)} on ${workspace}`;
     return this.#git(["commit-tree", tree.trim(), "-p", head, "-p", change, "-m", message], undefined, { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
   }
 
@@ -124,7 +124,7 @@ export class GitStore implements Store<Hash> {
     await this.#git(["check-ref-format", ref]).catch(() => {
       throw new GitError(`${ref} is not a valid ref name`);
     });
-    const token = await this.#commitJson(`agrestic claim ${goal}/${scope}`, "claim.json", body, []);
+    const token = await this.#commitJson(`mnmx claim ${goal}/${scope}`, "claim.json", body, []);
     return { body, token };
   }
 
@@ -143,7 +143,7 @@ export class GitStore implements Store<Hash> {
         const parent = await this.#tip(ref);
         const current = parent ? recordHash(await this.#readJson<Record>(parent, "record.json")) : null;
         if (w.record.prev !== current) throw new Contention(`record chain for ${w.goal} moved: expected ${w.record.prev}, at ${current}`);
-        const commit = await this.#commitJson(`agrestic ${w.record.kind} ${recordHash(w.record)}`, "record.json", w.record, parent ? [parent] : []);
+        const commit = await this.#commitJson(`mnmx ${w.record.kind} ${recordHash(w.record)}`, "record.json", w.record, parent ? [parent] : []);
         lines.push(`update ${ref} ${commit} ${parent ?? ZERO}`);
         for (const a of w.inputs ?? []) inputs.set(attestationId(a), JSON.stringify(a, null, 2) + "\n");
       } else if (w.op === "land") {

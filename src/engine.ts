@@ -16,7 +16,7 @@ import type { Signer, Trust } from "./signing.ts";
 import { Contention, type Store, type Write } from "./store/store.ts";
 import { Queue } from "./queue.ts";
 import type { Context, Entry } from "./context.ts";
-import { checkpoint, claim, release, type CheckpointRequest, type ClaimRequest, type Claimed, type Held, type ReleaseRequest } from "./claim.ts";
+import { checkpoint, claim, claimNext, type ClaimNextRequest, type ClaimNextResult, release, type CheckpointRequest, type ClaimRequest, type Claimed, type Held, type ReleaseRequest } from "./claim.ts";
 import { check, observe, submit, type Observation, type Outcome, type Preview, type Submission } from "./submit.ts";
 import { due, read, type Due, type View } from "./read.ts";
 import { series, type Point, type SeriesOptions } from "./series.ts";
@@ -166,6 +166,10 @@ export class Engine<Change = unknown> {
 
   due(): Promise<Due> {
     return due(this.#snapshot());
+  }
+
+  claimNext(request: ClaimNextRequest): Promise<ClaimNextResult> {
+    return claimNext(this.#snapshot(), request);
   }
 
   claim(request: ClaimRequest): Promise<Claimed | Held> {

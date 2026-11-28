@@ -8,7 +8,7 @@ import { goal } from "./define.ts";
 export default [
   goal({
     id: "phase.observe",
-    statement: "Agrestic runs inside an existing CI on a repository other than its own and writes signed records there, with holds reporting but not blocking.",
+    statement: "mnmx runs inside an existing CI on a repository other than its own and writes signed records there, with holds reporting but not blocking.",
     acceptance: {
       "pilot-chain": "One real chain is in force on the pilot: a base policy, a TypeScript style policy it governs, and one service governed by that.",
       "every-merge": "Every merge on the pilot has a record.",

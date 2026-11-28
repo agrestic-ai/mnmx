@@ -1,4 +1,4 @@
-import { agent } from "@agrestic/engine";
+import { agent } from "@mnmx/engine";
 
 export default agent({
   id: "code-reviewer",

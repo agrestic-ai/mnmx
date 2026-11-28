@@ -1,8 +1,8 @@
-# Agrestic agent skills
+# mnmx agent skills
 
 Two portable skills are included:
 
-- [`agrestic/SKILL.md`](agrestic/SKILL.md): integrate the engine and operate a
+- [`mnmx/SKILL.md`](mnmx/SKILL.md): integrate the engine and operate a
   project's existing goal/check/submit workflow.
 - [`goal-replay/SKILL.md`](goal-replay/SKILL.md): derive goals from an existing
   project, prepare independent checks, and reconstruct its functionality with
@@ -16,15 +16,15 @@ They guide an agent that already has a suitable execution environment.
 
 | Host | Project skill location | Personal skill location | Invoke |
 | --- | --- | --- | --- |
-| Codex | `.agents/skills/agrestic/SKILL.md` | `~/.agents/skills/agrestic/SKILL.md` | `$agrestic` |
-| Claude Code | `.claude/skills/agrestic/SKILL.md` | `~/.claude/skills/agrestic/SKILL.md` | `/agrestic` |
+| Codex | `.agents/skills/mnmx/SKILL.md` | `~/.agents/skills/mnmx/SKILL.md` | `$mnmx` |
+| Claude Code | `.claude/skills/mnmx/SKILL.md` | `~/.claude/skills/mnmx/SKILL.md` | `/mnmx` |
 
 Copy from this checkout, for example:
 
 ```sh
 mkdir -p /path/to/project/.agents/skills /path/to/project/.claude/skills
-cp -R skills/agrestic skills/goal-replay /path/to/project/.agents/skills/
-cp -R skills/agrestic skills/goal-replay /path/to/project/.claude/skills/
+cp -R skills/mnmx skills/goal-replay /path/to/project/.agents/skills/
+cp -R skills/mnmx skills/goal-replay /path/to/project/.claude/skills/
 ```
 
 Create the destination `skills` directory first if needed. A project can
@@ -41,17 +41,17 @@ folder is only a transport artifact, not an installable ChatGPT plugin. Claude
 Code also has its own plugin packaging option; the local skill above needs no
 plugin manifest.
 
-## Run Agrestic
+## Run mnmx
 
 The target project needs Node.js 22.18 or later and an installed, built copy
-of `@agrestic/engine`, or the package's optional CLI supplied by `npx` after
+of `@mnmx/engine`, or the package's optional CLI supplied by `npx` after
 publication; `GitStore` also needs `git` and a bare or server-side repository.
 This repository can be built with `npm ci && npm run build`. The
 agent's host must be allowed to read the target project and execute its
 harness. Keys, trusted identities, tests and approvals belong to that
 project's harness. A text-only chat can use the skill to draft and review
 integration files, but cannot make an engine verdict or land a change.
-The [CLI guide](../docs/cli.md) explains the ephemeral `init` scaffold and
+The [CLI guide](../docs/cli.md) explains the Git-backed `init` scaffold and
 the config contract for a durable project harness.
 
 For a goal-driven rebuild, ask: "Use goal-replay to capture this project’s

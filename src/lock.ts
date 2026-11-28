@@ -1,6 +1,6 @@
 import { resolveContext } from "./goal-context.ts";
 /**
- * `agrestic.lock` pins what every workspace goal was resolved to. A change in
+ * `mnmx.lock` pins what every workspace goal was resolved to. A change in
  * the lock is a change in what a verdict means, which is why lands record the
  * lock they were checked against and go stale when it moves.
  */
@@ -10,7 +10,7 @@ import type { GoalGraph } from "./graph.ts";
 import { resolve, serializeObligation, type Resolution, type SerializedObligation } from "./resolve.ts";
 import type { Hash } from "./hash.ts";
 
-export const LOCKFILE = "agrestic.lock";
+export const LOCKFILE = "mnmx.lock";
 
 export type Lockfile = {
   version: 1;

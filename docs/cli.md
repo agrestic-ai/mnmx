@@ -1,25 +1,153 @@
-# Agrestic command line
+# mnmx command line
 
-The optional `agrestic` executable calls an engine supplied by your project.
-It does not choose work, run an agent, host a service, or turn the library into
-a scheduler. The executable ships in `@agrestic/engine` and needs Node.js
+The optional `mnmx` executable calls an engine supplied by your project.
+For projects with a work queue, it can acquire the next item before a worker starts. The executable ships in `@mnmx/engine` and needs Node.js
 22.18 or later. The library API remains available without invoking the CLI.
+
+## Upgrading an existing Agrestic project
+
+Install `@mnmx/engine` and update package imports. Rename `agrestic.config.mjs`
+to `mnmx.config.mjs` and `agrestic.lock` to `mnmx.lock`. If the project uses
+the local pilot, move `agrestic-pilot` to `mnmx-pilot` in its Git common
+directory before running `mnmx init`. Move the whole directory so the pilot
+keeps its signing keys and audit repository. Existing project goal IDs and
+Git record refs can stay as they are.
 
 ## Commands
 
 ```text
-agrestic --help
-agrestic --version
-agrestic setup [DIRECTORY] [--dry-run] [--model MODEL] [--codex PATH]
-agrestic init [--config PATH]
-agrestic read GOAL [--config PATH]
-agrestic check GOAL [--config PATH]
-agrestic submit GOAL [--config PATH]
+mnmx --help
+mnmx --version
+mnmx setup [DIRECTORY] [--dry-run] [--model MODEL] [--codex PATH]
+mnmx init [--goals] [--config PATH]
+mnmx loop [--workers N] [--turns N] [--goal ID]
+mnmx loop --status
+mnmx pilot init STATE
+mnmx pilot record STATE LOCAL_REPO COMMIT RUN pass|fail|unknown
+mnmx pilot replay AUDIT.git PUBLIC.json GOAL COMMIT RUN
+mnmx claim-next GOAL [--config PATH]
+mnmx read GOAL [--config PATH]
+mnmx check GOAL [--item ID --claim-token TOKEN] [--config PATH]
+mnmx submit GOAL [--item ID --claim-token TOKEN] [--config PATH]
 ```
+
+## Initialize a project and run parallel loops
+
+With the engine and harness installed in a Git project with a commit, run these commands from the project directory:
+
+```sh
+mnmx init
+mnmx loop --workers 2
+```
+
+This starts up to two workers and waits for both results. You can also run `mnmx loop` independently in multiple terminals or scheduled jobs. Each worker claims one item at a time. Use `mnmx loop --status` to see the current owners, candidate branches, worktrees, verification results, and evidence paths.
+
+Initialization adopts `goals/goals.json` if present. Otherwise it creates two editable starter goals in `mnmx/goals.json` covering ordinary use and regression checks. Edit their statements and acceptance criteria to describe the project. `mnmx init --goals` adds the workflow to an existing project and can be repeated. Project-authored configs and existing goal definitions are preserved.
+
+`mnmx/loop.json` configures the reviewer, builder, `loopCheck` argument array and queue policy. The starter detects a package test script when present. Set `loopCheck` to the project's verification command for other environments. Each implementation also reports its verification. The harness runs the configured check before accepting the candidate. Set up dependencies needed by that command in the worker's environment.
+
+By default each active, dependency-ready goal supplies one queue item with the goal's permanent ID. The parallel policy assigns different items to available workers. For an ordered backlog use `"queueMode":"ordered"`. To run several distinct tasks against one long-lived goal, add entries like these to the config:
+
+```json
+"items": [
+  {"id":"231","goal":"project.behavior","expects":"Compare the two inspection paths at midnight."},
+  {"id":"232","goal":"project.behavior","expects":"Verify the next delivery against that comparison."}
+]
+```
+
+A loop starts from committed HEAD and snapshots the current loop config and goal bundle. Other uncommitted changes stay in the invoking checkout. Each worker edits a separate Git worktree, reviews only its assigned item, and saves its result on a local `codex/mnmx-…` branch. Review and merge candidate branches through the project's usual process, including verification after integration. The signed queue completion records a finished review turn. Goal proposals, no-action findings, and implemented changes have distinct outcomes.
+
+A successful turn closes its stable item ID even when the item is still listed. Add a new item ID for a follow-up investigation. Failed verification preserves the worker's files and releases its claim for retry. After a local worker crash, a new loop checks its saved claim and process evidence. It reclaims the item once the owner and recorded child processes have exited. Lease expiry permits takeover when liveness cannot be established. The old token is fenced. Linked worktrees share the project queue through their common Git directory. Independent clones have independent stores.
+
+`mnmx loop` defaults to one turn. `--turns N` sets a maximum per worker. Ordered queues allow one worker at a time, including when more workers are requested. Exit 0 means completed or empty, exit 1 means held or pending verification, and a blocked implementation exits 2. Projects can register scoped verifiers, declare hardware requirements, and disable desktop checks across workers. See the [shared verification configuration](../packages/harness/README.md#shared-verification-for-initialized-queues). The initialized workflow also runs through `mnmx-harness loop --turns N` with automatic config discovery. Projects without initialized loop configuration retain their standalone single-checkout workflow. An initialized project directs older loop invocations to its shared config before dispatch.
+
+## Claim the next queue item
+
+Run `mnmx claim-next GOAL` **before dispatching work**. Configure manual runs and scheduled jobs to use the same queue-owning goal, ordering, and Git-backed audit store. Separate clones with independent audit stores coordinate independently. Each item needs a permanent string ID. mnmx derives the Git claim scope from its hash, so issue IDs containing slashes are supported. Preserve that ID when its wording, priority or position changes.
+
+The project adapter supplies `queue(goal)`. It can read eligible entries from an existing ledger, issue tracker or project file in priority order. For example, a project using the starter from `mnmx init` can add this to its config:
+
+```js
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+
+export default ({localPilot}) => {
+  const pilot = localPilot(fileURLToPath(new URL('.', import.meta.url)));
+  return {
+    ...pilot,
+    queue(goal) {
+      if (goal !== 'demo') throw Error('Unknown queue');
+      const items = JSON.parse(readFileSync(new URL('./work-items.json', import.meta.url), 'utf8'));
+      return {goal, items, actor: pilot.actor, why: 'Verify the next project task',
+        worker: process.env.WORKER_ID ?? 'local', ttlHours: 2};
+    },
+  };
+};
+```
+
+A matching `work-items.json` could contain:
+
+```json
+[
+  {"id":"231","expects":"Verify the midnight theater divergence"},
+  {"id":"232","expects":"Verify the following delivery"}
+]
+```
+
+Only `status: "claimed"` exits 0 and authorizes starting the returned item. Save its `item.id` and `token`. In the default ordered mode, a held first item returns `status: "held"` with the owner, optional worker label, expiration and latest checkpoint when available. Set `mode: "parallel"` in the queue request to skip occupied items. Both `held` and `empty` exit 1. Configuration and execution errors exit 2.
+
+```sh
+mnmx check demo --item "$item_id" --claim-token "$token"
+mnmx submit demo --item "$item_id" --claim-token "$token"
+```
+
+A successful scoped submit atomically records completion and releases the claim. A rejected submission leaves the item held. Keep the project's normal submission checks and use a fresh submission request ID for a changed candidate. The signed completion prevents redispatch even if the project file still lists the item. An expired acquisition can be reclaimed by the next worker. Its old token cannot checkpoint, release, or complete the replacement acquisition.
+
+The equivalent engine API is `engine.claimNext(request)`. Pass its `scope` and `token` as `scope` and `claimToken` on `engine.submit`, or as `scope` and `token` on `engine.checkpoint` and `engine.release`. Use a shared durable store for concurrent processes.
+
+## JSON mode for agents
+
+Put `--json` first on either executable. Each invocation runs one command.
+Use `--json --help` to discover its commands and arguments.
+
+```sh
+mnmx --json check demo
+mnmx-harness --json run mnmx-harness.json --output runs/first
+printf '%s\n' '{"args":["read","demo","--config","project config.mjs"]}' | mnmx --json -
+```
+
+With `--json -`, write one UTF-8 JSON object containing only `args` and
+close stdin. Each array element is a literal command-line argument, so a
+path with spaces fits in one string. Commands use the same working directory,
+validation, and side effects as their ordinary CLI equivalents.
+
+Read stdout one line at a time. Each line is a complete JSON object with
+`version: 1`. For example, an engine adapter that returns a failing verdict
+for `check demo` produces this sequence:
+
+```jsonl
+{"version":1,"type":"started","args":["check","demo"]}
+{"version":1,"type":"progress","data":{"stage":"load-config","goal":"demo"}}
+{"version":1,"type":"progress","data":{"stage":"prepare-submission","goal":"demo"}}
+{"version":1,"type":"progress","data":{"stage":"check","goal":"demo"}}
+{"version":1,"type":"result","exitCode":1,"result":{"verdict":"fail"}}
+```
+
+The terminal event is either `result` with the command's payload or `error`
+with a message and exit code 2. An invalid stdin request produces just an
+`error` event. A stream that ends before either terminal event is incomplete.
+The process exits with the terminal event's `exitCode`. Keep stderr separate
+when parsing stdout. Project configs, adapters, and their subprocesses should
+write diagnostics to stderr.
+
+Progress events are optional. Harness `run` and `resume` announce the
+stages they execute with the run directory and zero-based attempt number.
+Critique and loop commands announce agent steps. Clients can ignore unfamiliar
+stages and use the terminal event to decide what to do next.
 
 ## Set up goal-driven work
 
-Run `agrestic setup` in a project, or `agrestic setup /path/to/project`, to create
+Run `mnmx setup` in a project, or `mnmx setup /path/to/project`, to create
 or revise its `AGENTS.md`. Setup calls an authenticated local Codex CLI with
 `gpt-6.1-sol` by default. Sol inspects the project's existing guidance, goals,
 checks and harness configuration in a read-only sandbox and returns a complete
@@ -40,37 +168,29 @@ selects the executable. Normal output includes `path`, `status`
 existing target directory, may make a billable model call, and times out after
 ten minutes. Agent failure or invalid output leaves the original file intact.
 It does not install dependencies, create goals or harness configuration, run a
-build, or load `agrestic.config.mjs`. `--config` applies to engine commands only.
+build, or load `mnmx.config.mjs`. `--config` applies to engine commands only.
 
 See the [standalone harness guide](standalone-harness.md) for installation and
-configuration. This is separate from the ephemeral `init` demo below.
+configuration.
 
 ## Engine commands
 
-`--config` may appear before or after the command. Its default is
-`./agrestic.config.mjs`, resolved from the current working directory. `init`
-creates that file, or the path you provide, and refuses to overwrite an
-existing file. It writes an **ephemeral demonstration**, not a production
-harness: each invocation makes a new `MemoryStore` and new keys. It defines
-the `demo` goal with a test-success hold. `read demo` shows the goal without
-running tests. `check demo` and `submit demo` call `npm test` in the config
-file's directory when it has a `package.json`; the demo runner signs the
-observed exit status. Without `package.json`, evidence is absent and the
-check is `unknown`. A failing test cannot produce passing evidence. A demo
-submission's records and workspace state disappear when that process exits.
+Run `init` in a Git project with a commit. It writes a non-overwriting config
+at `./mnmx.config.mjs` (or `--config PATH`) and keeps the starter's
+audit repository and identities under the common Git directory. Configs
+created by earlier versions are executable project files and continue to use
+their original behavior. Use a fresh config path to try the durable starter.
 
-Run the built checkout directly with `node dist/cli.js --help`, or use its
-installed `agrestic` bin. **Once the package is published to npm**, a new
-directory can run `npx @agrestic/engine init` without first installing it
-locally. The generated config receives the Agrestic API from the CLI, so
-that demo also needs no local package import. The package is not claimed to
-be published yet.
+`read demo` reads signed history. `check demo` previews a decision and
+`submit demo` records it in the audit repository. Both evaluate the committed
+HEAD of the config's repository in a clean checkout. See the [pilot guide](pilot.md)
+for test prerequisites, recovery with public keys and observation-mode CI.
 
 ## Project configuration
 
 The config is trusted executable JavaScript. Its default export is an adapter
-object or an async factory receiving the complete Agrestic API. The generated
-`agrestic.config.mjs` is a runnable example of the factory form. The returned
+object or an async factory receiving the complete mnmx API. The generated
+`mnmx.config.mjs` is a runnable example of the factory form. The returned
 adapter has `engine` and, for writes, an async `submission(goalId)` function
 that prepares an engine request for that exact goal. In production, this
 function should prepare the candidate, run independent checks on that state,

@@ -1,5 +1,5 @@
 /**
- * @agrestic/engine — goals, evidence, history, and one write path.
+ * @mnmx/engine — goals, evidence, history, and one write path.
  *
  * Read docs/design.md first. The modules unfold in the same order it does:
  * goal → graph → resolve/lock → inputs → measure → record → store → claim →
@@ -64,7 +64,7 @@ export { ed25519Signer, KeyRing, isPerson, accountable, type Signer, type Verify
 export { type Store, type Write, type ClaimBody, type ClaimLock, Contention, MergeConflict } from "./store/store.ts";
 export { MemoryStore, type Files, type Patch } from "./store/memory.ts";
 export { GitStore, GitError, type GitStoreOptions } from "./store/git.ts";
-export { type ClaimRequest, type CheckpointRequest, type ReleaseRequest, type Claimed, type Held } from "./claim.ts";
+export { queueScope, type QueueItem, type ClaimNextRequest, type ClaimNextResult, type ClaimRequest, type CheckpointRequest, type ReleaseRequest, type Claimed, type Held } from "./claim.ts";
 export { openOverrides, expiredOverrides, type Submission, type Preview, type Outcome, type Landed, type Rejected, type Observation } from "./submit.ts";
 export { isDue, nextReview, type View, type Certification, type Due } from "./read.ts";
 export { series, trajectory, velocity, gap, forecast, noiseBand, ratchet, directionOf, type Point, type SeriesOptions, type Direction, type Velocity, type Proposal } from "./series.ts";

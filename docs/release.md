@@ -1,9 +1,9 @@
 # Release preparation
 
-Agrestic is an MIT-licensed source repository and the `@agrestic/engine` npm
+mnmx is an MIT-licensed source repository and the `@mnmx/engine` npm
 package. The package is intentionally small: compiled engine code and types,
 the README and license, the design, CLI and harness guides, and portable agent
-skills. It also includes one optional `agrestic` executable. Importing the
+skills. It also includes one optional `mnmx` executable. Importing the
 library does not invoke that executable.
 Generated testbed programs and historical research evidence stay in the source
 repository and are excluded from npm publication.
@@ -17,10 +17,10 @@ npm run package:git-smoke
 npm pack --dry-run
 ```
 
-Inspect the tarball file list and smoke-test `agrestic --help` and the demo
+Inspect the tarball file list and smoke-test `mnmx --help` and the demo
 `init`, `read`, `check`, and `submit` commands from an installed tarball in a
-fresh temporary directory. `init` must not overwrite an existing config;
-the demo uses only an ephemeral memory store. Check a passing local test run,
+fresh temporary Git project with a commit. `init` must not overwrite an existing config;
+the starter keeps its decisions in a separate bare Git repository. Check a passing local test run,
 a failing test run, and missing evidence before relying on the scaffold.
 
 `check` runs typechecking, unit/harness tests, a clean build, package boundary
@@ -44,17 +44,17 @@ registry consumers receive compiled code without runtime package dependencies.
 
 Before publishing, review the version and lockfile, public API and CLI changes, license
 and attribution for newly copied material, and the resulting tarball. Confirm
-the intended npm account and package name. Package metadata points to [agrestic-ai/agrestic](https://github.com/agrestic-ai/agrestic).
+the intended npm account and package name. Package metadata points to [agrestic-ai/mnmx](https://github.com/agrestic-ai/mnmx).
 Publishing is a separate maintainer action; no release command in this repository
 automatically pushes Git changes or publishes to npm. Verify the repository's
-remote and intended release branch before pushing. `npx @agrestic/engine` becomes available only after an npm publication has actually succeeded.
+remote and intended release branch before pushing. `npx @mnmx/engine` becomes available only after an npm publication has actually succeeded.
 
 ## Source repository boundary
 
 The historical `docs/testbed/` and `docs/reconstruction/` trees contain frozen
 experiments, including original upstream material, logs, machine-specific paths,
 and failed candidates. Their recorded hashes and source identities are evidence;
-do not silently rewrite them. The root MIT license covers Agrestic's work and
+do not silently rewrite them. The root MIT license covers mnmx's work and
 does not replace the licenses retained with third-party material. Review any
 additional material's attribution before redistribution.
 

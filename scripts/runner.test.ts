@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { goal } from "@agrestic/engine";
+import { goal } from "@mnmx/engine";
 import { readTags } from "./runner.ts";
 
 const goals = [goal({

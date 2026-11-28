@@ -42,6 +42,8 @@ export class History extends HistoryState {
   readonly outcomes = new Map<string, Record>();
   readonly measuredHeads = new Map<Hash, Record>();
   readonly landers = new Map<Hash, Set<string>>();
+  readonly queueCheckpoints = new Map<string, Hash>();
+  readonly completedQueueItems = new Set<string>();
   readonly repairs = new Set<string>();
 
   override append(record: Record): void {
@@ -50,6 +52,8 @@ export class History extends HistoryState {
     if ((landed(record) || record.kind === "reject") && !this.outcomes.has(record.requestId)) {
       this.outcomes.set(record.requestId, record);
     }
+    if (record.kind === "checkpoint" && record.queueItem && record.head) this.queueCheckpoints.set(record.queueItem, record.head);
+    if (landed(record) && record.queueItem) this.completedQueueItems.add(record.queueItem);
     if (landed(record) && record.head) {
       const actors = this.landers.get(record.head) ?? new Set<string>();
       actors.add(record.actor);

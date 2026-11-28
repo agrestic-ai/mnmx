@@ -3,6 +3,7 @@ import codeReviewer from "./judges/code-reviewer.ts";
 
 export default goal({
   id: "code.focus",
+  critique: "Trace a plausible change from its caller to its tests. Where would a maintainer have the most difficulty predicting its effects, and what would make those effects easier to verify?",
   statement:
     "Responsibilities and dependencies let a maintainer reason about a plausible behavior change, identify the contracts it affects and verify that unrelated guarantees still hold. Boundaries support change without requiring speculative extension machinery.",
   acceptance: {

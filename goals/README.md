@@ -1,8 +1,11 @@
-# Agrestic's goals
+# mnmx's goals
 
 A reconstruction succeeds by satisfying the observable contracts in these goals.
 The existing engine is evidence and a useful baseline, not a reference implementation
 that a rebuild must copy. An alternative may improve on defects in the baseline.
+
+Earlier signed decisions for this repository’s former root goal are available at
+`refs/records/agrestic`. New decisions for the `mnmx` goal use `refs/records/mnmx`.
 
 ## Clarity by default
 

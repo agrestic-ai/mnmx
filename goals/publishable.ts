@@ -3,9 +3,9 @@ import { goal } from "./define.ts";
 export default goal({
   id: "publishable",
   statement:
-    "The package can be published as it stands: named @agrestic/engine, an ES module under the MIT license, " +
+    "The package can be published as it stands: named @mnmx/engine, an ES module under the MIT license, " +
     "whose build writes the entry point and type declarations its package.json names.",
-  hold: { choice: { name: "@agrestic/engine", type: "module", license: "MIT" } },
+  hold: { choice: { name: "@mnmx/engine", type: "module", license: "MIT" } },
   serves: ["phase.observe"],
   measure: {
     from: "artifact:publish",

@@ -1,12 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { GoalGraph, lockfile, readLockfile, LOCKFILE } from "@agrestic/engine";
+import { GoalGraph, lockfile, readLockfile, LOCKFILE } from "@mnmx/engine";
 import goals from "./index.ts";
 import principles from "./principles.ts";
 
-describe("Agrestic's own goals", () => {
-  it("resolve without conflict, and agrestic.lock pins what they resolve to", async () => {
+describe("mnmx's own goals", () => {
+  it("resolve without conflict, and mnmx.lock pins what they resolve to", async () => {
     const committed = await readLockfile(join(import.meta.dirname, "..", LOCKFILE));
     assert.ok(committed, `${LOCKFILE} is missing: npm run self -- lock`);
     assert.deepEqual(lockfile(new GoalGraph(goals)), committed, `${LOCKFILE} is stale: npm run self -- lock, and review what it loosens`);
