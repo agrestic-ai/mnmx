@@ -12,6 +12,7 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import * as mnmx from './index.ts';
 import type {ClaimNextRequest,ClaimNextResult,Submission,Preview,Outcome} from './index.ts';
 import {firstCommit,ensurePilot,localPilot,localPilotState,pilotCommand} from './pilot.ts';
+import {align} from './align.ts';
 import {setup} from './setup.ts';
 
 export interface CliAdapter {
@@ -76,6 +77,7 @@ async function execute(args: string[]): Promise<CommandResult> {
     return {result: await harness.reviewProfile(args[2])};
   }
   if(args[0]==='pilot'){return {result: await pilotCommand(args.slice(1))};}
+  if(args[0]==='align') return {result: await align(args.slice(1))};
   if(args[0]==='setup'){return {result: setup(args.slice(1))};}
   if(args.length===1&&(args[0]==='--help'||args[0]==='-h')||args.length===0){return {result: {commands: engineCommands, notes: engineNotes}, text: help};}
   if(args.length===1&&(args[0]==='--version'||args[0]==='-v')){

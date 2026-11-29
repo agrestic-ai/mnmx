@@ -18,6 +18,7 @@ Git record refs can stay as they are.
 ```text
 mnmx --help
 mnmx --version
+mnmx align [--source codex|claude|pi] [--history-dir PATH] [--since DATE] [--limit N] [--evidence] [--model MODEL] [--codex PATH]
 mnmx setup [DIRECTORY] [--dry-run] [--model MODEL] [--codex PATH]
 mnmx init [--goals] [--config PATH]
 mnmx loop [--workers N] [--turns N] [--goal ID]
@@ -30,6 +31,32 @@ mnmx read GOAL [--config PATH]
 mnmx check GOAL [--item ID --claim-token TOKEN] [--config PATH]
 mnmx submit GOAL [--item ID --claim-token TOKEN] [--config PATH]
 ```
+
+## Review goals against project conversations
+
+From the project root, run `mnmx align --evidence` to preview the selected user
+messages locally. Run `mnmx align` to send that selection to your authenticated
+Codex CLI for a read-only comparison with the project's written goals. The JSON
+result includes a Markdown report and a citation index with source, session
+file (relative to the provider's history directory), line number and timestamp.
+It can also propose initial goals for a project without a goal bundle.
+
+Discovery reads JSONL sessions under `~/.codex/sessions`, `~/.claude/projects`
+and `~/.pi/agent/sessions`, honoring `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and
+`PI_CODING_AGENT_DIR`. A user turn qualifies when its recorded working
+directory is the current project or a descendant. Sessions recorded at other
+worktree paths require a review from that worktree. The default selection is
+the latest 80 distinct qualifying messages, each capped at 3,000 characters. Use
+`--limit N` (1–500) to change the window, or `--source pi --history-dir PATH`
+to select one provider's JSONL directory.
+
+For a periodic review, run the same command from the project root in your
+scheduler and retain its JSON output. Use `--since` with an ISO timestamp
+to review messages from that point onward. Compare the `matched` and
+`included` counts to see how much history the report represents. Exact repeats share one
+slot, cited at their latest occurrence. The review can recommend surfacing an
+existing goal when the queue overlooks it.
+Goal edits are a separate decision after reading the report.
 
 ## Initialize a project and run parallel loops
 

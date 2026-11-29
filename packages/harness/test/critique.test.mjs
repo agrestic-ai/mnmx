@@ -363,6 +363,10 @@ test('a native-style acquisition plan can cite its coordinator delivery on the n
     }
     writeFileSync(req.responsePath`));
   const first = await critique(f.config);
+  const planRequest = read(join(first.run,'plan/request.json'));
+  assert.match(planRequest.instruction,/copy each evidenceIds entry verbatim/);
+  assert.match(planRequest.instruction,/source:setup\.md/);
+  assert.deepEqual(read(planRequest.artifactManifest).map(row => row.id),['source:setup.md']);
   assert.equal(first.status,'awaiting-capture');
   const delivery = join(f.root,'delivery.json');
   writeFileSync(delivery,JSON.stringify({requestId:first.captureRequest.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:1,usageReceipt:'ledger-1'}));

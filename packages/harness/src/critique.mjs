@@ -1,4 +1,4 @@
-import {artifacts,citations,checkActionEvidence,requestCapture,recordedUsage,resolveCitations,usageSummary} from './review-evidence.mjs';
+import {artifacts,citations,checkActionEvidence,planEvidenceInstruction,requestCapture,recordedUsage,resolveCitations,usageSummary} from './review-evidence.mjs';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync} from 'node:fs';
 import {dirname, join, resolve, sep} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -348,8 +348,11 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       return {output, files, history:root, explicitPaths:config.scope.include};
     }
     const captures = Object.fromEntries(Object.entries(session.captures).filter(([,c])=>c.goals.some(id=>goalIds.includes(id))));
-    const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:join(run,'artifacts.json')}, synthesis(goalIds,config.claimPlans,config.claimPlans),
-      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. When the schema offers acquire, use it with two empty action lists if an artifact must be acquired first. Otherwise use null. Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.');
+    const catalog = artifacts(files,captures);
+    const manifestPath = join(run,'artifacts.json');
+    const evidenceLocation = manifestPath + ' (source files) or captures in this request (delivered captures)';
+    const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:manifestPath}, synthesis(goalIds,config.claimPlans,config.claimPlans),
+      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. When the schema offers acquire, use it with two empty action lists if an artifact must be acquired first. Otherwise use null. Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...result.plan, ...result.goalProposals];
     if (result.acquire) {
@@ -363,7 +366,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       save(join(run,'plan.json'),output);
       return {output,files:baseline ?? files,history:root,explicitPaths:config.scope.include};
     }
-    if (config.claimPlans) checkActionEvidence(steps,artifacts(files,captures));
+    if (config.claimPlans) checkActionEvidence(result,catalog,evidenceLocation);
     if (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id)))) {
       throw Error('Plan actions must address reviewed material gaps');
     }

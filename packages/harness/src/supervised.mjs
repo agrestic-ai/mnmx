@@ -1,4 +1,4 @@
-import {artifacts,candidateIdentity,citations,checkActionEvidence,recheckHistory,receiveCapture,requestCapture,resolveCitations,usageSummary,verifierEnvironment} from './review-evidence.mjs';
+import {artifacts,candidateIdentity,citations,checkActionEvidence,planEvidenceInstruction,recheckHistory,receiveCapture,requestCapture,resolveCitations,usageSummary,verifierEnvironment} from './review-evidence.mjs';
 import * as engineApi from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
@@ -71,15 +71,16 @@ function responseSchema(s) {
 function handoff(s) {
   if (s.status !== 'pending') return {run:s.run, status:s.status, reason:s.reason, nextEligibleAt:s.nextEligibleAt, captureRequest:s.captureRequest, report:s.report};
   const writable = ['implementation','repair'].includes(s.stage);
+  const catalog = artifacts(s.files,s.captures);
   const instructions = {
     review:'Inspect the snapshot and cite exact excerpts or capture hashes. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
-    plan:'Name one contract, one testable claim and the available evidence IDs for each action. If evidence is missing, return acquire with one source, date range and allowance and leave both action lists empty. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.',
+    plan:'Name one contract, one testable claim and the available evidence IDs for each action. If evidence is missing, return acquire with one source, date range and allowance and leave both action lists empty. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') : ''),
     'goal-decision':'Choose a proposed goal revision and its affected goal IDs, or defer it with a reason.',
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
     repair:'Use the previous check evidence to repair the candidate within the selected action.',
   };
   return {run:s.run, status:s.status, instruction:instructions[s.stage], stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : 'inspection'),
-    artifacts:artifacts(s.files,s.captures), captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal:s.stage === 'review' ? s.goals[s.reviews.length] : undefined,
+    artifacts:catalog, captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal:s.stage === 'review' ? s.goals[s.reviews.length] : undefined,
     reviews:['plan','goal-decision'].includes(s.stage) ? s.reviews : undefined, proposals:s.stage === 'goal-decision' ? s.plan.goalProposals : undefined,
     decision:s.decision, action:writable ? (s.decision?.proposalIndex != null ? s.plan.goalProposals[s.decision.proposalIndex] : s.plan.plan[0]) : undefined,
     failure:writable ? s.failure : undefined, earlyEdits:writable ? s.earlyEdits : undefined, prematureCandidate:writable ? s.prematureCandidate : undefined, sessions:s.sessions, deadline:s.deadline};
@@ -248,7 +249,7 @@ async function respond(s, answer) {
       persist(s);
       return handoff(s);
     }
-    if (s.claimPlans) checkActionEvidence(steps,artifacts(s.files,s.captures));
+    if (s.claimPlans) checkActionEvidence(answer,artifacts(s.files,s.captures),'the handoff artifacts array');
     if (!!gaps.size !== !!steps.length || steps.some(p => !p.goals.some(id => gaps.has(id)))) throw Error('Plan actions must address reviewed gaps');
     recordAnswer(s,answer);
     const maintenance = maintainProjectGoals().id;

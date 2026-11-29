@@ -178,3 +178,17 @@ test('planner waits for a bounded capture and distinguishes acquisition from eli
   assert.equal(result.report.receipt.usage.total,null);
   assert.equal(result.report.receipt.usage.measured.cachedInputTokens,60);
 });
+
+test('plan citation errors pinpoint the entry and allow correction in the same handoff', async t => {
+  const {config,project} = fixture(t,{candidate:{include:['src','retained.json','example.txt']}});
+  writeFileSync(join(project,'example.txt'),'A playtest observation.');
+  const next = await respond(await startSupervised(config),finding);
+  const id = next.artifacts.find(row => row.path === 'example.txt').id;
+  assert.match(next.instruction,/copy each evidenceIds entry verbatim/);
+  const proposal = {...plan.plan[0],evidenceIds:['source:retained.json','example.txt:14']};
+  await assert.rejects(respond(next,{...plan,goalProposals:[proposal]}),
+    /goalProposals\[0\]\.evidenceIds\[1\].*"example\.txt:14".*"source:example\.txt"/);
+  proposal.evidenceIds[1] = id;
+  const build = await respond(next,{...plan,goalProposals:[proposal]});
+  assert.equal(build.stage,'implementation');
+});

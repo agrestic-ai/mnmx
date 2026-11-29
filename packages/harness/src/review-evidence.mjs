@@ -31,9 +31,24 @@ export function citations(review) {
   return [...review.evidence,...Object.values(review.criteria ?? {}).flatMap(v=>v.evidence),...(review.assessments ?? []).flatMap(a=>a.evidence)];
 }
 
-export function checkActionEvidence(actions, catalog) {
-  for (const a of actions) {
-    if (!a.evidenceIds?.length || a.evidenceIds.some(id=>!catalog.some(x=>x.id===id))) throw Error('Plan must identify available evidence for its claim');
+export function planEvidenceInstruction(catalog, location) {
+  const example = catalog.length ? ' For example, ' + JSON.stringify(catalog[0].path) + ' has ID ' + JSON.stringify(catalog[0].id) + '.' : '';
+  return 'For both plan and goalProposals, copy each evidenceIds entry verbatim from the id field in ' + location + '. Cite the whole artifact. Put line numbers or excerpts in the rationale.' + example;
+}
+
+export function checkActionEvidence(response, catalog, location) {
+  const ids = new Set(catalog.map(artifact => artifact.id));
+  for (const list of ['plan', 'goalProposals']) {
+    for (const [index, action] of response[list].entries()) {
+      for (const [offset, id] of action.evidenceIds.entries()) {
+        if (ids.has(id)) continue;
+        const path = id.replace(/:\d+(?::\d+)?(?:-\d+)?$/, '');
+        const match = catalog.find(artifact => artifact.path === path || artifact.id === path);
+        const correction = match ? ' Use ' + JSON.stringify(match.id) + ' for that artifact.' : '';
+        throw Error(list + '[' + index + '].evidenceIds[' + offset + ']: ' + JSON.stringify(id) +
+          ' is not a registered artifact ID.' + correction + ' Select an available evidence ID from ' + location + '.');
+      }
+    }
   }
 }
 

@@ -1,6 +1,7 @@
 /** Shared by terminal help and the hosted command reference. */
 export const setupModel = 'gpt-6.1-sol';
 export const engineCommands = [
+  {usage: 'align [--source codex|claude|pi] [--history-dir PATH] [--since DATE] [--limit N] [--evidence] [--model MODEL] [--codex PATH]', description: 'Review project goals against historical user messages using Codex. Use --evidence for a local preview.'},
   {usage: 'recheck RUN [--turn N] [--env FILE] [--scratch-env NAME]', description: 'Run the pinned independent verifier on the retained candidate and append its verdict.'},
   {usage: 'jobs [run ID]', description: 'Inspect registered jobs and their observed mnmx invocations, or invoke one job profile.'},
   {usage: 'loop request-data RUN --from REQUEST | loop supply-data RUN --from RECEIPT --file CAPTURE', description: 'Request a bounded coordinator capture or deliver its bytes and usage receipt.'},

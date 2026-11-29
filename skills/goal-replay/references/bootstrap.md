@@ -20,6 +20,26 @@ Separate three kinds of evidence:
 - **Inference or conflict:** likely intent, undocumented choices, docs/code/test
   disagreement, and missing behavior.
 
+For projects developed in Codex, Claude Code or Pi, `mnmx align --evidence`
+from the project root previews user turns with file and line citations.
+`mnmx align` reviews those turns against current goals using Codex.
+Use the report to locate decisions and corrections in the evidence map.
+Keep tentative suggestions labeled as such. On later reviews, `--since`
+can focus the comparison on recent conversations.
+
+Record the specific decision supported by a correction. Infer a broader owner
+preference only with corroboration, and give its scope and counterevidence.
+Repeated scheduled requests provide little evidence of a new decision.
+
+Start from an independent reference or ordinary user journey. For each major
+goal, describe a plausible implementation that passes its checks but misses
+the outcome. Use a supported example to identify the smallest distinguishing
+check. Name the denominator for coverage, compare meaningful subgroups for
+population claims, and observe untreated starts over a relevant period for
+emergent behavior. Inventory membership alone leaves rates unknown. Compare
+the gap with existing goals and queue order before proposing an edit. An
+existing criterion may only need attention or a new observation.
+
 Do not resolve conflicts by automatically treating code or tests as truth. Capture
 an unresolved material choice, or state a reasonable assumption and its impact.
 A compatibility requirement can legitimately preserve surprising behavior, but
