@@ -299,3 +299,8 @@ export async function run(configPath,output){
 export function exportScope(output,file){const root=realpathSync(resolve(output));if(exists(join(root,'.lock')))throw Error('Cannot export scope from a locked run');assertSources(root);if(!read(join(root,'config.json')).scopeLedger)throw Error('Run does not enable scopeLedger');return writeScopeExport(root,file);}
 
 export function compare(left,right,output){return compareReports(left,right,output,report);}
+
+export {supervisedCommand} from './supervised.mjs';
+
+export {recheckCommand} from './recheck.mjs';
+export {jobsCommand} from './jobs.mjs';

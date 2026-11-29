@@ -81,11 +81,19 @@ test('two initialized loops dispatch distinct items in parallel and publish veri
 test('failed verification preserves the worktree and permits retry of the same stable item',async t=>{
   const {project,invoke,configPath}=fixture(t);
   const config=read(configPath);
-  writeFileSync(configPath,JSON.stringify({...config,loopCheck:[process.execPath,'-e','process.exit(1)']}));
+  writeFileSync(configPath,JSON.stringify({...config,verifierEnv:{PACING_MODE:'live'},loopCheck:[process.execPath,'-e',"process.exit(process.env.PACING_MODE==='isolated'?0:1)"]}));
   let failed;
   try { await invoke('loop','--goal','project.behavior'); } catch(error){ failed=JSON.parse(error.stdout); }
   assert.equal(failed?.status,'blocked',JSON.stringify(failed));
   assert.equal(existsSync(join(failed.turns[0].worktree,'project.behavior.txt')),true);
+  const envFile = join(project,'verifier-env.json');
+  writeFileSync(envFile,JSON.stringify({PACING_MODE:'isolated'}));
+  const rechecked = JSON.parse((await invoke('recheck',failed.run,'--env',envFile)).stdout);
+  assert.equal(rechecked.status,'verified');
+  assert.equal(rechecked.candidateDigest,failed.turns[0].receipt.candidateDigest);
+  const latest = JSON.parse((await invoke('loop','--status')).stdout).runs.find(r=>r.run===failed.run);
+  assert.equal(latest.status,'verified');
+  assert.equal(latest.executionStatus,'blocked');
   writeFileSync(configPath,JSON.stringify(config));
   assert.equal(JSON.parse((await invoke('loop','--goal','project.behavior')).stdout).status,'completed');
   assert.equal(existsSync(join(project,'project.behavior.txt')),false);

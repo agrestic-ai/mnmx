@@ -1,9 +1,15 @@
 /** Shared by terminal help and the hosted command reference. */
 export const setupModel = 'gpt-6.1-sol';
 export const engineCommands = [
+  {usage: 'recheck RUN [--turn N] [--env FILE] [--scratch-env NAME]', description: 'Run the pinned independent verifier on the retained candidate and append its verdict.'},
+  {usage: 'jobs [run ID]', description: 'Inspect registered jobs and their observed mnmx invocations, or invoke one job profile.'},
+  {usage: 'loop request-data RUN --from REQUEST | loop supply-data RUN --from RECEIPT --file CAPTURE', description: 'Request a bounded coordinator capture or deliver its bytes and usage receipt.'},
   {usage: 'review --profile NAME', description: 'Run the named project review using the installed @mnmx/harness.'},
   {usage: '--json COMMAND [arguments] | --json -', description: 'Stream versioned JSON Lines events on stdout. Pass a command directly or use - to read one JSON object with an args array from stdin.'},
   {usage: 'loop [--workers N] [--turns N] [--goal ID] | loop --status', description: 'Claim project goals and run each turn in an isolated local Git worktree. Concurrent workers share queue ownership.'},
+  {usage: 'loop start PROFILE --supervised | loop next RUN | loop respond RUN --from FILE', description: 'Drive isolated review and implementation stages from the current session using the installed harness. Use loop doctor PROFILE --smoke for a provider-free rehearsal.'},
+  {usage: 'explain [GOAL] JOB.json [--config PATH]', description: 'Show included and excluded criteria and the job metadata fields used to route each entry.'},
+  {usage: 'outcome GOAL DECISION_HASH [--config PATH]', description: 'Join a verified signed decision to application events and terminal status.'},
   {usage: 'init [--goals] [--config PATH]', description: 'Initialize project goals, loop configuration and the Git pilot. Use --goals to adopt an existing config or repeat initialization. The starter keeps its signing keys and audit repository in the common Git directory.'},
   {usage: 'claim-next GOAL [--config PATH]', description: 'Acquire the next eligible project queue item. Only claimed exits 0. Held and empty exit 1.'},
   {usage: 'read GOAL [--config PATH]', description: 'Show the goal, its holds, and its latest record without preparing a submission.'},

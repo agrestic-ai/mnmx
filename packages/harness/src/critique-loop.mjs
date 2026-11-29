@@ -1,10 +1,12 @@
+import {paced, remainingTime, workload} from './pacing.mjs';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {goal} from '@mnmx/engine';
 import {runAgent} from './agents.mjs';
 import {normalizeAgent} from './contracts.mjs';
 import {implementation, responseContract, validate} from './critique-contracts.mjs';
-import {changesSinceReview} from './critique-project.mjs';
+import {candidateIdentity,recordedUsage,usageSummary,verifierReceipt,verifierEnvironment,loopReceipt} from './review-evidence.mjs';
+import {snapshotProject,changesSinceReview} from './critique-project.mjs';
 import {loadCritique, runCritique} from './critique.mjs';
 import {argv, execute} from './process.mjs';
 import {hash, lock, read, save} from './storage.mjs';
@@ -28,11 +30,11 @@ function loadProjectSettings(configFile, directory) {
   return loadCritique(join(directory, 'critique.json'), defaults);
 }
 
-export async function checkProject(command, project, dir, timeoutMs) {
+export async function checkProject(command, project, dir, timeoutMs, env = {}) {
   const checkDir = join(dir, 'check');
   mkdirSync(checkDir);
   try {
-    await execute(command, {cwd: project, dir: checkDir, timeoutMs});
+    await execute(command, {cwd: project, env, dir: checkDir, timeoutMs:remainingTime(timeoutMs)});
     return null;
   } catch (error) {
     const exitPath = join(checkDir, 'exit.json');
@@ -77,6 +79,7 @@ export async function implement(settings, builder, project, review, turn, maxRep
   const instructions = 'Respect existing user edits, project conventions, and the scope of the action. Leave changes in the working tree without committing, staging, pushing or deploying. Run the relevant local verification described by the plan. Report exactly what you ran and its result. Set verified to false if verification failed or could not be performed.';
   if (changesSinceReview(project, history, files, review.explicitPaths).length) throw Error('Project files changed during critique. Start a fresh turn.');
 
+  const stages = [...(output.usage?.stages ?? [])];
   let previousFailure = review.previousFailure;
   for (let repair = 0; ; repair++) {
     const dir = repair === 0 ? root : join(root, 'repair-' + repair);
@@ -95,15 +98,27 @@ export async function implement(settings, builder, project, review, turn, maxRep
     save(join(dir, 'request.json'), request);
     save(join(dir, 'response-schema.json'), schema);
     const prompt = instruction + '\nReturn JSON matching the schema and copy requestHash verbatim.\n' + JSON.stringify(request);
-    await runAgent(builder, request, schema, prompt, {cwd: project, dir, timeoutMs: settings.timeoutMs});
+    let tokens = null;
+    await runAgent(builder, request, schema, prompt, {cwd: project, dir, timeoutMs: settings.timeoutMs,onUsage:value=>{tokens=value;}});
+    stages.push({stage:repair ? 'repair-'+repair : 'implementation',tokens});
     const response = read(body.responsePath);
     validate(schema, response);
-    let checkFailure = (response.verified || review.verify) && command ? await checkProject(command, project, dir, settings.timeoutMs) : null;
+    const environment = verifierEnvironment(settings.config);
+    const receipt = {claims:findings.flatMap(r=>r.assessments ?? []),usage:usageSummary(stages),environment,independentTest:null};
+    if (command || review.verify) {
+      const candidate = join(dir,'submitted');
+      mkdirSync(candidate);
+      const included = [...new Set([...Object.keys(files),...changesSinceReview(project,history,files,review.explicitPaths)])];
+      snapshotProject(project,candidate,history,{include:included});
+      Object.assign(receipt,{candidate,candidateDigest:candidateIdentity(candidate).digest,command:settings.config.loopCheck,timeoutMs:settings.timeoutMs});
+    }
+    let checkFailure = (response.verified || review.verify) && command ? await checkProject(command, project, dir, settings.timeoutMs,environment) : null;
+    if (existsSync(join(dir,'check','exit.json'))) receipt.independentTest = verifierReceipt(join(dir,'check'),command,environment);
     if ((response.verified || review.verify) && !checkFailure) {
       checkFailure = await verifyGoalChanges(settings.definitions, loadSettings, decision?.affectedGoalIds ?? []);
     }
     const changed = changesSinceReview(project, history, files, review.explicitPaths);
-    const result = {action, attempts: repair + 1, summary: response.summary, verification: response.verification, changed};
+    const result = {receipt,action, attempts: repair + 1, summary: response.summary, verification: response.verification, changed};
     if (review.verify && !checkFailure && changed.length) {
       const evidence = await review.verify(dir);
       result.evidence = evidence;
@@ -146,34 +161,42 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
   try {
     const run = mkdtempSync(join(root, 'run-'));
     const report = {run, project, requestedTurns: turns, maxRepairs, turns: [], status: 'completed'};
-    for (let turn = 1; turn <= turns; turn++) {
-      const entry = {turn};
-      let review;
-      try {
-        const current = turn === 1 ? settings : await loadSettings();
-        const turnSettings = {...settings, eligible: current.eligible, definitions: current.definitions};
-        review = await runCritique(turnSettings, {...options, project, goal: turn === 1 ? first : undefined}, true);
-        entry.critique = review.output.run;
-        entry.reviewedGoals = review.output.reviewedGoals;
-        entry.goalProposals = review.output.goalProposals;
-        if (review.output.goalDecision) entry.goalDecision = review.output.goalDecision;
-        if (entry.goalDecision?.proposalIndex != null || review.output.plan.length) {
-          Object.assign(entry, await implement(turnSettings, builder, project, review, turn, maxRepairs, loadSettings));
+    return await paced(config.limits, async () => {
+      for (let turn = 1; turn <= turns; turn++) {
+        const entry = {turn};
+        let review;
+        try {
+          const current = turn === 1 ? settings : await loadSettings();
+          const turnSettings = {...settings, eligible: current.eligible, definitions: current.definitions};
+          review = await runCritique(turnSettings, {...options, project, goal: turn === 1 ? first : undefined}, true);
+          entry.critique = review.output.run;
+          entry.reviewedGoals = review.output.reviewedGoals;
+          entry.goalProposals = review.output.goalProposals;
+          entry.receipt = review.output.receipt;
+          if (review.output.goalDecision) entry.goalDecision = review.output.goalDecision;
+          if (entry.goalDecision?.proposalIndex != null || review.output.plan.length) {
+            Object.assign(entry, await implement(turnSettings, builder, project, review, turn, maxRepairs, loadSettings));
+          }
+          else if (review.output.captureRequest) Object.assign(entry,{status:'awaiting-capture',captureRequest:review.output.captureRequest});
+          else entry.status = entry.goalProposals.length ? 'proposed' : 'no-action';
+        } catch (error) {
+          entry.critique ??= error.critiqueRun;
+          if (entry.critique) entry.receipt = {...entry.receipt,usage:recordedUsage(entry.critique)};
+          entry.status = 'blocked';
+          entry.reason = String(error.message ?? error);
+          if (review) entry.changed = changesSinceReview(project, review.history, review.files, review.explicitPaths);
         }
-        else entry.status = entry.goalProposals.length ? 'proposed' : 'no-action';
-      } catch (error) {
-        entry.status = 'blocked';
-        entry.reason = String(error.message ?? error);
-        if (review) entry.changed = changesSinceReview(project, review.history, review.files, review.explicitPaths);
+        report.turns.push(entry);
+        save(join(run, 'turn-' + turn + '.json'), entry);
+        if (['blocked','awaiting-capture'].includes(entry.status)) {
+          report.status = entry.status;
+          break;
+        }
       }
-      report.turns.push(entry);
-      save(join(run, 'turn-' + turn + '.json'), entry);
-      if (entry.status === 'blocked') {
-        report.status = 'blocked';
-        break;
-      }
-    }
-    save(join(run, 'result.json'), report);
-    return report;
+      Object.assign(report,workload());
+      save(join(run,'receipt.json'),loopReceipt(report));
+      save(join(run, 'result.json'), report);
+      return report;
+    });
   } finally { release(); }
 }

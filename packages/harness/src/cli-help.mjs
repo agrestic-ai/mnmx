@@ -1,8 +1,18 @@
 /** Shared by terminal help and the hosted command reference. */
 export const harnessCommands = [
   {usage: '--json COMMAND [arguments] | --json -', description: 'Stream versioned JSON Lines events on stdout. Pass a command directly or use - to read one JSON object with an args array from stdin.'},
+  {usage: 'feedback submit FILE [--project DIR]', description: 'Record a versioned user or harness observation in the receiving project.'},
+  {usage: 'feedback from-run RUN --version OBSERVED [--project DIR]', description: 'Generate feedback from the final attempt of a completed harness run.'},
+  {usage: 'feedback triage CONFIG --version CURRENT [--project DIR]', description: 'Review submitted observations against the current project goals and propose goal changes or enqueue work against existing goals.'},
+  {usage: 'recheck RUN [--turn N] [--env FILE] [--scratch-env NAME]', description: 'Run the pinned independent verifier on the retained candidate and append its verdict.'},
+  {usage: 'jobs [run ID]', description: 'Inspect registered jobs and their observed mnmx invocations, or invoke one job profile.'},
+  {usage: 'loop request-data RUN --from REQUEST | loop supply-data RUN --from RECEIPT --file CAPTURE', description: 'Request a bounded coordinator capture or deliver its bytes and usage receipt.'},
   {usage: 'review --profile NAME', description: 'Run a recurring review from mnmx/profiles/NAME.json or .mjs.'},
   {usage: 'evidence GOAL#CRITERION [--history DIRECTORY]', description: 'Read the latest criterion finding and its chronological evidence history.'},
+  {usage: 'loop start PROFILE --supervised [--project DIRECTORY] [--goal ID] [--retry RUN]', description: 'Freeze the declared sources and issue a schema-bound review request for the current session.'},
+  {usage: 'loop next RUN | loop respond RUN --from FILE | loop apply-early RUN', description: 'Inspect a handoff, validate its response, or apply retained inspection edits to a fresh implementation candidate.'},
+  {usage: 'loop doctor PROFILE [--project DIRECTORY] [--smoke]', description: 'Preview the source manifest, stage limits and executables, and optionally rehearse a provider-free handoff.'},
+  {usage: 'loop series RUN... [--live] | loop link-outcome RUN GOAL DECISION --config FILE', description: 'Report turn evidence and retries, or associate application events with a signed decision.'},
   {usage: 'doctor CONFIG.json', description: 'Validate reconstruction inputs, locate adapter and check executables, and flag quoted expectations missing from the goal bundle.'},
   {usage: 'abort RUN_DIRECTORY', description: 'Request cancellation of the current run and active process group. Resume after the run records its interruption.'},
   {usage: 'loop [CONFIG] --turns N [--max-repairs N] [--project DIRECTORY] [--goal ID] [--budget N] [--history DIRECTORY]', description: 'Review the project and implement an action under its goals. With active goal maintenance, the loop can accept a goal revision for the turn. A verification failure gives the builder up to N repair attempts in the same turn (default 2).'},

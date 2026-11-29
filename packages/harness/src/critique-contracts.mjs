@@ -6,6 +6,7 @@ const list = (items, minItems = 0) => ({type: 'array', items, minItems});
 const object = properties => ({type: 'object', properties, required: Object.keys(properties), additionalProperties: false});
 
 const citation = {anyOf: [
+  object({artifactId:text, observation:text}),
   object({path: text, quote: text}),
   object({path: text, sha256: text, observation: text}),
 ]};
@@ -17,10 +18,12 @@ export const finding = {
   summary: text, evidence: list(citation, 1),
   gap: nullable, nextStep: nullable, readyToPlan: {type: 'boolean'},
 };
-export function criterionFields(acceptance) {
-  if (!Object.keys(acceptance).length) return finding;
+export function criterionFields(acceptance, assess = false) {
+  const fields = {...finding};
+  if (assess) fields.assessments = list(object({claim:text,status:{type:'string',enum:['passed','failed','unknown']},basis:text,evidence:list(citation)}));
+  if (!Object.keys(acceptance).length) return fields;
   const entry = object({demonstrated: nullable, unverified: nullable, build: nullable, evidence: list(citation)});
-  return {...finding, criteria: object(Object.fromEntries(Object.keys(acceptance).map(id => [id, entry])))};
+  return {...fields, criteria: object(Object.fromEntries(Object.keys(acceptance).map(id => [id, entry])))};
 }
 
 export const implementation = {summary: text, verified: {type: 'boolean'}, verification: text};
@@ -29,10 +32,11 @@ export const goalDecision = proposals => ({
   affectedGoalIds: list(text),
   reason: text,
 });
-export function synthesis(ids) {
+export const captureRequest = object({source:text,start:text,end:text,allowance:{type:'number'}});
+export function synthesis(ids, evidencePlan = false, acquire = false) {
   const actions = list(object({action: text, goals: list({type: 'string', enum: ids}, 1),
-    rationale: text, verify: text, tradeoff: nullable}));
-  return {summary: text, plan: actions, goalProposals: actions};
+    rationale: text, verify: text, tradeoff: nullable, ...(evidencePlan && {contract:text,claim:text,evidenceIds:list(text,1)})}));
+  return {summary: text, plan: actions, goalProposals: actions, ...(acquire && {acquire:{anyOf:[{type:'null'},captureRequest]}})};
 }
 
 export function responseContract(requestHash, fields) {

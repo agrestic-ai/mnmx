@@ -222,8 +222,8 @@ const path = process.argv[process.argv.indexOf('--output-last-message') + 1];
 const {kind, requestHash} = JSON.parse(readFileSync(join(dirname(path), 'request.json')));
 const responses = {
   'critique-select': {goalId:'a', reason:'First goal.', inspect:'setup.md'},
-  'critique-review': {summary:'Clear.', evidence:[{path:'setup.md', quote:'Set CONFIG'}], gap:null, nextStep:null, readyToPlan:true},
-  'critique-plan': {summary:'Complete.', plan:[], goalProposals:[]}
+  'critique-review': {assessments:[],summary:'Clear.', evidence:[{path:'setup.md', quote:'Set CONFIG'}], gap:null, nextStep:null, readyToPlan:true},
+  'critique-plan': {summary:'Complete.', plan:[], goalProposals:[],acquire:null}
 };
 writeFileSync(path, JSON.stringify({requestHash, ...responses[kind]}));
 for (const input_tokens of [4, 6]) console.log(JSON.stringify({type:'turn.completed',
@@ -256,4 +256,119 @@ test('a profile with a planning threshold preserves the review when usage is una
   assert.deepEqual(result.usage.stages, [{stage:'1-review', kind:'critique-review', tokens:null}]);
   assert.equal(existsSync(join(result.run, 'plan')), false);
   assert.equal(f.records().length, 1);
+});
+
+test('measurements report snapshot counts and distinguish unavailable evidence', async t => {
+  const f = fixture(t);
+  const specs = ['week','old','absent','bad','empty'].map(name => ({goal:'a', path:name + '.json', maxAgeHours:24}));
+  const config = {...read(f.config), goal:'a', budget:1, measurements:specs};
+  writeFileSync(f.config, JSON.stringify(config));
+  const observedAt = new Date().toISOString();
+  for (const [name, overrides] of [['week',{}], ['old',{observedAt:'2020-01-01T00:00:00Z'}],
+    ['bad',{denominator:5}], ['empty',{numerator:0,denominator:0}]]) {
+    writeFileSync(join(f.project, name + '.json'), JSON.stringify({observedAt, numerator:17, denominator:240, ...overrides}));
+  }
+  const result = await critique(f.config);
+  const request = read(join(result.run, '1-review/request.json'));
+  assert.deepEqual(request.measurements.map(m => m.status), ['current','stale','missing','invalid','current']);
+  assert.equal(result.measurements[0].denominator, 240);
+  assert.equal(f.records()[0].measurements[0].observedAt, observedAt);
+});
+
+test('a failed investigation consumes its UTC daily attempt before a retry', async t => {
+  const f = fixture(t);
+  f.configure('bad-quote');
+  writeFileSync(f.config, JSON.stringify({...read(f.config), dailyAttemptLimit:1, goal:'a'}));
+  await assert.rejects(critique(f.config), /evidence does not match/);
+  const result = await critique(f.config);
+  assert.equal(result.reason, 'daily-attempt-limit');
+  assert.equal(existsSync(join(result.run, '1-review')), false);
+  assert.equal(result.used, 1);
+});
+
+test('a recurring finding retains its ID and a decided finding needs new evidence', async t => {
+  const f = fixture(t);
+  const config = {...read(f.config), goal:'a', budget:1, trackFindings:true};
+  writeFileSync(f.config, JSON.stringify(config));
+  const script = join(f.root, 'reviewer.mjs');
+  writeFileSync(script, readFileSync(script, 'utf8').replace("const clean = fault === 'clean';", `
+    const prior = req.priorFindings[0];
+    result.priorFindingId = prior?.id ?? null;
+    result.evidenceChange = prior?.decision ? 'Setup now requires a second key.' : null;
+    const clean = false;
+  `).replace(": 'Set CONFIG'}]", ": readFileSync(join(req.workspace, 'setup.md'), 'utf8')}]"));
+  const first = await critique(f.config);
+  const id = first.findings[0].id;
+  assert.deepEqual(first.plan[0].findingIds, [id]);
+  assert.equal((await critique(f.config)).findings[0].id, id);
+  const decision = {status:'deferred', reason:'Wait for setup to change.'};
+  writeFileSync(f.config, JSON.stringify({...config, findingDecisions:{[id]:decision}}));
+  await assert.rejects(critique(f.config), /changed cited evidence/);
+  writeFileSync(join(f.project, 'setup.md'), 'Set CONFIG and SECOND_KEY before running setup.');
+  const next = await critique(f.config);
+  assert.equal(next.findings[0].id, id);
+  assert.deepEqual(next.findings[0].decision, decision);
+  assert.match(next.findings[0].evidenceChange, /second key/);
+});
+
+test('overlapping callers share one daily slot and earlier days do not count', async t => {
+  const f = fixture(t);
+  writeFileSync(f.config, JSON.stringify({...read(f.config), goal:'a', budget:1, dailyAttemptLimit:1}));
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const previous = join(f.history, 'attempts', yesterday);
+  mkdirSync(previous, {recursive:true});
+  writeFileSync(join(previous, '1.json'), '{}');
+  const calls = await Promise.allSettled([critique(f.config), critique(f.config)]);
+  assert.equal(calls.filter(c => c.status === 'fulfilled' && c.value.plan).length, 1);
+  for (const c of calls) {
+    if (c.status === 'rejected') assert.match(c.reason.message, /already locked/);
+    else if (!c.value.plan) assert.equal(c.value.reason, 'daily-attempt-limit');
+  }
+  assert.equal((await critique(f.config)).reason, 'daily-attempt-limit');
+  assert.equal(f.records().length, 1);
+});
+
+test('job inventory attributes a real profile invocation and shows a silent heartbeat', t=>{
+  const f = fixture(t);
+  const profiles = join(f.project,'mnmx/profiles');
+  mkdirSync(profiles,{recursive:true});
+  writeFileSync(join(profiles,'review.json'),JSON.stringify({...read(f.config),source:'../..',bundle:'../../../bundle',goal:'a',budget:1}));
+  writeFileSync(join(f.project,'mnmx/jobs.json'),JSON.stringify({jobs:[
+    {id:'supervisor',profile:'review',intervalMs:3600000},{id:'heartbeat',profile:'review'}]}));
+  const invoke = (...args)=>JSON.parse(execFileSync(process.execPath,[cli,'jobs',...args],{cwd:f.project}));
+  assert.deepEqual(invoke().jobs.map(j=>j.status),['never-observed','never-observed']);
+  const result = invoke('run','supervisor');
+  const [active,silent] = invoke().jobs;
+  assert.equal(active.run,result.run);
+  assert.equal(active.lastVerdict,'planned');
+  assert.ok(active.nextEligibleAt>active.lastInvocation);
+  assert.equal(silent.lastInvocation,null);
+});
+
+test('a native-style acquisition plan can cite its coordinator delivery on the next review',async t=>{
+  const f = fixture(t);
+  const config = {...read(f.config),goal:'a',budget:1,claimPlans:true};
+  writeFileSync(f.config,JSON.stringify(config));
+  const script = join(f.root,'reviewer.mjs');
+  writeFileSync(script,readFileSync(script,'utf8').replace('writeFileSync(req.responsePath',`
+    const capture = Object.values(req.captures ?? {})[0];
+    if (req.kind==='critique-review') {
+      result.assessments=[{claim:'Public before cutoff',status:'unknown',basis:'No release timestamp',evidence:[]}];
+      if (capture) result.evidence=[{artifactId:capture.id,observation:'Hourly rows'}];
+    }
+    if (req.kind==='critique-plan') {
+      result.acquire=capture ? null : {source:'forecast',start:'2026-01-01',end:'2026-01-02',allowance:1};
+      if (!capture) result.plan=[];
+      else Object.assign(result.plan[0],{contract:'Race',claim:'Five hourly rows',evidenceIds:[capture.id]});
+    }
+    writeFileSync(req.responsePath`));
+  const first = await critique(f.config);
+  assert.equal(first.status,'awaiting-capture');
+  const delivery = join(f.root,'delivery.json');
+  writeFileSync(delivery,JSON.stringify({requestId:first.captureRequest.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:1,usageReceipt:'ledger-1'}));
+  const delivered = JSON.parse(execFileSync(process.execPath,[cli,'loop','supply-data',first.run,'--from',delivery,'--file',join(f.project,'setup.md')]));
+  const second = await critique(f.config);
+  assert.deepEqual(second.plan[0].evidenceIds,[delivered.id]);
+  assert.equal(second.receipt.claims[0].status,'unknown');
+  assert.equal(f.records().at(-1).evidence[0].sha256,delivered.sha256);
 });

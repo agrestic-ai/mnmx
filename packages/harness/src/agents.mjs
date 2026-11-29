@@ -1,6 +1,7 @@
+import {admitAgent} from './pacing.mjs';
 import {piReviewProgress} from './pi-progress.mjs';
 import {channel} from 'node:diagnostics_channel';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {execute, argv} from './process.mjs';
 import {isDeepStrictEqual} from 'node:util';
@@ -13,7 +14,20 @@ export function saveResponse(path, response) {
  }
 }
 
-export async function runAgent(adapter, request, schema, prompt, {cwd, dir, timeoutMs, onUsage}) {
+export async function runAgent(adapter, request, schema, prompt, options) {
+ if (!request.kind.startsWith('critique-')) return invokeAgent(adapter,request,schema,prompt,options);
+ let tokens = null;
+ try {
+  return await invokeAgent(adapter,request,schema,prompt,{...options,onUsage:usage=>{
+   tokens = usage;
+   options.onUsage?.(usage);
+  }});
+ } finally {
+  if (existsSync(join(options.dir,'invocation.json'))) save(join(options.dir,'usage.json'),{kind:request.kind,tokens});
+ }
+}
+
+async function invokeAgent(adapter, request, schema, prompt, {cwd, dir, timeoutMs, onUsage}) {
  const {kind, workspace, bundle, responsePath} = request;
  if (kind.startsWith('critique-')) {
    channel('mnmx.cli.progress').publish({stage: kind, turn: request.turn, attempt: request.attempt, directory: dir});
@@ -79,6 +93,7 @@ export async function runAgent(adapter, request, schema, prompt, {cwd, dir, time
  }
 
  writeFileSync(join(dir, 'prompt.txt'), input || prompt, {flag:'wx'});
+ timeoutMs = await admitAgent(request,dir,cwd,timeoutMs);
  const output = await execute(command, {cwd, dir, timeoutMs, input, observe:progress?.observe});
  if (adapter.type === 'pi') {
   saveResponse(responsePath, progress ? progress.response() : JSON.parse(output));

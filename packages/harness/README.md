@@ -801,6 +801,47 @@ Profile paths for `bundle`, `source` and `history` resolve from the profile file
 
 Read a criterion with `mnmx-harness evidence 'play.emergence#ordinary-play'`. Use `--history DIRECTORY` for a custom history. Each record includes the criterion wording, snapshot identity, cited findings, reviewer-reported build when available, and remaining questions. Text citations use excerpts. Capture citations bind the reviewer’s observation to the file’s SHA-256. Successive reviews receive the most recent assessment from each scope and a bounded list of changed paths since the previous review in the current scope. Older goal-level records still count toward coverage.
 
+#### Weekly operational measurements
+
+For a goal named `forecast-coverage`, write a small aggregate to `observations/coverage.json` before invoking the review. Count all eligible listings in the denominator, including listings with no forecast. For example, a weekly export could contain:
+
+```json
+{"observedAt":"2026-11-28T20:00:00Z","numerator":17,"denominator":240}
+```
+
+Save this profile as `mnmx/profiles/coverage.json`. Keep the production database outside the included paths. The goal’s critique question should name the population, time window and meaning of the numerator. For a league breakdown, configure one measurement path per league.
+
+```json
+{
+  "version": 1,
+  "bundle": "../../goals",
+  "goal": "forecast-coverage",
+  "budget": 1,
+  "dailyAttemptLimit": 1,
+  "scope": {"include": ["src", "observations/coverage.json"]},
+  "measurements": [
+    {"goal": "forecast-coverage", "path": "observations/coverage.json", "maxAgeHours": 24}
+  ],
+  "trackFindings": true
+}
+```
+
+Run `mnmx-harness review --profile coverage`. The harness evaluates the file in the frozen snapshot and passes its status to the reviewer. Reports and review history distinguish `current`, `stale`, `missing` (including files outside the scope) and `invalid`. Use UTC timestamps with seconds and optional milliseconds. Counts must be nonnegative integers with numerator at most denominator. Zero eligible observations are valid. A future timestamp or malformed sample is invalid. The reviewer gets the observation time and counts for current and stale samples, plus instructions to cite current counts and identify unavailable evidence.
+
+The optional `dailyAttemptLimit` counts guarded standalone invocations sharing the history directory per UTC calendar day. The harness reserves a slot under the history lock before the first reviewer stage. Failure, interruption and deferred synthesis consume the slot. Once exhausted, a call returns `status: "skipped"` and `reason: "daily-attempt-limit"` without launching an agent. An overlapping call can receive the existing history-lock error. Configure all scheduled callers against the same history and limit to share the allowance.
+
+#### Recurring finding decisions
+
+Set `trackFindings` to receive a history-local ID for each material gap. Look up the ID in the report’s `findings` or an action’s `findingIds`. Feed the operator’s decision back through the same profile, for example:
+
+```json
+"findingDecisions": {
+  "finding-1": {"status": "deferred", "reason": "Revisit once the season opens."}
+}
+```
+
+Supported statuses are `accepted`, `deferred` and `rejected`. A trusted JavaScript profile can generate this map from a proposal ledger. The next investigation receives prior findings for the goal, their citations and their decisions. The reviewer matches recurring issues by meaning and returns their existing IDs. Raising a matched, decided finding again requires a changed citation and an explanation. Old review records remain readable. Tracking begins when enabled. Command reviewers using tracking must return the additional `priorFindingId` and `evidenceChange` fields from the generated schema.
+
 ### Operating reconstruction runs
 
 - `mnmx-harness doctor CONFIG.json` validates inputs, resolves executables, and checks access to local Codex and Pi state directories. It also lists quoted scenario and expectation text missing from the bundle. Review these as possible specification gaps. A run saves the same quote warnings in `preflight.json`.
@@ -843,3 +884,127 @@ A failed assertion sends its diagnostic to implementation repair. An unsuccessfu
 Declare hardware or other prerequisites with a runner's `requires` array, such as `["controller"]`. List available prerequisites in `verification.capabilities`. The scheduler enforces these declarations and the desktop setting for registered launches. A project using the desktop restriction must migrate any unclassified `loopCheck` into the registry. Command adapters and project-authored wrappers are trusted to respect their declared behavior.
 
 `mnmx loop --status` includes pending candidate revisions, assertion results, remaining scopes and retry conditions. Parallel workers continue through the backlog. Ordered queues wait at a pending item. Adding a compatible verifier or enabling a prerequisite makes a retained candidate eligible again. An edit to a claimed item's requirements or its relevant goal definitions requests revalidation. Other queue edits can proceed concurrently. A pending queue exits with status 1.
+
+## Supervised loops
+
+Use the current session as reviewer and builder through either installed CLI. A run directory holds the stage requests, accepted responses, frozen baseline, and verification results. Each command exits after the handoff. You can return to the run from another session.
+
+This example profile, `review.json` at the application root, expects an existing critique goal in `goals/goals.json`. Its replay command ingests the retained response into a temporary catalog and prints a JSON object of measured results to stdout.
+
+```json
+{
+  "version": 1,
+  "source": ".",
+  "bundle": "goals",
+  "goal": "catalog.coverage",
+  "budget": 1,
+  "maxRepairs": 1,
+  "candidate": {
+    "include": ["src", "tests", "goals", "package.json", "fixtures/jacket.json"],
+    "exclude": ["src/runtime"],
+    "scratchEnv": ["CATALOG_DATA_DIR"]
+  },
+  "loopCheck": ["{node}", "--test", "tests/catalog.test.mjs"],
+  "replayCases": [{
+    "id": "retained-jacket",
+    "input": "fixtures/jacket.json",
+    "command": ["{node}", "tests/replay.mjs", "{input}"],
+    "assert": {"factualCoverage": 0, "missingDimensions": ["chest", "waist", "length", "sleeve"], "providerCalls": 0}
+  }],
+  "limits": {"goals": 1, "sessions": 4, "elapsedMs": 1800000}
+}
+```
+
+```sh
+mnmx loop doctor review.json --smoke
+mnmx loop start review.json --supervised
+mnmx loop next RUN
+mnmx loop respond RUN --from answer.json
+```
+
+1. Doctor prints the paired versions, a fingerprint of the installed engine build, compatibility, Node version, eligible goals, executable checks, included paths and hashes, scratch variables, and limits. Its stage estimate shows whether the longest configured turn fits the session allowance. Its smoke turn exercises the handoff using the selected project's goal and snapshot with local fixture answers. To also test the project runtime, set `smokeCheck` to an offline verification argv array. Doctor runs that command in a fresh copy with the configured scratch variables and reports its result.
+2. Start returns the first handoff. Inspect its `workspace` and `responseSchema`. Set `requestHash` in the response to its `token`. Each accepted response returns the next stage or a final report. The handoff lists scratch environment overrides for commands you run yourself. A validation error leaves the stage open for correction. A repeat of an accepted answer returns the current handoff.
+3. Review and planning use a disposable inspection copy. The implementation handoff creates a separate editable candidate and identifies the selected action. A maintenance goal can trigger a goal-revision decision first. To accept a revision, include the goal bundle in the manifest. The harness checks that edits to the bundle change precisely the accepted goal IDs.
+4. Early inspection edits are retained as a patch and the inspection copy is restored. Inspect the patch and resubmit the review or plan against the restored baseline. During implementation, `mnmx loop apply-early RUN` checks the fresh candidate and reapplies the patch.
+5. Respond to implementation or repair after editing the candidate. The harness freezes the submitted files and runs each configured verification or replay in a fresh copy, with a separate scratch directory for each command. The report links baseline and candidate results, assertions, actual values and subprocess logs. A failed check can issue a repair. Success exports a binary-capable Git patch and baseline file hashes. To inspect applicability to another checkout, run `git apply --check -p2 /absolute/path/to/candidate.patch` there.
+
+Use project-relative source paths. Explicitly included files may be Git-ignored. Without a candidate manifest, the harness can reuse an existing review scope with an include list or snapshot the tracked working files in a Git project. For an existing profile in a conventional location such as `review.json` or `mnmx/loop.json`, run `mnmx loop start --supervised` from the project root. Source selection and scratch variables isolate the files supplied to trusted commands. Commands execute with the caller's OS permissions. Configure the application to use the scratch directory and a local provider stub for offline replay. Assertions compare named top-level JSON values by deep equality, including arrays. The harness pins the retained input bytes for both runs. A replay command may use `{baseline}` for a frozen observer script and `{workspace}` for the application version under test. An expectation of zero provider calls requires the application runner to measure and emit that count.
+
+### Pacing and series reports
+
+`budget` bounds investigations in a critique. `limits.goals`, `limits.sessions`, `maxRepairs` and `limits.elapsedMs` let operators bound investigations, stage starts, repair attempts and elapsed time separately. A supervised handoff consumes one stage slot. Re-reading the same handoff is free. For autonomous loops, checks run before adapter launches, including selection, synthesis, goal decisions, implementation and repair. Parallel queue workers in one invocation share configured limits.
+
+To consult a project ledger before admission, set `limits.reserve` to an argv array such as `["{node}", "/absolute/path/reserve.mjs", "{request}"]`. Read the request's stage, token and deadline. Key reservations by token so retrying a hook is idempotent. Print `{"allowed":true}` or `{"allowed":false,"nextEligibleAt":"2026-12-01T00:00:00Z","reason":"daily cap"}`. The run retains the request, hook output and decision. A supervised caller receives `waiting` and can call `next` at the indicated time. An autonomous loop waits within its elapsed allowance.
+
+Start a retry with `mnmx loop start review.json --supervised --retry PRIOR_RUN`. Read the series with `mnmx loop series PRIOR_RUN RETRY_RUN`. The report counts outcomes, links a blocked attempt to its retry, and separates implementation, isolated verification, application events and unresolved questions. It also reads completed autonomous loop reports. An implementation response alone supplies no independent verification or live observation.
+
+### Criterion routing and application outcomes
+
+A goal can declare `"applicability":{"dimensions":{"kind":"reference"},"houses":{"kind":"survey"}}` for entries already defined in its `acceptance`. All fields in a rule match exact string values. Entries with no rule apply to every job. Use `mnmx explain GOAL JOB.json --config mnmx.config.mjs` before dispatch to inspect included and excluded entries and mismatched fields. Omit GOAL to explain the entire graph. In a critique profile, `job` filters the acceptance entries sent to the reviewer. In an engine submission, pass `job` to include routing in the preview and sign the job metadata, included criterion IDs and their statements in each decision. Existing governing holds still apply.
+
+The engine CLI returns `decisionIds` keyed by goal on submit. A project adapter can implement `applicationEvents(decisionId, signedRecord)` to look up its queue jobs, provider requests and ingestion results. Return an array of events with a unique string `id`, project-defined `status`, and timestamp `at`. Optional fields are string `identifiers`, numeric `measurements`, a string `evidence` reference and boolean `terminal`. For example:
+
+```json
+[
+  {"id":"provider-3798","status":"provider-completed","at":"2026-11-28T20:00:00Z","identifiers":{"request":"3798"}},
+  {"id":"ingestion-3798","status":"ingested","at":"2026-11-28T20:01:00Z","measurements":{"unreviewed":6},"terminal":true}
+]
+```
+
+`mnmx outcome GOAL DECISION_HASH --config mnmx.config.mjs` reads the goal's verified decision chain and asks the application for events keyed by that hash. The decision carries the engine signatures. Events are attributed to the project adapter. A monitor can stop when the latest event has `terminal: true`, including a project-defined terminal failure. Empty history is pending. Use `mnmx loop link-outcome RUN GOAL DECISION_HASH --config mnmx.config.mjs` to associate a supervised run with the decision. `mnmx loop series RUN --live` refreshes those events. This association records the operator's choice of decision.
+
+### Recheck a retained candidate
+
+Run `mnmx recheck RUN --scratch-env PACING_DIR` to rerun the independent verifier with a fresh pacing directory. For other nonsecret overrides, use `--env verifier-env.json` with a JSON object of string values. In a multi-turn autonomous run, `--turn N` selects a turn. The default selects the latest retained candidate. A recheck verifies the sealed source digest, runs in disposable copies, and appends its verdict without invoking the reviewer, planner, builder, or reservation hook for model sessions.
+
+The run's `receipt.json` records stage usage, cached input, missing usage, and independent verification evidence. Per-check results record the executed argv, explicit environment settings, exit code, stdout and stderr paths. Use profile `verifierEnv` for fixed nonsecret settings, or `verifierEnvKeys` to record relevant inherited values. Keep credentials out of both fields. A recheck can correct the verification verdict while the original attempt and any signed queue decision remain in history. Runs created before candidate sealing may lack enough evidence for an exact recheck.
+
+### Plan a claim and request a capture
+
+Each new supervised plan action specifies `contract`, one testable `claim`, `evidenceIds`, and a verification step. Reviewers cite binary or compressed artifacts using `{"artifactId":"source:fixtures/weather.gz","observation":"Five hourly rows"}`. The harness resolves the ID and records the actual SHA-256. Native autonomous reviewers use this contract as well. Existing command adapters can opt in with `"claimPlans":true`.
+
+Record independently supported facts in review `assessments`. Each assessment has `claim`, `status` (`passed`, `failed`, or `unknown`), `basis`, and `evidence`. A passed or failed assessment requires a citation. For example, record successful archive acquisition and unknown pre-race eligibility separately when the capture lacks a publication timestamp.
+
+If a plan lacks evidence, return empty action lists and an `acquire` object. When evidence is available, set `acquire` to null. An isolated supervised worker can also submit a request from its current stage:
+
+```sh
+mnmx loop request-data RUN --from request.json
+mnmx loop supply-data RUN --from delivery.json --file forecast.gz
+```
+
+`request.json` contains the current stage `token`, one `source`, ISO `start` and `end` dates and a positive integer `allowance`. The coordinator performs the fetch through its own ledger. Delivery supplies the returned `requestId`, matching `source`, `fetchedAt`, `requestsUsed`, and a nonempty `usageReceipt` reference. An optional `sha256` is checked against the delivered bytes. The harness rejects over-allowance deliveries. It returns the stage with the capture ID and digest. Each independent check receives copies of the captures under `MNMX_CAPTURES`, named by request ID. For an autonomous planner's acquisition request, supply to the **critique directory** printed for the turn. The next review of the requested goals in that history and scope can cite the capture.
+
+A supervising session with externally measured token counts may attach `--usage FILE` to `loop respond`. Supply `inputTokens`, `cachedInputTokens` and `outputTokens`. The receipt identifies caller-supplied usage. Stages without counters appear in `missing`; measured subtotals remain available.
+
+### Inventory scheduled jobs
+
+Register the jobs you expect in `mnmx/jobs.json`, for example:
+
+```json
+{"jobs":[{"id":"supervisor","profile":"college","intervalMs":86400000},{"id":"nhl-heartbeat","profile":"nhl"}]}
+```
+
+Have the scheduler invoke `mnmx jobs run supervisor`, or set `MNMX_JOB_ID=supervisor` for its existing `mnmx review --profile college` call. Run `mnmx jobs` from the project root for each job's configured profile, last observed invocation and verdict, run directory, and next eligibility. The inventory derives eligibility from a reported daily limit or the declared cadence. Registration does not schedule a job. A registered heartbeat still running an old script appears as `never-observed`. Untagged invocations cannot establish which external job ran.
+
+## Feedback on project direction
+
+A playtester, dependent project, or testbed can send an observation to the upstream project's local inbox. Put the observed release, build ID, or commit in `version`. Use `source: "user"` for a person's report and `source: "harness"` for a machine observation. Give each playtest or downstream run a distinct `origin` so independent observations can be counted separately.
+
+```json
+{
+  "source": "user",
+  "origin": "playtest/session-18",
+  "version": "demo-3",
+  "observation": "I finished the tutorial twice and still could not tell when my partner needed help."
+}
+```
+
+```sh
+mnmx-harness feedback submit playtest.json --project ./game
+mnmx-harness feedback from-run ./testbed/run-41 --version demo-3 --project ./game
+mnmx-harness feedback triage ./game/critique.json --version demo-4 --project ./game
+```
+
+To send feedback between checkouts, transfer the JSON from the producer’s submit or from-run command and pass it to feedback submit in the upstream checkout. Replaying an identical submission returns the same ID. For a completed harness run, `from-run` captures the final candidate fingerprint, review, and check failures. Its version argument identifies the receiving project's version used in that run.
+
+Triage is an explicit agent invocation outside the build and repair loop. It reads a snapshot of the project and its configured goals using `agents.reviewer` by default. Set `agents.feedbackConsumer` in the same config to select another adapter. Each decision records the observed and current versions, project fingerprint, and rationale. When the desired behavior is missing from the goals, the consumer can propose revised wording. When an existing active goal already covers the behavior, it can choose `queue-work` and supply a verifiable expected outcome. The decision returns the work item with its goal, feedback ID, and versions. Initialized projects expose it to `mnmx claim-next project.queue` and `mnmx loop` after configured items, subject to the same dependency and completion checks. Repeated triage of the same report for the same goal reuses the first item. The consumer can also keep the goals without queuing work, identify outdated feedback, or request more evidence. A proposal goes through the project's usual goal maintenance process. Submissions and decisions are retained in `.mnmx/feedback/`. Repeating triage on the same version, snapshot, and goals reuses the recorded decisions.

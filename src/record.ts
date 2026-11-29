@@ -59,6 +59,9 @@ export type Judgment = {
 };
 
 type RecordBase = {
+  job?: { [key:string]: string };
+  criteria?: string[];
+  criterionStatements?: { [id:string]:string };
   context?: ResolvedGoalContext;
   /** Previous record for this goal: the chain is the ledger. Null starts it. */
   prev: Hash | null;
@@ -142,6 +145,12 @@ export function assertRecord(value: unknown): asserts value is Record {
         ((result.measure as ObjectValue).unit !== undefined && typeof (result.measure as ObjectValue).unit !== "string")) fail();
   }
   for (const name of ["head", "scope", "queueItem", "claimToken"]) if (r[name] !== undefined && typeof r[name] !== "string") fail();
+  if (r.job !== undefined || r.criteria !== undefined) {
+    if (!object(r.job) || Object.values(r.job).some(v => typeof v !== "string") || !strings(r.criteria)) fail();
+  }
+  if (r.criterionStatements !== undefined && (!object(r.criterionStatements) || !strings(r.criteria) ||
+      Object.keys(r.criterionStatements).length !== r.criteria.length ||
+      r.criteria.some(id => !Object.hasOwn(r.criterionStatements as object,id) || typeof (r.criterionStatements as ObjectValue)[id] !== "string"))) fail();
   if (r.reasons !== undefined && !strings(r.reasons)) fail();
   if (r.context !== undefined && (!validContextSnapshot(r.context) || r.context.goal !== r.goal)) fail();
   if (r.dependencies !== undefined) {

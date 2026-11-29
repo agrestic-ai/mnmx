@@ -27,6 +27,14 @@ try {
   writeFileSync(join(consumer,'package.json'), JSON.stringify({private:true,type:'module'}));
   run(npm, ['install','--offline','--ignore-scripts','--no-audit','--no-fund',...tarballs], consumer);
   assert.match(run(npm,['exec','--offline','--no','--','mnmx-harness','--help'],consumer), /resume/);
+  writeFileSync(join(consumer,'goals.json'), JSON.stringify([{id:'install',statement:'The paired package loads.',
+    owner:'role:maintainer',nextReview:{on:'upgrade'},critique:'Can the current session drive a review?'}]));
+  writeFileSync(join(consumer,'review.json'), JSON.stringify({version:1,source:'.',bundle:'.',candidate:{include:['package.json']}}));
+  const doctor = JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop','doctor','review.json','--smoke'],consumer));
+  assert.equal(doctor.ok,true);
+  assert.equal(doctor.smoke,'no-action');
+  assert.deepEqual(Object.keys(doctor.files),['package.json']);
+  assert.match(doctor.engineRevision,/^[a-f0-9]{64}$/);
   const installed = join(consumer,'node_modules/@mnmx/harness');
   const pkg = JSON.parse(readFileSync(join(installed,'package.json')));
   assert.equal(pkg.name,'@mnmx/harness');

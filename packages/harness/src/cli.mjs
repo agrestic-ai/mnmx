@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {harnessCommands, harnessNotes, help} from './cli-help.mjs';
-import {run, resume, report, compare, exportScope, critique, critiqueLoop} from './harness.mjs';
+import {run, resume, report, compare, exportScope, critique, critiqueLoop,recheckCommand,jobsCommand} from './harness.mjs';
 import {criterionHistory, reviewProfile} from './critique.mjs';
 import {doctor, summary} from './operator.mjs';
 import {liveStatus, requestAbort} from './run-control.mjs';
@@ -14,6 +14,20 @@ async function execute([command, ...args]) {
   let result;
   if (!command || ['--help', '-h'].includes(command)) {
     return {result: {commands: harnessCommands, notes: harnessNotes}, text: help};
+  }
+  if (command === 'feedback') {
+    const {feedbackCommand} = await import('./feedback.mjs');
+    return {result: await feedbackCommand(args)};
+  }
+  if (command === 'recheck') {
+    const result = await recheckCommand(args);
+    return {result,exitCode:result.status === 'blocked' ? 1 : 0};
+  }
+  if (command === 'jobs') return {result:await jobsCommand(args)};
+  if (command === 'loop' && ['start','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor'].includes(args[0])) {
+    const {supervisedCommand} = await import('./supervised.mjs');
+    const result = await supervisedCommand(args);
+    return {result,exitCode:result.ok === false || result.status === 'blocked' ? 1 : 0};
   }
   if (command === 'critique' || command === 'loop') {
     const {positionals, values} = parseArgs({args, allowPositionals: true, options: {

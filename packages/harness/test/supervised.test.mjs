@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {startSupervised,supervisedAction,supervisedCommand} from '../src/supervised.mjs';
+
+const cli = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
+function fixture(t,extra={}) {
+  const project = mkdtempSync(join(tmpdir(),'mnmx-supervised-'));
+  t.after(()=>rmSync(project,{recursive:true,force:true}));
+  const json = (name,data)=>writeFileSync(join(project,name),JSON.stringify(data));
+  mkdirSync(join(project,'src'));
+  json('goals.json',[{id:'quality',statement:'Capture gaps',owner:'role:maintainer',nextReview:{on:'change'},critique:'Do gaps survive?'}]);
+  json('retained.json',{missing:['a','b','c','d']});
+  writeFileSync(join(project,'live.sqlite'),'private');
+  writeFileSync(join(project,'src/app.mjs'),"console.log(JSON.stringify({gaps:1}))");
+  const config = join(project,'config.json');
+  json('config.json',{version:1,source:'.',bundle:'.',candidate:{include:['src','retained.json'],scratchEnv:['CATALOG_DIR']},
+    replayCases:[{id:'gaps',input:'retained.json',command:['{node}','src/app.mjs','{input}'],assert:{gaps:4}}],...extra});
+  return {config,project};
+}
+
+const finding = {assessments:[],summary:'Missing gaps',evidence:[{path:'src/app.mjs',quote:'gaps:1'}],gap:'Grouped gaps',nextStep:'Count each gap',readyToPlan:true};
+const plan = {acquire:null,summary:'Fix',plan:[{action:'Count gaps',contract:'Retained response',claim:'Four gaps survive',evidenceIds:['source:retained.json'],goals:['quality'],rationale:'Preserve facts',tradeoff:null,verify:'Replay'}],goalProposals:[]};
+const done = {summary:'Changed parser',verified:true,verification:'Run case'};
+const respond = (s,body)=>supervisedAction(s.run,{requestHash:s.token,...body});
+
+test('supervised replay preserves early edits, validates stage responses, and verifies a disposable candidate',async t=>{
+  const {config,project} = fixture(t);
+  const first = await startSupervised(config);
+  assert.equal(first.writable,false);
+  assert.equal(existsSync(join(first.workspace,'live.sqlite')),false);
+  assert.equal(existsSync(join(first.run,'candidate')),false);
+  await assert.rejects(respond(first,{...finding,evidence:[{path:'live.sqlite',quote:'private'}]}),/Citation/);
+  const next = await respond(first,finding);
+  assert.equal((await respond(first,finding)).token,next.token);
+  await assert.rejects(respond(first,plan),/requestHash/);
+  const edit = join(next.workspace,'src/app.mjs');
+  chmodSync(edit,0o644);
+  const fixed = "import {readFileSync,writeFileSync} from 'node:fs';writeFileSync(process.env.CATALOG_DIR+'/catalog','test');console.log(JSON.stringify({gaps:JSON.parse(readFileSync(process.argv[2])).missing.length}))";
+  writeFileSync(edit,fixed);
+  await assert.rejects(respond(next,plan),/retained/);
+  const implementation = await respond(next,plan);
+  assert.equal(implementation.writable,true);
+  await supervisedCommand(['apply-early',first.run]);
+  assert.equal(readFileSync(join(implementation.workspace,'src/app.mjs'),'utf8'),fixed);
+  const result = await respond(implementation,done);
+  assert.equal(result.status,'implemented');
+  execFileSync('git',['apply','--check','-p2',result.report.implemented.patch],{cwd:project});
+  const checks = path=>JSON.parse(readFileSync(join(path,'result.json'))).results[0];
+  assert.equal(checks(result.report.baselineReplay).actual.gaps,1);
+  assert.equal(checks(result.report.verifiedInIsolation).actual.gaps,4);
+  assert.match(readFileSync(join(project,'src/app.mjs'),'utf8'),/gaps:1/);
+  assert.deepEqual(result.report.observedLive,[]);
+});
+
+test('supervised reservation waits, limits stages and links a blocked run to its retry',async t=>{
+  const {config,project} = fixture(t,{limits:{sessions:1}});
+  const first = await startSupervised(config);
+  assert.equal((await respond(first,finding)).status,'blocked');
+  const spec = JSON.parse(readFileSync(config));
+  const gate = join(project,'reserve.mjs');
+  writeFileSync(gate,"import {existsSync,writeFileSync} from 'node:fs';const p=new URL('./opened',import.meta.url);console.log(JSON.stringify(existsSync(p)?{allowed:true}:{allowed:false,nextEligibleAt:new Date().toISOString()}));writeFileSync(p,'1')");
+  spec.limits={sessions:3,reserve:['{node}',gate]};
+  spec.smokeCheck=['{node}','-e',"if(!process.env.CATALOG_DIR || require('fs').existsSync('.mnmx')) process.exit(1)"];
+  writeFileSync(config,JSON.stringify(spec));
+  const waiting = await startSupervised(config,{retry:first.run});
+  assert.equal(waiting.status,'waiting');
+  const review = await supervisedAction(waiting.run);
+  const next = await respond(review,{...finding,gap:null,nextStep:null});
+  assert.equal((await respond(next,{summary:'Clear',plan:[],goalProposals:[],acquire:null})).status,'no-action');
+  const series = await supervisedCommand(['series',first.run,waiting.run]);
+  assert.equal(series.runs[0].retriedBy[0].status,'no-action');
+  const doctor = JSON.parse(execFileSync(process.execPath,[cli,'loop','doctor',config,'--smoke']));
+  assert.equal(doctor.ok,true);
+  assert.equal(doctor.smoke,'no-action');
+  assert.equal(doctor.smokeCheck.passed,true);
+  assert.equal(doctor.files['live.sqlite'],undefined);
+});
+
+test('failed replay issues a repair and records the exact passing candidate',async t=>{
+  const {config} = fixture(t);
+  const review = await startSupervised(config);
+  const planStage = await respond(review,finding);
+  const build = await respond(planStage,plan);
+  writeFileSync(join(build.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:2}))");
+  const repair = await respond(build,done);
+  assert.equal(repair.stage,'repair');
+  assert.equal(JSON.parse(readFileSync(join(repair.failure.checks,'result.json'))).passed,false);
+  writeFileSync(join(repair.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:4}))");
+  const completed = await respond(repair,done);
+  assert.equal(completed.status,'implemented');
+  writeFileSync(join(build.workspace,'src/app.mjs'),'later edit');
+  assert.match(readFileSync(join(completed.report.implemented.candidate,'src/app.mjs'),'utf8'),/gaps:4/);
+});
+
+test('an active maintenance goal offers a decision before editing the isolated bundle',async t=>{
+  const {config,project} = fixture(t,{goal:'goals.maintain',replayCases:[],candidate:{include:['src','goals.json','retained.json']}});
+  const defs = JSON.parse(readFileSync(join(project,'goals.json')));
+  defs.push({...defs[0],id:'goals.maintain',statement:'Keep goals current'});
+  writeFileSync(join(project,'goals.json'),JSON.stringify(defs));
+  const review = await startSupervised(config);
+  const next = await respond(review,finding);
+  const action = {...plan.plan[0],goals:['goals.maintain']};
+  const decision = await respond(next,{summary:'Revise',plan:[],goalProposals:[action],acquire:null});
+  assert.equal(decision.stage,'goal-decision');
+  assert.equal(decision.writable,false);
+  const build = await respond(decision,{proposalIndex:0,affectedGoalIds:['quality'],reason:'Capture dimensions separately'});
+  assert.equal(build.action.action,action.action);
+  await assert.rejects(respond(build,done),/goal revisions disagree/);
+  defs[0].statement = 'Capture missing dimensions separately';
+  writeFileSync(join(build.workspace,'goals.json'),JSON.stringify(defs));
+  assert.equal((await respond(build,done)).status,'implemented');
+});
+
+test('starting from a conventional Git profile snapshots only tracked working files',async t=>{
+  const {config,project} = fixture(t);
+  const spec = JSON.parse(readFileSync(config));
+  delete spec.candidate;
+  spec.replayCases=[];
+  writeFileSync(join(project,'review.json'),JSON.stringify(spec));
+  execFileSync('git',['init','--quiet'],{cwd:project});
+  execFileSync('git',['add','src'],{cwd:project});
+  const stage = JSON.parse(execFileSync(process.execPath,[cli,'loop','start','--supervised'],{cwd:project}));
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(stage.manifest)).files),['src/app.mjs']);
+  assert.equal(existsSync(join(stage.workspace,'live.sqlite')),false);
+});
+
+test('recheck isolates a pacing directory and appends an independent verdict without another handoff',async t=>{
+  const {config,project} = fixture(t,{maxRepairs:0,verifierEnv:{PACING_DIR:'/original/live/pacing'},replayCases:[],
+    loopCheck:['{node}','-e',"process.exit(require('fs').existsSync(process.env.PACING_DIR) && process.env.PACING_DIR.endsWith('scratch') ? 0 : 1)"]});
+  const review = await startSupervised(config);
+  const next = await respond(review,finding);
+  const build = await respond(next,plan);
+  writeFileSync(join(build.workspace,'src/app.mjs'),'// changed');
+  assert.equal((await respond(build,done)).status,'blocked');
+  const before = JSON.parse(readFileSync(join(build.run,'state.json')));
+  writeFileSync(join(build.workspace,'src/app.mjs'),'unsubmitted edits');
+  const checked = JSON.parse(execFileSync(process.execPath,[cli,'recheck',build.run,'--scratch-env','PACING_DIR'],{cwd:project}));
+  assert.equal(checked.status,'implemented');
+  const receipt = JSON.parse(readFileSync(join(build.run,'receipt.json')));
+  assert.deepEqual(receipt.verificationHistory.map(v=>v.passed),[false,true]);
+  assert.ok(receipt.verificationHistory.every(v=>v.candidateDigest===before.candidateDigest));
+  assert.equal(receipt.checks[0].exitCode,0);
+  assert.match(receipt.checks[0].environment.PACING_DIR,/scratch$/);
+  assert.equal(checked.report.workload.sessions,before.sessions);
+  writeFileSync(join(checked.report.implemented.candidate,'src/app.mjs'),'tampered');
+  assert.throws(()=>execFileSync(process.execPath,[cli,'recheck',build.run],{stdio:'pipe'}),/candidate changed/);
+});
+
+test('planner waits for a bounded capture and distinguishes acquisition from eligibility',async t=>{
+  const {config,project} = fixture(t);
+  const review = await startSupervised(config);
+  const next = await supervisedAction(review.run,{requestHash:review.token,...finding,assessments:[{claim:'Forecast was public before cutoff',status:'unknown',basis:'Publication time missing',evidence:[]}],evidence:[{artifactId:'source:retained.json',observation:'Four dimensions'}]},{inputTokens:100,cachedInputTokens:60,outputTokens:4});
+  await assert.rejects(respond(next,{...plan,plan:[{...plan.plan[0],evidenceIds:['source:absent']}]}),/available evidence/);
+  const acquire = {source:'weather archive',start:'2026-01-01',end:'2026-01-02',allowance:1};
+  const paused = await respond(next,{summary:'Need the archive',acquire,plan:[],goalProposals:[]});
+  assert.equal(paused.status,'awaiting-capture');
+  assert.equal(existsSync(join(next.run,'candidate')),false);
+  const delivery = {requestId:paused.captureRequest.id,source:acquire.source,fetchedAt:'2026-01-03T00:00:00Z',requestsUsed:2,usageReceipt:'ledger-42'};
+  const receipt = join(project,'delivery.json');
+  const supply = ()=>supervisedCommand(['supply-data',next.run,'--from',receipt,'--file',join(project,'retained.json')]);
+  writeFileSync(receipt,JSON.stringify(delivery));
+  await assert.rejects(supply(),/allowance/);
+  writeFileSync(receipt,JSON.stringify({...delivery,requestsUsed:1}));
+  const ready = await supply();
+  assert.equal((await supply()).token,ready.token);
+  const [capture] = Object.values(ready.captures);
+  assert.equal(capture.sha256.length,64);
+  const build = await respond(ready,{...plan,plan:[{...plan.plan[0],evidenceIds:[capture.id]}]});
+  writeFileSync(join(build.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:4}))");
+  const result = await respond(build,done);
+  assert.ok(result.report.receipt.claims.some(c=>c.artifactId===capture.id && c.status==='passed'));
+  assert.ok(result.report.receipt.claims.some(c=>c.claim==='Forecast was public before cutoff' && c.status==='unknown'));
+  assert.equal(result.report.receipt.usage.total,null);
+  assert.equal(result.report.receipt.usage.measured.cachedInputTokens,60);
+});

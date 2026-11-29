@@ -1,3 +1,4 @@
+import {explainCriteria, type JobMetadata} from "./applicability.ts";
 import { resolveContext, type ResolvedGoalContext } from "./goal-context.ts";
 /**
  * The only write path. `check` previews it; `submit` does it:
@@ -31,6 +32,7 @@ export type Submission<Change> = {
   goal: GoalId | GoalId[];
   base: Hash;
   change: Change;
+  job?: JobMetadata;
   actor: Signer;
   onBehalfOf?: Actor;
   serves?: GoalId[];
@@ -47,7 +49,14 @@ export type Submission<Change> = {
   nextReview?: Review;
 };
 
+function routedCriteria(g: Goal, job: JobMetadata | undefined) {
+  if (job === undefined) return {};
+  const included = explainCriteria(g, job).filter(c => c.included);
+  return {job, criteria:included.map(c => c.id), criterionStatements:Object.fromEntries(included.map(c => [c.id,c.statement]))};
+}
+
 export type Preview = {
+  criteria?: ReturnType<typeof explainCriteria>;
   contexts?: { [goal: GoalId]: ResolvedGoalContext };
   verdict: Verdict;
   /** Override eligibility for the measured request; absent when measurement did not run. */
@@ -76,7 +85,8 @@ export async function check<C>(ctx: Context<C>, s: Submission<C>): Promise<Previ
   const head = await ctx.store.head(workspaceOf(goals));
   const { frozen, blocks: gated, dependencies } = await gates(ctx, goals, s);
   const contexts = Object.fromEntries(goals.flatMap(g => { const context = resolveContext(ctx.graph, g.id); return context ? [[g.id, context]] : []; }));
-  const contextView = Object.keys(contexts).length ? { contexts } : {};
+  const contextView = {...(Object.keys(contexts).length && { contexts }),
+    ...(s.job !== undefined && {criteria:goals.flatMap(g => explainCriteria(g, s.job!))})};
   const locks = Object.fromEntries(goals.map((g) => [g.id, ctx.resolve(g.id).lock]));
   // Like submit, refuse ineligible work before trying to prepare its candidate.
   // Otherwise an unavailable base or failing preparation can hide the real block.
@@ -142,6 +152,7 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
             ...(override ? { kind: "override" as const, override } : { kind: "land" as const }),
             requestId: s.requestId,
             goal: p.goal.id,
+            ...routedCriteria(p.goal,s.job),
             head: m.candidate,
             lock: p.resolution.lock,
             actor: s.actor.id,
@@ -395,6 +406,7 @@ async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Me
         ...(s.claimToken !== undefined && {claimToken: s.claimToken, ...(s.scope && {scope: s.scope})}),
         requestId: s.requestId,
         goal: g.id,
+        ...routedCriteria(g,s.job),
         lock: p?.resolution.lock ?? ctx.resolve(g.id).lock,
         actor: s.actor.id,
         onBehalfOf,

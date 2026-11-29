@@ -1,4 +1,4 @@
-import {existsSync, linkSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync} from "node:fs";
+import {existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync} from "node:fs";
 import {dirname, isAbsolute, join, relative, resolve, sep} from "node:path";
 import {randomUUID} from "node:crypto";
 import {execFileSync} from "node:child_process";
@@ -56,8 +56,20 @@ export function projectSettings(directory: string) {
   const graph = new GoalGraph(goals);
   const entries: (QueueItem & {goal:string})[] = config.items ?? goals.map(g => ({id:g.id, goal:g.id, expects:g.statement}));
   if (!Array.isArray(entries)) throw Error("loop items must be an ordered array");
+  // Keep explicit ordering and the default goal items. Feedback work enters through
+  // the same dependency, claim, and completion checks as a configured item.
+  const workDirectory = feedbackWorkDirectory(project);
+  const localWork = join(project, ".mnmx", "feedback", "work-items");
+  const queued = new Map<string, FeedbackWorkItem>();
+  for (const directory of new Set([localWork, workDirectory])) {
+    if (!existsSync(directory)) continue;
+    for (const name of readdirSync(directory).filter(name => /^[a-f0-9]{64}\.json$/.test(name)).sort()) {
+      const item: FeedbackWorkItem = JSON.parse(readFileSync(join(directory, name), "utf8"));
+      if (goals.some(g => g.id === item.goal)) queued.set(item.id, item);
+    }
+  }
   const seen = new Set<string>();
-  const items = entries.filter(item => {
+  const items = [...entries, ...queued.values()].filter(item => {
     queueScope(item.id);
     if (seen.has(item.id) || typeof item.expects !== "string" || !item.expects.trim()) throw Error("Duplicate ID or missing outcome for loop item " + item.id);
     seen.add(item.id);
@@ -69,10 +81,39 @@ export function projectSettings(directory: string) {
   return {config, configPath, goalsPath, goals, items, mode, configText, goalsText};
 }
 
-function queueState(project: string) {
-  const state = localPilotState(project);
+function queueState(project: string, state = localPilotState(project)) {
   const prefix = execFileSync("git", ["-C",project,"rev-parse","--show-prefix"], {encoding:"utf8"}).trimEnd();
   return prefix ? join(state,"projects",hashOf(prefix)) : state;
+}
+
+type FeedbackWorkItem = QueueItem & {goal:string; feedbackId:string; observedVersion:string; reviewedVersion:string};
+
+function feedbackWorkDirectory(project: string) {
+  try { return queueState(project, join(dirname(localPilotState(project)), "mnmx-feedback-work")); }
+  catch (error) {
+    if (!String((error as {stderr?:string}).stderr).includes("not a git repository")) throw error;
+    return join(project, ".mnmx", "feedback", "work-items");
+  }
+}
+
+export function enqueueFeedbackWork(project: string, work: Omit<FeedbackWorkItem, "id">) {
+  if (!/^[a-f0-9]{64}$/.test(work.feedbackId) || ![work.goal, work.expects, work.observedVersion, work.reviewedVersion].every(v => typeof v === "string" && v.trim())) {
+    throw Error("Feedback work needs a submission ID, goal, expected outcome and versions");
+  }
+  const key = hashOf([work.feedbackId, work.goal]);
+  const item = {...work, id:"feedback/" + key};
+  const directory = feedbackWorkDirectory(project);
+  const path = join(directory, key + ".json");
+  if (!existsSync(path) && existsSync(join(project, loopConfig))) {
+    const settings = projectSettings(project);
+    if (!settings.goals.some(g => g.id === work.goal && g.state === "active")) {
+      throw Error("Feedback work requires an active goal in the receiving project queue: " + work.goal);
+    }
+    if (settings.config.items?.some((entry: QueueItem) => entry.id === item.id)) throw Error("Feedback item ID is already configured: " + item.id);
+  }
+  mkdirSync(directory, {recursive:true});
+  if (createStarterFile(path, JSON.stringify(item, null, 2) + "\n")) return item;
+  return JSON.parse(readFileSync(path, "utf8")) as FeedbackWorkItem;
 }
 
 function defaultCheck(project: string) {

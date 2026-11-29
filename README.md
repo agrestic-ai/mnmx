@@ -16,6 +16,24 @@ The engine is a headless library with an optional `mnmx` command wrapper. It
 requires Node.js 22.18 or later and has no runtime package dependencies. Its
 production `GitStore` requires `git`.
 
+## Install the engine and improvement harness together
+
+From this checkout, build and pack the two packages from the same revision. In your application, install both tarballs in one command so the harness resolves the same engine as the CLI.
+
+```sh
+# In the mnmx checkout
+npm ci
+npm run build
+npm pack --ignore-scripts --pack-destination /tmp
+npm pack ./packages/harness --ignore-scripts --pack-destination /tmp
+
+# In your application, using the filenames printed above
+npm install --save-exact /tmp/mnmx-engine-0.1.0.tgz /tmp/mnmx-harness-0.5.1.tgz
+npx --no-install mnmx loop doctor review.json --smoke
+```
+
+An existing application can use a supervised loop without initializing a Git repository. The [supervised profile and handoff guide](packages/harness/README.md#supervised-loops) includes a source-only candidate, retained input, verification command, and pacing settings.
+
 ## Run the pilot locally
 
 From this checkout, build and pack the CLI. Install the resulting tarball in a trusted Node project with a committed test script. Use its absolute path in the install command.

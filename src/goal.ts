@@ -1,3 +1,4 @@
+import type {Applicability} from "./applicability.ts";
 import { validateContext, type GoalContext } from "./goal-context.ts";
 /**
  * The fundamental unit. A principle, a constraint, an objective, a policy
@@ -206,6 +207,8 @@ type About = {
    * own. They gate only through a hold on the `demonstrated` measure.
    */
   acceptance?: { [entry: string]: string };
+  /** Exact job metadata required for each routed acceptance entry. */
+  applicability?: Applicability;
   /** A question for investigating the gap between this goal and the project. */
   critique?: string;
   /** The accountable owner: a person (op:), or a team or role (team:, role:) with a decision process of its own. */
@@ -264,6 +267,7 @@ export type Goal = {
   id: GoalId;
   statement: string;
   acceptance: { [entry: string]: string };
+  applicability?: Applicability;
   critique?: string;
   owner: Actor;
   serves: GoalId[];
@@ -426,6 +430,14 @@ function define(spec: GoalSpec<MeasureSpec>): Goal {
   if (spec.workspace) out.workspace = spec.workspace;
   if (spec.nextReview) out.nextReview = spec.nextReview;
   if (spec.repairs) out.repairs = spec.repairs;
+  if (spec.applicability !== undefined) {
+    if (!spec.applicability || typeof spec.applicability !== "object" || Array.isArray(spec.applicability)) fail("expected criterion applicability rules");
+    for (const [entry, rule] of Object.entries(spec.applicability)) {
+      if (!Object.hasOwn(acceptance, entry) || !rule || typeof rule !== "object" || Array.isArray(rule) ||
+          Object.values(rule).some(v => typeof v !== "string")) fail("invalid applicability rule for " + entry);
+    }
+    out.applicability = immutablePolicy(spec.applicability);
+  }
   if (spec.context) out.context = immutablePolicy(spec.context);
   return out;
 }

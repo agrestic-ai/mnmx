@@ -74,3 +74,6 @@ export { judgeIdentity, agreement, type JudgmentRequest, type Agreement } from "
 export { canonical, hashOf, sha256, type Hash } from "./hash.ts";
 
 export { resolveContext, ContextResolutionError, type GoalContext, type ContextRef, type ScopedPriority, type PriorityGroup, type ContextGrant, type ContextAdjustment, type ResolvedGoalContext, type ResolvedGroup, type PriorityIntent } from "./goal-context.ts";
+
+export {explainCriteria, type JobMetadata, type Applicability} from "./applicability.ts";
+export {applicationOutcome, type ApplicationEvent} from "./application-outcome.ts";

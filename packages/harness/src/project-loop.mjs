@@ -1,3 +1,5 @@
+import {loopReceipt,recheckHistory,recordedUsage,verifierEnvironment,verifierReceipt} from './review-evidence.mjs';
+import {paced,workload} from './pacing.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {hashOf} from '@mnmx/engine';
 import {assignment, ready, verifyCandidate} from './project-verification.mjs';
@@ -56,11 +58,15 @@ async function reviewItem(work, common, history, item, maxRepairs, spec, verify,
   if (previousEvidence) review.previousFailure = {reason:previousEvidence.failure,evidence:previousEvidence};
   review.desktop = spec.desktop;
   const output = review.output;
+  if (output.captureRequest) return {status:'blocked',reason:'Awaiting requested capture',captureRequest:output.captureRequest,receipt:output.receipt,critique:output.run,reviewedGoals:output.reviewedGoals};
   const result = output.plan.length ? await implement(settings,builder,work,review,1,repairs,load)
     : {status:output.goalProposals.length ? 'proposed' : 'no-action', changed:[]};
+  result.receipt ??= output.receipt;
   if (!output.plan.length && settings.config.loopCheck) {
     const command = argv(settings.config.loopCheck,{node:process.execPath,workspace:work});
-    const failure = await checkProject(command,work,output.run,settings.timeoutMs);
+    const env = verifierEnvironment(settings.config);
+    const failure = await checkProject(command,work,output.run,settings.timeoutMs,env);
+    result.receipt.independentTest = verifierReceipt(join(output.run,'check'),command,env);
     if (failure) Object.assign(result,{status:'blocked',reason:failure.reason});
   }
   if (!output.plan.length && verify && result.status !== 'blocked') {
@@ -132,7 +138,11 @@ async function pendingItems(queue,root) {
   return entries;
 }
 
-export async function projectLoop(directory, {turns=1, goal, maxRepairs, budget, history} = {}) {
+export function projectLoop(directory, options = {}) {
+  return paced(projectSettings(directory).config.limits,() => runProjectLoop(directory,options));
+}
+
+async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, history}) {
   if (!Number.isSafeInteger(turns) || turns < 1) throw Error('turns must be a positive integer');
   if (budget !== undefined && budget !== 1) throw Error('Initialized loops review one claimed item per turn. Use --turns for more items.');
   const project = realpathSync(directory);
@@ -204,7 +214,7 @@ export async function projectLoop(directory, {turns=1, goal, maxRepairs, budget,
         isDeepStrictEqual(retained.assignment.goals,spec.goals) && isDeepStrictEqual(retained.assignment.reviewScope,spec.reviewScope) && spec.item.evidence?.length;
       if (!resumeVerification) copyControls(project,work,queue.settings);
       let start = git(work,'rev-parse','HEAD');
-      const verify = spec.item.evidence?.length ? (dir,prior) => verifyCandidate(root,spec,work,dir,timeout,prior) : undefined;
+      const verify = spec.item.evidence?.length ? (dir,prior) => verifyCandidate(root,spec,work,dir,timeout,prior,verifierEnvironment(queue.settings.config)) : undefined;
       if (resumeVerification) {
         const prior = (retained.evidence?.checks ?? []).filter(c => c.status === 'passed' &&
           spec.runners.some(r => hashOf(r) === c.registration));
@@ -262,6 +272,8 @@ export async function projectLoop(directory, {turns=1, goal, maxRepairs, budget,
       if (outcome.kind !== 'land') throw Error(outcome.reasons.join('\n'));
       completed = true;
     } catch (error) {
+      entry.critique ??= error.critiqueRun;
+      if (entry.critique) entry.receipt = {...entry.receipt,usage:recordedUsage(entry.critique)};
       Object.assign(entry,{status:'blocked',reason:error.message});
       report.status = 'blocked';
     } finally {
@@ -273,6 +285,8 @@ export async function projectLoop(directory, {turns=1, goal, maxRepairs, budget,
     }
     if (!completed) break;
   }
+  Object.assign(report,workload());
+  save(join(run,'receipt.json'),loopReceipt(report));
   save(join(run,'result.json'),report);
   return report;
 }
@@ -280,10 +294,10 @@ export async function projectLoop(directory, {turns=1, goal, maxRepairs, budget,
 export async function projectLoops(project, {workers=1, ...options} = {}) {
   if (!Number.isSafeInteger(workers) || workers < 1) throw Error('workers must be a positive integer');
   if (workers === 1) return projectLoop(project,options);
-  const {items,mode} = projectSettings(project);
+  const {items,mode,config} = projectSettings(project);
   const available = items.filter(item => !options.goal || item.goal === options.goal).length;
   const count = mode === 'ordered' ? 1 : Math.min(workers,Math.max(1,available));
-  const outcomes = await Promise.allSettled(Array.from({length:count}, () => projectLoop(project,options)));
+  const outcomes = await paced(config.limits,() => Promise.allSettled(Array.from({length:count}, () => runProjectLoop(project,options))));
   const results = outcomes.map(outcome => outcome.status === 'fulfilled' ? outcome.value :
     {status:'blocked',reason:String(outcome.reason?.message ?? outcome.reason)});
   let status = 'empty';
@@ -307,7 +321,9 @@ export async function projectLoopStatus(project) {
     const result = join(run,'result.json');
     if (existsSync(result)) {
       const {status,turns} = read(result);
-      runs.push({run,started:owner.started,status,turns});
+      const rechecks = recheckHistory(run);
+      const last = rechecks.filter(r=>r.turn===turns.at(-1)?.turn).at(-1);
+      runs.push({run,started:owner.started,status:last?.status ?? status,turns,...(rechecks.length && {executionStatus:status,rechecks})});
     } else {
       const status = owner.host !== hostname() ? 'remote' : alive(owner.pid) ? 'running' : 'interrupted';
       const claims = readdirSync(run).filter(n=>/^claim-\d+\.json$/.test(n)).sort((a,b)=>parseInt(a.slice(6))-parseInt(b.slice(6)));

@@ -5,6 +5,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {isDeepStrictEqual} from 'node:util';
 import {hashOf} from '@mnmx/engine';
 import {argv, execute} from './process.mjs';
+import {remainingTime} from './pacing.mjs';
 import {lock, read, save} from './storage.mjs';
 
 function strings(value, name) {
@@ -58,7 +59,7 @@ export function ready(root, pending, spec) {
     !existsSync(join(runnerDirectory(root,r),'unavailable.json')));
 }
 
-async function runCheck(r, work, item, dir, timeoutMs) {
+async function runCheck(r, work, item, dir, timeoutMs, environment) {
   mkdirSync(dir);
   const command = argv(r.command,{workspace:work,node:process.execPath,item:item.id});
   let cwd = resolve(work,r.cwd ?? '.');
@@ -69,7 +70,7 @@ async function runCheck(r, work, item, dir, timeoutMs) {
     const path = exe.includes(sep) ? resolve(cwd,exe) :
       (process.env.PATH ?? '').split(delimiter).map(p=>resolve(cwd,p,exe)).find(existsSync);
     command[0] = realpathSync(path ?? resolve(cwd,exe));
-    await execute(command,{cwd,dir,timeoutMs});
+    await execute(command,{cwd,dir,env:environment,timeoutMs:remainingTime(timeoutMs)});
   } catch (error) { diagnostic = error.message; }
   const exit = existsSync(join(dir,'exit.json')) ? read(join(dir,'exit.json')) : {code:null,signal:null,error:diagnostic};
   if (['aborted','interrupted'].includes(exit.error) || diagnostic === 'Run aborted') throw Error(diagnostic);
@@ -93,10 +94,10 @@ async function runCheck(r, work, item, dir, timeoutMs) {
   const status = failure ? 'assertion-failed' : diagnostic || !assertions.length ? 'unavailable' : 'passed';
   diagnostic = failure?.diagnostic || failure?.name || diagnostic ||
     (assertions.length ? '' : 'Runner exited without reporting an assertion');
-  return {runner:r.id,host:hostname(),registration:hashOf(r),build:r.build,scopes:r.scopes,status,started,assertions,exit,diagnostic,cwd,command,directory:dir};
+  return {runner:r.id,host:hostname(),registration:hashOf(r),build:r.build,scopes:r.scopes,status,started,assertions,exit,diagnostic,cwd,command,environment,directory:dir};
 }
 
-export async function verifyCandidate(root, spec, work, dir, timeoutMs, prior = []) {
+export async function verifyCandidate(root, spec, work, dir, timeoutMs, prior = [], environment = {}) {
   const checks = [...prior];
   const required = spec.item.evidence;
   const remaining = () => required.filter(s => !checks.some(c => c.status === 'passed' && c.assertions.some(a => a.scope === s)));
@@ -123,7 +124,7 @@ export async function verifyCandidate(root, spec, work, dir, timeoutMs, prior = 
     }
     try {
       if (existsSync(failed)) { checks.push(read(failed)); continue; }
-      const result = await runCheck(r, work, spec.item, join(dir,'verifier-'+index), timeoutMs);
+      const result = await runCheck(r, work, spec.item, join(dir,'verifier-'+index), timeoutMs,environment);
       checks.push(result);
       if (result.status === 'assertion-failed') return {checks, remaining:remaining(), failure:result.diagnostic};
       const file = result.status === 'unavailable' ? failed : join(state,'validated.json');

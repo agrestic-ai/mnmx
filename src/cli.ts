@@ -17,10 +17,13 @@ import {setup} from './setup.ts';
 export interface CliAdapter {
   engine: {
     claimNext?(request: ClaimNextRequest): Promise<ClaimNextResult>;
+    graph?: mnmx.GoalGraph;
+    records?(goal: string): Promise<mnmx.Record[]>;
     read(goal: string): Promise<unknown>;
     check(request: Submission<unknown>): Promise<Preview>;
     submit(request: Submission<unknown>): Promise<Outcome>;
   };
+  applicationEvents?: (decisionId:string, decision:mnmx.Record) => mnmx.ApplicationEvent[] | Promise<mnmx.ApplicationEvent[]>;
   queue?: (goal: string) => ClaimNextRequest | Promise<ClaimNextRequest>;
   submission?: (goal: string) => Submission<unknown> | Promise<Submission<unknown>>;
 }
@@ -41,14 +44,24 @@ function safeLabel(value: string): string | undefined {
 }
 
 async function execute(args: string[]): Promise<CommandResult> {
-  if(args[0]==='review' || args[0]==='loop'){
+  if(['review','loop','jobs','recheck'].includes(args[0] ?? '')){
     if(args[0]==='review' && (args.length!==3 || args[1]!=='--profile')) throw Error('Usage: mnmx review --profile NAME');
     const require=createRequire(resolve('package.json'));
     let entry: string;
     try { entry=require.resolve('@mnmx/harness'); }
     catch { throw Error('Install @mnmx/harness in this project to run reviews and loops.'); }
     const harness=await import(pathToFileURL(entry).href);
+    if(args[0]==='recheck'){
+      const result=await harness.recheckCommand(args.slice(1));
+      return {result,exitCode:result.status==='blocked' ? 1 : 0};
+    }
+    if(args[0]==='jobs') return {result:await harness.jobsCommand(args.slice(1))};
     if(args[0]==='loop'){
+      if(['start','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor'].includes(args[1] ?? '')){
+        if(typeof harness.supervisedCommand!=='function') throw Error('Install the engine and harness from the same revision to run supervised loops.');
+        const result = await harness.supervisedCommand(args.slice(1));
+        return {result,exitCode:result.ok === false || result.status === 'blocked' ? 1 : 0};
+      }
       const {values} = parseArgs({args:args.slice(1), options:{turns:{type:'string'}, goal:{type:'string'},workers:{type:'string'},status:{type:'boolean'}}});
       if(!existsSync(loopConfig)) throw Error('Run mnmx init --goals from the project root first.');
       if(typeof harness.projectLoops!=='function') throw Error('Update @mnmx/harness to a version supporting initialized loops.');
@@ -105,7 +118,9 @@ async function execute(args: string[]): Promise<CommandResult> {
     if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,scaffold);
     return {result: {...(created && {created:path}), config:path,mode:'git-pilot',state,...project,next:'mnmx loop'}};
   }
-  if(!['read','check','submit','claim-next'].includes(command??'')||positional.length!==2)throw Error('Usage: mnmx read|check|submit|claim-next GOAL [--config PATH]');
+  const inspect = command==='explain' || command==='outcome';
+  if (inspect && positional.length!==3 && !(command==='explain' && positional.length===2)) throw Error('Usage: mnmx '+command+' GOAL '+(command==='explain'?'JOB.json':'DECISION_HASH')+' [--config PATH]');
+  if (!inspect && (!['read','check','submit','claim-next'].includes(command??'') || positional.length!==2)) throw Error('Usage: mnmx read|check|submit|claim-next GOAL [--config PATH]');
   progress.publish({stage: 'load-config', goal: id});
   const configUrl = pathToFileURL(resolve(config)).href;
   const loaded: unknown = (await import(configUrl).catch((error: unknown) => {
@@ -129,6 +144,18 @@ async function execute(args: string[]): Promise<CommandResult> {
   })).default;
   const adapter: CliAdapter=typeof loaded==='function'?await loaded({...mnmx,localPilot,localProject:(directory:string) => id==='demo' ? localPilot(directory) : projectQueue(directory)}):loaded;
   if(!adapter||typeof adapter!=='object'||!adapter.engine||typeof adapter.engine.read!=='function'||typeof adapter.engine.check!=='function'||typeof adapter.engine.submit!=='function')throw Error('Config must export an adapter with engine.read, engine.check and engine.submit');
+  if(command==='explain'){
+    if(!adapter.engine.graph) throw Error('The adapter must expose its goal graph');
+    const job=JSON.parse(readFileSync(positional.at(-1)!, 'utf8'));
+    const goals=positional.length===2 ? adapter.engine.graph.all() : [adapter.engine.graph.get(id!)];
+    return {result:goals.flatMap(g=>mnmx.explainCriteria(g,job))};
+  }
+  if(command==='outcome'){
+    if(!adapter.engine.records) throw Error('The adapter must expose verified records');
+    const record=(await adapter.engine.records(id!)).find(r => mnmx.recordHash(r)===positional[2] && ['land','reject','override'].includes(r.kind));
+    if(!record) throw Error('No matching signed decision in the goal history');
+    return {result:mnmx.applicationOutcome(record, await adapter.applicationEvents?.(positional[2]!,record) ?? [])};
+  }
   if(command==='claim-next'){
     if(typeof adapter.queue!=='function' || typeof adapter.engine.claimNext!=='function') throw Error('Config must supply queue(goal) and engine.claimNext for claim-next');
     const request=await adapter.queue(id!);
@@ -155,7 +182,8 @@ async function execute(args: string[]): Promise<CommandResult> {
     return {result, exitCode: result.verdict==='pass'?0:1};
   }
   const result=await adapter.engine.submit(request);
-  return {result, exitCode: result.kind==='reject'?1:0};
+  const decisionIds=Object.fromEntries(result.records.map(r=>[r.goal,mnmx.recordHash(r)]));
+  return {result:{...result,decisionIds}, exitCode: result.kind==='reject'?1:0};
 }
 
 export async function main(args: string[]): Promise<number> {

@@ -1,0 +1,559 @@
+import {artifacts,candidateIdentity,citations,checkActionEvidence,recheckHistory,receiveCapture,requestCapture,resolveCitations,usageSummary,verifierEnvironment} from './review-evidence.mjs';
+import * as engineApi from '@mnmx/engine';
+import {goal, GoalGraph, hashOf} from '@mnmx/engine';
+import {maintainProjectGoals} from '@mnmx/engine/stdlib';
+import {reservation} from './pacing.mjs';
+import {readdirSync,rmSync, accessSync, constants, statSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync} from 'node:fs';
+import {basename, delimiter, dirname, join, relative, resolve, sep} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {parseArgs, isDeepStrictEqual} from 'node:util';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {loadCritique} from './critique.mjs';
+import {criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
+import {snapshotProject} from './critique-project.mjs';
+import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
+import {argv} from './process.mjs';
+import {hash,lock, manifest, read, save, verify} from './storage.mjs';
+
+function persist(state) {
+  const tmp = join(state.run, randomUUID() + '.tmp');
+  writeFileSync(tmp, JSON.stringify(state, null, 2));
+  renameSync(tmp, join(state.run, 'state.json'));
+}
+
+function integer(value, fallback, name, minimum) {
+  const n = value ?? fallback;
+  if (!Number.isSafeInteger(n) || n < minimum) throw Error('Invalid ' + name);
+  return n;
+}
+
+function checkedConfig(path, settings, project) {
+  const raw = settings.config;
+  let candidate = raw.candidate;
+  let trackedOnly = false;
+  if (!candidate && raw.scope.include) candidate = raw.scope;
+  if (!candidate) {
+    let tracked;
+    try {
+      tracked = execFileSync('git',['ls-files','--cached','-z','--','.'],{cwd:project,encoding:'utf8',stdio:['ignore','pipe','pipe']}).split('\0').filter(Boolean);
+    } catch {throw Error('Declare candidate.include for a source-only review outside Git');}
+    if (!tracked.length) throw Error('No tracked source files. Declare candidate.include in this profile.');
+    candidate = {include:tracked,exclude:raw.scope.exclude};
+    trackedOnly = true;
+  }
+  const options = candidateOptions(candidate);
+  const limits = raw.limits ?? {};
+  if (limits.reserve) argv(limits.reserve, {});
+  const goalLimit = Math.min(integer(raw.budget,1,'budget',1),integer(limits.goals,Number.MAX_SAFE_INTEGER,'limits.goals',0));
+  const maxRepairs = integer(raw.maxRepairs,2,'maxRepairs',0);
+  if (raw.loopCheck) argv(raw.loopCheck, {});
+  if (raw.smokeCheck) argv(raw.smokeCheck, {});
+  return {...options, verifierEnv:verifierEnvironment(raw), trackedOnly, bundlePath:raw.bundle && resolve(dirname(path),raw.bundle,'goals.json'), replayCases:raw.replayCases ?? [], loopCheck:raw.loopCheck, smokeCheck:raw.smokeCheck, outcome:raw.outcome,
+    goalLimit, maxSessions:integer(limits.sessions, goalLimit+3+maxRepairs, 'limits.sessions', 0),
+    maxRepairs, elapsedMs:integer(limits.elapsedMs, 3600000, 'limits.elapsedMs', 1),
+    reserve:limits.reserve, commandTimeoutMs:settings.timeoutMs};
+}
+
+function makeView(state) {
+  const path = join(state.run, 'inspection');
+  cpSync(join(state.run,'baseline'), path, {recursive:true});
+  for (const file of Object.keys(state.files)) chmodSync(join(path,file), 0o444 | (state.modes[file] & 0o111));
+}
+
+function responseSchema(s) {
+  const fields = s.stage === 'review' ? criterionFields(s.goals[s.reviews.length].acceptance,s.claimPlans)
+    : s.stage === 'plan' ? synthesis(s.reviews.map(r => r.goalId),s.claimPlans,s.claimPlans) : s.stage === 'goal-decision' ? goalDecision(s.plan.goalProposals) : implementation;
+  return responseContract(s.token, fields);
+}
+
+function handoff(s) {
+  if (s.status !== 'pending') return {run:s.run, status:s.status, reason:s.reason, nextEligibleAt:s.nextEligibleAt, captureRequest:s.captureRequest, report:s.report};
+  const writable = ['implementation','repair'].includes(s.stage);
+  const instructions = {
+    review:'Inspect the snapshot and cite exact excerpts or capture hashes. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
+    plan:'Name one contract, one testable claim and the available evidence IDs for each action. If evidence is missing, return acquire with one source, date range and allowance and leave both action lists empty. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.',
+    'goal-decision':'Choose a proposed goal revision and its affected goal IDs, or defer it with a reason.',
+    implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
+    repair:'Use the previous check evidence to repair the candidate within the selected action.',
+  };
+  return {run:s.run, status:s.status, instruction:instructions[s.stage], stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : 'inspection'),
+    artifacts:artifacts(s.files,s.captures), captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal:s.stage === 'review' ? s.goals[s.reviews.length] : undefined,
+    reviews:['plan','goal-decision'].includes(s.stage) ? s.reviews : undefined, proposals:s.stage === 'goal-decision' ? s.plan.goalProposals : undefined,
+    decision:s.decision, action:writable ? (s.decision?.proposalIndex != null ? s.plan.goalProposals[s.decision.proposalIndex] : s.plan.plan[0]) : undefined,
+    failure:writable ? s.failure : undefined, earlyEdits:writable ? s.earlyEdits : undefined, prematureCandidate:writable ? s.prematureCandidate : undefined, sessions:s.sessions, deadline:s.deadline};
+}
+
+function finish(s, status, reason) {
+  s.status = status;
+  s.reason = reason;
+  s.report = {status, reason, run:s.run, workload:{sessions:s.sessions,goals:s.reviews.length,repairs:s.repairs,elapsedMs:Date.now()-(s.deadline-s.elapsedMs)}, retryOf:s.retryOf, reviewed:s.reviews, plan:s.plan, decision:s.decision,
+    baseline:join(s.run,'baseline'), manifest:join(s.run,'manifest.json'), stages:join(s.run,'stages'), reportedVerification:s.builderResponse?.verification,
+    implemented:s.patch ? {patch:s.patch, candidate:s.submitted, baseline:join(s.run,'manifest.json')} : null,
+    verifiedInIsolation:['implemented','verified'].includes(status) && s.verification?.passed && s.verification.results.length ? s.verification.directory : null,
+    baselineReplay:s.baselineReplay?.directory, checks:s.verification?.directory,
+    observedLive:[], unresolved:[...s.reviews.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c => c.unverified ? [c.unverified] : [])),
+      ...(status === 'implemented' && !s.verification?.results.length ? ['No independent verification command or replay case was configured.'] : []),
+      ...(reason ? [reason] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => status !== 'implemented' || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(status==='implemented' && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
+  s.report.receipt = {candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []),
+    verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
+    claims:[...s.reviews.flatMap(r=>r.assessments ?? []),...(s.verification?.results ?? []).flatMap(r=>(r.assertions ?? []).map(a=>({claim:a.key,status:a.passed?'passed':'failed',verifier:r.id,output:r.stdout}))),
+      ...Object.values(s.captures ?? {}).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id})),
+      ...s.reviews.flatMap(r=>Object.entries(r.criteria ?? {}).flatMap(([id,c])=>[
+        ...(c.demonstrated ? [{criterion:r.goalId+'#'+id,claim:c.demonstrated,status:'demonstrated',evidence:c.evidence}] : []),
+        ...(c.unverified ? [{criterion:r.goalId+'#'+id,claim:c.unverified,status:'unknown'}] : [])]))]};
+  persist(s);
+  const tmp = join(s.run,randomUUID()+'.tmp');
+  writeFileSync(tmp,JSON.stringify(s.report.receipt,null,2));
+  renameSync(tmp,join(s.run,'receipt.json'));
+  return handoff(s);
+}
+
+async function admit(s) {
+  if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+  if (s.status === 'pending') return handoff(s);
+  if (s.sessions >= s.maxSessions) return finish(s,'blocked','Session limit reached before ' + s.stage);
+  if (s.nextEligibleAt && Date.now() < Date.parse(s.nextEligibleAt)) return handoff(s);
+  if (s.reserve) {
+    let response;
+    try { response = await reservation(s.reserve,{stage:s.stage,token:s.token,run:s.run,sessions:s.sessions,deadline:s.deadline},
+      s.run,s.run,Math.max(1,Math.min(s.commandTimeoutMs,s.deadline-Date.now())));
+    } catch (error) {return finish(s,'blocked',error.message);}
+    if (!response.allowed) {
+      if (Date.parse(response.nextEligibleAt) >= s.deadline) return finish(s,'blocked','Next eligibility '+response.nextEligibleAt+' exceeds run deadline');
+      Object.assign(s,{status:'waiting',nextEligibleAt:response.nextEligibleAt,reason:response.reason ?? 'Reservation deferred'});
+      persist(s);
+      return handoff(s);
+    }
+  }
+  if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+  if (s.stage === 'implementation' && !s.continuingCandidate) {
+    if (existsSync(join(s.run,'candidate'))) {
+      const retained = 'premature-' + randomUUID();
+      renameSync(join(s.run,'candidate'),join(s.run,retained));
+      s.prematureCandidate = join(s.run,retained);
+    }
+    verify(join(s.run,'baseline'),s.files);
+    cpSync(join(s.run,'baseline'), join(s.run,'candidate'), {recursive:true});
+  }
+  delete s.continuingCandidate;
+  Object.assign(s,{sessions:s.sessions+1,status:'pending',reason:null,nextEligibleAt:null});
+  const stages = join(s.run,'stages');
+  mkdirSync(stages,{recursive:true});
+  s.stageUsage?.push({stage:s.stage,token:s.token,tokens:null});
+  const request = handoff(s);
+  if (!existsSync(join(stages,s.token+'.json'))) save(join(stages,s.token+'.json'),request);
+  persist(s);
+  return request;
+}
+
+function transition(s, stage) {
+  Object.assign(s,{stage,token:randomUUID(),status:'ready',nextEligibleAt:null});
+  persist(s);
+  return admit(s);
+}
+
+export async function startSupervised(path, options = {}) {
+  path = realpathSync(path);
+  const settings = await loadCritique(path);
+  const project = realpathSync(options.project ?? resolve(dirname(path),settings.config.source ?? '.'));
+  const c = checkedConfig(path,settings,project);
+  const root = join(project,'.mnmx','supervised');
+  mkdirSync(root,{recursive:true});
+  const run = realpathSync(mkdtempSync(join(root,'run-')));
+  const release = lock(run);
+  try {
+    const baseline = join(run,'baseline');
+    mkdirSync(baseline);
+    const {files, revision} = snapshotProject(project,baseline,root,c.scope);
+    inspectCases(c.replayCases,files);
+    const first = options.goal ?? settings.config.goal;
+    if (first && !settings.eligible.some(g => g.id === first)) throw Error('Unknown goal: '+first);
+    const goals = settings.eligible.filter(g => g.id === first).concat(settings.eligible.filter(g => g.id !== first)).slice(0,c.goalLimit);
+    const modes = Object.fromEntries(Object.keys(files).map(p => [p,statSync(join(baseline,p)).mode & 0o777]));
+    const scratch = join(run,'scratch');
+    mkdirSync(scratch);
+    const environment = Object.fromEntries(c.scratchEnv.map(key=>[key,scratch]));
+    const s = {...c,run,project,path,goals,files,modes,revision,environment,deadline:Date.now()+c.elapsedMs,sessions:0,repairs:0,reviews:[],answers:[]};
+    s.claimPlans = true;
+    s.stageUsage = [];
+    s.maintenance = settings.eligible.some(g=>g.id === maintainProjectGoals().id && g.state === 'active');
+    if (c.bundlePath && Object.hasOwn(files,relative(project,c.bundlePath))) s.bundleFile = relative(project,c.bundlePath);
+    if (options.retry) {
+      const prior = read(join(realpathSync(options.retry),'state.json'));
+      if (prior.status !== 'blocked' || prior.project !== project || prior.path !== path || prior.goals[0]?.id !== goals[0]?.id) throw Error('Retry must refer to a blocked attempt for this project, config and goal');
+      s.retryOf = prior.run;
+    }
+    makeView(s);
+    save(join(run,'manifest.json'),{project,revision,files,modes,environment,candidate:join(run,'candidate'),verificationRoot:run});
+    if (!goals.length) return finish(s,'blocked','Goal investigation limit reached');
+    if (c.replayCases.length) s.baselineReplay = await verifyCopy(s,baseline,run,true,s.deadline);
+    return await transition(s,'review');
+  } finally { release(); }
+}
+
+function checkReview(s, answer) {
+  if ((answer.gap === null) !== (answer.nextStep === null)) throw Error('A gap needs a next step');
+  const entries = Object.values(answer.criteria ?? {});
+  if (entries.some(c => (!c.demonstrated && !c.unverified) || ((c.demonstrated || c.build) && !c.evidence.length))) throw Error('A demonstrated criterion needs evidence or an unverified question');
+  for (const c of citations(answer)) {
+    if (c.artifactId?.startsWith('capture:') && s.captures?.[c.artifactId]?.sha256 === hash(readFileSync(c.path))) continue;
+    if (!Object.hasOwn(s.files,c.path) || (c.sha256 !== undefined ? c.sha256 !== s.files[c.path] :
+        !readFileSync(join(s.run,'baseline',c.path),'utf8').includes(c.quote))) throw Error('Citation does not match baseline: '+c.path);
+  }
+}
+
+function recordAnswer(s,answer) {
+  const path = join(s.run,'stages',s.token+'-response.json');
+  if (!existsSync(path)) save(path,answer);
+  else if (!isDeepStrictEqual(read(path),answer)) throw Error('A different answer already exists for this token');
+}
+
+async function respond(s, answer) {
+  const digest = hashOf(answer);
+  if (s.answers.includes(digest)) return ['ready','waiting','pending'].includes(s.status) ? admit(s) : handoff(s);
+  if (s.status !== 'pending') throw Error('No open response for this run');
+  if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+  validate(responseSchema(s),answer);
+  verify(join(s.run,'baseline'),s.files);
+  if (['review','plan','goal-decision'].includes(s.stage)) {
+    if (!isDeepStrictEqual(manifest(join(s.run,'inspection')),s.files)) {
+      const retained = 'early-' + randomUUID();
+      renameSync(join(s.run,'inspection'),join(s.run,retained));
+      s.earlyEdits = join(s.run,retained+'.patch');
+      patchBetween(s.run,'baseline',retained,s.earlyEdits);
+      makeView(s);
+      persist(s);
+      throw Error('Inspection edits retained at '+s.earlyEdits+'. Baseline restored. Inspect it and resubmit the response.');
+    }
+  }
+  if (s.stage === 'review') {
+    const resolved = structuredClone(answer);
+    resolveCitations(resolved,artifacts(s.files,s.captures));
+    checkReview(s,resolved);
+    recordAnswer(s,answer);
+    s.reviews.push({...resolved,goalId:s.goals[s.reviews.length].id});
+    s.answers.push(digest);
+    return transition(s,s.reviews.length < s.goals.length && !answer.readyToPlan ? 'review' : 'plan');
+  }
+  if (s.stage === 'plan') {
+    const gaps = new Set(s.reviews.filter(r => r.gap !== null).map(r => r.goalId));
+    const steps = [...answer.plan,...answer.goalProposals];
+    if (answer.acquire) {
+      if (steps.length) throw Error('Acquire evidence before dispatching actions');
+      requestCapture(s,answer.acquire);
+      recordAnswer(s,answer);
+      s.answers.push(digest);
+      persist(s);
+      return handoff(s);
+    }
+    if (s.claimPlans) checkActionEvidence(steps,artifacts(s.files,s.captures));
+    if (!!gaps.size !== !!steps.length || steps.some(p => !p.goals.some(id => gaps.has(id)))) throw Error('Plan actions must address reviewed gaps');
+    recordAnswer(s,answer);
+    const maintenance = maintainProjectGoals().id;
+    s.plan = {...answer,plan:answer.plan.filter(p=>!p.goals.includes(maintenance)),
+      goalProposals:[...answer.goalProposals,...answer.plan.filter(p=>p.goals.includes(maintenance))]};
+    s.answers.push(digest);
+    if (s.maintenance && s.plan.goalProposals.length) return transition(s,'goal-decision');
+    return s.plan.plan.length ? transition(s,'implementation') : finish(s,s.plan.goalProposals.length ? 'proposed' : 'no-action');
+  }
+  if (s.stage === 'goal-decision') {
+    if ((answer.proposalIndex === null) !== (answer.affectedGoalIds.length === 0)) throw Error('Name affected goal IDs only for an accepted proposal');
+    if (answer.proposalIndex !== null && !s.bundleFile) throw Error('Accepting a goal revision requires the goal bundle in the candidate manifest');
+    recordAnswer(s,answer);
+    s.decision = answer;
+    s.answers.push(digest);
+    return answer.proposalIndex !== null || s.plan.plan.length ? transition(s,'implementation') : finish(s,'proposed');
+  }
+  const candidate = join(s.run,'candidate');
+  const candidateFiles = manifest(candidate);
+  const within = (path,dir) => path === dir || path.startsWith(dir+sep);
+  for (const file of Object.keys(candidateFiles)) {
+    if ((!s.trackedOnly && !s.scope.include.some(dir=>within(file,dir))) || s.scope.exclude.some(dir=>within(file,dir)) ||
+        file.split(sep).some(p => ['.git','.mnmx','node_modules'].includes(p))) throw Error('File outside candidate manifest: '+file);
+  }
+  const submitted = mkdtempSync(join(s.run,'submitted-'));
+  cpSync(candidate,submitted,{recursive:true});
+  verify(submitted,candidateFiles);
+  if (s.bundleFile) {
+    const definitions = directory => new Map(new GoalGraph(read(join(directory,s.bundleFile)).map(spec=>goal(spec))).all().map(g=>[g.id,hashOf(g)]));
+    const before = definitions(join(s.run,'baseline')), after = definitions(submitted);
+    const changed = [...new Set([...before.keys(),...after.keys()])].filter(id=>before.get(id)!==after.get(id)).sort();
+    if (!isDeepStrictEqual(changed,[...new Set(s.decision?.affectedGoalIds ?? [])].sort())) throw Error('Candidate goal revisions disagree with the accepted goal decision');
+  }
+  s.submitted = submitted;
+  s.candidateDigest = candidateIdentity(submitted).digest;
+  s.builderResponse = answer;
+  s.verification = await verifyCopy(s,submitted,s.run,false,s.deadline);
+  const patch = join(s.run,'candidate.patch');
+  verify(join(s.run,'baseline'),s.files);
+  const changed = patchBetween(s.run,'baseline',basename(submitted),patch);
+  s.verdicts ??= [];
+  s.verdicts.push({candidateDigest:s.candidateDigest,passed:s.verification.passed,directory:s.verification.directory,stage:s.stage,at:new Date().toISOString()});
+  recordAnswer(s,answer);
+  s.answers.push(digest);
+  if (changed && answer.verified && s.verification.passed && Date.now() < s.deadline) {
+    s.patch = patch;
+    s.submitted = submitted;
+    return finish(s,'implemented');
+  }
+  s.failure = {verification:answer.verification,checks:s.verification.directory,changed};
+  if (s.repairs >= s.maxRepairs) return finish(s,'blocked','Verification failed or no change; repair limit reached');
+  s.repairs++;
+  return transition(s,'repair');
+}
+
+function checkedEnvironment(env) {
+  if (!env || typeof env !== 'object' || Array.isArray(env) || Object.entries(env).some(([k,v])=> !/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || typeof v !== 'string' || v.includes('\0'))) throw Error('Expected verifier environment settings as string values');
+  return env;
+}
+
+export async function recheckSupervised(run, env = {}, scratchEnv = []) {
+  run = realpathSync(run);
+  const release = lock(run);
+  try {
+    const s = read(join(run,'state.json'));
+    if (s.run !== run || !s.verification?.results?.length || !['blocked','implemented','verified','pending','waiting'].includes(s.status)) throw Error('No completed independent candidate verification for this run');
+    const expectedDigest = s.candidateDigest ?? s.verification.candidateDigest;
+    if (!expectedDigest) throw Error('This older run lacks a sealed candidate digest; exact recheck unavailable');
+    if (!s.submitted) {
+      const matches = readdirSync(run).filter(n=>n.startsWith('submitted-')).map(n=>join(run,n)).filter(p=>isDeepStrictEqual(manifest(p),s.verification.files));
+      if (matches.length !== 1) throw Error('Cannot uniquely identify the retained candidate');
+      s.submitted = matches[0];
+    }
+    const identity = candidateIdentity(s.submitted);
+    if (identity.digest !== expectedDigest || !isDeepStrictEqual(identity.files,s.verification.files)) throw Error('Retained candidate changed since verification');
+    verify(join(run,'baseline'),s.files);
+    if (scratchEnv.some(k=>!/^[A-Z_][A-Z0-9_]*$/.test(k))) throw Error('Invalid scratch environment variable');
+    s.candidateDigest = identity.digest;
+    s.verdicts ??= [{candidateDigest:identity.digest,passed:s.verification.passed,directory:s.verification.directory,stage:'original'}];
+    const config = {...s,verifierEnv:{...s.verifierEnv,...checkedEnvironment(env)},scratchEnv:[...new Set([...s.scratchEnv,...scratchEnv])]};
+    const check = await verifyCopy(config,s.submitted,run,false,Date.now()+s.elapsedMs);
+    s.verification = check;
+    s.verifierEnv = config.verifierEnv;
+    s.scratchEnv = config.scratchEnv;
+    s.verdicts.push({candidateDigest:identity.digest,passed:check.passed,directory:check.directory,stage:'recheck',at:new Date().toISOString()});
+    const patch = join(run,'candidate.patch');
+    const changed = patchBetween(run,'baseline',basename(s.submitted),patch);
+    if (changed && check.passed && s.builderResponse?.verified) {
+      s.patch = patch;
+      return finish(s,'implemented');
+    }
+    return finish(s,check.passed ? 'verified' : 'blocked',check.passed ? 'Independent checks passed; implementation readiness or an edit is still missing' : 'Independent verification failed');
+  } finally { release(); }
+}
+
+export async function supervisedAction(run, response, usage) {
+  run = realpathSync(run);
+  const release = lock(run);
+  try {
+    const s = read(join(run,'state.json'));
+    if (s.run !== run) throw Error('Run identity mismatch');
+    if (response !== undefined) {
+      if (usage !== undefined) {
+        if (!['inputTokens','cachedInputTokens','outputTokens'].every(k=>Number.isSafeInteger(usage?.[k]) && usage[k]>=0) || usage.cachedInputTokens>usage.inputTokens) throw Error('Invalid stage usage');
+        const entry = s.stageUsage?.find(u=>u.token===response.requestHash);
+        if (entry && s.answers.includes(hashOf(response)) && isDeepStrictEqual(entry.tokens,usage)) return await respond(s,response);
+        if (!entry || response.requestHash !== s.token || s.answers.includes(hashOf(response))) throw Error('Usage requires the current stage token');
+        entry.tokens = usage;
+        entry.source = 'caller';
+      }
+      return await respond(s,response);
+    }
+    return ['ready','waiting','pending'].includes(s.status) ? await admit(s) : handoff(s);
+  } finally { release(); }
+}
+
+function inspectOutcome(s, binding) {
+  const {goal,decisionId,config} = binding;
+  const cli = fileURLToPath(new URL('cli.js',import.meta.resolve('@mnmx/engine')));
+  return JSON.parse(execFileSync(process.execPath,[cli,'outcome',goal,decisionId,'--config',resolve(dirname(s.path),config)],
+    {cwd:s.project,encoding:'utf8',timeout:s.commandTimeoutMs}));
+}
+
+function ordinaryReport(run) {
+  const result = read(join(run,'result.json'));
+  if (!Array.isArray(result.turns)) throw Error('Expected a completed loop or supervised run');
+  const rechecks = recheckHistory(run);
+  return {run,status:rechecks.findLast(r=>r.turn===result.turns.at(-1)?.turn)?.status ?? result.status,executionStatus:result.status,rechecks,latestVerification:rechecks.at(-1)?.status,turns:result.turns.map(t => {
+    const path = t.critique && join(t.critique,'plan','request.json');
+    const reviewed = path && existsSync(path) ? read(path).reviews : [];
+    return {turn:t.turn,status:rechecks.filter(r=>r.turn===t.turn).at(-1)?.status ?? t.status,executionStatus:t.status,reviewed,receipt:t.receipt,latestVerification:rechecks.filter(r=>r.turn===t.turn).at(-1)?.status,implemented:t.status === 'implemented' ? t.changed : null,
+      verifiedInIsolation:t.evidence ?? null,observedLive:[],evidence:t.critique,reportedVerification:t.verification,
+      unresolved:[...(t.reason ? [t.reason] : []), ...reviewed.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c=>c.unverified ? [c.unverified] : []))]};
+  })};
+}
+
+async function seriesReport(runs, withLive) {
+  const reports = [];
+  for (const run of new Set(runs.map(path=>realpathSync(path)))) {
+    if (!existsSync(join(run,'state.json'))) {reports.push(ordinaryReport(run)); continue;}
+    const s = read(join(run,'state.json'));
+    const report = structuredClone(s.report ?? {run:s.run,status:s.status,unresolved:[s.reason ?? s.stage]});
+    const result = withLive && s.outcome ? inspectOutcome(s,s.outcome) : s.linkedOutcome;
+    if (result) {
+      report.observedLive = result.events;
+      report.application = {decisionId:result.decisionId,status:result.status,terminal:result.terminal};
+      if (result.status === 'failed') report.unresolved.push('Application reported failure for '+result.decisionId);
+      if (!result.terminal) report.unresolved.push('Application outcome pending for '+result.decisionId);
+    }
+    reports.push(report);
+  }
+  const totals = {};
+  for (const report of reports) {
+    report.retriedBy = reports.filter(r => r.retryOf === report.run).map(r => ({run:r.run,status:r.status}));
+    for (const {status} of report.turns ?? [report]) totals[status] = (totals[status] ?? 0) + 1;
+  }
+  return {totals,runs:reports};
+}
+
+async function diagnose(path, project, smoke) {
+  path = realpathSync(path);
+  const settings = await loadCritique(path);
+  const source = realpathSync(project ?? resolve(dirname(path),settings.config.source ?? '.'));
+  const config = checkedConfig(path,settings,source);
+  const root = mkdtempSync(join(tmpdir(),'mnmx-doctor-'));
+  try {
+    const snapshot = join(root,'source');
+    mkdirSync(snapshot);
+    const {files, revision} = snapshotProject(source,snapshot,root,config.scope);
+    inspectCases(config.replayCases,files);
+    const base = dirname(fileURLToPath(import.meta.resolve('@mnmx/engine')));
+    const engine = read(join(base,'../package.json'));
+    const engineRevision = hashOf(manifest(base));
+    const harness = read(fileURLToPath(new URL('../package.json',import.meta.url)));
+    const min = harness.dependencies['@mnmx/engine'].slice(1).split('.').map(Number);
+    const version = engine.version.split('.').map(Number);
+    const [major, minor] = process.versions.node.split('.').map(Number);
+    const checks = {node:major>22 || major===22 && minor>=18, engine:version[0]===min[0] && version[1]===min[1] && version[2]>=min[2],
+      api:typeof engineApi.explainCriteria === 'function' && typeof engineApi.applicationOutcome === 'function', supervised:true,goals:settings.eligible.length>0};
+    const tools = {verification:config.loopCheck,smoke:config.smokeCheck, reservation:config.reserve,
+      ...Object.fromEntries(config.replayCases.map(c => ['replay:'+c.id,c.command]))};
+    for (const [role,adapter] of Object.entries(settings.config.agents ?? {})) {
+      if (['reviewer','builder'].includes(role)) tools[role] = adapter.type === 'command' ? adapter.command : [adapter.executable ?? adapter.type];
+    }
+    for (const [role,cmd] of Object.entries(tools)) {
+      if (!cmd) continue;
+      const [exe] = argv(cmd,{node:process.execPath,workspace:snapshot,scratch:root});
+      checks[role] = resolveExecutable(exe,snapshot);
+    }
+    let smokeResult, smokeCheck;
+    if (smoke) {
+      const target = settings.eligible.find(g => g.id === settings.config.goal) ?? settings.eligible[0];
+      const goals = [{id:target.id,statement:target.statement,acceptance:target.acceptance,critique:target.critique,owner:'role:maintainer',nextReview:{on:'change'}}];
+      save(join(root,'goals.json'),goals);
+      const spec = join(root,'profile.json');
+      save(spec,{version:1,source:'source',bundle:'.',candidate:{include:Object.keys(files)}});
+      const file = Object.keys(files)[0];
+      let turn = await startSupervised(spec);
+      const criteria = Object.fromEntries(Object.keys(target.acceptance).map(id=>[id,{demonstrated:null,unverified:'Smoke only',build:null,evidence:[]}]));
+      turn = await supervisedAction(turn.run,{requestHash:turn.token,summary:'Protocol smoke.',assessments:[],gap:null,nextStep:null,readyToPlan:true,
+        evidence:[{path:file,sha256:files[file],observation:'Included fixture file'}],...(Object.keys(criteria).length ? {criteria} : {})});
+      smokeResult = await supervisedAction(turn.run,{requestHash:turn.token,summary:'Protocol smoke.',plan:[],goalProposals:[],acquire:null});
+      checks.smoke = smokeResult.status === 'no-action';
+      if (config.smokeCheck) {
+        const checked = await verifyCopy({...config,loopCheck:config.smokeCheck,replayCases:[]},join(smokeResult.run,'baseline'),root,false,Date.now()+config.elapsedMs);
+        const row = checked.results[0];
+        checks.smokeCheck = row.passed;
+        smokeCheck = {passed:row.passed,command:config.smokeCheck,
+          stdout:existsSync(join(row.directory,'stdout.log')) ? readFileSync(join(row.directory,'stdout.log'),'utf8').slice(-2000) : '',error:row.error};
+      }
+    }
+    const reviews = Math.min(settings.eligible.length,config.goalLimit);
+    const goalDecisionStages = Number(settings.eligible.some(g=>g.id === maintainProjectGoals().id && g.state === 'active'));
+    const maximumStages = reviews ? reviews + 2 + goalDecisionStages + config.maxRepairs : 0;
+    return {stageEstimate:{minimum:reviews ? 2 : 0,maximum:maximumStages,maximumFitsSessionLimit:maximumStages<=config.maxSessions},
+      ok:Object.values(checks).every(Boolean),node:process.version,engine:engine.version,engineRevision,harness:harness.version,requiredEngine:harness.dependencies['@mnmx/engine'],
+      adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,limits:{goals:config.goalLimit,
+        sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck};
+  } finally {rmSync(root,{recursive:true,force:true});}
+}
+
+function resolveExecutable(exe,cwd) {
+  const paths = exe.includes('/') ? [resolve(cwd,exe)] : (process.env.PATH ?? '').split(delimiter).map(p => resolve(p,exe));
+  return paths.some(p => {try {accessSync(p,constants.X_OK); return statSync(p).isFile();} catch {return false;}});
+}
+
+export async function supervisedCommand([action,...args]) {
+  const {positionals,values} = parseArgs({args,allowPositionals:true,options:{
+    usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},live:{type:'boolean'},
+  }});
+  const [path] = positionals;
+  if (action === 'series' && path) return seriesReport(positionals,values.live);
+  if (action === 'link-outcome' && positionals.length === 3 && values.config) {
+    const run = realpathSync(path), release = lock(run);
+    try {
+      const s = read(join(run,'state.json'));
+      if (s.run !== run) throw Error('Run identity mismatch');
+      const binding = {goal:positionals[1],decisionId:positionals[2],config:realpathSync(values.config)};
+      if (s.outcome && (s.outcome.goal !== binding.goal || s.outcome.decisionId !== binding.decisionId)) throw Error('Run already linked to another decision');
+      const result = inspectOutcome(s,binding);
+      Object.assign(s,{outcome:binding,linkedOutcome:result});
+      persist(s);
+      return result;
+    } finally {release();}
+  }
+  if (['start','doctor'].includes(action) && !positionals.length) {
+    const project = realpathSync(values.project ?? process.cwd());
+    const profile = ['review.json','mnmx/loop.json','critique.config.mjs','critique.json','scripts/critique.config.mjs','mnmx-harness.json']
+      .map(name=>join(project,name)).find(existsSync);
+    if (!profile) throw Error('Supply the profile path to loop '+action);
+    if (action === 'doctor') return diagnose(profile,project,values.smoke);
+    if (values.supervised) return startSupervised(profile,{...values,project});
+  }
+  if (positionals.length !== 1) throw Error('Expected one profile or run directory');
+  if (action === 'doctor') return diagnose(path,values.project,values.smoke);
+  if (action === 'start' && values.supervised) return startSupervised(path,values);
+  if (action === 'apply-early') {
+    const run = realpathSync(path), release = lock(run);
+    try {
+      const s = read(join(run,'state.json'));
+      if (s.run !== run || s.stage !== 'implementation' || s.status !== 'pending' || !s.earlyEdits || Date.now() >= s.deadline) throw Error('Expected an open implementation with retained edits');
+      const candidate = join(run,'candidate');
+      verify(candidate,s.files);
+      const options = {cwd:candidate,env:{...process.env,GIT_CEILING_DIRECTORIES:run}};
+      execFileSync('git',['apply','--check','-p2',s.earlyEdits],options);
+      execFileSync('git',['apply','-p2',s.earlyEdits],options);
+      return handoff(s);
+    } finally {release();}
+  }
+  if (['request-data','supply-data'].includes(action) && values.from) {
+    const run = realpathSync(path), release = lock(run);
+    try {
+      const payload = read(values.from);
+      if (action === 'supply-data' && !existsSync(join(run,'state.json')) && values.file) {
+        const pending = read(join(run,'capture-request.json'));
+        const state = {run,captureRequest:pending.request};
+        receiveCapture(state,payload,values.file);
+        const capture = {...Object.values(state.captures)[0],scope:pending.scope,goals:pending.goals};
+        const file = join(run,'capture-delivery.json');
+        if (!existsSync(file)) save(file,capture);
+        else if (!isDeepStrictEqual(read(file),capture)) throw Error('Conflicting capture delivery');
+        return capture;
+      }
+      const s = read(join(run,'state.json'));
+      if (s.run !== run) throw Error('Run identity mismatch');
+      if (action === 'request-data') {
+        if (s.status !== 'pending' || payload.token !== s.token) throw Error('Capture request requires the current stage token');
+        requestCapture(s,payload);
+        persist(s);
+        return handoff(s);
+      }
+      const prior = s.captures?.['capture:'+payload.requestId];
+      if (prior && values.file) {
+        const retry = {run,captureRequest:prior.request};
+        receiveCapture(retry,payload,values.file);
+        if (!isDeepStrictEqual(retry.captures[prior.id],prior)) throw Error('Conflicting capture delivery');
+        return handoff(s);
+      }
+      if (s.status !== 'awaiting-capture' || !values.file) throw Error('Expected a pending capture request and --file');
+      receiveCapture(s,payload,values.file);
+      s.continuingCandidate = s.stage === 'implementation';
+      return await transition(s,s.stage);
+    } finally {release();}
+  }
+  if (action === 'next') return supervisedAction(path);
+  if (action === 'respond' && values.from) return supervisedAction(path,read(values.from),values.usage && read(values.usage));
+  throw Error('Expected loop start PROFILE --supervised, next RUN, or respond RUN --from FILE');
+}

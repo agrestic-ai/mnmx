@@ -70,6 +70,11 @@ if (req.kind === 'critique-implement') {
   const failed = env.LOOP_FIXTURE_MODE === 'blocked' || (env.LOOP_FIXTURE_MODE === 'repair-self' && !repair);
   Object.assign(result, {summary: 'Updated the value.', verified: !failed, verification: failed ? 'Value assertion failed' : 'Read value again'});
 }
+if (req.kind === 'critique-review' && process.argv[2] === 'exec') result.assessments=[];
+if (req.kind === 'critique-plan' && process.argv[2] === 'exec') {
+  result.acquire = null;
+  for (const action of [...result.plan,...(result.goalProposals ?? [])]) Object.assign(action,{contract:'counter',claim:'Value increments',evidenceIds:['source:value.txt']});
+}
 fs.writeFileSync(req.responsePath, JSON.stringify(result));`, {mode: 0o755});
   const run = (args, mode = '') => spawnSync(process.execPath, [cli, 'loop', ...args], {cwd: project, encoding: 'utf8',
     env: {...process.env, PATH: bin + delimiter + process.env.PATH, LOOP_FIXTURE_MODE: mode}});
@@ -214,4 +219,39 @@ test('rejects invalid turn limits before starting, and stops on blocked verifica
     assert.equal(turns[0].status, 'blocked');
     assert.equal(turns[0].attempts, mode === 'blocked' ? 3 : 1);
   }
+});
+
+test('session reservations cap an autonomous turn before the builder launches', t => {
+  const {project,run} = fixture(t);
+  writeFileSync(join(project,'goals.json'),JSON.stringify([{id:'count',statement:'Count',owner:'role:maintainer',critique:'Check count.',nextReview:{on:'change'}}]));
+  const reserve = join(project,'reserve.mjs');
+  writeFileSync(reserve,"console.log(JSON.stringify({allowed:true}))");
+  writeFileSync(join(project,'critique.json'),JSON.stringify({version:1,bundle:'.',limits:{sessions:2,reserve:['{node}',reserve,'{request}']}}));
+  const result = run(['--goal','count','--turns','1']);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.status,'blocked');
+  assert.match(report.turns[0].reason,/session limit.*critique-implement/);
+  assert.equal(readFileSync(join(project,'value.txt'),'utf8'),'0');
+  const series = spawnSync(process.execPath,[cli,'loop','series',report.run],{encoding:'utf8'});
+  assert.equal(JSON.parse(series.stdout).totals.blocked,1);
+});
+
+test('recheck records corrected verifier evidence even after the working project changes',t=>{
+  const {project,run} = fixture(t);
+  writeFileSync(join(project,'goals.json'),JSON.stringify([{id:'count',statement:'Count',owner:'role:maintainer',critique:'Check count.',nextReview:{on:'change'}}]));
+  writeFileSync(join(project,'critique.json'),JSON.stringify({version:1,bundle:'.',maxRepairs:0,verifierEnv:{PACING:'live'},
+    loopCheck:['{node}','-e',"process.exit(Number(require('fs').readFileSync('value.txt','utf8') !== '1' || process.env.PACING !== 'isolated'))"]}));
+  const original = JSON.parse(run(['--goal','count','--turns','1']).stdout);
+  assert.equal(original.status,'blocked');
+  assert.equal(original.turns[0].receipt.independentTest.exitCode,1);
+  writeFileSync(join(project,'value.txt'),'99');
+  const env = join(project,'verifier-env.json');
+  writeFileSync(env,JSON.stringify({PACING:'isolated'}));
+  const result = spawnSync(process.execPath,[cli,'recheck',original.run,'--env',env],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const verdict = JSON.parse(result.stdout);
+  assert.equal(verdict.status,'verified');
+  assert.equal(verdict.candidateDigest,original.turns[0].receipt.candidateDigest);
+  assert.equal(read(join(original.run,'receipt.json')).latestVerification,'verified');
+  assert.equal(readFileSync(join(project,'value.txt'),'utf8'),'99');
 });

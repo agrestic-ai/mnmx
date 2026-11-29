@@ -102,6 +102,17 @@ test('starter evaluates committed files even with opposite worktree contents and
  const fail=invoke(directory,['submit','demo']);assert.equal(fail.status,1,fail.stderr);assert.equal(JSON.parse(fail.stdout).kind,'reject');
  assert.equal(git(directory,'rev-parse','HEAD'),bad);assert.equal(readFileSync(setting,'utf8'),'ok');
  const read=invoke(directory,['read','demo']);assert.equal(read.status,0,read.stderr);assert.equal(JSON.parse(read.stdout).latest.kind,'reject');
+ const decisionId = JSON.parse(pass.stdout).decisionIds.demo;
+ const adapterPath = join(directory,'outcome.mjs');
+ writeFileSync(adapterPath,`export default ({localPilot}) => ({...localPilot(process.cwd()), applicationEvents(id) {
+   return [{id:'job-3798',status:'provider-completed',at:'2026-11-28T20:00:00Z',identifiers:{decision:id}}];
+ }});`);
+ const inspected = invoke(directory,['outcome','demo',decisionId,'--config',adapterPath]);
+ assert.equal(inspected.status,0,inspected.stderr);
+ const timeline = JSON.parse(inspected.stdout);
+ assert.equal(timeline.decisionId,decisionId);
+ assert.equal(timeline.events[0].identifiers.decision,decisionId);
+ assert.equal(timeline.terminal,false);
  const state=join(directory,'.git','mnmx-pilot'),copy=join(directory,'reader.git');
  git(directory,'clone','--mirror',join(state,'audit.git'),copy);
  for(const [sha,verdict] of [[good,'pass'],[bad,'fail']] as const){

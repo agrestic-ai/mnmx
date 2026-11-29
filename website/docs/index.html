@@ -21,8 +21,8 @@
     <main id="main">
     <div class="title"><h1>Goal definitions</h1><p>A goal states what you want the software to do or keep doing as it changes. For example, when a router adds support for user links that include an ID, links without an ID should still work.</p>
       <p>You can give the builder concrete examples as <a href="#acceptance">acceptance entries</a>. Here, one entry covers <code>/users</code> and another covers <code>/users/42</code>. The harness tests each case independently. An optional <a href="#hold">hold</a> tells the engine what evidence to require before a change lands. In this example, both cases must pass.</p>
-      <details class="field-index"><summary>Browse all 18 fields</summary>
-        <div><strong>Identity</strong><nav aria-label="Identity field index"><a href="#id"><code>id</code></a><a href="#statement"><code>statement</code></a><a href="#owner"><code>owner</code></a></nav></div><div><strong>Evidence</strong><nav aria-label="Evidence field index"><a href="#acceptance"><code>acceptance</code></a><a href="#measure"><code>measure</code></a><a href="#hold"><code>hold</code></a><a href="#target"><code>target</code></a></nav></div><div><strong>Judgment</strong><nav aria-label="Judgment field index"><a href="#critique"><code>critique</code></a><a href="#judge"><code>judge</code></a><a href="#criteria"><code>criteria</code></a></nav></div><div><strong>Relationships</strong><nav aria-label="Relationships field index"><a href="#serves"><code>serves</code></a><a href="#governedBy"><code>governedBy</code></a><a href="#dependsOn"><code>dependsOn</code></a><a href="#context"><code>context</code></a></nav></div><div><strong>Lifecycle</strong><nav aria-label="Lifecycle field index"><a href="#workspace"><code>workspace</code></a><a href="#state"><code>state</code></a><a href="#nextReview"><code>nextReview</code></a><a href="#repairs"><code>repairs</code></a></nav></div>
+      <details class="field-index"><summary>Browse all 19 fields</summary>
+        <div><strong>Identity</strong><nav aria-label="Identity field index"><a href="#id"><code>id</code></a><a href="#applicability"><code>applicability</code></a><a href="#statement"><code>statement</code></a><a href="#owner"><code>owner</code></a></nav></div><div><strong>Evidence</strong><nav aria-label="Evidence field index"><a href="#acceptance"><code>acceptance</code></a><a href="#measure"><code>measure</code></a><a href="#hold"><code>hold</code></a><a href="#target"><code>target</code></a></nav></div><div><strong>Judgment</strong><nav aria-label="Judgment field index"><a href="#critique"><code>critique</code></a><a href="#judge"><code>judge</code></a><a href="#criteria"><code>criteria</code></a></nav></div><div><strong>Relationships</strong><nav aria-label="Relationships field index"><a href="#serves"><code>serves</code></a><a href="#governedBy"><code>governedBy</code></a><a href="#dependsOn"><code>dependsOn</code></a><a href="#context"><code>context</code></a></nav></div><div><strong>Lifecycle</strong><nav aria-label="Lifecycle field index"><a href="#workspace"><code>workspace</code></a><a href="#state"><code>state</code></a><a href="#nextReview"><code>nextReview</code></a><a href="#repairs"><code>repairs</code></a></nav></div>
       </details>
     </div>
     <section class="specimen" aria-labelledby="example-title">
@@ -86,6 +86,12 @@ export default goal({
     <p>Other goals and tests refer to this ID. Keep it when you revise the wording so Git records stay under the same name.</p>
     
     <dl class="subfields"><dt>Syntax</dt><dd>Use a unique Git ref component such as <code>routes.optional</code>. Slashes and consecutive dots are invalid.</dd></dl>
+  </article>
+<article id="applicability" class="entry">
+    <div class="entry-head"><h3><a href="#applicability"><code>applicability</code></a></h3><span>Optional · criterion ID to metadata fields</span></div>
+    <p>Route an acceptance entry to jobs whose metadata matches every declared field. Entries without a rule apply to every job.</p>
+    <pre tabindex="0"><code>applicability: { dimensions: { kind: &quot;reference&quot; } }</code></pre>
+    <dl class="subfields"><dt>Dispatch</dt><dd>Pass job metadata to a submission to preserve the included criterion IDs in the signed decision.</dd></dl>
   </article>
 <article id="statement" class="entry">
     <div class="entry-head"><h3><a href="#statement"><code>statement</code></a></h3><span>Required · string</span></div>

@@ -1,13 +1,16 @@
+import {artifacts,citations,checkActionEvidence,requestCapture,recordedUsage,resolveCitations,usageSummary} from './review-evidence.mjs';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync} from 'node:fs';
 import {dirname, join, resolve, sep} from 'node:path';
 import {tmpdir} from 'node:os';
 import {Worker} from 'node:worker_threads';
+import * as engine from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
 import {runAgent} from './agents.mjs';
 import {normalizeAgent} from './contracts.mjs';
 import {criterionFields, goalDecision, responseContract, selection, synthesis, validate} from './critique-contracts.mjs';
 import {projectManifest, reviewScope, snapshotProject} from './critique-project.mjs';
+import {measureSnapshot, previousFindings, profileOptions, reserveDailyAttempt} from './review-profile.mjs';
 import {hash, lock, read, save, verify} from './storage.mjs';
 
 export async function loadCritique(configPath, defaults) {
@@ -25,7 +28,7 @@ export async function loadCritique(configPath, defaults) {
   return critiqueSettings(configPath, defaults ?? read(configPath));
 }
 
-export async function critiqueSettings(configPath, config) {
+export function configuredGoals(configPath, config) {
   if (config?.version !== 1) throw Error('Expected critique config version 1');
   let goals;
   if (config.engine) goals = config.engine.graph.all();
@@ -36,7 +39,17 @@ export async function critiqueSettings(configPath, config) {
     if (!Array.isArray(specs)) throw Error('Expected a goals.json array');
     goals = new GoalGraph(specs.map(spec => goal(spec))).all();
   }
-  const eligible = goals.filter(g => g.critique).sort((a, b) => a.id.localeCompare(b.id, 'en'));
+  return goals;
+}
+
+export async function critiqueSettings(configPath, config) {
+  const goals = configuredGoals(configPath, config);
+  const applicable = config.job === undefined ? goals : goals.flatMap(g => {
+    const selected = engine.explainCriteria(g,config.job).filter(entry => entry.included);
+    if (Object.keys(g.acceptance).length && !selected.length) return [];
+    return [{...g,acceptance:Object.fromEntries(selected.map(entry => [entry.id.slice(g.id.length+1),entry.statement]))}];
+  });
+  const eligible = applicable.filter(g => g.critique).sort((a, b) => a.id.localeCompare(b.id, 'en'));
   if (!eligible.length) throw Error('Add a critique question to at least one goal');
   const timeoutMs = config.agentTimeoutMs ?? 1200000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw Error('Invalid agentTimeoutMs');
@@ -55,7 +68,7 @@ export async function critiqueSettings(configPath, config) {
   const coverageEvery = config.coverageEvery ?? 3;
   if (!Number.isSafeInteger(coverageEvery) || coverageEvery < 1) throw Error('coverageEvery must be a positive integer');
   const definitions = Object.fromEntries(goals.map(g => [g.id, hashOf(g)]));
-  return {config: {source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, adapter, timeoutMs};
+  return {config: {...profileOptions(config, eligible), verifierEnv:config.verifierEnv,verifierEnvKeys:config.verifierEnvKeys,claimPlans:config.claimPlans ?? (adapter.type !== 'command'), limits:config.limits, candidate:config.candidate, replayCases:config.replayCases, outcome:config.outcome, smokeCheck:config.smokeCheck, bundle:config.bundle, source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, adapter, timeoutMs};
 }
 
 function reviewRecords(dir) {
@@ -117,7 +130,7 @@ async function ask(session, name, kind, data, fields, instruction) {
   const schema = responseContract(requestHash, fields);
   save(join(dir, 'request.json'), request);
   save(join(dir, 'response-schema.json'), schema);
-  const prompt = instruction + '\nInspect only the supplied project snapshot. Keep it unchanged. Return JSON matching the response schema and copy requestHash verbatim.\n' + JSON.stringify(request);
+  const prompt = instruction + '\nInspect only the supplied project snapshot and registered captures. Keep it unchanged. Return JSON matching the response schema and copy requestHash verbatim.\n' + JSON.stringify(request);
   let tokens = null;
   await runAgent(adapter, request, schema, prompt, {cwd: workspace, dir, timeoutMs, onUsage: value => { tokens = value; }});
   session.stages.push({stage: name, kind, tokens});
@@ -170,19 +183,49 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
       const records = [...byScope.values()];
       return records.length ? [[id, {...records.pop(), otherScopes: records}]] : [];
     }));
-    const result = await ask(session, turn + '-review', 'critique-review', {goal: focus, priorCriteria, choice, index},
-      criterionFields(g.acceptance), (session.item ? 'Investigate only the assigned queueItem and its expected outcome within this goal. ' : '') + 'Investigate the selected goal in the project files. Start with priorCriteria and the snapshot changes. For each acceptance entry record what the evidence demonstrates and what remains unverified. For text, cite exact excerpts by relative path. For inspected captures, cite their path, SHA-256 and a specific observation, including a timestamp for video. Claim only what you could inspect. Use null for an unknown build or absent demonstration. Name a build only when the evidence identifies it. Describe the material gap and a concrete next step, or use null for both if no material gap was found. Summarize the finding in one sentence. Set readyToPlan only when further eligible investigations are unlikely to change the plan.');
+    const measurements = session.config.measurements.filter(spec => spec.goal === g.id).map(spec => measureSnapshot(spec, session));
+    const fields = {...criterionFields(g.acceptance,session.config.claimPlans)};
+    const context = {};
+    let guidance = '';
+    if (measurements.length) {
+      context.measurements = measurements;
+      guidance += 'Cite the measurement file when using a current count, and give its observation time and denominator. Report missing, stale or invalid measurements as unverified. A zero denominator means there were no eligible observations. ';
+    }
+    if (session.config.trackFindings) {
+      context.priorFindings = previousFindings(history, g.id, session.config.findingDecisions);
+      fields.priorFindingId = {type:['string','null'], enum:[null, ...context.priorFindings.map(f => f.id)]};
+      fields.evidenceChange = {type:['string','null'], minLength:1};
+      guidance += 'Reuse priorFindingId for the same underlying gap even if wording changes. Use null for a new finding. Respect operator decisions. Raise a decided finding again only with materially different cited evidence and explain the change in evidenceChange. Otherwise return null for gap and nextStep. ';
+    }
+    const captures = Object.fromEntries(Object.entries(session.captures).filter(([,c])=>c.goals.includes(g.id)));
+    context.captures = captures;
+    context.artifactManifest = join(session.run,'artifacts.json');
+    guidance += 'Report archive acquisition and eligibility as separate assessments when the schema includes them. Record unknown when timing evidence is missing. Cite captures by artifactId (source: followed by the exact relative path) and observation; the harness computes the digest. ';
+    const result = await ask(session, turn + '-review', 'critique-review', {goal: focus, priorCriteria, choice, index, ...context},
+      fields, guidance + (session.item ? 'Investigate only the assigned queueItem and its expected outcome within this goal. ' : '') + 'Investigate the selected goal in the project files. Start with priorCriteria and the snapshot changes. For each acceptance entry record what the evidence demonstrates and what remains unverified. For text, cite exact excerpts by relative path. For inspected captures, cite their path, SHA-256 and a specific observation, including a timestamp for video. Claim only what you could inspect. Use null for an unknown build or absent demonstration. Name a build only when the evidence identifies it. Describe the material gap and a concrete next step, or use null for both if no material gap was found. Summarize the finding in one sentence. Set readyToPlan only when further eligible investigations are unlikely to change the plan.');
+    resolveCitations(result,artifacts(session.files,captures));
     if ((result.gap === null) !== (result.nextStep === null)) throw Error('A material gap needs a next step');
     const criteria = Object.values(result.criteria ?? {});
     if (criteria.some(c => (!c.demonstrated && !c.unverified) || ((c.demonstrated || c.build) && !c.evidence.length))) throw Error('A criterion needs cited evidence for demonstrated behavior or an unverified question');
-    for (const {path, quote, sha256} of [...result.evidence, ...criteria.flatMap(c => c.evidence)]) {
+    for (const {artifactId,path, quote, sha256} of citations(result)) {
+      if (artifactId && captures[artifactId]?.path === path && hash(readFileSync(path)) === sha256) continue;
       if (!Object.hasOwn(session.files, path) || (sha256 !== undefined ? sha256 !== session.files[path] : !readFileSync(join(session.workspace, path), 'utf8').includes(quote))) {
         throw Error('Critique evidence does not match the project snapshot: ' + path);
       }
     }
     const row = index.find(item => item.id === g.id);
     const sequence = history.length + turn;
-    const review = {...choice, mode, sequence, at: new Date().toISOString(), revision: session.revision,
+    if (session.config.trackFindings && result.gap) {
+      const prior = context.priorFindings.find(f => f.id === result.priorFindingId);
+      if (prior?.decision) {
+        const changed = result.evidence.some(c => !prior.evidence.some(p =>
+          p.path === c.path && p.quote === c.quote && p.sha256 === c.sha256));
+        if (!changed || !result.evidenceChange) throw Error('Raising a decided finding requires changed cited evidence and an explanation');
+      }
+      result.findingId = result.priorFindingId ?? 'finding-' + sequence;
+      result.decision = prior?.decision ?? null;
+    }
+    const review = {...(measurements.length ? {measurements} : {}), ...choice, mode, sequence, at: new Date().toISOString(), revision: session.revision,
       scope:session.scope, definition: row.definition, critique: g.critique, acceptance: g.acceptance, ...result};
     save(join(reviewsDir, String(sequence).padStart(12, '0') + '.json'), review);
     row.lastReview = digest(review);
@@ -194,7 +237,11 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
   return reviews;
 }
 
-export async function reviewProfile(name, directory = process.cwd()) {
+export async function reviewProfile(name, directory = process.cwd(), job = process.env.MNMX_JOB_ID) {
+  if (job) {
+    const {observeJob} = await import('./jobs.mjs');
+    return observeJob(directory,job,name,()=>reviewProfile(name,directory,null));
+  }
   if (typeof name !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name)) throw Error('Expected a profile name containing letters, digits, underscores or hyphens');
   const base = join(directory, 'mnmx', 'profiles', name);
   const paths = [base + '.json', base + '.mjs'].filter(existsSync);
@@ -244,7 +291,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
   const root = realpathSync(historyRoot);
   if (project === root || project.startsWith(root + sep)) throw Error('Use a dedicated critique history directory');
   const release = lock(root);
-  let workspace;
+  let workspace,run;
   try {
     const identity = join(root, 'project.json');
     if (!existsSync(identity)) save(identity, {project:historyProject ?? project});
@@ -252,7 +299,11 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const reviewsDir = join(root, 'reviews');
     mkdirSync(reviewsDir, {recursive: true});
     const history = reviewRecords(reviewsDir);
-    const run = mkdtempSync(join(root, 'run-'));
+    for (const id of Object.keys(config.findingDecisions)) {
+      if (!history.some(r => r.findingId === id)) throw Error('Unknown finding in this history: ' + id);
+    }
+    if (config.dailyAttemptLimit !== undefined && (item || decideGoalChanges)) throw Error('dailyAttemptLimit applies to standalone reviews');
+    run = mkdtempSync(join(root, 'run-'));
     workspace = realpathSync(mkdtempSync(join(tmpdir(), 'mnmx-critique-project-')));
     // Keep whole-project edit detection for implementation loops that review a subset.
     const baseline = (decideGoalChanges || item) && Object.keys(config.scope).length
@@ -263,32 +314,74 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const snapshot = join(snapshots, revision + '.json');
     if (!existsSync(snapshot)) save(snapshot, files);
     const index = goalIndex(eligible, history, files, snapshots, config.scope);
-    const session = {stages: [], item, desktop, scope: config.scope, coverageEvery: config.coverageEvery, run, workspace, revision, files, adapter, timeoutMs};
+    const session = {config, checkedAt:new Date().toISOString(), stages: [], item, desktop, scope: config.scope, coverageEvery: config.coverageEvery, run, workspace, revision, files, adapter, timeoutMs};
+    session.captures = {};
+    for (const name of readdirSync(root).filter(n=>n.startsWith('run-'))) {
+      const delivered = join(root,name,'capture-delivery.json');
+      if (!existsSync(delivered)) continue;
+      const capture = read(delivered);
+      if (capture.scope !== hashOf(config.scope)) continue;
+      if (hash(readFileSync(capture.path)) !== capture.sha256) throw Error('Delivered capture changed: '+capture.id);
+      session.captures[capture.id] = capture;
+    }
+    save(join(run,'artifacts.json'),artifacts(files));
     save(join(run, 'index.json'), index);
+    let nextEligibleAt;
+    if (config.dailyAttemptLimit !== undefined) {
+      const reservation = reserveDailyAttempt(root, config.dailyAttemptLimit, run);
+      nextEligibleAt = reservation.nextEligibleAt;
+      if (reservation.status === 'skipped') {
+        const output = {...reservation, run};
+        save(join(run,'receipt.json'),{status:reservation.status,usage:usageSummary([]),independentTest:'unknown'});
+        save(join(run, 'review.json'), output);
+        return {output, files, history:root, explicitPaths:config.scope.include};
+      }
+    }
     const reviews = await investigate(session, index, goalById, budget, first, reviewsDir, history);
     const goalIds = reviews.map(r => r.goalId);
     const usage = reviewUsage(session.stages);
     if (planInputTokenLimit !== undefined && (!usage.total || usage.total.inputTokens >= planInputTokenLimit)) {
       const reason = usage.total ? 'input-token-limit' : 'usage-unavailable';
-      const output = {revision, reviewedGoals:goalIds, synthesis:'deferred', reason, planInputTokenLimit, reviews, usage, run};
+      const output = {nextEligibleAt,revision, reviewedGoals:goalIds, synthesis:'deferred', reason, planInputTokenLimit, reviews, usage, run};
+      save(join(run,'receipt.json'),{status:'deferred',claims:reviews.flatMap(r=>r.assessments ?? []),usage:usageSummary(session.stages),independentTest:'unknown'});
       save(join(run, 'review.json'), output);
       return {output, files, history:root, explicitPaths:config.scope.include};
     }
-    const result = await ask(session, 'plan', 'critique-plan', {index, reviews}, synthesis(goalIds),
-      'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.');
+    const captures = Object.fromEntries(Object.entries(session.captures).filter(([,c])=>c.goals.some(id=>goalIds.includes(id))));
+    const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:join(run,'artifacts.json')}, synthesis(goalIds,config.claimPlans,config.claimPlans),
+      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. When the schema offers acquire, use it with two empty action lists if an artifact must be acquired first. Otherwise use null. Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.');
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...result.plan, ...result.goalProposals];
+    if (result.acquire) {
+      if (steps.length) throw Error('Acquire evidence before dispatching actions');
+      const pending = {stage:'plan'};
+      requestCapture(pending,result.acquire);
+      save(join(run,'capture-request.json'),{request:pending.captureRequest,goals:goalIds,scope:hashOf(config.scope)});
+      const output = {nextEligibleAt,revision,reviewedGoals:goalIds,summary:result.summary,plan:[],goalProposals:[],run,...pending,usage:reviewUsage(session.stages)};
+      output.receipt = {status:pending.status,claims:reviews.flatMap(r=>r.assessments ?? []),usage:usageSummary(session.stages),independentTest:'unknown'};
+      save(join(run,'receipt.json'),output.receipt);
+      save(join(run,'plan.json'),output);
+      return {output,files:baseline ?? files,history:root,explicitPaths:config.scope.include};
+    }
+    if (config.claimPlans) checkActionEvidence(steps,artifacts(files,captures));
     if (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id)))) {
       throw Error('Plan actions must address reviewed material gaps');
     }
     const plan = [];
     const goalProposals = [...result.goalProposals];
     const maintenanceId = maintainProjectGoals().id;
+    if (config.trackFindings) {
+      for (const step of steps) step.findingIds = reviews.filter(r => r.findingId && step.goals.includes(r.goalId)).map(r => r.findingId);
+    }
     for (const step of result.plan) {
       if (step.goals.includes(maintenanceId)) goalProposals.push(step);
       else plan.push(step);
     }
-    const output = {revision, reviewedGoals: goalIds, summary: result.summary, plan, goalProposals, run};
+    const output = {...(nextEligibleAt && {nextEligibleAt}),revision, reviewedGoals: goalIds, summary: result.summary, plan, goalProposals, run};
+    if (config.trackFindings) output.findings = reviews.filter(r => r.findingId).map(r => ({
+      id:r.findingId, goal:r.goalId, gap:r.gap, decision:r.decision, evidenceChange:r.evidenceChange,
+    }));
+    if (config.measurements.length) output.measurements = reviews.flatMap(r => (r.measurements ?? []).map(m => ({goal:r.goalId, ...m})));
     if (decideGoalChanges && goalById.get(maintenanceId)?.state === 'active' && goalProposals.length) {
       const decision = await ask(session, 'goal-decision', 'critique-goal-decision', {goalProposals, reviews, plan},
         goalDecision(goalProposals),
@@ -297,8 +390,16 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       output.goalDecision = decision;
     }
     output.usage = reviewUsage(session.stages);
+    output.receipt = {claims:[...reviews.flatMap(r=>r.assessments ?? []),...Object.values(captures).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id}))],usage:usageSummary(session.stages),independentTest:'unknown',artifacts:join(run,'artifacts.json')};
+    save(join(run,'receipt.json'),output.receipt);
     save(join(run, 'plan.json'), output);
     return {output, files:baseline ?? files, history: root, explicitPaths:config.scope.include};
+  } catch (error) {
+    if (run) {
+      error.critiqueRun = run;
+      if (!existsSync(join(run,'receipt.json'))) save(join(run,'receipt.json'),{status:'blocked',reason:error.message,usage:recordedUsage(run),independentTest:'unknown'});
+    }
+    throw error;
   } finally {
     try { if (workspace) rmSync(workspace, {recursive: true, force: true}); }
     finally { release(); }

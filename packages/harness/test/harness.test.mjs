@@ -51,7 +51,7 @@ test('symlinked output ancestor cannot redirect a run into protected inputs',asy
  const f=fixture(t);symlinkSync(f.bundle,join(f.root,'alias'));await assert.rejects(run(f.configPath,join(f.root,'alias/run')),/separate from inputs/);assert.equal(existsSync(join(f.bundle,'run')),false);
 });
 
-import {spawn} from 'node:child_process';
+import {execFileSync, spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 const cli=fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
@@ -462,4 +462,75 @@ test('Pi repeat detector compares completed reads including arguments and result
  for(const path of ['a','a','b','b'])monitor.observe(turn(path,activity.completedTurns),activity);
  assert.equal(activity.completedTurns,4);
  assert.throws(()=>monitor.observe(turn('b',99),activity),/3 consecutive turns/);
+});
+
+test('external playtests and completed runs reach version-aware goal triage outside the repair loop', async t => {
+ const f = fixture(t, {regression:true});
+ const upstream = join(f.root, 'upstream');
+ mkdirSync(upstream);
+ writeFileSync(join(upstream,'README.md'), 'Cooperative game');
+ const feedback = async (...args) => {
+   const {code, output} = await cliProcess(['feedback', ...args, '--project', upstream]).exited;
+   assert.equal(code, 0, output);
+   return JSON.parse(output);
+ };
+ const file = join(f.root,'playtest.json');
+ const entry = {source:'user', origin:'playtest/42', observation:'Partner distress was invisible.'};
+ writeFileSync(file, JSON.stringify(entry));
+ assert.equal((await cliProcess(['feedback','submit',file,'--project',upstream]).exited).code, 2);
+ writeFileSync(file, JSON.stringify({...entry, version:'v1'}));
+ const submitted = await feedback('submit',file);
+ assert.deepEqual(await feedback('submit',file), submitted);
+ await run(f.configPath, f.output);
+ const generated = await feedback('from-run',f.output,'--version','v2');
+ writeFileSync(file, JSON.stringify(generated));
+ assert.deepEqual(await feedback('submit', file), generated);
+ assert.equal(generated.source,'harness');
+ assert.equal(JSON.parse(generated.observation).failures[0].id,'heldout');
+ const git = (...args) => execFileSync('git', ['-C', upstream, ...args], {stdio:'pipe'});
+ git('init','-q');
+ git('add','README.md');
+ git('-c','user.name=Feedback Test','-c','user.email=test@example.com','commit','-qm','game');
+ const controls = join(upstream,'mnmx');
+ mkdirSync(controls);
+ writeFileSync(join(controls,'goals.json'),readFileSync(join(f.bundle,'goals.json')));
+ writeFileSync(join(controls,'loop.json'), JSON.stringify({version:1, bundle:'.', items:[]}));
+ writeFileSync(file, JSON.stringify({...entry, version:'v2'}));
+ const currentPlaytest = await feedback('submit',file);
+ const adapter = join(f.root, 'consumer.mjs');
+ writeFileSync(adapter, `
+ import {readFileSync,writeFileSync} from 'node:fs';
+ const r = JSON.parse(readFileSync(process.argv[2]));
+ const older = r.feedback.version !== r.currentVersion;
+ const work = !older && r.feedback.source === 'user';
+ writeFileSync(r.responsePath, JSON.stringify({requestHash:r.requestHash, disposition:older?'outdated':work?'queue-work':'change-goal',
+   reason:older?'The new HUD shows distress.':'Define persistence.', goalId:older?null:r.goals[0].id,
+   expectedOutcome:work?'Show the partner distress indicator during ordinary play.':null,
+   proposedChange:older||work?null:'Preserve progress between levels.'}));
+ `);
+ f.config.agents.reviewer.command = [process.execPath,adapter,'{request}'];
+ writeFileSync(f.configPath, JSON.stringify(f.config));
+ const triage = () => feedback('triage',f.configPath,'--version','v2');
+ const {decisions} = await triage();
+ assert.equal(decisions.length, 3);
+ assert.equal(decisions.find(d => d.id === submitted.id).disposition,'outdated');
+ assert.equal(decisions.find(d => d.id === generated.id).goalId,'behavior');
+ const queued = decisions.find(d => d.id === currentPlaytest.id).workItem;
+ assert.equal(queued.goal,'behavior');
+ assert.equal(queued.feedbackId,currentPlaytest.id);
+ const {initializeGoals, projectQueue, projectSettings, queueGoal} = await import('@mnmx/engine/project');
+ initializeGoals(upstream);
+ git('add','mnmx');
+ git('-c','user.name=Feedback Test','-c','user.email=test@example.com','commit','-qm','queue controls');
+ const linked = join(f.root,'linked');
+ git('worktree','add','--detach',linked);
+ assert.deepEqual(projectSettings(linked).items,[queued]);
+ const queue = projectQueue(upstream);
+ const request = queue.queue(queueGoal);
+ assert.deepEqual(request.items,[queued]);
+ const claim = await queue.engine.claimNext(request);
+ assert.equal(claim.status,'claimed');
+ assert.equal(claim.item.expects,'Show the partner distress indicator during ordinary play.');
+ writeFileSync(adapter,'throw Error("unexpected rerun")');
+ assert.deepEqual((await triage()).decisions, decisions);
 });

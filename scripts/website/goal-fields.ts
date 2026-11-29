@@ -15,6 +15,12 @@ export const fields = {
     explanation: 'Other goals and tests refer to this ID. Keep it when you revise the wording so Git records stay under the same name.',
     details: [['Syntax', 'Use a unique Git ref component such as `routes.optional`. Slashes and consecutive dots are invalid.']],
   },
+  applicability: {
+    section: 'Identity', shape: 'Optional · criterion ID to metadata fields',
+    example: 'applicability: { dimensions: { kind: "reference" } }',
+    details: [['Dispatch', 'Pass job metadata to a submission to preserve the included criterion IDs in the signed decision.']],
+    explanation: 'Route an acceptance entry to jobs whose metadata matches every declared field. Entries without a rule apply to every job.',
+  },
   statement: {
     section: 'Identity', shape: 'Required · string',
     explanation: 'State the behavior in a sentence or two. “The router accepts a user URL with or without an ID” leaves the team free to replace the router.',
