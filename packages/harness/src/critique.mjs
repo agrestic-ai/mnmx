@@ -44,7 +44,12 @@ export function configuredGoals(configPath, config) {
 
 export async function critiqueSettings(configPath, config) {
   const goals = configuredGoals(configPath, config);
-  const applicable = config.job === undefined ? goals : goals.flatMap(g => {
+  // Worker settings cross a thread boundary for JavaScript catalogs. Functions
+  // on measures stay in the engine while the data goes into worker requests.
+  const direction = JSON.parse(JSON.stringify(config.direction ?? []));
+  const inherited = new Set(direction.map(({goal})=>goal.id));
+  const local = goals.filter(g => config.localGoalIds ? config.localGoalIds.includes(g.id) : !inherited.has(g.id));
+  const applicable = config.job === undefined ? local : local.flatMap(g => {
     const selected = engine.explainCriteria(g,config.job).filter(entry => entry.included);
     if (Object.keys(g.acceptance).length && !selected.length) return [];
     return [{...g,acceptance:Object.fromEntries(selected.map(entry => [entry.id.slice(g.id.length+1),entry.statement]))}];
@@ -68,7 +73,19 @@ export async function critiqueSettings(configPath, config) {
   const coverageEvery = config.coverageEvery ?? 3;
   if (!Number.isSafeInteger(coverageEvery) || coverageEvery < 1) throw Error('coverageEvery must be a positive integer');
   const definitions = Object.fromEntries(goals.map(g => [g.id, hashOf(g)]));
-  return {config: {...profileOptions(config, eligible), verifierEnv:config.verifierEnv,verifierEnvKeys:config.verifierEnvKeys,claimPlans:config.claimPlans ?? (adapter.type !== 'command'), limits:config.limits, candidate:config.candidate, replayCases:config.replayCases, outcome:config.outcome, smokeCheck:config.smokeCheck, bundle:config.bundle, source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, adapter, timeoutMs};
+  const goalDefinitions = direction.length ? JSON.parse(JSON.stringify(applicable)) : [];
+  const outcome = direction.length && local.find(g=>g.id === config.outcome);
+  const projectOutcome = outcome ? JSON.parse(JSON.stringify(outcome)) : undefined;
+  return {config: {...profileOptions(config, eligible), verifierEnv:config.verifierEnv,verifierEnvKeys:config.verifierEnvKeys,claimPlans:config.claimPlans ?? (adapter.type !== 'command'), limits:config.limits, candidate:config.candidate, replayCases:config.replayCases, outcome:config.outcome, smokeCheck:config.smokeCheck, bundle:config.bundle, source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, goalDefinitions, direction, projectOutcome, adapter, timeoutMs};
+}
+
+export const directionInstruction = 'Use inherited direction to interpret the local goals and evaluate the proposed work. Keep actions within the local goals and project files.';
+
+export function directionContext(settings, ids = []) {
+  if (!settings.direction?.length) return {};
+  const goals = settings.goalDefinitions.filter(g=>ids.includes(g.id));
+  const {projectOutcome} = settings;
+  return {direction:settings.direction, goals, ...(projectOutcome && {projectOutcome})};
 }
 
 function reviewRecords(dir) {
@@ -84,13 +101,13 @@ export function criterionHistory(root, reference) {
   return {reference, latest: entries.at(-1) ?? null, entries};
 }
 
-function goalIndex(goals, prior, files, snapshots, scope) {
+function goalIndex(goals, prior, files, snapshots, scope, directionHash) {
   const changes = new Map();
   const latest = new Map(prior.map(review => [review.goalId, review]));
   const scopeHash = hashOf(scope);
   const lastInScope = new Map(prior.filter(r => hashOf(r.scope ?? {}) === scopeHash).map(r => [r.goalId, r]));
   return goals.map(g => {
-    const definition = hashOf([g.statement, g.critique, g.acceptance]);
+    const definition = hashOf([g.statement, g.critique, g.acceptance, ...(directionHash ? [directionHash] : [])]);
     const row = {id: g.id, statement: g.statement, critique: g.critique, definition, state: g.state, lastReview: null};
     const last = latest.get(g.id);
     if (last?.definition === definition) {
@@ -124,7 +141,9 @@ async function ask(session, name, kind, data, fields, instruction) {
   mkdirSync(dir);
   const responsePath = join(dir, 'response.json');
   if (session.desktop === false) instruction += ' Desktop launches are disabled. Inspect the supplied files and evidence.';
-  const body = {kind, revision, workspace, responsePath, instruction, ...data};
+  const context = directionContext(session.settings, data.goal ? [data.goal.id] : data.reviews?.map(r=>r.goalId) ?? data.eligibleIds);
+  if (context.direction) instruction += ' ' + directionInstruction;
+  const body = {kind, revision, workspace, responsePath, instruction, ...data, ...context};
   const requestHash = hash(JSON.stringify(body));
   const request = {...body, requestHash};
   const schema = responseContract(requestHash, fields);
@@ -175,6 +194,7 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
       const byScope = new Map();
       for (const review of history) {
         if (review.goalId !== g.id || !Object.hasOwn(review.criteria ?? {}, id)) continue;
+        if (review.direction !== session.directionHash) continue;
         if (review.acceptance[id] !== statement) { byScope.clear(); continue; }
         const key = hashOf(review.scope ?? {});
         byScope.delete(key);
@@ -226,7 +246,8 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
       result.decision = prior?.decision ?? null;
     }
     const review = {...(measurements.length ? {measurements} : {}), ...choice, mode, sequence, at: new Date().toISOString(), revision: session.revision,
-      scope:session.scope, definition: row.definition, critique: g.critique, acceptance: g.acceptance, ...result};
+      scope:session.scope, definition: row.definition, ...(session.directionHash && {direction:session.directionHash}),
+      critique: g.critique, acceptance: g.acceptance, ...result};
     save(join(reviewsDir, String(sequence).padStart(12, '0') + '.json'), review);
     row.lastReview = digest(review);
     reviews.push(review);
@@ -313,8 +334,9 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     mkdirSync(snapshots, {recursive: true});
     const snapshot = join(snapshots, revision + '.json');
     if (!existsSync(snapshot)) save(snapshot, files);
-    const index = goalIndex(eligible, history, files, snapshots, config.scope);
-    const session = {config, checkedAt:new Date().toISOString(), stages: [], item, desktop, scope: config.scope, coverageEvery: config.coverageEvery, run, workspace, revision, files, adapter, timeoutMs};
+    const directionHash = settings.direction?.length ? hashOf(settings.direction) : undefined;
+    const index = goalIndex(eligible, history, files, snapshots, config.scope, directionHash);
+    const session = {config, settings, directionHash, checkedAt:new Date().toISOString(), stages: [], item, desktop, scope: config.scope, coverageEvery: config.coverageEvery, run, workspace, revision, files, adapter, timeoutMs};
     session.captures = {};
     for (const name of readdirSync(root).filter(n=>n.startsWith('run-'))) {
       const delivered = join(root,name,'capture-delivery.json');
@@ -352,7 +374,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const manifestPath = join(run,'artifacts.json');
     const evidenceLocation = manifestPath + ' (source files) or captures in this request (delivered captures)';
     const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:manifestPath}, synthesis(goalIds,config.claimPlans,config.claimPlans),
-      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. When the schema offers acquire, use it with two empty action lists if an artifact must be acquired first. Otherwise use null. Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
+      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. When the schema offers acquire, use it with two empty action lists if an artifact must be acquired first. Set allowance to zero for retained evidence. Otherwise use null. Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...result.plan, ...result.goalProposals];
     if (result.acquire) {

@@ -5,9 +5,11 @@ import {execFileSync} from "node:child_process";
 import {hashOf} from "./hash.ts";
 import {queueScope, type QueueItem} from "./claim.ts";
 import {goal, type GoalSpec} from "./goal.ts";
-import {GoalGraph} from "./graph.ts";
 import {dependencyReadiness} from "./dependencies.ts";
 import {firstCommit, ensurePilot, localPilotState, queueWriter} from "./pilot.ts";
+import {composeProjectGoals} from "./project-hierarchy.ts";
+
+export {composeProjectGoals, type ProjectGoalLayer, type ProjectLineageEntry} from "./project-hierarchy.ts";
 
 export const loopConfig = "mnmx/loop.json";
 export const queueGoal = "project.queue";
@@ -41,19 +43,93 @@ function inside(project: string, path: string) {
   return path;
 }
 
-export function projectSettings(directory: string) {
+export function readProjectConfig(directory: string) {
   const project = realpathSync(directory);
   const configPath = inside(project, realpathSync(join(project, loopConfig)));
   const configText = readFileSync(configPath, "utf8");
   const config = JSON.parse(configText);
-  if (config.version !== 1 || typeof config.bundle !== "string" || !config.bundle) throw Error("Expected version 1 and a goal bundle in mnmx/loop.json");
+  if (config?.version !== 1 || typeof config.bundle !== "string" || !config.bundle) throw Error("Expected version 1 and a goal bundle in mnmx/loop.json");
+  if (config.parent !== undefined && (typeof config.parent !== "string" || !config.parent.trim() || isAbsolute(config.parent))) {
+    throw Error("Project parent must be a relative path to an initialized ancestor project");
+  }
+  // Existing supervised profiles can also serve as root loop configs. Their
+  // application outcome binds a signed decision, independently of project scope.
+  const binding = config.parent === undefined && config.outcome && typeof config.outcome === "object" &&
+    ["goal", "decisionId", "config"].every(key => typeof config.outcome[key] === "string" && config.outcome[key].trim());
+  const outcome: string | undefined = binding ? undefined : config.outcome;
+  if (outcome !== undefined && (typeof outcome !== "string" || !outcome.trim())) {
+    throw Error("Project outcome must name a local goal");
+  }
+  return {project, config, configPath, configText, outcome};
+}
+
+export function readProjectDefinition(source: string | ReturnType<typeof readProjectConfig>) {
+  const definition = typeof source === 'string' ? readProjectConfig(source) : source;
+  const {project, config, configPath} = definition;
   const goalsPath = inside(project, realpathSync(resolve(dirname(configPath), config.bundle, "goals.json")));
   const goalsText = readFileSync(goalsPath, "utf8");
   const specs: GoalSpec[] = JSON.parse(goalsText);
   if (!Array.isArray(specs) || !specs.length) throw Error("Expected a nonempty goals.json array");
   const goals = specs.map(spec => goal({...spec, critique:spec.critique ?? "What evidence verifies this goal, and what material gap remains?"}));
   if (goals.some(g => g.id === queueGoal)) throw Error("project.queue is reserved for loop ownership");
-  const graph = new GoalGraph(goals);
+  return {...definition, goals, goalsPath, goalsText};
+}
+
+export function validateHierarchyControls({project, config, configPath, goalsPath}: Pick<ReturnType<typeof readProjectDefinition>, 'project' | 'config' | 'configPath' | 'goalsPath'>) {
+  if (isAbsolute(config.bundle)) throw Error("A project hierarchy needs a relative bundle path that resolves in each worktree: " + project);
+  if (configPath !== join(project, loopConfig) || goalsPath !== resolve(dirname(configPath), config.bundle, "goals.json")) {
+    throw Error("Project hierarchy controls must use direct paths: " + project);
+  }
+}
+
+function nestedIn(directory: string, parent: string) {
+  const rel = relative(parent, directory);
+  return rel !== "" && rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel);
+}
+
+function projectWorktree(project: string) {
+  try {
+    return realpathSync(execFileSync("git", ["-C",project,"rev-parse","--show-toplevel"], {encoding:"utf8",stdio:["ignore","pipe","pipe"]}).replace(/\r?\n$/, ""));
+  } catch (error) {
+    const stderr = String((error as {stderr?: string}).stderr);
+    if (stderr.includes("not a git repository") || stderr.includes("must be run in a work tree")) return undefined;
+    throw error;
+  }
+}
+
+export function resolveProjectParent(project: string, parent: string, worktree: string) {
+  if (!parent.trim() || isAbsolute(parent)) throw Error("Project parent must be a relative path");
+  const path = resolve(project, parent);
+  if (!nestedIn(project, path) || (path !== worktree && !nestedIn(path, worktree))) {
+    throw Error("Project parent must be a strict ancestor in the same Git worktree: " + parent);
+  }
+  const ancestor = realpathSync(path);
+  if (ancestor !== path || projectWorktree(ancestor) !== worktree) {
+    throw Error("Project parent must be a strict ancestor in the same Git worktree: " + parent);
+  }
+  if (!existsSync(join(ancestor, loopConfig))) throw Error("Project parent is not initialized: " + ancestor);
+  return ancestor;
+}
+
+export function projectSettings(directory: string) {
+  const local = readProjectDefinition(directory);
+  const {project, config, configPath, configText, goals, goalsPath, goalsText} = local;
+  const worktree = projectWorktree(project);
+  const definitions = [local];
+  for (let cursor = local; cursor.config.parent !== undefined;) {
+    if (!worktree) throw Error("A child project and its parent must be in the same Git worktree");
+    cursor = readProjectDefinition(resolveProjectParent(cursor.project, cursor.config.parent, worktree));
+    definitions.push(cursor);
+  }
+  definitions.reverse();
+  if (definitions.length > 1) definitions.forEach(validateHierarchyControls);
+  const {graph, ...composed} = composeProjectGoals(definitions.map(({project, outcome, goals}) => ({
+    project, ...(outcome !== undefined && {outcome}), goals,
+  })));
+  const controls = definitions.flatMap(({configPath, configText, goalsPath, goalsText}) => [
+    {path:configPath, text:configText}, {path:goalsPath, text:goalsText},
+  ]);
+  const localIds = new Set(goals.map(g => g.id));
   const entries: (QueueItem & {goal:string})[] = config.items ?? goals.map(g => ({id:g.id, goal:g.id, expects:g.statement}));
   if (!Array.isArray(entries)) throw Error("loop items must be an ordered array");
   // Keep explicit ordering and the default goal items. Feedback work enters through
@@ -65,7 +141,7 @@ export function projectSettings(directory: string) {
     if (!existsSync(directory)) continue;
     for (const name of readdirSync(directory).filter(name => /^[a-f0-9]{64}\.json$/.test(name)).sort()) {
       const item: FeedbackWorkItem = JSON.parse(readFileSync(join(directory, name), "utf8"));
-      if (goals.some(g => g.id === item.goal)) queued.set(item.id, item);
+      if (localIds.has(item.goal)) queued.set(item.id, item);
     }
   }
   const seen = new Set<string>();
@@ -74,14 +150,15 @@ export function projectSettings(directory: string) {
     if (seen.has(item.id) || typeof item.expects !== "string" || !item.expects.trim()) throw Error("Duplicate ID or missing outcome for loop item " + item.id);
     seen.add(item.id);
     const g = graph.get(item.goal);
-    return g.state === "active" && dependencyReadiness(graph, g.id).satisfied;
+    if (!localIds.has(g.id)) throw Error("Loop item must name a local project goal: " + item.goal);
+    return composed.active && g.state === "active" && dependencyReadiness(graph, g.id).satisfied;
   });
   const mode = config.queueMode ?? "parallel";
   if (mode !== "parallel" && mode !== "ordered") throw Error("queueMode must be parallel or ordered");
-  return {config, configPath, goalsPath, goals, items, mode, configText, goalsText};
+  return {config, configPath, goalsPath, items, mode, configText, goalsText, worktree, controls, ...composed};
 }
 
-function queueState(project: string, state = localPilotState(project)) {
+export function queueState(project: string, state = localPilotState(project)) {
   const prefix = execFileSync("git", ["-C",project,"rev-parse","--show-prefix"], {encoding:"utf8"}).trimEnd();
   return prefix ? join(state,"projects",hashOf(prefix)) : state;
 }
@@ -106,7 +183,7 @@ export function enqueueFeedbackWork(project: string, work: Omit<FeedbackWorkItem
   const path = join(directory, key + ".json");
   if (!existsSync(path) && existsSync(join(project, loopConfig))) {
     const settings = projectSettings(project);
-    if (!settings.goals.some(g => g.id === work.goal && g.state === "active")) {
+    if (!settings.lineage.at(-1)!.goalIds.includes(work.goal) || !settings.goals.some(g => g.id === work.goal && g.state === "active")) {
       throw Error("Feedback work requires an active goal in the receiving project queue: " + work.goal);
     }
     if (settings.config.items?.some((entry: QueueItem) => entry.id === item.id)) throw Error("Feedback item ID is already configured: " + item.id);
@@ -116,7 +193,7 @@ export function enqueueFeedbackWork(project: string, work: Omit<FeedbackWorkItem
   return JSON.parse(readFileSync(path, "utf8")) as FeedbackWorkItem;
 }
 
-function defaultCheck(project: string) {
+export function defaultCheck(project: string) {
   const manifest = join(project,"package.json");
   if (!existsSync(manifest)) return {};
   const pkg = JSON.parse(readFileSync(manifest,"utf8"));
@@ -149,7 +226,7 @@ export function initializeGoals(directory: string) {
 export function projectQueue(directory: string, revision = firstCommit(directory, "start a project loop")) {
   const settings = projectSettings(directory);
   const state = queueState(directory);
-  const writer = queueWriter(directory, revision, settings.goals, state);
+  const writer = queueWriter(settings.worktree ?? directory, revision, settings.goals, state);
   return {...writer, state, settings, queue(id: string) {
     if (id !== queueGoal) throw Error("The initialized queue goal is project.queue");
     return {goal:id, items:settings.items, mode:settings.mode, actor:writer.actor, why:"Review the next project goal"};

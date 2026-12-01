@@ -32,7 +32,7 @@ export const goalDecision = proposals => ({
   affectedGoalIds: list(text),
   reason: text,
 });
-export const captureRequest = object({source:text,start:text,end:text,allowance:{type:'number'}});
+export const captureRequest = object({source:text,start:text,end:text,allowance:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER}});
 export function synthesis(ids, evidencePlan = false, acquire = false) {
   const actions = list(object({action: text, goals: list({type: 'string', enum: ids}, 1),
     rationale: text, verify: text, tradeoff: nullable, ...(evidencePlan && {contract:text,claim:text,evidenceIds:list(text,1)})}));
@@ -51,7 +51,8 @@ export function validate(schema, value, at = 'response') {
     throw Error('Invalid ' + at);
   }
   const type = Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
-  if (![schema.type].flat().includes(type) ||
+  const validType = schema.type === 'integer' ? Number.isSafeInteger(value) : [schema.type].flat().includes(type);
+  if (!validType || (type === 'number' && (value < schema.minimum || value > schema.maximum)) ||
       (schema.const !== undefined && value !== schema.const) ||
       (schema.enum && !schema.enum.includes(value)) ||
       (type === 'string' && !value.trim())) throw Error('Invalid ' + at);

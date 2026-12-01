@@ -252,3 +252,5 @@ export function maintainProjectGoals() {
     },
   };
 }
+
+export { visualLegibilityInUse, ordinaryEndToEndOutcome, representativeCoverage, boundedUnattendedProgress } from "./outcome-goals.ts";

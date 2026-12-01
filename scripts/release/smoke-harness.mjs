@@ -35,6 +35,41 @@ try {
   assert.equal(doctor.smoke,'no-action');
   assert.deepEqual(Object.keys(doctor.files),['package.json']);
   assert.match(doctor.engineRevision,/^[a-f0-9]{64}$/);
+  const scheduled = JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop','start','review.json','--supervised','--key','release-smoke'],consumer));
+  const diagnosis = JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop','doctor','--run',scheduled.run],consumer));
+  assert.equal(diagnosis.token,scheduled.token);
+  const continuation = JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop','continue',scheduled.run],consumer));
+  assert.equal(continuation.token,scheduled.token);
+  const example = join(consumer,'node_modules/@mnmx/engine/examples/station-board');
+  const station = join(consumer,'station');
+  cpSync(example,station,{recursive:true});
+  mkdirSync(join(station,'captures'));
+  for (const name of ['Central','Harbor','Market']) {
+    writeFileSync(join(station,'captures',name+'.svg'),run(process.execPath,['board.mjs',name],station));
+  }
+  assert.match(run(process.execPath,['check-delivery.mjs'],station), /dispatch-delivery/);
+  const stationLoop = args => JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop',...args],station));
+  const review = stationLoop(['start','critique.config.mjs','--supervised']);
+  assert.equal(review.goal.id,'board.legibility');
+  assert.deepEqual(Object.keys(review.goal.acceptance),['recognition','compositing']);
+  assert.match(review.goal.critique,/neglected case/);
+  assert.ok(review.artifacts.some(a=>a.path === 'captures/Harbor.svg'));
+  const resumed = stationLoop(['continue',review.run]);
+  assert.equal(resumed.workspace,review.workspace);
+  assert.equal(resumed.token,review.token);
+  function respond(handoff, answer) {
+    const file = join(station,'answer.json');
+    writeFileSync(file,JSON.stringify({requestHash:handoff.token,...answer}));
+    return stationLoop(['respond',handoff.run,'--from',file]);
+  }
+  const assessment = {demonstrated:null,unverified:'The smoke check did not render the sign.',build:null,evidence:[]};
+  const plan = respond(resumed,{summary:'Reached the exported sign.',gap:null,nextStep:null,readyToPlan:true,
+    evidence:[{path:'captures/Harbor.svg',quote:'Airport</text>'}],assessments:[],
+    criteria:{recognition:assessment,compositing:assessment}});
+  assert.equal(plan.stage,'plan');
+  const terminal = respond(plan,{summary:'Consumer protocol check complete.',plan:[],goalProposals:[],acquire:null});
+  assert.equal(terminal.run,review.run);
+  assert.equal(terminal.status,'no-action');
   const installed = join(consumer,'node_modules/@mnmx/harness');
   const pkg = JSON.parse(readFileSync(join(installed,'package.json')));
   assert.equal(pkg.name,'@mnmx/harness');

@@ -1,5 +1,5 @@
 import {existsSync, mkdirSync, readFileSync, realpathSync} from 'node:fs';
-import {delimiter, join, resolve, sep} from 'node:path';
+import {delimiter, join, relative, resolve, sep} from 'node:path';
 import {hostname} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
 import {isDeepStrictEqual} from 'node:util';
@@ -14,10 +14,27 @@ function strings(value, name) {
   return value;
 }
 
-export function assignment(settings, id) {
+function repositoryPath(repository, path) {
+  return relative(repository,path).split(sep).join('/') || '.';
+}
+
+export function projectDirection(settings, repository) {
+  return (settings.direction ?? []).map(({project,goal}) => ({
+    project:repositoryPath(repository,project),
+    goal,
+  }));
+}
+
+export function assignment(settings, id, repository) {
   const item = settings.items.find(row => row.id === id);
   if (!item) return null;
-  const specs = JSON.parse(settings.goalsText);
+  const direction = projectDirection(settings, repository);
+  const inherited = direction.length ? {
+    lineage:settings.lineage.map(({project,outcome})=>({project:repositoryPath(repository,project),...(outcome !== undefined && {outcome})})),
+    directionHash:hashOf(direction),
+    controls:settings.controls.map(({path})=>repositoryPath(repository,path)),
+  } : undefined;
+  const specs = inherited ? JSON.parse(JSON.stringify(settings.goals)) : JSON.parse(settings.goalsText);
   const goals = {};
   function visit(id) {
     if (Object.hasOwn(goals,id)) return;
@@ -28,6 +45,7 @@ export function assignment(settings, id) {
     for (const next of [...(spec.dependsOn ?? []), ...(spec.governedBy ?? []), ...(spec.serves ?? [])]) visit(next);
   }
   visit(item.goal);
+  if (inherited) visit(settings.config.outcome);
   const config = settings.config;
   const required = strings(item.evidence ?? [], 'item.evidence');
   const registry = config.verification ?? {};
@@ -40,7 +58,7 @@ export function assignment(settings, id) {
     if (typeof r.id !== 'string' || !r.id.trim() || (r.cwd !== undefined && typeof r.cwd !== 'string') || typeof r.build !== 'string' || !r.build || typeof r.desktop !== 'boolean') throw Error('Each verifier needs id, build and desktop');
     strings(r.requires ?? [], 'runner.requires');
   }
-  return {item, goals, reviewScope:config.scope ?? null, timeoutMs:config.agentTimeoutMs ?? 1200000, loopCheck:config.loopCheck ?? null, desktop:registry.desktop ?? true,
+  return {item, goals, ...(inherited && {inherited}), reviewScope:config.scope ?? null, timeoutMs:config.agentTimeoutMs ?? 1200000, loopCheck:config.loopCheck ?? null, desktop:registry.desktop ?? true,
     runners, capabilities:capabilities.filter(c => runners.some(r => r.requires?.includes(c))).sort()};
 }
 

@@ -21,6 +21,136 @@ function commit(dir: string) {
 }
 function project(dir: string) {git(dir,'init','-q');return commit(dir);}
 
+test('project create, show, read and claim use the child lineage and queue',()=>temporary(directory=>{
+ project(directory);
+ const initialized=invoke(directory,['init']);assert.equal(initialized.status,0,initialized.stderr);
+ const path='packages/search index', child=join(directory,path);
+ const args=['project','create',path,'--outcome','demo','--statement','Users can find indexed content.'];
+ const created=invoke(directory,args);assert.equal(created.status,0,created.stderr);
+ const summary=JSON.parse(created.stdout);
+ assert.equal(summary.created,true);
+ assert.equal(summary.outcome,'demo');
+ assert.equal(summary.parent,summary.lineage[0].project);
+ assert.deepEqual(summary.lineage.map((entry:{goalIds:string[]})=>entry.goalIds),[['project.behavior','project.verification'],['demo']]);
+ assert.deepEqual(summary.queue.eligible,['demo']);
+ assert.equal(summary.controls.length,4);
+ const rootGoal=summary.goals.find((definition:{id:string})=>definition.id==='project.behavior');
+ assert.equal(rootGoal.inherited,true);
+ assert.equal(rootGoal.project,summary.parent);
+ assert.ok(rootGoal.acceptance['ordinary-use']);
+ const childGoal=summary.goals.find((definition:{id:string})=>definition.id==='demo');
+ assert.equal(childGoal.inherited,false);
+ assert.equal(childGoal.acceptance.outcome,'Users can find indexed content.');
+ assert.match(childGoal.critique,/\?$/);
+ const localConfig=JSON.parse(readFileSync(join(child,'mnmx','loop.json'),'utf8'));
+ assert.equal(localConfig.parent,join('..','..'));
+ const shown=invoke(child,['--json','project','show']);assert.equal(shown.status,0,shown.stderr);
+ const {created:_,...description}=summary;
+ assert.deepEqual(JSON.parse(shown.stdout.trimEnd().split('\n').at(-1)!).result,description);
+ const read=invoke(child,['read','demo']);assert.equal(read.status,0,read.stderr);
+ assert.equal(JSON.parse(read.stdout).goal.statement,'Users can find indexed content.');
+ const inherited=invoke(child,['read','project.behavior']);assert.equal(inherited.status,0,inherited.stderr);
+ assert.equal(JSON.parse(inherited.stdout).goal.id,'project.behavior');
+ const claimed=invoke(child,['claim-next','project.queue']);assert.equal(claimed.status,0,claimed.stderr);
+ assert.equal(JSON.parse(claimed.stdout).item.id,'demo');
+ const parentClaim=invoke(directory,['claim-next','project.queue']);assert.equal(parentClaim.status,0,parentClaim.stderr);
+ assert.equal(JSON.parse(parentClaim.stdout).item.id,'project.behavior');
+
+ const goalPath=join(child,'mnmx','goals.json');
+ const specs=JSON.parse(readFileSync(goalPath,'utf8'));
+ specs[0].acceptance.outcome='A query returns its indexed matching page.';
+ const edited=JSON.stringify(specs);
+ writeFileSync(goalPath,edited);
+ const retry=invoke(directory,args);assert.equal(retry.status,0,retry.stderr);
+ assert.equal(JSON.parse(retry.stdout).created,false);
+ assert.equal(readFileSync(goalPath,'utf8'),edited);
+ assert.equal(invoke(child,['claim-next','project.queue']).status,1);
+
+ const added=invoke(child,['project','create','ranking','--outcome','search.ranking','--statement','Matching titles rank first.']);
+ assert.equal(added.status,0,added.stderr);
+ assert.deepEqual(JSON.parse(added.stdout).lineage.map((entry:{outcome?:string})=>entry.outcome ?? null),[null,'demo','search.ranking']);
+ specs[0].state='finished';
+ writeFileSync(goalPath,JSON.stringify(specs));
+ const finished=invoke(join(child,'ranking'),['project','show']);assert.equal(finished.status,0,finished.stderr);
+ assert.equal(JSON.parse(finished.stdout).active,false);
+ assert.deepEqual(JSON.parse(finished.stdout).queue.eligible,[]);
+ const empty=invoke(join(child,'ranking'),['claim-next','project.queue']);assert.equal(empty.status,1,empty.stderr);
+ assert.equal(JSON.parse(empty.stdout).status,'empty');
+}));
+
+test('project create rejects path escapes, conflicting definitions and file collisions without overwriting',()=>temporary(directory=>{
+ project(directory);
+ const create=(path:string,id='tools.outcome',statement='Tools handle their input.') =>
+   invoke(directory,['project','create',path,'--outcome',id,'--statement',statement]);
+ assert.equal(create('child').status,2);
+ assert.equal(existsSync(join(directory,'child')),false);
+ assert.equal(invoke(directory,['init']).status,0);
+ for (const path of ['.','../outside','.git/refs/outside']) assert.equal(create(path).status,2);
+ assert.equal(existsSync(join(directory,'.git','refs','outside')),false);
+ assert.equal(create('bad-id','bad/id').status,2);
+ assert.equal(create('dup-id','project.behavior').status,2);
+ assert.equal(create('queue-id','project.queue').status,2);
+ assert.equal(existsSync(join(directory,'bad-id')),false);
+ const collision=join(directory,'conflict');
+ mkdirSync(collision);
+ writeFileSync(join(collision,'mnmx.config.mjs'),'user config');
+ assert.equal(create(collision).status,2);
+ assert.equal(readFileSync(join(collision,'mnmx.config.mjs'),'utf8'),'user config');
+ assert.equal(existsSync(join(collision,'mnmx')),false);
+ mkdirSync(join(collision,'mnmx'));
+ symlinkSync(join(collision,'missing'),join(collision,'mnmx','goals.json'));
+ assert.equal(create(collision).status,2);
+ assert.equal(existsSync(join(collision,'mnmx','loop.json')),false);
+ symlinkSync(collision,join(directory,'redirect'),'dir');
+ assert.equal(create('redirect/child').status,2);
+ assert.equal(existsSync(join(collision,'child')),false);
+ const nestedGit=join(directory,'other-repo');mkdirSync(nestedGit);project(nestedGit);
+ assert.equal(create('other-repo/child').status,2);
+ assert.equal(existsSync(join(nestedGit,'child')),false);
+ const created=create('child');assert.equal(created.status,0,created.stderr);
+ const childGoals=join(directory,'child','mnmx','goals.json');
+ const original=readFileSync(childGoals,'utf8');
+ assert.equal(create('child','alternate').status,2);
+ assert.equal(create('child','tools.outcome','Different statement.').status,2);
+ assert.equal(readFileSync(childGoals,'utf8'),original);
+ symlinkSync('mnmx',join(directory,'bundle-alias'),'dir');
+ writeFileSync(join(directory,'mnmx/loop.json'),JSON.stringify({version:1,bundle:'../bundle-alias'}));
+ assert.match(create('another-child').stderr,/direct paths/);
+ assert.equal(existsSync(join(directory,'another-child')),false);
+ writeFileSync(join(directory,'mnmx/loop.json'),JSON.stringify({version:1,bundle:join(directory,'mnmx')}));
+ assert.match(create('another-child').stderr,/relative bundle path/);
+ assert.equal(existsSync(join(directory,'another-child')),false);
+}));
+
+test('concurrent project creation publishes one complete definition and identical retries share it',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-create-'));
+ t.after(()=>rmSync(directory,{recursive:true,force:true}));
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const create=async (statement:string)=>{
+   try {
+     const {stdout}=await promisify(execFile)(process.execPath,
+       [cli,'project','create','child','--outcome','child.outcome','--statement',statement],{cwd:directory});
+     return JSON.parse(stdout);
+   } catch (error) {
+     const failure=error as {code:number;stderr:string};
+     assert.equal(failure.code,2,failure.stderr);
+     assert.match(JSON.parse(failure.stderr).error,/already exists/);
+     return null;
+   }
+ };
+ const statements=['The first definition.','A competing definition.'];
+ const results=await Promise.all([create(statements[0]!),create(statements[0]!),create(statements[1]!)]);
+ assert.equal(results.filter(result=>result?.created === true).length,1);
+ const winner=results.findIndex(result=>result?.created === true);
+ assert.equal(results[2] === null,winner !== 2);
+ const statement=statements[winner === 2 ? 1 : 0];
+ assert.equal((await create(statement!)).created,false);
+ const result=invoke(join(directory,'child'),['read','child.outcome']);
+ assert.equal(result.status,0,result.stderr);
+ assert.equal(JSON.parse(result.stdout).goal.statement,statement);
+});
+
 test('CLI help, version and usage do not execute a project config',()=>temporary(directory=>{
  writeFileSync(join(directory,'mnmx.config.mjs'),`throw Error('config executed');`);
  const help=invoke(directory,['--help']);assert.equal(help.status,0);assert.match(help.stdout,/submit GOAL/);

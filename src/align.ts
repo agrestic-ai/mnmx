@@ -55,6 +55,9 @@ async function* turns(root: string, source: Source, project: string): AsyncGener
           if (event.type === 'session_meta' && event.payload?.source?.subagent) break;
           if (event.type === 'session_meta' || event.type === 'turn_context') cwd = event.payload?.cwd;
           if (event.type === 'event_msg' && event.payload?.type === 'user_message') text = userText(event.payload.message);
+          if (event.type === 'event_msg' && event.payload?.type === 'item_completed' && event.payload.item?.type === 'UserMessage') {
+            text = userText(event.payload.item.content);
+          }
         } else if (source === 'pi') {
           if (event.type === 'session') cwd = event.cwd;
           if (event.type === 'message' && event.message?.role === 'user') text = userText(event.message.content);

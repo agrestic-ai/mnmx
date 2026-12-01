@@ -217,6 +217,149 @@ test('completion follows the claimed item through unrelated queue edits and reta
   }
 });
 
+function hierarchyFixture(t) {
+  const {root,project,git,configPath} = fixture(t);
+  const child = join(project,'web/app');
+  const parentGoals = join(project,'mnmx/goals.json');
+  const childGoals = [{id:'app.outcome',statement:'Visitors can complete the local workflow.',
+    owner:'role:maintainer',nextReview:{on:'next review'},acceptance:{complete:'The child workflow completes.'}}];
+  mkdirSync(join(child,'mnmx'),{recursive:true});
+  mkdirSync(join(project,'web/sibling'),{recursive:true});
+  writeFileSync(join(child,'README.md'),'Local workflow');
+  writeFileSync(join(project,'web/sibling/README.md'),'Sibling baseline');
+  git('add','web');
+  git('-c','user.name=test','-c','user.email=test@example.invalid','commit','-qm','nested projects');
+  writeFileSync(join(project,'web/sibling/README.md'),'Sibling private change');
+  const setParent = text => {
+    const goals = read(parentGoals);
+    goals[0].statement = text;
+    goals[1].measure = {demonstrated:true};
+    goals[1].hold = {max:0};
+    writeFileSync(parentGoals,JSON.stringify(goals));
+  };
+  setParent('Initial ancestor direction');
+  writeFileSync(configPath,JSON.stringify({...read(configPath),outcome:'project.behavior'}));
+  writeFileSync(join(child,'mnmx/goals.json'),JSON.stringify(childGoals));
+  const adapter = join(root,'hierarchy-worker.mjs');
+  writeFileSync(adapter,`
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const [requestPath,root] = process.argv.slice(2);
+const request=JSON.parse(readFileSync(requestPath,'utf8'));
+const [{project,goal:ancestor},{goal:policy}]=request.direction;
+assert.equal(project,'.');
+assert.equal(ancestor.id,'project.behavior');
+assert.ok(ancestor.acceptance['ordinary-use']);
+assert.ok(policy.acceptance.regression);
+assert.equal(policy.hold.max,0);
+assert.deepEqual(request.goals.map(g=>g.id),['app.outcome']);
+assert.equal(request.projectOutcome.acceptance.complete,'The child workflow completes.');
+assert.ok(request.projectOutcome.governedBy.includes('project.verification'));
+const response={requestHash:request.requestHash};
+if(request.kind==='critique-review'){
+  assert.deepEqual(request.index.map(g=>g.id),['app.outcome']);
+  assert.equal(request.goal.id,'app.outcome');
+  assert.equal(existsSync(join(request.workspace,'web/sibling/README.md')),false);
+  writeFileSync(join(root,'review-arrived'),ancestor.statement);
+  if(process.env.HOLD_REVIEW){
+    for(let i=0;i<100 && !existsSync(join(root,'release-review'));i++)await new Promise(r=>setTimeout(r,50));
+    assert.ok(existsSync(join(root,'release-review')));
+  }
+  Object.assign(response,{summary:'Write local result',gap:'Local result incomplete',nextStep:'Write local result',
+    readyToPlan:true,evidence:[{path:'README.md',quote:'Local workflow'}]});
+}else if(request.kind==='critique-plan'){
+  assert.deepEqual(request.reviews.map(r=>r.goalId),['app.outcome']);
+  Object.assign(response,{summary:'Write local result',plan:[{action:'Write local result',goals:['app.outcome'],
+    rationale:'Results should reflect direction',verify:'Read result',tradeoff:null}],goalProposals:[]});
+}else if(request.kind==='critique-implement'){
+  const file=join(request.workspace,'result.txt');
+  const parentGoals=join(request.workspace,'../../mnmx/goals.json');
+  assert.equal(JSON.parse(readFileSync(parentGoals,'utf8'))[0].statement,ancestor.statement);
+  assert.equal(readFileSync(join(request.workspace,'../sibling/README.md'),'utf8'),'Sibling baseline');
+  if(ancestor.statement==='Updated ancestor direction')assert.equal(readFileSync(file,'utf8'),'Initial ancestor direction');
+  writeFileSync(file,ancestor.statement);
+  if(process.env.EDIT_PARENT)writeFileSync(parentGoals,readFileSync(parentGoals,'utf8')+'\\n');
+  Object.assign(response,{summary:'Wrote local result',verified:true,verification:'Read result'});
+}else throw Error('Unexpected dispatch '+request.kind);
+writeFileSync(request.responsePath,JSON.stringify(response));
+`);
+  const agent={type:'command',command:[process.execPath,adapter,'{request}',root]};
+  writeFileSync(join(child,'mnmx/loop.json'),JSON.stringify({
+    version:1,bundle:'.',parent:'../..',outcome:'app.outcome',agents:{builder:agent,reviewer:agent},maxRepairs:0,
+  }));
+  execFileSync(process.execPath,[cli,'init'],{cwd:child});
+  const loop = (env={})=>run(process.execPath,[cli,'loop'],{cwd:child,env:{...process.env,...env}});
+  return {child,configPath,git,loop,parentGoals,root,setParent};
+}
+
+test('child workers receive ancestor direction and revalidate a retained candidate after an uncommitted parent edit',async t=>{
+  const {child,git,loop,root,setParent} = hierarchyFixture(t);
+  let pending;
+  const first = assert.rejects(loop({HOLD_REVIEW:'1'}),error=>{
+    const report=JSON.parse(error.stdout);
+    assert.equal(report.status,'pending');
+    assert.equal(report.turns[0].revalidate,true);
+    pending = report.turns[0];
+    return true;
+  });
+  try {
+    for(let i=0;i<100 && !existsSync(join(root,'review-arrived'));i++)await new Promise(r=>setTimeout(r,50));
+    assert.equal(readFileSync(join(root,'review-arrived'),'utf8'),'Initial ancestor direction');
+    setParent('Updated ancestor direction');
+  } finally {
+    writeFileSync(join(root,'release-review'),'continue');
+    await first;
+  }
+  assert.equal(git('show',pending.candidate+':web/app/result.txt'),'Initial ancestor direction');
+  assert.equal(JSON.parse(git('show',pending.candidate+':mnmx/goals.json'))[0].statement,'Initial ancestor direction');
+  const result = JSON.parse((await loop()).stdout);
+  assert.equal(result.status,'completed');
+  const [turn] = result.turns;
+  assert.equal(turn.status,'implemented');
+  assert.equal(turn.item.goal,'app.outcome');
+  assert.deepEqual(turn.reviewedGoals,['app.outcome']);
+  assert.equal(git('merge-base',turn.candidate,pending.candidate),pending.candidate);
+  assert.equal(git('show',turn.candidate+':web/app/result.txt'),'Updated ancestor direction');
+  assert.equal(git('show',turn.candidate+':web/sibling/README.md'),'Sibling baseline');
+  assert.equal(JSON.parse(git('show',turn.candidate+':mnmx/goals.json'))[0].statement,'Updated ancestor direction');
+  assert.equal(existsSync(join(child,'result.txt')),false);
+});
+
+test('initialized child workers cannot include ancestor control edits in a published candidate',async t=>{
+  const {loop,parentGoals} = hierarchyFixture(t);
+  const initial = readFileSync(parentGoals,'utf8');
+  await assert.rejects(loop({EDIT_PARENT:'1'}),error=>{
+    const [turn] = JSON.parse(error.stdout).turns;
+    assert.equal(turn.status,'blocked');
+    assert.match(turn.reason,/Queue controls changed/);
+    assert.equal(turn.candidate,undefined);
+    return true;
+  });
+  assert.equal(readFileSync(parentGoals,'utf8'),initial);
+});
+
+test('an unrelated parent queue edit leaves a running child assignment valid',async t=>{
+  const {configPath,git,loop,root} = hierarchyFixture(t);
+  const running = loop({HOLD_REVIEW:'1'});
+  let original;
+  try {
+    for(let i=0;i<100 && !existsSync(join(root,'review-arrived'));i++)await new Promise(r=>setTimeout(r,50));
+    assert.equal(readFileSync(join(root,'review-arrived'),'utf8'),'Initial ancestor direction');
+    original = read(configPath);
+    writeFileSync(configPath,JSON.stringify({...original,items:[
+      {id:'parent-only',goal:'project.verification',expects:'Review the parent verification workflow'},
+    ]},null,2));
+  } finally {
+    writeFileSync(join(root,'release-review'),'continue');
+    const result = await running;
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.status,'completed');
+    assert.equal(report.turns[0].status,'implemented');
+    assert.deepEqual(JSON.parse(git('show',report.turns[0].candidate+':mnmx/loop.json')),original);
+  }
+});
+
 test('desktop policy skips the editor and a reported assertion reaches the implementor for repair',async t=>{
   const {root,configPath,invoke}=fixture(t);
   const config=read(configPath);

@@ -19,7 +19,7 @@ test('align reviews only scoped user turns across providers and cites original l
     const timestamp = '2026-01-01T00:00:00Z';
     const codexTurn = (message:string) => ({timestamp,type:'event_msg',payload:{type:'user_message',message}});
     log(join(env.CODEX_HOME,'sessions'), [
-      {type:'session_meta',payload:{cwd:project}}, codexTurn('Export a receipt.'),
+      {type:'session_meta',payload:{cwd:project}}, {timestamp,type:'event_msg',payload:{type:'item_completed',item:{type:'UserMessage',content:[{type:'text',text:'Export a receipt.'}]}}},
       {type:'turn_context',payload:{cwd:project+'-other'}}, codexTurn('Unrelated project'),
     ]);
     log(join(env.CLAUDE_CONFIG_DIR,'projects'), [

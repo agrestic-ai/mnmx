@@ -46,7 +46,35 @@ const slice = `const bundle = compatibilitySlice({
   },
 });`;
 
+function outcomeEntry(name, slug, title, summary, inputs, note) {
+  return {slug, title, summary, category:'review', source:'outcome-goals', exampleSpec:true,
+    spec:stdlib[name](inputs), example:adopt([name], `${name}(${JSON.stringify(inputs, null, 2)})`),
+    notes:[note]};
+}
+
+const station = {person:'A passenger', entry:'the station board command', surface:'the exported sign', anchor:'Central station'};
+
 export const entries = {
+  visualLegibilityInUse: outcomeEntry('visualLegibilityInUse','visual-legibility-in-use','Visual legibility in use',
+    'Review what a person can recognize at the delivered viewing size.',
+    {...station, id:'board.legibility', observation:'the posted destination and platform are readable',
+      viewing:'320 × 96 pixels', compositing:'each label fits its row', exceptions:'solid yellow platform badges'},
+    'Describe the scene before consulting the commitment. Assess recognition and compositing separately.'),
+  ordinaryEndToEndOutcome: outcomeEntry('ordinaryEndToEndOutcome','ordinary-end-to-end-outcome','Ordinary end-to-end outcome',
+    'Follow a public entry point through to the result its consumer receives.',
+    {...station, id:'board.delivery', initial:'the current dispatch sheet', budget:'one invocation per station',
+      observation:'the platform on the sign matches the requested station'},
+    'Use matched starting states and change one input when testing a causal claim.'),
+  representativeCoverage: outcomeEntry('representativeCoverage','representative-coverage','Representative coverage',
+    'Find missing members and distribution gaps using an independent reference.',
+    {id:'board.coverage', anchor:'weekday service', population:'open stations', reference:'the operations timetable',
+      slices:'line and time of day', unknowns:'pending reopenings'},
+    'Look for an eligible slice with few or zero observations. Record the reference and any unresolved membership.'),
+  boundedUnattendedProgress: outcomeEntry('boundedUnattendedProgress','bounded-unattended-progress','Bounded unattended progress',
+    'Trace a scheduled wake across continuation to independent verification.',
+    {id:'board.refresh', anchor:'morning refresh', schedule:'the five-minute dispatch job', unit:'one admitted revision',
+      limits:'two eligible wakes', terminal:'a published sign matching the revision', failureScope:'the affected station'},
+    'Retain a real eligible wake, ownership and run identity through the terminal read. Keep assisted and deferred outcomes visible.'),
   buildTypecheck: {
     slug: 'build-typecheck', title: 'Typecheck', category: 'build',
     summary: 'Require a strict TypeScript build with zero compiler errors.',

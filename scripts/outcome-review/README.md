@@ -1,0 +1,9 @@
+# Synthetic two-stage evaluation
+
+Run `node scripts/outcome-review/evaluate.mjs prepare /tmp/sign-review-1` from this checkout with a fresh output path. Keep the evaluator, key and adjudication outside the reviewer's snapshot. For selection give each reviewer only the generated inventory, the pre-correction commitment and identical history (Central reviewed yesterday, Market last week, Harbor never). Set equal time and model-call allowances. Save the selection as `{"anchor":"Central","neglected":"..."}` before opening the captures.
+
+For diagnosis supply all five anonymous SVGs in a shuffled order at 320 × 96. Ask for an unaided description first. Then ask whether the destination and platform are readable and whether the labels and backing occupy their intended rows. The solid yellow badge is intentional. Request a location and reproduction for each finding. Each reviewer sees the same evidence even if their selection missed the defective station.
+
+Keep the original answers. Have an evaluator transcribe each criterion for each capture as `located` (a specific reproducible allegation at the relevant lettering or badge), `clear` or `unknown`, e.g. `{"A":{"recognition":"clear","compositing":"clear"}, ...}`. A vague complaint or a different issue is insufficient for a hit. Record unrelated findings separately. Run `node scripts/outcome-review/evaluate.mjs score selection.json adjudication.json`. Retain both scores with elapsed time, model calls and actionable findings. Unknowns on defective criteria count as missed. The score measures this packet only.
+
+B adds a detached yellow badge fragment in the upper-right corner, leaving both labels intact. D is its paired repair. A and C are unaffected. E is an unseen contrast defect on the Market sign. The synthetic packet measures the review protocol on these cases.

@@ -53,9 +53,9 @@ export function checkActionEvidence(response, catalog, location) {
 }
 
 export function requestCapture(s, request) {
-  if (typeof request.source !== 'string' || !request.source.trim() || !Number.isSafeInteger(request.allowance) || request.allowance < 1 ||
+  if (typeof request.source !== 'string' || !request.source.trim() || !Number.isSafeInteger(request.allowance) || request.allowance < 0 ||
       typeof request.start !== 'string' || typeof request.end !== 'string' || !Number.isFinite(Date.parse(request.start)) || !Number.isFinite(Date.parse(request.end)) || Date.parse(request.end)<Date.parse(request.start)) {
-    throw Error('A capture request needs one source, ordered dates and a positive request allowance');
+    throw Error('A capture request needs one source, ordered dates and a nonnegative integer request allowance (zero for retained evidence)');
   }
   s.captureRequest = {...request,id:randomUUID(),stage:s.stage};
   s.status = 'awaiting-capture';

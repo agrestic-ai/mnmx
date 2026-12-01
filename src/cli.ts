@@ -14,6 +14,7 @@ import type {ClaimNextRequest,ClaimNextResult,Submission,Preview,Outcome} from '
 import {firstCommit,ensurePilot,localPilot,localPilotState,pilotCommand} from './pilot.ts';
 import {align} from './align.ts';
 import {setup} from './setup.ts';
+import {projectCommand} from './project-command.ts';
 
 export interface CliAdapter {
   engine: {
@@ -58,7 +59,7 @@ async function execute(args: string[]): Promise<CommandResult> {
     }
     if(args[0]==='jobs') return {result:await harness.jobsCommand(args.slice(1))};
     if(args[0]==='loop'){
-      if(['start','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor'].includes(args[1] ?? '')){
+      if(['start','continue','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor'].includes(args[1] ?? '')){
         if(typeof harness.supervisedCommand!=='function') throw Error('Install the engine and harness from the same revision to run supervised loops.');
         const result = await harness.supervisedCommand(args.slice(1));
         return {result,exitCode:result.ok === false || result.status === 'blocked' ? 1 : 0};
@@ -79,6 +80,7 @@ async function execute(args: string[]): Promise<CommandResult> {
   if(args[0]==='pilot'){return {result: await pilotCommand(args.slice(1))};}
   if(args[0]==='align') return {result: await align(args.slice(1))};
   if(args[0]==='setup'){return {result: setup(args.slice(1))};}
+  if(args[0]==='project') return projectCommand(args.slice(1), process.cwd());
   if(args.length===1&&(args[0]==='--help'||args[0]==='-h')||args.length===0){return {result: {commands: engineCommands, notes: engineNotes}, text: help};}
   if(args.length===1&&(args[0]==='--version'||args[0]==='-v')){
     const packageJson=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')) as {version:string};
@@ -144,7 +146,7 @@ async function execute(args: string[]): Promise<CommandResult> {
     if(dependency) throw Error(`Cannot load config "${selected}": missing dependency "${dependency}". Restore the dependency or correct the import.`);
     throw Error(`Cannot load config "${selected}". Check the selected config and its imports.`);
   })).default;
-  const adapter: CliAdapter=typeof loaded==='function'?await loaded({...mnmx,localPilot,localProject:(directory:string) => id==='demo' ? localPilot(directory) : projectQueue(directory)}):loaded;
+  const adapter: CliAdapter=typeof loaded==='function'?await loaded({...mnmx,localPilot,projectQueue,localProject:(directory:string) => id==='demo' ? localPilot(directory) : projectQueue(directory)}):loaded;
   if(!adapter||typeof adapter!=='object'||!adapter.engine||typeof adapter.engine.read!=='function'||typeof adapter.engine.check!=='function'||typeof adapter.engine.submit!=='function')throw Error('Config must export an adapter with engine.read, engine.check and engine.submit');
   if(command==='explain'){
     if(!adapter.engine.graph) throw Error('The adapter must expose its goal graph');

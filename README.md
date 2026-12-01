@@ -87,6 +87,8 @@ and [CLI configuration](docs/cli.md).
 
 To dispatch simultaneous workers from a Git project, run `mnmx init` once, then `mnmx loop --workers 2` or `mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops)
 
+Give a department, campaign, or single deliverable its own project with `mnmx project create PATH --outcome ID --statement TEXT`. Run `mnmx project tree` at the company or product level to see the branches. From a child, `mnmx project show` traces the parent goals and criteria that guide its local work. [Walk through an AntFarm trailer project](docs/cli.md#give-a-subproject-its-own-outcome)
+
 Manual and scheduled workers can use `mnmx claim-next GOAL` to acquire the next project queue item before dispatch. A successful submission closes the item using its acquisition token. [Queue configuration](docs/cli.md#claim-the-next-queue-item)
 
 Agents can use `mnmx --json check demo` to receive live JSON Lines progress and the final verdict. Both executables also accept a command as JSON over stdin. [Agent protocol](docs/cli.md#json-mode-for-agents)
@@ -315,3 +317,5 @@ Run `npm ci` and `npm run check` from the repository root. `check` runs typechec
 - [Agent skill](skills/README.md)
 - [Documentation index and research archive](docs/README.md)
 - [mnmx's own goals](goals/README.md)
+
+For opt-in reviews of what people can perceive or accomplish on the delivered surface, see [outcome review recipes and the consumer project example](docs/outcome-reviews.md).

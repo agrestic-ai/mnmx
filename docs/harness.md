@@ -29,6 +29,35 @@ up, and every chain the engine reads is verified against it, both signatures
 on every record, before anything is believed. A chain that does not verify is
 a `ChainError`, not a view.
 
+## Compose an existing catalog for a deliverable
+
+Projects with JavaScript goal definitions can compose a hierarchy in memory through `composeProjectGoals` from `@mnmx/engine/project`. Each layer supplies a project name, its local goal definitions, and its outcome goal ID. Supply layers from root to leaf. These names identify where direction originated, so they can be stable names such as `AntFarm`, `Marketing`, and `Trailer`. The root can omit its outcome.
+
+The AntFarm example takes an existing product catalog and adds two definitions. The campaign requires gameplay evidence for its claims. The trailer requires a script, recorded scenes and an independently reviewed cut. Product goals retain their statements, criteria and owners. [Example definitions](../examples/antfarm-trailer.mjs)
+
+For a project that already exports a `loadGoals(api)` function, copy the example module beside the project's critique config and use it like this. Set `source` to the directory containing the deliverable.
+
+```js
+import * as api from '@mnmx/engine';
+import {loadGoals} from './mnmx.config.mjs';
+import {trailerProject} from './antfarm-trailer.mjs';
+
+const project = trailerProject(await loadGoals(api));
+const leaf = project.lineage.at(-1);
+if (!project.active) throw Error('This trailer or an ancestor is closed to work.');
+export default {
+  version: 1,
+  source: './Trailer',
+  goals: project.goals,
+  direction: project.direction,
+  localGoalIds: leaf.goalIds,
+  outcome: leaf.outcome,
+  goal: leaf.outcome,
+};
+```
+
+Run `mnmx-harness critique critique.config.mjs --budget 1` to review the deliverable. The reviewer receives inherited direction while the selected goal supplies the local acceptance criteria. An existing engine adapter can also construct its engine with `project.goals` to evaluate inherited mechanical policy. Composition requires only loaded goals. The initialized CLI adds filesystem discovery, Git worktrees, and shared claims. [Initialized subprojects](cli.md#give-a-subproject-its-own-outcome)
+
 ## read
 
 ```typescript

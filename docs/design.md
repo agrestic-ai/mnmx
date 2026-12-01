@@ -360,3 +360,20 @@ tightened. Opening numeric delegation also counts as a loosening. This differs
 from a child's partial bound declaration, where omitted endpoints continue to
 inherit their parent's restrictions. Protected obligations remain closed to
 delegation and break-glass overrides.
+
+## Project trees
+
+Choose a project boundary when a team can name its own outcome, evidence and stopping condition. Keep direction at the level that owns it. Descendants see changes through their parent links.
+
+| Project | What the team owns | Evidence at that level |
+| --- | --- | --- |
+| Company | Make a product customers can rely on | Retention and the reasons customers renew |
+| Sales | Help qualified customers make an informed buying decision | Prospects can accurately describe the capabilities demonstrated |
+| Engineering | Keep the advertised workflow dependable | Release checks and observed failures on the supported workflow |
+| AntFarm | Make a neighborhood and its colonies feel like one living world | A player can follow a worker from a street-level event back to its nest |
+| AntFarm → Marketing | Show prospective players what makes this world interesting | Each campaign claim can be traced to captured gameplay |
+| AntFarm → Marketing → Trailer | Deliver a roughly five-minute film | A viewer can explain the street-to-colony connection after watching the cut |
+
+Sales and Engineering can work concurrently under a shared company commitment. Marketing can commission a trailer and a store-page image under the same campaign. A parent edit reaches both teams on their next read. Each piece keeps its own acceptance evidence, and finishing one leaves the other available. A parent can inspect descendants and their lifecycle states while keeping its own goals and queue.
+
+The project hierarchy organizes workspaces. The goal graph still describes purpose, policy, prerequisites, and delegated priorities within them. The CLI guide covers creating and finishing an initialized subproject. The harness guide shows how to compose an existing catalog in memory. [Subproject workflow](cli.md#give-a-subproject-its-own-outcome) · [Catalog composition](harness.md#compose-an-existing-catalog-for-a-deliverable)

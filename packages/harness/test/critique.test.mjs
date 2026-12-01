@@ -122,6 +122,31 @@ test('no material gap can end a run early with an empty plan', async t => {
   assert.equal(f.records()[0].gap, null);
 });
 
+test('a JavaScript critique catalog passes inherited policy through its worker loader', async t => {
+  const f = fixture(t);
+  f.configure('clean');
+  const config = join(f.root,'critique.mjs');
+  writeFileSync(config,`
+import {goal} from ${JSON.stringify(import.meta.resolve('@mnmx/engine'))};
+import {composeProjectGoals} from ${JSON.stringify(import.meta.resolve('@mnmx/engine/project'))};
+const common = {owner:'role:maintainer',nextReview:{on:'release'},critique:'Does setup work?'};
+const {goals,direction} = composeProjectGoals([
+  {project:'.',goals:[goal({...common,id:'root.policy',statement:'Setup requires proof.',
+    acceptance:{setup:'An executable check proves setup.'},measure:{demonstrated:true},hold:{max:0}})]},
+  {project:'app',outcome:'app.setup',goals:[goal({...common,id:'app.setup',statement:'Setup is documented.'})]},
+]);
+export default {...${JSON.stringify(read(f.config))},goals,direction,outcome:'app.setup'};
+`);
+  const result = await critique(config);
+  assert.deepEqual(result.reviewedGoals,['app.setup']);
+  const review = read(join(result.run,'1-review/request.json'));
+  assert.equal(review.direction[0].project,'.');
+  assert.equal(review.direction[0].goal.acceptance.setup,'An executable check proves setup.');
+  assert.deepEqual(review.direction[0].goal.hold,{max:0});
+  assert.equal(review.projectOutcome.id,'app.setup');
+  assert.deepEqual(review.goals[0].governedBy,['root.policy']);
+});
+
 test('a changed question gets fresh coverage and revision history reflects working files', async t => {
   const f = fixture(t);
   const before = await critique(f.config, {goal: 'a', budget: 1});
@@ -357,7 +382,7 @@ test('a native-style acquisition plan can cite its coordinator delivery on the n
       if (capture) result.evidence=[{artifactId:capture.id,observation:'Hourly rows'}];
     }
     if (req.kind==='critique-plan') {
-      result.acquire=capture ? null : {source:'forecast',start:'2026-01-01',end:'2026-01-02',allowance:1};
+      result.acquire=capture ? null : {source:'forecast',start:'2026-01-01',end:'2026-01-02',allowance:0};
       if (!capture) result.plan=[];
       else Object.assign(result.plan[0],{contract:'Race',claim:'Five hourly rows',evidenceIds:[capture.id]});
     }
@@ -369,7 +394,7 @@ test('a native-style acquisition plan can cite its coordinator delivery on the n
   assert.deepEqual(read(planRequest.artifactManifest).map(row => row.id),['source:setup.md']);
   assert.equal(first.status,'awaiting-capture');
   const delivery = join(f.root,'delivery.json');
-  writeFileSync(delivery,JSON.stringify({requestId:first.captureRequest.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:1,usageReceipt:'ledger-1'}));
+  writeFileSync(delivery,JSON.stringify({requestId:first.captureRequest.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:0,usageReceipt:'retained-only'}));
   const delivered = JSON.parse(execFileSync(process.execPath,[cli,'loop','supply-data',first.run,'--from',delivery,'--file',join(f.project,'setup.md')]));
   const second = await critique(f.config);
   assert.deepEqual(second.plan[0].evidenceIds,[delivered.id]);

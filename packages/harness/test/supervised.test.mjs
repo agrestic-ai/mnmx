@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -81,6 +81,100 @@ test('supervised reservation waits, limits stages and links a blocked run to its
   assert.equal(doctor.files['live.sqlite'],undefined);
 });
 
+test('scheduled wakes reuse the admitted slot and a driver finishes the same candidate unattended',async t=>{
+  const {config,project} = fixture(t,{limits:{sessions:3}});
+  const start = () => supervisedCommand(['start',config,'--supervised','--key','daily/2026-11-30']);
+  const first = await start();
+  const stateFile = join(first.run,'state.json');
+  const original = readFileSync(stateFile,'utf8');
+  const inspect = () => supervisedCommand(['doctor','--run',first.run]);
+  const initial = await inspect();
+  assert.equal(initial.stage,'review');
+  assert.equal(initial.remainingSessions,2);
+  assert.equal(initial.answerFile,join(first.run,'stages',first.token+'-answer.json'));
+  assert.equal(readFileSync(stateFile,'utf8'),original);
+  assert.equal((await start()).token, first.token);
+  await assert.rejects(supervisedCommand(['start',config,'--supervised','--goal','other','--key','daily/2026-11-30']),/different inputs/);
+
+  writeFileSync(initial.answerFile,JSON.stringify({requestHash:first.token,...finding}));
+  const planStage = await supervisedCommand(['continue',first.run]);
+  assert.equal(planStage.stage,'plan');
+  assert.equal((await start()).token,planStage.token);
+  const driver = join(project,'stage-driver.mjs');
+  writeFileSync(driver,`#!/usr/bin/env node
+import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
+const request = JSON.parse(readFileSync(process.argv[2]));
+appendFileSync(${JSON.stringify(join(project,'starts'))},request.stage+'\\n');
+if (request.stage === 'implementation') {
+  writeFileSync('src/app.mjs',"console.log(JSON.stringify({gaps:4}))");
+}
+console.log(JSON.stringify({requestHash:request.token,...(request.stage === 'plan' ? ${JSON.stringify(plan)} : ${JSON.stringify(done)})}));
+`,{mode:0o755});
+  const result = await supervisedCommand(['continue',first.run,'--driver',driver]);
+  assert.equal(result.status,'implemented');
+  assert.equal(result.report.receipt.independentTest,'passed');
+  assert.equal(result.report.receipt.schedule.key,'daily/2026-11-30');
+  assert.equal((await start()).status,'implemented');
+  assert.equal((await supervisedCommand(['continue',first.run,'--driver',driver])).status,'implemented');
+  assert.equal(readFileSync(join(project,'starts'),'utf8'),'plan\nimplementation\n');
+  assert.equal((await inspect()).remainingSessions,0);
+});
+
+test('run doctor records rejected answers, and restarting a failed driver requires a corrected answer',async t=>{
+  const {project,config} = fixture(t);
+  const first = await startSupervised(config);
+  const driver = join(project,'driver');
+  writeFileSync(driver,'#!/bin/sh\nexit 6\n',{mode:0o755});
+  const drive = ()=>supervisedCommand(['continue',first.run,'--driver',driver]);
+  await assert.rejects(drive(),/Process failed/);
+  writeFileSync(driver,'#!/bin/sh\nexit 0\n');
+  await assert.rejects(drive(),/Previous stage driver/);
+  const inspect = ()=>supervisedCommand(['doctor','--run',first.run]);
+  assert.equal((await inspect()).driverExit,6);
+  writeFileSync((await inspect()).answerFile,JSON.stringify({requestHash:first.token}));
+  await assert.rejects(supervisedCommand(['continue',first.run]),/Invalid/);
+  assert.match((await inspect()).reason,/Invalid/);
+  writeFileSync((await inspect()).answerFile,JSON.stringify({requestHash:first.token,...finding}));
+  assert.equal((await supervisedCommand(['continue',first.run])).stage,'plan');
+});
+
+test('a retained capture has zero request allowance and valid delivery resumes the same run',async t=>{
+  const {config,project} = fixture(t);
+  const next = await respond(await startSupervised(config),finding);
+  const acquire = {source:'local archive',start:'2026-01-01',end:'2026-01-02',allowance:0};
+  const request = value=>respond(next,{summary:'Read retained capture',acquire:{...acquire,allowance:value},plan:[],goalProposals:[]});
+  for (const invalid of [-1,0.5]) await assert.rejects(request(invalid),/Invalid/);
+  const paused = await request(0);
+  assert.equal(paused.status,'awaiting-capture');
+  const diagnosis = await supervisedCommand(['doctor','--run',next.run]);
+  assert.equal(diagnosis.captureRequest.allowance,0);
+  const delivery = {source:acquire.source,requestId:paused.captureRequest.id,fetchedAt:'2026-01-02',usageReceipt:'local ledger'};
+  const file = join(project,'delivery.json');
+  const supply = ()=>supervisedCommand(['supply-data',next.run,'--from',file,'--file',join(project,'retained.json')]);
+  writeFileSync(file,JSON.stringify({...delivery,requestsUsed:1}));
+  await assert.rejects(supply(),/allowance/);
+  writeFileSync(file,JSON.stringify({...delivery,requestsUsed:0}));
+  const continued = await supply();
+  assert.equal(continued.stage,'plan');
+  const capture = Object.values(continued.captures)[0];
+  assert.equal(capture.requestsUsed,0);
+  assert.equal(capture.sha256.length,64);
+});
+
+test('doctor diagnoses older blocked local acquisitions without altering their receipt',async t=>{
+  const {project} = fixture(t);
+  const run = join(project,'old-review');
+  mkdirSync(join(run,'plan'),{recursive:true});
+  const receipt = join(run,'receipt.json');
+  const original = JSON.stringify({status:'blocked',reason:'A capture request needs one source, ordered dates and a positive request allowance',independentTest:'unknown'});
+  writeFileSync(receipt,original);
+  writeFileSync(join(run,'plan','response.json'),JSON.stringify({acquire:{source:'archive',allowance:0}}));
+  const result = await supervisedCommand(['doctor','--run',run]);
+  assert.equal(result.owner,'harness');
+  assert.equal(result.evidence,realpathSync(join(run,'plan','response.json')));
+  assert.equal(readFileSync(receipt,'utf8'),original);
+});
+
 test('failed replay issues a repair and records the exact passing candidate',async t=>{
   const {config} = fixture(t);
   const review = await startSupervised(config);
@@ -114,6 +208,62 @@ test('an active maintenance goal offers a decision before editing the isolated b
   defs[0].statement = 'Capture missing dimensions separately';
   writeFileSync(join(build.workspace,'goals.json'),JSON.stringify(defs));
   assert.equal((await respond(build,done)).status,'implemented');
+});
+
+test('supervised handoffs keep inherited project direction pinned through decision and repair',async t=>{
+  const {config,project} = fixture(t,{goal:'goals.maintain',candidate:{include:['src','goals.json','retained.json']}});
+  const bundle = join(project,'goals.json');
+  const local = JSON.parse(readFileSync(bundle));
+  local[0].acceptance = {complete:'The retained response includes every gap.'};
+  local.push({...local[0],id:'goals.maintain',statement:'Keep goals current',acceptance:{}});
+  writeFileSync(bundle,JSON.stringify(local));
+  const policy = join(project,'parent-policy.json');
+  const parent = {...local[0],id:'parent.policy',statement:'Records require replay evidence.',
+    measure:{demonstrated:true},hold:{max:0}};
+  writeFileSync(policy,JSON.stringify(parent));
+  const profile = join(project,'profile.mjs');
+  writeFileSync(profile,`
+import {readFileSync} from 'node:fs';
+import {goal} from ${JSON.stringify(import.meta.resolve('@mnmx/engine'))};
+import {composeProjectGoals} from ${JSON.stringify(import.meta.resolve('@mnmx/engine/project'))};
+const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+const composed = composeProjectGoals([
+  {project:'parent',goals:[goal(read('./parent-policy.json'))]},
+  {project:'child',outcome:'quality',goals:read('./goals.json').map(spec=>goal(spec))},
+]);
+export default {...read('./config.json'),...composed,outcome:'quality'};
+`);
+  const review = await startSupervised(profile);
+  assert.equal(review.stage,'review');
+  assert.equal(review.goal.id,'goals.maintain');
+  assert.equal(review.direction[0].goal.statement,parent.statement);
+  assert.deepEqual(review.direction[0].goal.hold,{max:0});
+  assert.equal(review.projectOutcome.id,'quality');
+  assert.deepEqual(review.projectOutcome.acceptance,local[0].acceptance);
+  writeFileSync(policy,JSON.stringify({...parent,statement:'A different policy.'}));
+  const assertPinned = (handoff,stage,ids)=>{
+    assert.equal(handoff.stage,stage);
+    assert.match(handoff.instruction,/inherited direction/);
+    assert.deepEqual(handoff.direction,review.direction);
+    assert.deepEqual(handoff.projectOutcome,review.projectOutcome);
+    assert.deepEqual(handoff.goals.map(g=>g.id).sort(),ids);
+  };
+  assertPinned(await supervisedAction(review.run),'review',['goals.maintain']);
+  const next = await respond(review,finding);
+  assertPinned(next,'plan',['goals.maintain']);
+  const decision = await respond(next,{...plan,plan:[],goalProposals:[{...plan.plan[0],goals:['goals.maintain']}]});
+  assertPinned(decision,'goal-decision',['goals.maintain']);
+  const build = await respond(decision,{proposalIndex:0,affectedGoalIds:['quality'],reason:'Clarify retained gaps'});
+  assertPinned(build,'implementation',['goals.maintain','quality']);
+  local[0].statement = 'Capture all gaps from the retained response';
+  writeFileSync(join(build.workspace,'goals.json'),JSON.stringify(local));
+  const repair = await respond(build,done);
+  assertPinned(repair,'repair',['goals.maintain','quality']);
+  writeFileSync(join(repair.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:4}))");
+  assert.equal((await respond(repair,done)).status,'implemented');
+  const report = await supervisedCommand(['series',review.run,'--live']);
+  assert.equal(report.runs[0].status,'implemented');
+  assert.equal(report.runs[0].application,undefined);
 });
 
 test('starting from a conventional Git profile snapshots only tracked working files',async t=>{

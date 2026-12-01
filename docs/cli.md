@@ -21,6 +21,9 @@ mnmx --version
 mnmx align [--source codex|claude|pi] [--history-dir PATH] [--since DATE] [--limit N] [--evidence] [--model MODEL] [--codex PATH]
 mnmx setup [DIRECTORY] [--dry-run] [--model MODEL] [--codex PATH]
 mnmx init [--goals] [--config PATH]
+mnmx project create PATH --outcome ID --statement TEXT
+mnmx project show
+mnmx project tree
 mnmx loop [--workers N] [--turns N] [--goal ID]
 mnmx loop --status
 mnmx pilot init STATE
@@ -87,6 +90,32 @@ A loop starts from committed HEAD and snapshots the current loop config and goal
 A successful turn closes its stable item ID even when the item is still listed. Add a new item ID for a follow-up investigation. Failed verification preserves the worker's files and releases its claim for retry. After a local worker crash, a new loop checks its saved claim and process evidence. It reclaims the item once the owner and recorded child processes have exited. Lease expiry permits takeover when liveness cannot be established. The old token is fenced. Linked worktrees share the project queue through their common Git directory. Independent clones have independent stores.
 
 `mnmx loop` defaults to one turn. `--turns N` sets a maximum per worker. Ordered queues allow one worker at a time, including when more workers are requested. Exit 0 means completed or empty, exit 1 means held or pending verification, and a blocked implementation exits 2. Projects can register scoped verifiers, declare hardware requirements, and disable desktop checks across workers. See the [shared verification configuration](../packages/harness/README.md#shared-verification-for-initialized-queues). The initialized workflow also runs through `mnmx-harness loop --turns N` with automatic config discovery. Projects without initialized loop configuration retain their standalone single-checkout workflow. An initialized project directs older loop invocations to its shared config before dispatch.
+
+## Give a subproject its own outcome
+
+Start in an initialized Git project. For example, AntFarm's product goals could describe a worker carrying food from a Flamengo street to its nest. Marketing owns the promise shown to players. The trailer team owns a cut that makes that interaction visible. Create the two projects from their respective parents.
+
+```sh
+mnmx project create marketing --outcome antfarm.marketing \
+  --statement "Players can see what makes AntFarm worth exploring."
+cd marketing
+mnmx project create trailer --outcome antfarm.trailer \
+  --statement "Deliver a five-minute trailer that follows a worker from street to nest."
+cd trailer
+mnmx project show
+```
+
+Edit the trailer's `mnmx/goals.json` to specify what the viewer should actually see. For example, require the script to name the street-to-nest sequence, the recorded footage to show a change in food availability, and an independent viewer to describe its effect on the colony. Record which cut changed after the screening. Those criteria give the team a stopping point even as the game continues to evolve.
+
+Run `mnmx loop` in the trailer directory to work on that outcome. Each subproject uses its own queue, work directory, verifier configuration and review history. Ancestor goal statements and acceptance criteria guide review of the local deliverable. An inherited goal keeps its original ID and owner. Keep IDs unique along each parent chain. An explicit mechanical hold on an ancestor goal also reaches the child's goal graph. A signed loop receipt records completion of the assigned review turn. A goal's mechanical certification requires the evidence its own engine policy specifies.
+
+The child links to its parent through `parent` in `mnmx/loop.json`. The path is relative to the child project directory and points to an initialized ancestor in the same Git worktree. Use a relative bundle path and direct files for each level's controls so they resolve in a worker's checkout. The `outcome` field names a goal in the child's own bundle. A root project can also name an outcome. Commit the child files alongside the product goals to share the hierarchy with another checkout.
+
+When the team accepts the trailer, set its outcome goal's `state` to `"finished"`. Use `"stopped"` for a canceled deliverable. A project can dispatch work while its outcome and each named ancestor outcome are active. A new trailer can have its own directory, outcome and queue history.
+
+Run `mnmx project tree` from the product root to see Marketing, its trailer, and neighboring projects with their outcome states. Discovery uses the checkout's tracked and non-ignored files and follows explicit parent links. A tree rooted at Marketing shows its own branch. Inside a leaf, `mnmx project show` displays the full ancestry and local items eligible under the current definitions. Use `mnmx loop --status` for claims and recorded runs.
+
+Projects that already define goals in JavaScript can compose their existing catalog directly. [JavaScript catalog example](harness.md#compose-an-existing-catalog-for-a-deliverable)
 
 ## Claim the next queue item
 

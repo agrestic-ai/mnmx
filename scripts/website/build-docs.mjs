@@ -158,7 +158,7 @@ function cliPage() {
     <div class="manual">${contentsNav(tools.map(t => [t.bin, t.bin]))}
       <div class="body-copy">${tools.map(({bin, pkg, commands, notes, example, intro}) => {
         const rows = commands.map(({usage, description}) => {
-          const name = usage.split(' ').slice(0, usage.startsWith('pilot ') ? 2 : 1).join(' ');
+          const name = usage.split(' ').slice(0, /^(?:pilot|project) /.test(usage) ? 2 : 1).join(' ');
           return { name, id: bin + '-' + slug(name.replace(/^--/, '')), usage, description };
         });
         return `<section class="reference-group" id="${bin}"><div class="entry-head"><h2>${bin}</h2><span>${pkg} · Node 22.18+</span></div>

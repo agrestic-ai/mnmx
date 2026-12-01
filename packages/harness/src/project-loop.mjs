@@ -2,10 +2,10 @@ import {loopReceipt,recheckHistory,recordedUsage,verifierEnvironment,verifierRec
 import {paced,workload} from './pacing.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {hashOf} from '@mnmx/engine';
-import {assignment, ready, verifyCandidate} from './project-verification.mjs';
+import {assignment, projectDirection, ready, verifyCandidate} from './project-verification.mjs';
 import {execFileSync} from 'node:child_process';
-import {readdirSync, writeFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync} from 'node:fs';
-import {basename, dirname, join, relative, resolve, sep} from 'node:path';
+import {readFileSync, readdirSync, writeFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync} from 'node:fs';
+import {basename, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {projectQueue, projectSettings, queueGoal} from '@mnmx/engine/project';
@@ -24,29 +24,63 @@ function commit(work, message) {
   return git(work, 'rev-parse', 'HEAD');
 }
 
-// Only copy the two explicitly selected controls from the invoking checkout.
-// Refuse to follow a symlink from the checked-out revision outside this worktree.
-function copyControls(project, work, settings) {
-  const controls = [[relative(project,settings.configPath),settings.configText],[relative(project,settings.goalsPath),settings.goalsText]];
-  for (const [path,content] of controls) {
-    let parent = work;
-    for (const component of path.split(sep).slice(0,-1)) {
-      parent = join(parent,component);
-      if (!existsSync(parent)) mkdirSync(parent);
-      if (!lstatSync(parent).isDirectory()) throw Error('Invalid worktree control directory: '+parent);
+function controlPaths(repository, settings) {
+  const controls = settings.controls ?? [
+    {path:settings.configPath,text:settings.configText},{path:settings.goalsPath,text:settings.goalsText},
+  ];
+  return controls.map(({path,text})=>{
+    const file = relative(repository,path);
+    if (!file || isAbsolute(file) || file === '..' || file.startsWith('..'+sep)) {
+      throw Error('Loop control outside the repository: '+path);
     }
-    const target = join(work,path);
-    if (lstatSync(target,{throwIfNoEntry:false})?.isSymbolicLink()) throw Error('Symlinked worktree control: '+path);
-    writeFileSync(target,content);
-  }
-  git(work,'--literal-pathspecs','add','--force','--',...controls.map(([path])=>path));
-  if (git(work,'diff','--cached','--name-only')) commit(work,'Snapshot mnmx loop configuration');
+    return [file,text];
+  });
 }
 
-async function reviewItem(work, common, history, item, maxRepairs, spec, verify, previousEvidence) {
+// Controls can belong to an ancestor project in the same checkout.
+// Walk from the candidate root so no directory or file symlink can redirect a write.
+function copyControls(worktree, controls) {
+  for (const [path,content] of controls) {
+    let parent = worktree;
+    for (const component of path.split(sep).slice(0,-1)) {
+      parent = join(parent,component);
+      const entry = lstatSync(parent,{throwIfNoEntry:false});
+      if (!entry) mkdirSync(parent);
+      else if (!entry.isDirectory()) throw Error('Invalid worktree control directory: '+parent);
+    }
+    const target = join(worktree,path);
+    const entry = lstatSync(target,{throwIfNoEntry:false});
+    if (entry && !entry.isFile()) throw Error('Invalid worktree control file: '+path);
+    writeFileSync(target,content);
+  }
+  git(worktree,'--literal-pathspecs','add','--force','--',...controls.map(([path])=>path));
+  if (git(worktree,'diff','--cached','--name-only')) commit(worktree,'Snapshot mnmx loop configuration');
+}
+
+function readControls(worktree, controls) {
+  return controls.map(([path])=>{
+    const file = join(worktree,path);
+    if (!existsSync(file) || realpathSync(file) !== file || !lstatSync(file).isFile()) {
+      throw Error('Queue controls changed during the assigned implementation: '+path);
+    }
+    return [path,readFileSync(file,'utf8')];
+  });
+}
+
+function checkWorktree(worktree, branch, head, controls) {
+  if (git(worktree,'symbolic-ref','--short','HEAD') !== branch || git(worktree,'rev-parse','HEAD') !== head ||
+      git(worktree,'diff','--cached','--name-only')) throw Error('Worker changed its assigned branch, HEAD or index');
+  if (!isDeepStrictEqual(controls,readControls(worktree,controls)) ||
+      git(worktree,'--literal-pathspecs','diff','--name-only','HEAD','--',...controls.map(([path])=>path))) {
+    throw Error('Queue controls changed during the assigned implementation');
+  }
+}
+
+async function reviewItem(work, worktree, common, history, item, maxRepairs, spec, verify, previousEvidence) {
   const load = () => {
-    const {config, configPath, goals} = projectSettings(work);
-    return critiqueSettings(configPath, {...config, goals});
+    const settings = projectSettings(work);
+    return critiqueSettings(settings.configPath, {...settings.config, goals:settings.goals,
+      localGoalIds:settings.lineage?.at(-1).goalIds, direction:projectDirection(settings,worktree)});
   };
   const settings = await load();
   const builder = normalizeAgent(structuredClone(settings.config.agents?.builder ?? {type:'codex'}),'builder');
@@ -146,6 +180,7 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
   if (!Number.isSafeInteger(turns) || turns < 1) throw Error('turns must be a positive integer');
   if (budget !== undefined && budget !== 1) throw Error('Initialized loops review one claimed item per turn. Use --turns for more items.');
   const project = realpathSync(directory);
+  const repository = realpathSync(git(project,'rev-parse','--show-toplevel'));
   const common = realpathSync(git(project,'rev-parse','--path-format=absolute','--git-common-dir'));
   const coordinator = projectQueue(project);
   const root = join(coordinator.state,'loops');
@@ -167,7 +202,7 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
       request.items = request.items.filter(item => item.goal === goal);
     }
     const pending = await pendingItems(queue,root);
-    const waiting = request.items.filter(item => pending.has(item.id) && !ready(root,pending.get(item.id),assignment(queue.settings,item.id)));
+    const waiting = request.items.filter(item => pending.has(item.id) && !ready(root,pending.get(item.id),assignment(queue.settings,item.id,repository)));
     if (request.mode === 'ordered' && waiting.length) request.items = request.items.slice(0,request.items.indexOf(waiting[0]));
     else request.items = request.items.filter(item => !waiting.includes(item));
     const worker = basename(run)+'-'+turn;
@@ -192,7 +227,7 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
     const entry = {turn, item:claim.item, base, worktree, branch};
     let completed = false;
     try {
-      const spec = assignment(queue.settings,claim.item.id);
+      const spec = assignment(queue.settings,claim.item.id,repository);
       entry.assignment = spec;
       const retained = checkpointEntry(root,claim.checkpoint);
       if (retained && !ready(root,retained,spec)) {
@@ -201,7 +236,8 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
         entry.status = 'deferred';
         continue;
       }
-      const itemHistory = resolve(history ?? join(root,'history'),hash(claim.item.id));
+      const historyKey = history !== undefined && prefix ? JSON.stringify([prefix,claim.item.id]) : claim.item.id;
+      const itemHistory = resolve(history ?? join(root,'history'),hash(historyKey));
       save(join(run,'claim-'+turn+'.json'),{...entry, history:itemHistory, scope:claim.scope, token:claim.token, expires:claim.expires});
       git(project,'worktree','add','-b',branch,worktree,retained?.candidate ?? base);
       let parent = worktree;
@@ -210,9 +246,12 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
         if (!existsSync(parent)) mkdirSync(parent);
         if (!lstatSync(parent).isDirectory()) throw Error('Invalid worktree project directory: '+parent);
       }
-      const resumeVerification = retained?.resumeStatus && isDeepStrictEqual(retained.assignment.item,spec.item) &&
-        isDeepStrictEqual(retained.assignment.goals,spec.goals) && isDeepStrictEqual(retained.assignment.reviewScope,spec.reviewScope) && spec.item.evidence?.length;
-      if (!resumeVerification) copyControls(project,work,queue.settings);
+      const controls = controlPaths(repository,queue.settings);
+      const resumeVerification = retained?.resumeStatus && !retained.revalidate && isDeepStrictEqual(retained.assignment.item,spec.item) &&
+        isDeepStrictEqual(retained.assignment.goals,spec.goals) && isDeepStrictEqual(retained.assignment.inherited,spec.inherited) &&
+        isDeepStrictEqual(retained.assignment.reviewScope,spec.reviewScope) && spec.item.evidence?.length;
+      if (!resumeVerification || spec.inherited) copyControls(worktree,controls);
+      let startControls = readControls(worktree,controls);
       let start = git(work,'rev-parse','HEAD');
       const verify = spec.item.evidence?.length ? (dir,prior) => verifyCandidate(root,spec,work,dir,timeout,prior,verifierEnvironment(queue.settings.config)) : undefined;
       if (resumeVerification) {
@@ -227,15 +266,17 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
           resumeStatus:retained.resumeStatus,status:evidence.remaining.length ? 'pending' : retained.resumeStatus,
           ...(evidence.remaining.length && {reason:'Awaiting evidence: '+evidence.remaining.join(', ')})});
         if (evidence.failure) {
-          copyControls(project,work,queue.settings);
-          start = git(work,'rev-parse','HEAD');
-          Object.assign(entry,await reviewItem(work,common,itemHistory,claim.item,maxRepairs,spec,verify,evidence));
+          checkWorktree(worktree,branch,start,startControls);
+          if (!spec.inherited) {
+            copyControls(worktree,controls);
+            start = git(work,'rev-parse','HEAD');
+            startControls = readControls(worktree,controls);
+          }
+          Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,claim.item,maxRepairs,spec,verify,evidence));
         }
-      } else Object.assign(entry,await reviewItem(work,common,itemHistory,claim.item,maxRepairs,spec,verify));
+      } else Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,claim.item,maxRepairs,spec,verify));
       if (entry.status === 'blocked') throw Error(entry.reason);
-      if (git(work,'symbolic-ref','--short','HEAD') !== branch || git(work,'rev-parse','HEAD') !== start ||
-          git(work,'diff','--cached','--name-only')) throw Error('Worker changed its assigned branch, HEAD or index');
-      if (git(work,'diff','--name-only','HEAD','--',relative(project,queue.settings.configPath),relative(project,queue.settings.goalsPath))) throw Error('Queue controls changed during the assigned implementation');
+      checkWorktree(worktree,branch,start,startControls);
       if (entry.changed.length) {
         git(work,'--literal-pathspecs','add','-A','--',...entry.changed);
         if (!git(work,'diff','--cached','--name-only')) throw Error('Verified edits produced no committable change');
@@ -244,7 +285,7 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
       if (git(worktree,'status','--porcelain=v1','--untracked-files=all')) throw Error('Worker left changes outside the verified candidate. Inspect its retained worktree.');
       entry.candidate = git(work,'rev-parse','HEAD');
       const current = projectSettings(project);
-      const changedAssignment = !isDeepStrictEqual(assignment(current,claim.item.id),spec);
+      const changedAssignment = !isDeepStrictEqual(assignment(current,claim.item.id,repository),spec);
       if (changedAssignment || entry.status === 'pending') {
         entry.resumeStatus ??= entry.status === 'pending' ? 'implemented' : entry.status;
         entry.status = 'pending';

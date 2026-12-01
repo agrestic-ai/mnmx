@@ -64,6 +64,7 @@ The guidance must establish this workflow:
 - Use the project's existing harness and commands when present. Distinguish mnmx engine
   read/check/submit from the separate @mnmx/harness reconstruction runner.
 - For initialized projects with mnmx/loop.json, use mnmx loop for concurrent workers and mnmx loop --status to inspect their claims and branches.
+- For an initialized subproject, use mnmx project show to read inherited direction alongside its local outcome. Use mnmx project tree to inspect the department or campaign that owns the work.
 - If a custom worker uses a project queue, direct manual and scheduled workers to run mnmx
   claim-next GOAL against the shared store before dispatch. Start work only on claimed.
   Complete the assigned item using its original ID and acquisition token.
