@@ -15,6 +15,12 @@ async function execute([command, ...args]) {
   if (!command || ['--help', '-h'].includes(command)) {
     return {result: {commands: harnessCommands, notes: harnessNotes}, text: help};
   }
+  if (command === 'supervisor') {
+    if (args.length !== 3 || args[0] !== 'run') throw Error('Expected supervisor run CONFIG REQUEST');
+    const {researchAttempt} = await import('./research-supervisor.mjs');
+    const result = await researchAttempt(read(args[1]), read(args[2]));
+    return {result, exitCode: result.status === 'completed' ? 0 : 1};
+  }
   if (command === 'token-budget') {
     if (args.length !== 1) throw Error('Expected token-budget FILE or token-budget -');
     const {readFileSync} = await import('node:fs');

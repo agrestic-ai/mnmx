@@ -1067,3 +1067,33 @@ A successful command can return `allowed: false`. For settlement, omit
 estimate once. Retain an estimate for missing usage. Actual usage may exceed a
 reservation. The project owns reservations, UTC rollover, provider backoff,
 and reconciliation. One USD is 1,000,000,000 nanodollars.
+
+## Supervise a research job
+
+Run `mnmx-harness supervisor run CONFIG REQUEST` from the existing queue worker.
+The command launches one read-only, ChatGPT-authenticated Luna session for a
+stable job key and stage. The application schedules work, validates source
+evidence and commits its domain result. Keep the frozen request in the queue
+until ingestion finishes, and reuse its key after restart.
+
+CONFIG specifies absolute paths `root` (private durable storage), `codex` and
+`ledger`, plus positive integers `dailyLimitNanoUsd` and `timeoutMs`.
+REQUEST supplies `key`, `stage`, `prompt`, `projectedUsage` (as in token-budget)
+and `search` (live, cached or disabled). Optional fields are `domains` (required
+for cached search), `schema` (Codex JSON output schema), and `reasoning`
+(low by default). Ask for a JSON answer.
+
+The ledger executable receives a single argument, reserve or settle. Read one
+JSON object on stdin with key, stage, attempt directory, model, daily limit,
+status, token usage and estimatedNanoUsd. Atomically reserve within the UTC-day
+budget and return {"allowed":true} or {"allowed":false}. Settle using the
+original day and return {"ok":true}. Hooks must be idempotent by attempt, even
+if acknowledgement is interrupted. A usage_unknown settlement retains the
+reservation estimate. Pass caller-specific accounting policy through the ledger.
+
+A completed result names the raw Codex events, JSON answer and metered usage.
+Reopening the key verifies the retained files and returns the same receipt.
+A different request under the same key is rejected. After an interrupted
+launch MNMX can recover a retained completed turn. An ambiguous launch keeps
+its evidence and never automatically launches a second Codex call for that key.
+A blocked or denied result exits 1. Caller-level retries must retain the key.

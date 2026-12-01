@@ -10,7 +10,7 @@ export function argv(template, values) {
   return template.map(x => Object.entries(values).reduce((s, [k, v]) => s.replaceAll('{'+k+'}', v), x));
 }
 
-export async function execute(command, {cwd, dir, timeoutMs, input = '', observe, env = {}}) {
+export async function execute(command, {cwd, dir, timeoutMs, input = '', observe, env = {}, inheritEnv = true}) {
   if (abortRequested()) throw Error('Run aborted');
   const stdoutChunks = [], stderrChunks = [];
   const stdoutPath = join(dir, 'stdout.log'), stderrPath = join(dir, 'stderr.log');
@@ -28,7 +28,7 @@ export async function execute(command, {cwd, dir, timeoutMs, input = '', observe
   activeInvocation(dir);
   const result = await new Promise(done => {
     const child = spawn(command[0], command.slice(1), {cwd, stdio:['pipe','pipe','pipe'],
-      env: {...process.env, ...env, npm_config_update_notifier: 'false'}, detached: process.platform !== 'win32'});
+      env: {...(inheritEnv ? process.env : {}), ...env, npm_config_update_notifier: 'false'}, detached: process.platform !== 'win32'});
     let error = null, dirty = false;
     function stop(reason) {
       error ??= reason;

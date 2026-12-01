@@ -1,6 +1,7 @@
 /** Shared by terminal help and the hosted command reference. */
 export const harnessCommands = [
   {usage: '--json COMMAND [arguments] | --json -', description: 'Stream versioned JSON Lines events on stdout. Pass a command directly or use - to read one JSON object with an args array from stdin.'},
+  {usage: 'supervisor run CONFIG REQUEST', description: 'Reserve, run or replay one keyed Luna research stage and settle its measured usage.'},
   {usage: 'token-budget FILE|-', description: 'Estimate Luna token usage in USD and evaluate a daily reservation against a project ledger snapshot.'},
   {usage: 'feedback submit FILE [--project DIR]', description: 'Record a versioned user or harness observation in the receiving project.'},
   {usage: 'feedback from-run RUN --version OBSERVED [--project DIR]', description: 'Generate feedback from the final attempt of a completed harness run.'},
