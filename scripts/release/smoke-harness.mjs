@@ -35,6 +35,11 @@ try {
   assert.equal(doctor.smoke,'no-action');
   assert.deepEqual(Object.keys(doctor.files),['package.json']);
   assert.match(doctor.engineRevision,/^[a-f0-9]{64}$/);
+  const scheduled = JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop','start','review.json','--supervised','--key','release-smoke'],consumer));
+  const diagnosis = JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop','doctor','--run',scheduled.run],consumer));
+  assert.equal(diagnosis.token,scheduled.token);
+  const continuation = JSON.parse(run(npm,['exec','--offline','--no','--','mnmx','loop','continue',scheduled.run],consumer));
+  assert.equal(continuation.token,scheduled.token);
   const installed = join(consumer,'node_modules/@mnmx/harness');
   const pkg = JSON.parse(readFileSync(join(installed,'package.json')));
   assert.equal(pkg.name,'@mnmx/harness');

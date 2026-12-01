@@ -14,7 +14,8 @@ import {loadCritique} from './critique.mjs';
 import {criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
 import {snapshotProject} from './critique-project.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
-import {argv} from './process.mjs';
+import {argv,execute} from './process.mjs';
+import {diagnoseRun} from './run-doctor.mjs';
 import {hash,lock, manifest, read, save, verify} from './storage.mjs';
 
 function persist(state) {
@@ -73,7 +74,7 @@ function handoff(s) {
   const writable = ['implementation','repair'].includes(s.stage);
   const instructions = {
     review:'Inspect the snapshot and cite exact excerpts or capture hashes. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
-    plan:'Name one contract, one testable claim and the available evidence IDs for each action. If evidence is missing, return acquire with one source, date range and allowance and leave both action lists empty. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.',
+    plan:'Name one contract, one testable claim and the available evidence IDs for each action. If evidence is missing, return acquire with one source, date range and request allowance (zero for retained evidence) and leave both action lists empty. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.',
     'goal-decision':'Choose a proposed goal revision and its affected goal IDs, or defer it with a reason.',
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
     repair:'Use the previous check evidence to repair the candidate within the selected action.',
@@ -96,7 +97,7 @@ function finish(s, status, reason) {
     observedLive:[], unresolved:[...s.reviews.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c => c.unverified ? [c.unverified] : [])),
       ...(status === 'implemented' && !s.verification?.results.length ? ['No independent verification command or replay case was configured.'] : []),
       ...(reason ? [reason] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => status !== 'implemented' || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(status==='implemented' && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
-  s.report.receipt = {candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []),
+  s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []),
     verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
     claims:[...s.reviews.flatMap(r=>r.assessments ?? []),...(s.verification?.results ?? []).flatMap(r=>(r.assertions ?? []).map(a=>({claim:a.key,status:a.passed?'passed':'failed',verifier:r.id,output:r.stdout}))),
       ...Object.values(s.captures ?? {}).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id})),
@@ -161,6 +162,25 @@ export async function startSupervised(path, options = {}) {
   const c = checkedConfig(path,settings,project);
   const root = join(project,'.mnmx','supervised');
   mkdirSync(root,{recursive:true});
+  if (options.key === undefined) return createRun(path, settings, project, c, root, options);
+  if (typeof options.key !== 'string' || !options.key.trim()) throw Error('Expected a scheduling key');
+  const slot = join(root,'schedules',hashOf([path,options.key]));
+  mkdirSync(slot,{recursive:true});
+  const unlockSlot = lock(slot);
+  try {
+    const pointer = join(slot,'run.json');
+    const identity = {key:options.key,profile:path,goal:options.goal ?? null,retry:options.retry ? realpathSync(options.retry) : null};
+    if (existsSync(pointer)) {
+      const saved = read(pointer);
+      if (!isDeepStrictEqual(saved.identity,identity)) throw Error('Scheduling key already used with different inputs');
+      return await supervisedAction(saved.run);
+    }
+    return await createRun(path, settings, project, c, root, options, run => save(pointer,{identity,run}));
+  } finally { unlockSlot(); }
+
+}
+
+async function createRun(path, settings, project, c, root, options, register) {
   const run = realpathSync(mkdtempSync(join(root,'run-')));
   const release = lock(run);
   try {
@@ -176,6 +196,7 @@ export async function startSupervised(path, options = {}) {
     mkdirSync(scratch);
     const environment = Object.fromEntries(c.scratchEnv.map(key=>[key,scratch]));
     const s = {...c,run,project,path,goals,files,modes,revision,environment,deadline:Date.now()+c.elapsedMs,sessions:0,repairs:0,reviews:[],answers:[]};
+    if (options.key !== undefined) s.scheduledBy = process.env.CODEX_THREAD_ID;
     s.claimPlans = true;
     s.stageUsage = [];
     s.maintenance = settings.eligible.some(g=>g.id === maintainProjectGoals().id && g.state === 'active');
@@ -187,9 +208,16 @@ export async function startSupervised(path, options = {}) {
     }
     makeView(s);
     save(join(run,'manifest.json'),{project,revision,files,modes,environment,candidate:join(run,'candidate'),verificationRoot:run});
-    if (!goals.length) return finish(s,'blocked','Goal investigation limit reached');
-    if (c.replayCases.length) s.baselineReplay = await verifyCopy(s,baseline,run,true,s.deadline);
-    return await transition(s,'review');
+    if (goals.length && c.replayCases.length) s.baselineReplay = await verifyCopy(s,baseline,run,true,s.deadline);
+    Object.assign(s,{stage:'review',token:randomUUID(),status:'ready',scheduleKey:options.key});
+    if (!goals.length) {
+      const result = finish(s,'blocked','Goal investigation limit reached');
+      register?.(run);
+      return result;
+    }
+    persist(s);
+    register?.(run); // Publish the run before making its first reservation.
+    return await admit(s);
   } finally { release(); }
 }
 
@@ -344,6 +372,63 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
   } finally { release(); }
 }
 
+function recordStageError(run, error) {
+  const state = read(join(run,'state.json'));
+  if (state.status !== 'pending') return;
+  const temp = join(run,randomUUID()+'.tmp');
+  writeFileSync(temp,JSON.stringify({reason:error.message,at:new Date().toISOString()}));
+  renameSync(temp,join(run,'stages',state.token+'-error.json'));
+}
+
+// Each invocation is journaled before starting the driver. A restart may reuse a
+// successful response, but must never pay for an ambiguous invocation twice.
+async function continueSupervised(path, driverPath) {
+  const run = realpathSync(path);
+  const driver = driverPath === undefined ? null : realpathSync(driverPath);
+  const release = lock(run);
+  try {
+    const s = read(join(run,'state.json'));
+    if (s.run !== run) throw Error('Run identity mismatch');
+    if (s.status === 'awaiting-capture' && Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+    let step = ['ready','waiting','pending'].includes(s.status) ? await admit(s) : handoff(s);
+    while (step.status === 'pending') {
+      const stageFile = join(run,'stages',step.token+'.json');
+      const answerFile = join(run,'stages',step.token+'-answer.json');
+      const attempt = join(run,'stages',step.token+'-driver');
+      const recorded = join(run,'stages',step.token+'-response.json');
+      let answer;
+      if (existsSync(recorded)) {
+        answer = read(recorded);
+      } else if (existsSync(answerFile)) {
+        answer = read(answerFile);
+      } else if (existsSync(attempt)) {
+        const exitFile = join(attempt,'exit.json');
+        const exit = existsSync(exitFile) ? read(exitFile) : null;
+        if (!exit || exit.code !== 0 || exit.error) {
+          throw Error('Previous stage driver has no successful exit. Inspect '+attempt+' and supply a corrected answer for '+step.token);
+        }
+        answer = JSON.parse(readFileSync(join(attempt,'stdout.log'),'utf8'));
+      } else if (driver) {
+        const timeoutMs = Math.min(s.commandTimeoutMs,s.deadline-Date.now());
+        if (timeoutMs <= 0) return finish(s,'blocked','Elapsed time limit reached');
+        mkdirSync(attempt);
+        const output = await execute([driver,stageFile],{cwd:step.workspace,env:s.environment,dir:attempt,timeoutMs});
+        answer = JSON.parse(output);
+      } else {
+        return {...step,answerFile};
+      }
+      // The public respond command accepts replays. A stage driver must answer
+      // this particular handoff or it could keep replaying an earlier answer.
+      if (answer?.requestHash !== step.token) throw Error('Expected the current handoff token at '+stageFile);
+      step = await respond(s,answer);
+    }
+    return step;
+  } catch (error) {
+    recordStageError(run,error);
+    throw error;
+  } finally { release(); }
+}
+
 export async function supervisedAction(run, response, usage) {
   run = realpathSync(run);
   const release = lock(run);
@@ -359,7 +444,8 @@ export async function supervisedAction(run, response, usage) {
         entry.tokens = usage;
         entry.source = 'caller';
       }
-      return await respond(s,response);
+      try { return await respond(s,response); }
+      catch (error) { recordStageError(run,error); throw error; }
     }
     return ['ready','waiting','pending'].includes(s.status) ? await admit(s) : handoff(s);
   } finally { release(); }
@@ -477,9 +563,16 @@ function resolveExecutable(exe,cwd) {
 
 export async function supervisedCommand([action,...args]) {
   const {positionals,values} = parseArgs({args,allowPositionals:true,options:{
-    usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},live:{type:'boolean'},
+    run:{type:'string'},key:{type:'string'},driver:{type:'string'},usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},live:{type:'boolean'},
   }});
   const [path] = positionals;
+  if (values.run !== undefined) {
+    if (action !== 'doctor' || positionals.length || Object.keys(values).length !== 1) throw Error('Expected loop doctor --run RUN');
+    return diagnoseRun(values.run);
+  }
+  if (values.key !== undefined && (action !== 'start' || !values.supervised)) throw Error('--key requires loop start --supervised');
+  if (values.driver !== undefined && action !== 'continue') throw Error('--driver requires loop continue');
+  if (action === 'continue' && positionals.length === 1) return continueSupervised(path,values.driver);
   if (action === 'series' && path) return seriesReport(positionals,values.live);
   if (action === 'link-outcome' && positionals.length === 3 && values.config) {
     const run = realpathSync(path), release = lock(run);

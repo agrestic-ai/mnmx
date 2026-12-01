@@ -57,7 +57,7 @@ async function execute(args: string[]): Promise<CommandResult> {
     }
     if(args[0]==='jobs') return {result:await harness.jobsCommand(args.slice(1))};
     if(args[0]==='loop'){
-      if(['start','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor'].includes(args[1] ?? '')){
+      if(['start','continue','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor'].includes(args[1] ?? '')){
         if(typeof harness.supervisedCommand!=='function') throw Error('Install the engine and harness from the same revision to run supervised loops.');
         const result = await harness.supervisedCommand(args.slice(1));
         return {result,exitCode:result.ok === false || result.status === 'blocked' ? 1 : 0};

@@ -1,0 +1,89 @@
+// Inspect saved evidence only. Calling loop next can admit a stage or close an
+// expired run, so it is an operator action rather than a diagnostic read.
+import {existsSync, realpathSync} from 'node:fs';
+import {join} from 'node:path';
+import {hostname} from 'node:os';
+import {alive, read} from './storage.mjs';
+
+function optional(path) {
+  return existsSync(path) ? read(path) : null;
+}
+
+function supervised(run, s, receipt) {
+  if (s.run !== run) throw Error('Run identity mismatch');
+  const stages = join(run,'stages');
+  const lastAccepted = s.stageUsage?.findLast(entry => existsSync(join(stages,entry.token+'-response.json')));
+  const result = {run,kind:'supervised',status:s.status,stage:s.stage,reason:s.reason ?? null,
+    lastAcceptedStage:lastAccepted?.stage ?? null, scheduleKey:s.scheduleKey ?? null,
+    deadline:new Date(s.deadline).toISOString(),remainingSessions:Math.max(0,s.maxSessions-s.sessions),
+    nextEligibleAt:s.nextEligibleAt ?? null, candidate:s.submitted ?? (existsSync(join(run,'candidate')) ? join(run,'candidate') : null),
+    independentTest:receipt?.independentTest ?? 'unknown', checks:receipt?.checks ?? [], receipt:receipt ? join(run,'receipt.json') : null};
+  if (['ready','pending','waiting','awaiting-capture'].includes(s.status) && Date.now() >= s.deadline) {
+    return {...result,reason:'Elapsed time limit reached',owner:'scheduler',action:'Record expiry and use a linked retry when eligible.',args:['loop','continue',run]};
+  }
+  if (s.status === 'pending') {
+    const driver = join(stages,s.token+'-driver');
+    const exit = optional(join(driver,'exit.json'));
+    const request = join(stages,s.token+'.json');
+    const failure = optional(join(stages,s.token+'-error.json'));
+    return {...result,owner:'stage driver',reason:failure?.reason ?? result.reason,token:s.token,request,workspace:join(run,['implementation','repair'].includes(s.stage)?'candidate':'inspection'),
+      driverExit:exit?.code ?? null, driverEvidence:existsSync(driver)?driver:null,
+      answerFile:join(stages,s.token+'-answer.json'),
+      action:'Answer the issued handoff in its workspace and continue the same run.',args:['loop','continue',run]};
+  }
+  if (s.status === 'awaiting-capture') return captureAdvice(result,s.captureRequest,run);
+  if (s.status === 'waiting' || s.status === 'ready') {
+    return {...result,owner:'scheduler',action:'Continue this run at eligibility.',args:['loop','continue',run]};
+  }
+  if (s.status === 'blocked') {
+    if (s.candidateDigest && s.verification?.results?.length) return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:['recheck',run]};
+    return {...result,owner:'scheduler',action:'Inspect the blocking reason and link a retry within the original limits.',
+      args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};
+  }
+  return {...result,owner:null,action:s.report?'Read the terminal receipt.':'Inspect the retained state.'};
+}
+
+function captureAdvice(result, request, reviewRun) {
+  return {...result,owner:'evidence coordinator',captureRequest:request,
+    action:request.allowance === 0 ? 'Supply a retained artifact and a receipt recording zero external requests.' : 'Supply the requested artifact and its usage receipt.',
+    args:['loop','supply-data',reviewRun,'--from','<receipt.json>','--file','<capture>']};
+}
+
+export function diagnoseRun(path) {
+  const run = realpathSync(path);
+  const state = optional(join(run,'state.json'));
+  const receipt = optional(join(run,'receipt.json'));
+  if (state) {
+    const diagnosis = supervised(run,state,receipt);
+    const lock = optional(join(run,'.lock','owner.json'));
+    if (lock && (lock.host !== hostname() || alive(lock.pid))) {
+      return {...diagnosis,activeOwner:{host:lock.host,pid:lock.pid},action:'Wait for the current run owner before continuing.',args:null};
+    }
+    return diagnosis;
+  }
+  const report = optional(join(run,'result.json'));
+  const turn = report?.turns?.at(-1);
+  const request = optional(join(run,'capture-request.json'))?.request ?? turn?.captureRequest;
+  if (!report && !receipt && !request) {
+    const owner = optional(join(run,'owner.json')) ?? optional(join(run,'.lock','owner.json'));
+    if (!owner) throw Error('No saved MNMX run state or receipt at '+run);
+    const status = owner.host !== hostname() ? 'unknown' : alive(owner.pid) ? 'running' : 'interrupted';
+    return {run,status,owner,action:'Check the recorded process before retrying.'};
+  }
+  const review = !report && (optional(join(run,'review.json')) ?? optional(join(run,'plan.json')));
+  const verdict = receipt?.rechecks?.findLast(entry => entry.turn === turn?.turn);
+  const result = {run,kind:report?'loop':'review',status:verdict?.status ?? report?.status ?? receipt?.status ?? 'reviewed',
+    nextEligibleAt:review?.nextEligibleAt ?? null,candidate:turn?.receipt?.candidate ?? null, ...(verdict && {originalStatus:report.status}),
+    stage:turn?.status ?? receipt?.usage?.stages?.at(-1)?.stage ?? null,reason:turn?.reason ?? receipt?.reason ?? null,
+    receipt:receipt ? join(run,'receipt.json') : null, independentTest:turn?.receipt?.independentTest ?? receipt?.independentTest ?? 'unknown'};
+  const reviewRun = turn?.critique ?? run;
+  if (request && !existsSync(join(reviewRun,'capture-delivery.json'))) return captureAdvice(result,request,reviewRun);
+  if (request) return {...result,status:'capture-supplied',owner:'scheduler',action:'Use the delivered capture on the next eligible review.',delivery:join(reviewRun,'capture-delivery.json')};
+  const response = join(reviewRun,'plan','response.json');
+  if (result.status === 'blocked' && result.reason?.includes('positive request allowance') && optional(response)?.acquire?.allowance === 0) {
+    return {...result,owner:'harness',evidence:response,action:'Use a revision with zero-request captures and stage the retained evidence for the next eligible run.'};
+  }
+  if (verdict?.status === 'verified') return {...result,owner:null,independentTest:'passed',action:'Read the appended verification receipt.'};
+  if (turn?.receipt?.candidateDigest && turn.status==='blocked') return {...result,owner:'project verifier',action:'Inspect the saved check output and recheck the sealed candidate.',args:['recheck',run,'--turn',String(turn.turn)]};
+  return {...result,owner:result.status==='blocked'?'project operator':null,action:result.reason ?? 'Inspect the saved run receipt.'};
+}

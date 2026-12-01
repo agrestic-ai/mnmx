@@ -930,6 +930,38 @@ mnmx loop respond RUN --from answer.json
 
 Use project-relative source paths. Explicitly included files may be Git-ignored. Without a candidate manifest, the harness can reuse an existing review scope with an include list or snapshot the tracked working files in a Git project. For an existing profile in a conventional location such as `review.json` or `mnmx/loop.json`, run `mnmx loop start --supervised` from the project root. Source selection and scratch variables isolate the files supplied to trusted commands. Commands execute with the caller's OS permissions. Configure the application to use the scratch directory and a local provider stub for offline replay. Assertions compare named top-level JSON values by deep equality, including arrays. The harness pins the retained input bytes for both runs. A replay command may use `{baseline}` for a frozen observer script and `{workspace}` for the application version under test. An expectation of zero provider calls requires the application runner to measure and emit that count.
 
+### Scheduled continuation
+
+Use the same project, profile and scheduling key for every wake of one admitted job.
+For example, a scheduler can supply its daily ledger slot to
+`mnmx loop start review.json --supervised --key "$slot"`. Repeating the command
+returns the same run, including a terminal result. Save the returned run directory
+before handling a stage. A new key starts a new run subject to the configured limits.
+
+`mnmx loop continue RUN` consumes any answers saved at the handoff's `answerFile`
+and returns the next handoff or result. Write each answer atomically and include
+the current request token. The current scheduled session can provide the answers
+without starting another model session. For an unattended project with an existing
+stage handler, use `mnmx loop continue RUN --driver /absolute/path/to/handler`.
+MNMX calls the executable with the saved handoff JSON path, in the issued workspace
+with its scratch environment. The handler prints one response JSON object to stdout.
+Budget any model calls inside the handler through the project's normal admission
+policy. The harness enforces the run's session count, command timeout and deadline.
+
+The driver advances until completion, a pacing wait, or an evidence request.
+At a wait, resume at the returned eligibility time. For a retained artifact, request
+a capture with allowance zero and deliver it with `requestsUsed: 0` and its usage
+receipt. The coordinator can resume the same supervised run after supplying it.
+Each stage invocation keeps its stdout and exit record. Restarting reuses a successful
+answer. If a driver exits unsuccessfully or its exit is unknown, inspect the
+invocation and supply the answer for that token before continuing.
+
+Run `mnmx loop doctor --run RUN` when a scheduled job exits with work outstanding.
+It reads the saved stage, rejected answer or verification evidence, remaining session
+allowance, deadline and next action. It accepts supervised, standalone review and
+loop result directories. For a scheduled success, record the run's terminal verdict,
+independent verification, and scheduler identity alongside the application's ledger.
+
 ### Pacing and series reports
 
 `budget` bounds investigations in a critique. `limits.goals`, `limits.sessions`, `maxRepairs` and `limits.elapsedMs` let operators bound investigations, stage starts, repair attempts and elapsed time separately. A supervised handoff consumes one stage slot. Re-reading the same handoff is free. For autonomous loops, checks run before adapter launches, including selection, synthesis, goal decisions, implementation and repair. Parallel queue workers in one invocation share configured limits.

@@ -357,7 +357,7 @@ test('a native-style acquisition plan can cite its coordinator delivery on the n
       if (capture) result.evidence=[{artifactId:capture.id,observation:'Hourly rows'}];
     }
     if (req.kind==='critique-plan') {
-      result.acquire=capture ? null : {source:'forecast',start:'2026-01-01',end:'2026-01-02',allowance:1};
+      result.acquire=capture ? null : {source:'forecast',start:'2026-01-01',end:'2026-01-02',allowance:0};
       if (!capture) result.plan=[];
       else Object.assign(result.plan[0],{contract:'Race',claim:'Five hourly rows',evidenceIds:[capture.id]});
     }
@@ -365,7 +365,7 @@ test('a native-style acquisition plan can cite its coordinator delivery on the n
   const first = await critique(f.config);
   assert.equal(first.status,'awaiting-capture');
   const delivery = join(f.root,'delivery.json');
-  writeFileSync(delivery,JSON.stringify({requestId:first.captureRequest.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:1,usageReceipt:'ledger-1'}));
+  writeFileSync(delivery,JSON.stringify({requestId:first.captureRequest.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:0,usageReceipt:'retained-only'}));
   const delivered = JSON.parse(execFileSync(process.execPath,[cli,'loop','supply-data',first.run,'--from',delivery,'--file',join(f.project,'setup.md')]));
   const second = await critique(f.config);
   assert.deepEqual(second.plan[0].evidenceIds,[delivered.id]);
