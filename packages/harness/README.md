@@ -1097,3 +1097,8 @@ A different request under the same key is rejected. After an interrupted
 launch MNMX can recover a retained completed turn. An ambiguous launch keeps
 its evidence and never automatically launches a second Codex call for that key.
 A blocked or denied result exits 1. Caller-level retries must retain the key.
+
+For an explicit no-reasoning stage use `"reasoning":"none"`. To erase retained
+research content after settlement, run `mnmx-harness supervisor redact CONFIG KEYFILE`.
+The key file supplies key and stage. A permanent tombstone prevents redispatch.
+Apply project redactions to external ledger, queue and ingestion copies separately.

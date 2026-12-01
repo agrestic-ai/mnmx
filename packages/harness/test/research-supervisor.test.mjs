@@ -60,3 +60,13 @@ test('budget refusal leaves no invocation; a later admission can use the same ke
   writeFileSync(r.answerPath,'{}');
   assert.throws(run);
 });
+
+test('redaction erases the answer and events and tombstones the attempt',t=>{
+  const {run,root,request,log}=fixture(t);
+  const first=run();
+  execFileSync(process.execPath,[cli,'supervisor','redact',join(root,'config.json'),request]);
+  assert.equal(existsSync(first.eventsPath),false);
+  assert.equal(existsSync(first.answerPath),false);
+  assert.throws(run,e=>JSON.parse(e.stdout).status==='redacted');
+  assert.equal(readFileSync(log,'utf8'),'reserve\nlaunch\nsettle\n');
+});

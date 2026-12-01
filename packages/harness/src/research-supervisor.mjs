@@ -1,4 +1,4 @@
-import {existsSync, mkdirSync, readFileSync, statSync, unlinkSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, statSync, unlinkSync, rmSync} from 'node:fs';
 import {isAbsolute, join} from 'node:path';
 import {hostname} from 'node:os';
 import {execFileSync} from 'node:child_process';
@@ -55,7 +55,7 @@ export async function researchAttempt(config, job) {
   for (const name of ['dailyLimitNanoUsd','timeoutMs'])
     if (!Number.isSafeInteger(config[name]) || config[name] < 1) throw Error('Invalid '+name);
   if (![job.key,job.stage,job.prompt].every(v=>typeof v === 'string' && v.trim())) throw Error('Missing job key, stage or prompt');
-  if (!['disabled','cached','live'].includes(job.search) || !['low','medium','high'].includes(job.reasoning ?? 'low'))
+  if (!['disabled','cached','live'].includes(job.search) || !['none','low','medium','high'].includes(job.reasoning ?? 'low'))
     throw Error('Invalid research policy');
   if (job.domains !== undefined && (!Array.isArray(job.domains) || job.domains.some(d=>typeof d !== 'string' || !/^[a-z0-9.-]+$/i.test(d)))) throw Error('Invalid allowed domains');
   if (job.search === 'cached' && !job.domains?.length) throw Error('Cached research requires allowed domains');
@@ -66,6 +66,7 @@ export async function researchAttempt(config, job) {
   const unlock = lock(dir);
   try {
     const path = name => join(dir,name);
+    if (existsSync(path('redacted.json'))) return {status:'redacted',attempt:dir,replayed:true};
     const digest = fingerprint({job,model});
     if (!existsSync(path('request.json'))) save(path('request.json'),{digest,key:job.key,stage:job.stage});
     if (read(path('request.json')).digest !== digest) throw Error('Research key already bound to different input');
@@ -124,5 +125,21 @@ export async function researchAttempt(config, job) {
       throw Error('Research settlement unconfirmed; retry with the same key');
     save(path('receipt.json'),receipt);
     return {...receipt,replayed};
+  } finally { unlock(); }
+}
+
+// Keep the keyed directory and a tombstone so a replay cannot re-create erased evidence.
+export function redactResearch(config, {key,stage}) {
+  if (!isAbsolute(config.root) || ![key,stage].every(v=>typeof v === 'string' && v.trim()))
+    throw Error('Expected research root, key and stage');
+  const dir = join(config.root,hash(JSON.stringify([stage,key])));
+  const unlock = lock(dir);
+  try {
+    if (!existsSync(join(dir,'receipt.json')) && !existsSync(join(dir,'redacted.json')))
+      throw Error('Settle the research attempt before redaction');
+    if (!existsSync(join(dir,'redacted.json'))) save(join(dir,'redacted.json'),{at:new Date().toISOString()});
+    for (const name of ['stdout.log','stderr.log','answer.json','workspace','schema.json','receipt.json','invocation.json','request.json','admission.json'])
+      rmSync(join(dir,name),{force:true,recursive:true});
+    return {status:'redacted',attempt:dir};
   } finally { unlock(); }
 }

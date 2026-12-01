@@ -16,8 +16,9 @@ async function execute([command, ...args]) {
     return {result: {commands: harnessCommands, notes: harnessNotes}, text: help};
   }
   if (command === 'supervisor') {
-    if (args.length !== 3 || args[0] !== 'run') throw Error('Expected supervisor run CONFIG REQUEST');
-    const {researchAttempt} = await import('./research-supervisor.mjs');
+    if (args.length !== 3 || !['run','redact'].includes(args[0])) throw Error('Expected supervisor run|redact CONFIG REQUEST');
+    const {researchAttempt,redactResearch} = await import('./research-supervisor.mjs');
+    if (args[0] === 'redact') return {result:redactResearch(read(args[1]),read(args[2]))};
     const result = await researchAttempt(read(args[1]), read(args[2]));
     return {result, exitCode: result.status === 'completed' ? 0 : 1};
   }
