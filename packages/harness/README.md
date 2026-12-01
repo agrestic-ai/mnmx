@@ -1040,3 +1040,30 @@ mnmx-harness feedback triage ./game/critique.json --version demo-4 --project ./g
 To send feedback between checkouts, transfer the JSON from the producer’s submit or from-run command and pass it to feedback submit in the upstream checkout. Replaying an identical submission returns the same ID. For a completed harness run, `from-run` captures the final candidate fingerprint, review, and check failures. Its version argument identifies the receiving project's version used in that run.
 
 Triage is an explicit agent invocation outside the build and repair loop. It reads a snapshot of the project and its configured goals using `agents.reviewer` by default. Set `agents.feedbackConsumer` in the same config to select another adapter. Each decision records the observed and current versions, project fingerprint, and rationale. When the desired behavior is missing from the goals, the consumer can propose revised wording. When an existing active goal already covers the behavior, it can choose `queue-work` and supply a verifiable expected outcome. The decision returns the work item with its goal, feedback ID, and versions. Initialized projects expose it to `mnmx claim-next project.queue` and `mnmx loop` after configured items, subject to the same dependency and completion checks. Repeated triage of the same report for the same goal reuses the first item. The consumer can also keep the goals without queuing work, identify outdated feedback, or request more evidence. A proposal goes through the project's usual goal maintenance process. Submissions and decisions are retained in `.mnmx/feedback/`. Repeating triage on the same version, snapshot, and goals reuses the recorded decisions.
+
+## Estimate a Luna worker's daily budget
+
+Pass JSON on stdin to `mnmx-harness token-budget -`, or supply a JSON file.
+For example, the following discovery and extraction totals cost 5,730,960
+nanodollars ($0.00573096) at standard short-context rates.
+
+```json
+{"model":"gpt-6-luna","usage":{"inputTokens":110576,"cachedInputTokens":61696,"outputTokens":452},"budget":{"dailyLimitNanoUsd":500000000,"settledNanoUsd":0,"reservedNanoUsd":0}}
+```
+
+Input includes cached reads and any separately reported cache writes
+(`cacheWriteTokens`). Report explicit zero counts when measured.
+Use `context: "long"` for an identified long-context request. Estimate different
+pricing contexts separately. Aggregate job input cannot identify the context
+length of an individual request. The estimate uses the published standard
+[Luna API rates](https://developers.openai.com/api/docs/models/gpt-6-luna),
+excluding tools and tier surcharges. Signed-in Codex billing is separate.
+
+For admission, supply projected usage and the UTC day's settled and outstanding
+amounts inside the worker's existing ledger transaction. Reserve the returned
+`estimatedNanoUsd` under a unique attempt ID when `admission.allowed` is true.
+A successful command can return `allowed: false`. For settlement, omit
+`budget`, pass measured usage, and replace that reservation with the returned
+estimate once. Retain an estimate for missing usage. Actual usage may exceed a
+reservation. The project owns reservations, UTC rollover, provider backoff,
+and reconciliation. One USD is 1,000,000,000 nanodollars.
