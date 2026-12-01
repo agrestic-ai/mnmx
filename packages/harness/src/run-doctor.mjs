@@ -9,6 +9,12 @@ function optional(path) {
   return existsSync(path) ? read(path) : null;
 }
 
+export function runningDriver(attempt) {
+  if (existsSync(join(attempt,'exit.json'))) return null;
+  const child = optional(join(attempt,'process.json'));
+  return child && (child.host !== hostname() || alive(child.pid)) ? child : null;
+}
+
 function supervised(run, s, receipt) {
   if (s.run !== run) throw Error('Run identity mismatch');
   const stages = join(run,'stages');
@@ -25,6 +31,8 @@ function supervised(run, s, receipt) {
     const driver = join(stages,s.token+'-driver');
     const exit = optional(join(driver,'exit.json'));
     const request = join(stages,s.token+'.json');
+    const child = runningDriver(driver);
+    if (child) return {...result,owner:'stage driver',activeOwner:child,driverEvidence:driver,action:'Wait for the current stage driver to exit.'};
     const failure = optional(join(stages,s.token+'-error.json'));
     return {...result,owner:'stage driver',reason:failure?.reason ?? result.reason,token:s.token,request,workspace:join(run,['implementation','repair'].includes(s.stage)?'candidate':'inspection'),
       driverExit:exit?.code ?? null, driverEvidence:existsSync(driver)?driver:null,

@@ -15,7 +15,7 @@ import {criterionFields, goalDecision, implementation, responseContract, synthes
 import {snapshotProject} from './critique-project.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
 import {argv,execute} from './process.mjs';
-import {diagnoseRun} from './run-doctor.mjs';
+import {diagnoseRun,runningDriver} from './run-doctor.mjs';
 import {hash,lock, manifest, read, save, verify} from './storage.mjs';
 
 function persist(state) {
@@ -395,6 +395,7 @@ async function continueSupervised(path, driverPath) {
       const stageFile = join(run,'stages',step.token+'.json');
       const answerFile = join(run,'stages',step.token+'-answer.json');
       const attempt = join(run,'stages',step.token+'-driver');
+      if (runningDriver(attempt)) throw Error('Stage driver is still running: '+attempt);
       const recorded = join(run,'stages',step.token+'-response.json');
       let answer;
       if (existsSync(recorded)) {
@@ -436,6 +437,7 @@ export async function supervisedAction(run, response, usage) {
     const s = read(join(run,'state.json'));
     if (s.run !== run) throw Error('Run identity mismatch');
     if (response !== undefined) {
+      if (runningDriver(join(run,'stages',s.token+'-driver'))) throw Error('Stage driver is still running');
       if (usage !== undefined) {
         if (!['inputTokens','cachedInputTokens','outputTokens'].every(k=>Number.isSafeInteger(usage?.[k]) && usage[k]>=0) || usage.cachedInputTokens>usage.inputTokens) throw Error('Invalid stage usage');
         const entry = s.stageUsage?.find(u=>u.token===response.requestHash);

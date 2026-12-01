@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -171,7 +171,7 @@ test('doctor diagnoses older blocked local acquisitions without altering their r
   writeFileSync(join(run,'plan','response.json'),JSON.stringify({acquire:{source:'archive',allowance:0}}));
   const result = await supervisedCommand(['doctor','--run',run]);
   assert.equal(result.owner,'harness');
-  assert.equal(result.evidence,join(run,'plan','response.json'));
+  assert.equal(result.evidence,realpathSync(join(run,'plan','response.json')));
   assert.equal(readFileSync(receipt,'utf8'),original);
 });
 
