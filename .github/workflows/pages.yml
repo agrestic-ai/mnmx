@@ -45,8 +45,7 @@ jobs:
           fi
           node scripts/website/testbed-catalog.mjs
           npm run docs:build
-          mkdir public
-          cp -R website/docs website/explorer website/library website/index.html website/style.css website/icon.svg website/emperador-marble.jpg public/
+          node scripts/website/package-site.mjs public
           echo "publish=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         if: steps.catalog.outputs.publish == 'true'
