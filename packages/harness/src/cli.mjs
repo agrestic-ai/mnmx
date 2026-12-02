@@ -15,6 +15,19 @@ async function execute([command, ...args]) {
   if (!command || ['--help', '-h'].includes(command)) {
     return {result: {commands: harnessCommands, notes: harnessNotes}, text: help};
   }
+  if (command === 'supervisor') {
+    if (args.length !== 3 || !['run','redact'].includes(args[0])) throw Error('Expected supervisor run|redact CONFIG REQUEST');
+    const {researchAttempt,redactResearch} = await import('./research-supervisor.mjs');
+    if (args[0] === 'redact') return {result:redactResearch(read(args[1]),read(args[2]))};
+    const result = await researchAttempt(read(args[1]), read(args[2]));
+    return {result, exitCode: result.status === 'completed' ? 0 : 1};
+  }
+  if (command === 'token-budget') {
+    if (args.length !== 1) throw Error('Expected token-budget FILE or token-budget -');
+    const {readFileSync} = await import('node:fs');
+    const {tokenBudget} = await import('./token-budget.mjs');
+    return {result: tokenBudget(JSON.parse(readFileSync(args[0] === '-' ? 0 : args[0], 'utf8')))};
+  }
   if (command === 'feedback') {
     const {feedbackCommand} = await import('./feedback.mjs');
     return {result: await feedbackCommand(args)};

@@ -1042,3 +1042,65 @@ mnmx-harness feedback triage ./game/critique.json --version demo-4 --project ./g
 To send feedback between checkouts, transfer the JSON from the producer’s submit or from-run command and pass it to feedback submit in the upstream checkout. Replaying an identical submission returns the same ID. For a completed harness run, `from-run` captures the final candidate fingerprint, review, and check failures. Its version argument identifies the receiving project's version used in that run.
 
 Triage is an explicit agent invocation outside the build and repair loop. It reads a snapshot of the project and its configured goals using `agents.reviewer` by default. Set `agents.feedbackConsumer` in the same config to select another adapter. Each decision records the observed and current versions, project fingerprint, and rationale. When the desired behavior is missing from the goals, the consumer can propose revised wording. When an existing active goal already covers the behavior, it can choose `queue-work` and supply a verifiable expected outcome. The decision returns the work item with its goal, feedback ID, and versions. Initialized projects expose it to `mnmx claim-next project.queue` and `mnmx loop` after configured items, subject to the same dependency and completion checks. Repeated triage of the same report for the same goal reuses the first item. The consumer can also keep the goals without queuing work, identify outdated feedback, or request more evidence. A proposal goes through the project's usual goal maintenance process. Submissions and decisions are retained in `.mnmx/feedback/`. Repeating triage on the same version, snapshot, and goals reuses the recorded decisions.
+
+## Estimate a Luna worker's daily budget
+
+Pass JSON on stdin to `mnmx-harness token-budget -`, or supply a JSON file.
+For example, the following discovery and extraction totals cost 5,730,960
+nanodollars ($0.00573096) at standard short-context rates.
+
+```json
+{"model":"gpt-6-luna","usage":{"inputTokens":110576,"cachedInputTokens":61696,"outputTokens":452},"budget":{"dailyLimitNanoUsd":500000000,"settledNanoUsd":0,"reservedNanoUsd":0}}
+```
+
+Input includes cached reads and any separately reported cache writes
+(`cacheWriteTokens`). Report explicit zero counts when measured.
+Use `context: "long"` for an identified long-context request. Estimate different
+pricing contexts separately. Aggregate job input cannot identify the context
+length of an individual request. The estimate uses the published standard
+[Luna API rates](https://developers.openai.com/api/docs/models/gpt-6-luna),
+excluding tools and tier surcharges. Signed-in Codex billing is separate.
+
+For admission, supply projected usage and the UTC day's settled and outstanding
+amounts inside the worker's existing ledger transaction. Reserve the returned
+`estimatedNanoUsd` under a unique attempt ID when `admission.allowed` is true.
+A successful command can return `allowed: false`. For settlement, omit
+`budget`, pass measured usage, and replace that reservation with the returned
+estimate once. Retain an estimate for missing usage. Actual usage may exceed a
+reservation. The project owns reservations, UTC rollover, provider backoff,
+and reconciliation. One USD is 1,000,000,000 nanodollars.
+
+## Supervise a research job
+
+Run `mnmx-harness supervisor run CONFIG REQUEST` from the existing queue worker.
+The command launches one read-only, ChatGPT-authenticated Luna session for a
+stable job key and stage. The application schedules work, validates source
+evidence and commits its domain result. Keep the frozen request in the queue
+until ingestion finishes, and reuse its key after restart.
+
+CONFIG specifies absolute paths `root` (private durable storage), `codex` and
+`ledger`, plus positive integers `dailyLimitNanoUsd` and `timeoutMs`.
+REQUEST supplies `key`, `stage`, `prompt`, `projectedUsage` (as in token-budget)
+and `search` (live, cached or disabled). Optional fields are `domains` (required
+for cached search), `schema` (Codex JSON output schema), and `reasoning`
+(low by default). Ask for a JSON answer.
+
+The ledger executable receives a single argument, reserve or settle. Read one
+JSON object on stdin with key, stage, attempt directory, model, daily limit,
+status, token usage and estimatedNanoUsd. Atomically reserve within the UTC-day
+budget and return {"allowed":true} or {"allowed":false}. Settle using the
+original day and return {"ok":true}. Hooks must be idempotent by attempt, even
+if acknowledgement is interrupted. A usage_unknown settlement retains the
+reservation estimate. Pass caller-specific accounting policy through the ledger.
+
+A completed result names the raw Codex events, JSON answer and metered usage.
+Reopening the key verifies the retained files and returns the same receipt.
+A different request under the same key is rejected. After an interrupted
+launch MNMX can recover a retained completed turn. An ambiguous launch keeps
+its evidence and never automatically launches a second Codex call for that key.
+A blocked or denied result exits 1. Caller-level retries must retain the key.
+
+For an explicit no-reasoning stage use `"reasoning":"none"`. To erase retained
+research content after settlement, run `mnmx-harness supervisor redact CONFIG KEYFILE`.
+The key file supplies key and stage. A permanent tombstone prevents redispatch.
+Apply project redactions to external ledger, queue and ingestion copies separately.
