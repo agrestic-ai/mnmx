@@ -1,4 +1,4 @@
-import {artifacts,citations,checkActionEvidence,planEvidenceInstruction,requestCapture,recordedUsage,resolveCitations,usageSummary} from './review-evidence.mjs';
+import {artifacts,citations,checkActionEvidence,planEvidenceInstruction,planCapture,recordedUsage,resolveCitations,usageSummary} from './review-evidence.mjs';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync} from 'node:fs';
 import {dirname, join, resolve, sep} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -8,7 +8,7 @@ import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
 import {runAgent} from './agents.mjs';
 import {normalizeAgent} from './contracts.mjs';
-import {criterionFields, goalDecision, responseContract, selection, synthesis, validate} from './critique-contracts.mjs';
+import {captureInstruction, criterionFields, goalDecision, responseContract, selection, synthesis, validate} from './critique-contracts.mjs';
 import {projectManifest, reviewScope, snapshotProject} from './critique-project.mjs';
 import {measureSnapshot, previousFindings, profileOptions, reserveDailyAttempt} from './review-profile.mjs';
 import {hash, lock, read, save, verify} from './storage.mjs';
@@ -374,14 +374,14 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const manifestPath = join(run,'artifacts.json');
     const evidenceLocation = manifestPath + ' (source files) or captures in this request (delivered captures)';
     const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:manifestPath}, synthesis(goalIds,config.claimPlans,config.claimPlans),
-      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. When the schema offers acquire, use it with two empty action lists if an artifact must be acquired first. Set allowance to zero for retained evidence. Otherwise use null. Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
+      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. ' + (config.claimPlans ? captureInstruction + ' ' : '') + 'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...result.plan, ...result.goalProposals];
     if (result.acquire) {
       if (steps.length) throw Error('Acquire evidence before dispatching actions');
       const pending = {stage:'plan'};
-      requestCapture(pending,result.acquire);
-      save(join(run,'capture-request.json'),{request:pending.captureRequest,goals:goalIds,scope:hashOf(config.scope)});
+      planCapture(pending,result.acquire);
+      if (pending.captureRequest) save(join(run,'capture-request.json'),{request:pending.captureRequest,goals:goalIds,scope:hashOf(config.scope)});
       const output = {nextEligibleAt,revision,reviewedGoals:goalIds,summary:result.summary,plan:[],goalProposals:[],run,...pending,usage:reviewUsage(session.stages)};
       output.receipt = {status:pending.status,claims:reviews.flatMap(r=>r.assessments ?? []),usage:usageSummary(session.stages),independentTest:'unknown'};
       save(join(run,'receipt.json'),output.receipt);

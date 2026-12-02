@@ -32,11 +32,31 @@ export const goalDecision = proposals => ({
   affectedGoalIds: list(text),
   reason: text,
 });
-export const captureRequest = object({source:text,start:text,end:text,allowance:{type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER}});
+const allowance = {type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER};
+const isoDate = {
+  type:'string',
+  pattern:/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d))?$/.source,
+  description:'A calendar date (YYYY-MM-DD) or a zoned ISO timestamp to millisecond precision.',
+};
+export const captureRequest = object({source:text,start:isoDate,end:isoDate,allowance});
+const missingWindow = object({windowNeeded:text,source:text,allowance});
+export const captureInstruction = 'For acquire, leave both action lists empty. Give one source and a nonnegative integer allowance (zero for retained evidence). Use confirmed YYYY-MM-DD dates or zoned ISO timestamps for start and end, earliest first. If the dates are unknown, give windowNeeded describing the event or simulation steps whose calendar bounds the coordinator must confirm. Otherwise use acquire: null when no capture is needed.';
+
+export function validateCapture(request) {
+  validate(captureRequest, request, 'capture request');
+  for (const field of ['start','end']) {
+    const date = request[field].slice(0,10);
+    const midnight = new Date(date);
+    if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0,10) !== date) {
+      throw Error('Invalid capture request.' + field + ': expected a real calendar date');
+    }
+  }
+  if (Date.parse(request.end) < Date.parse(request.start)) throw Error('Invalid capture request.end: it precedes start');
+}
 export function synthesis(ids, evidencePlan = false, acquire = false) {
   const actions = list(object({action: text, goals: list({type: 'string', enum: ids}, 1),
     rationale: text, verify: text, tradeoff: nullable, ...(evidencePlan && {contract:text,claim:text,evidenceIds:list(text,1)})}));
-  return {summary: text, plan: actions, goalProposals: actions, ...(acquire && {acquire:{anyOf:[{type:'null'},captureRequest]}})};
+  return {summary: text, plan: actions, goalProposals: actions, ...(acquire && {acquire:{anyOf:[{type:'null'},captureRequest,missingWindow],description:captureInstruction}})};
 }
 
 export function responseContract(requestHash, fields) {
@@ -48,7 +68,7 @@ export function validate(schema, value, at = 'response') {
     for (const candidate of schema.anyOf) {
       try { validate(candidate, value, at); return; } catch { /* Try the next citation form. */ }
     }
-    throw Error('Invalid ' + at);
+    throw Error('Invalid ' + at + (schema.description ? ': ' + schema.description : ''));
   }
   const type = Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
   const validType = schema.type === 'integer' ? Number.isSafeInteger(value) : [schema.type].flat().includes(type);
@@ -56,6 +76,7 @@ export function validate(schema, value, at = 'response') {
       (schema.const !== undefined && value !== schema.const) ||
       (schema.enum && !schema.enum.includes(value)) ||
       (type === 'string' && !value.trim())) throw Error('Invalid ' + at);
+  if (schema.pattern && !new RegExp(schema.pattern).test(value)) throw Error('Invalid ' + at + ': ' + schema.description);
   if (type === 'array') {
     if (value.length < schema.minItems) throw Error('Missing entries in ' + at);
     value.forEach((item, i) => validate(schema.items, item, at + '[' + i + ']'));

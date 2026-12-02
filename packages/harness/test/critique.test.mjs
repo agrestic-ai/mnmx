@@ -370,7 +370,8 @@ test('job inventory attributes a real profile invocation and shows a silent hear
   assert.equal(silent.lastInvocation,null);
 });
 
-test('a native-style acquisition plan can cite its coordinator delivery on the next review',async t=>{
+for (const missingWindow of [false,true]) test(
+  'the next review can cite a delivery with ' + (missingWindow ? 'coordinator-confirmed' : 'planner-supplied') + ' dates', async t=>{
   const f = fixture(t);
   const config = {...read(f.config),goal:'a',budget:1,claimPlans:true};
   writeFileSync(f.config,JSON.stringify(config));
@@ -382,7 +383,7 @@ test('a native-style acquisition plan can cite its coordinator delivery on the n
       if (capture) result.evidence=[{artifactId:capture.id,observation:'Hourly rows'}];
     }
     if (req.kind==='critique-plan') {
-      result.acquire=capture ? null : {source:'forecast',start:'2026-01-01',end:'2026-01-02',allowance:0};
+      result.acquire=capture ? null : {source:'forecast',allowance:0,...${missingWindow ? "{windowNeeded:'From opening census to the final matched step'}" : "{start:'2026-01-01',end:'2026-01-02'}"}};
       if (!capture) result.plan=[];
       else Object.assign(result.plan[0],{contract:'Race',claim:'Five hourly rows',evidenceIds:[capture.id]});
     }
@@ -392,9 +393,28 @@ test('a native-style acquisition plan can cite its coordinator delivery on the n
   assert.match(planRequest.instruction,/copy each evidenceIds entry verbatim/);
   assert.match(planRequest.instruction,/source:setup\.md/);
   assert.deepEqual(read(planRequest.artifactManifest).map(row => row.id),['source:setup.md']);
-  assert.equal(first.status,'awaiting-capture');
+  let request = first.captureRequest;
+  if (missingWindow) {
+    assert.equal(first.status,'awaiting-capture-window');
+    assert.equal(request,undefined);
+    const invoke = (...args)=>JSON.parse(execFileSync(process.execPath,[cli,'loop',...args],{stdio:['ignore','pipe','pipe']}));
+    const diagnosis = invoke('doctor','--run',first.run);
+    const file = join(f.root,'window.json');
+    const correct = (fields={})=>{
+      writeFileSync(file,JSON.stringify({...diagnosis.correction,start:'2026-01-01',end:'2026-01-02',...fields}));
+      return invoke('request-data',first.run,'--from',file);
+    };
+    for (const invalid of [{token:'other'},{allowance:1},{start:'after the census'},{end:'2025-12-31'}]) {
+      assert.throws(()=>correct(invalid));
+      assert.equal(existsSync(join(first.run,'capture-request.json')),false);
+    }
+    request = correct().request;
+    assert.deepEqual(correct().request,request);
+    assert.throws(()=>correct({end:'2026-01-03'}),/Conflicting/);
+    assert.equal(read(join(first.run,'receipt.json')).status,'awaiting-capture-window');
+  } else assert.equal(first.status,'awaiting-capture');
   const delivery = join(f.root,'delivery.json');
-  writeFileSync(delivery,JSON.stringify({requestId:first.captureRequest.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:0,usageReceipt:'retained-only'}));
+  writeFileSync(delivery,JSON.stringify({requestId:request.id,source:'forecast',fetchedAt:'2026-02-01T00:00:00Z',requestsUsed:0,usageReceipt:'retained-only'}));
   const delivered = JSON.parse(execFileSync(process.execPath,[cli,'loop','supply-data',first.run,'--from',delivery,'--file',join(f.project,'setup.md')]));
   const second = await critique(f.config);
   assert.deepEqual(second.plan[0].evidenceIds,[delivered.id]);

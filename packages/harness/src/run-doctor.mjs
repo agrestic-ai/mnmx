@@ -3,6 +3,7 @@
 import {existsSync, realpathSync} from 'node:fs';
 import {join} from 'node:path';
 import {hostname} from 'node:os';
+import {captureWindowPlan} from './capture-recovery.mjs';
 import {alive, read} from './storage.mjs';
 
 function optional(path) {
@@ -24,7 +25,7 @@ function supervised(run, s, receipt) {
     deadline:new Date(s.deadline).toISOString(),remainingSessions:Math.max(0,s.maxSessions-s.sessions),
     nextEligibleAt:s.nextEligibleAt ?? null, candidate:s.submitted ?? (existsSync(join(run,'candidate')) ? join(run,'candidate') : null),
     independentTest:receipt?.independentTest ?? 'unknown', checks:receipt?.checks ?? [], receipt:receipt ? join(run,'receipt.json') : null};
-  if (['ready','pending','waiting','awaiting-capture'].includes(s.status) && Date.now() >= s.deadline) {
+  if (['ready','pending','waiting','awaiting-capture','awaiting-capture-window'].includes(s.status) && Date.now() >= s.deadline) {
     return {...result,reason:'Elapsed time limit reached',owner:'scheduler',action:'Record expiry and use a linked retry when eligible.',args:['loop','continue',run]};
   }
   if (s.status === 'pending') {
@@ -39,6 +40,7 @@ function supervised(run, s, receipt) {
       answerFile:join(stages,s.token+'-answer.json'),
       action:'Answer the issued handoff in its workspace and continue the same run.',args:['loop','continue',run]};
   }
+  if (s.status === 'awaiting-capture-window') return windowAdvice(result,run,s.token,s.captureWindow);
   if (s.status === 'awaiting-capture') return captureAdvice(result,s.captureRequest,run);
   if (s.status === 'waiting' || s.status === 'ready') {
     return {...result,owner:'scheduler',action:'Continue this run at eligibility.',args:['loop','continue',run]};
@@ -49,6 +51,13 @@ function supervised(run, s, receipt) {
       args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};
   }
   return {...result,owner:null,action:s.report?'Read the terminal receipt.':'Inspect the retained state.'};
+}
+
+function windowAdvice(result, run, token, proposedCapture) {
+  return {...result,owner:'evidence coordinator',proposedCapture,
+    action:'Confirm the acquisition window from the source. Supply its calendar bounds for this saved plan.',
+    correction:{token,start:'<ISO date or zoned timestamp>',end:'<ISO date or zoned timestamp>'},
+    args:['loop','request-data',run,'--from','<window.json>']};
 }
 
 function captureAdvice(result, request, reviewRun) {
@@ -71,7 +80,9 @@ export function diagnoseRun(path) {
   }
   const report = optional(join(run,'result.json'));
   const turn = report?.turns?.at(-1);
-  const request = optional(join(run,'capture-request.json'))?.request ?? turn?.captureRequest;
+  const reviewRun = turn?.critique ?? run;
+  const pending = optional(join(reviewRun,'capture-request.json'));
+  const request = pending?.request ?? turn?.captureRequest;
   if (!report && !receipt && !request) {
     const owner = optional(join(run,'owner.json')) ?? optional(join(run,'.lock','owner.json'));
     if (!owner) throw Error('No saved MNMX run state or receipt at '+run);
@@ -84,9 +95,12 @@ export function diagnoseRun(path) {
     nextEligibleAt:review?.nextEligibleAt ?? null,candidate:turn?.receipt?.candidate ?? null, ...(verdict && {originalStatus:report.status}),
     stage:turn?.status ?? receipt?.usage?.stages?.at(-1)?.stage ?? null,reason:turn?.reason ?? receipt?.reason ?? null,
     receipt:receipt ? join(run,'receipt.json') : null, independentTest:turn?.receipt?.independentTest ?? receipt?.independentTest ?? 'unknown'};
-  const reviewRun = turn?.critique ?? run;
+  if (pending?.corrects) Object.assign(result,{originalStatus:result.status,originalReason:result.reason,
+    status:'awaiting-capture',reason:null,evidence:join(reviewRun,'plan','response.json')});
   if (request && !existsSync(join(reviewRun,'capture-delivery.json'))) return captureAdvice(result,request,reviewRun);
   if (request) return {...result,status:'capture-supplied',owner:'scheduler',action:'Use the delivered capture on the next eligible review.',delivery:join(reviewRun,'capture-delivery.json')};
+  const correction = ['blocked','awaiting-capture-window'].includes(result.status) && captureWindowPlan(reviewRun);
+  if (correction) return {...windowAdvice(result,reviewRun,correction.token,correction.acquire),evidence:correction.evidence};
   const response = join(reviewRun,'plan','response.json');
   if (result.status === 'blocked' && result.reason?.includes('positive request allowance') && optional(response)?.acquire?.allowance === 0) {
     return {...result,owner:'harness',evidence:response,action:'Use a revision with zero-request captures and stage the retained evidence for the next eligible run.'};

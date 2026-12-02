@@ -1,4 +1,4 @@
-import {artifacts,candidateIdentity,citations,checkActionEvidence,planEvidenceInstruction,recheckHistory,receiveCapture,requestCapture,resolveCitations,usageSummary,verifierEnvironment} from './review-evidence.mjs';
+import {artifacts,candidateIdentity,citations,checkActionEvidence,planEvidenceInstruction,planCapture,recheckHistory,receiveCapture,requestCapture,resolveCitations,usageSummary,verifierEnvironment} from './review-evidence.mjs';
 import * as engineApi from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
@@ -11,10 +11,11 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {directionContext, directionInstruction, loadCritique} from './critique.mjs';
-import {criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
+import {captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
 import {snapshotProject} from './critique-project.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
 import {argv,execute} from './process.mjs';
+import {correctedWindow,recoverCaptureWindow} from './capture-recovery.mjs';
 import {diagnoseRun,runningDriver} from './run-doctor.mjs';
 import {hash,lock, manifest, read, save, verify} from './storage.mjs';
 
@@ -76,7 +77,7 @@ function responseSchema(s) {
 }
 
 function handoff(s) {
-  if (s.status !== 'pending') return {run:s.run, status:s.status, reason:s.reason, nextEligibleAt:s.nextEligibleAt, captureRequest:s.captureRequest, report:s.report};
+  if (s.status !== 'pending') return {run:s.run, status:s.status, reason:s.reason, nextEligibleAt:s.nextEligibleAt, captureRequest:s.captureRequest, ...(s.captureWindow && {captureWindow:s.captureWindow,token:s.token}), report:s.report};
   const writable = ['implementation','repair'].includes(s.stage);
   const action = writable ? (s.decision?.proposalIndex != null ? s.plan.goalProposals[s.decision.proposalIndex] : s.plan.plan[0]) : undefined;
   const goal = s.stage === 'review' ? s.goals[s.reviews.length] : undefined;
@@ -85,7 +86,7 @@ function handoff(s) {
   const catalog = artifacts(s.files,s.captures);
   const instructions = {
     review:'Inspect the snapshot and cite exact excerpts or capture hashes. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
-    plan:'Name one contract, one testable claim and the available evidence IDs for each action. If evidence is missing, return acquire with one source, date range and request allowance (zero for retained evidence) and leave both action lists empty. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') : ''),
+    plan:'Name one contract, one testable claim and the available evidence IDs for each action. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + captureInstruction + ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') : ''),
     'goal-decision':'Choose a proposed goal revision and its affected goal IDs, or defer it with a reason.',
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
     repair:'Use the previous check evidence to repair the candidate within the selected action.',
@@ -283,7 +284,7 @@ async function respond(s, answer) {
     const steps = [...answer.plan,...answer.goalProposals];
     if (answer.acquire) {
       if (steps.length) throw Error('Acquire evidence before dispatching actions');
-      requestCapture(s,answer.acquire);
+      planCapture(s,answer.acquire);
       recordAnswer(s,answer);
       s.answers.push(digest);
       persist(s);
@@ -402,7 +403,7 @@ async function continueSupervised(path, driverPath) {
   try {
     const s = read(join(run,'state.json'));
     if (s.run !== run) throw Error('Run identity mismatch');
-    if (s.status === 'awaiting-capture' && Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+    if (['awaiting-capture','awaiting-capture-window'].includes(s.status) && Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
     let step = ['ready','waiting','pending'].includes(s.status) ? await admit(s) : handoff(s);
     while (step.status === 'pending') {
       const stageFile = join(run,'stages',step.token+'.json');
@@ -630,6 +631,7 @@ export async function supervisedCommand([action,...args]) {
     const run = realpathSync(path), release = lock(run);
     try {
       const payload = read(values.from);
+      if (action === 'request-data' && !existsSync(join(run,'state.json'))) return recoverCaptureWindow(run,payload);
       if (action === 'supply-data' && !existsSync(join(run,'state.json')) && values.file) {
         const pending = read(join(run,'capture-request.json'));
         const state = {run,captureRequest:pending.request};
@@ -643,8 +645,20 @@ export async function supervisedCommand([action,...args]) {
       const s = read(join(run,'state.json'));
       if (s.run !== run) throw Error('Run identity mismatch');
       if (action === 'request-data') {
-        if (s.status !== 'pending' || payload.token !== s.token) throw Error('Capture request requires the current stage token');
-        requestCapture(s,payload);
+        if (s.status === 'awaiting-capture' && s.captureRequest.corrects) {
+          const {id,stage,corrects,...capture} = s.captureRequest;
+          if (!isDeepStrictEqual(capture,correctedWindow(capture,corrects,payload))) throw Error('Conflicting capture window correction');
+          return handoff(s);
+        }
+        if (s.status === 'awaiting-capture-window') {
+          if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+          requestCapture(s,correctedWindow(s.captureWindow,s.token,payload));
+          s.captureRequest.corrects = s.token;
+          delete s.captureWindow;
+        } else {
+          if (s.status !== 'pending' || payload.token !== s.token) throw Error('Capture request requires the current stage token');
+          requestCapture(s,payload);
+        }
         persist(s);
         return handoff(s);
       }

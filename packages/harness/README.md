@@ -999,14 +999,18 @@ Each new supervised plan action specifies `contract`, one testable `claim`, `evi
 
 Record independently supported facts in review `assessments`. Each assessment has `claim`, `status` (`passed`, `failed`, or `unknown`), `basis`, and `evidence`. A passed or failed assessment requires a citation. For example, record successful archive acquisition and unknown pre-race eligibility separately when the capture lacks a publication timestamp.
 
-If a plan lacks evidence, return empty action lists and an `acquire` object. When evidence is available, set `acquire` to null. An isolated supervised worker can also submit a request from its current stage:
+If a plan lacks evidence, return empty action lists and an `acquire` object. When evidence is available, set `acquire` to null. If only an event or a simulation step identifies the window, the planner can return `acquire` with `source`, `allowance` and a description in `windowNeeded`. The coordinator confirms the calendar bounds before a capture request is issued.
+
+Run `mnmx loop doctor --run RUN` for a missing window or a retained critique blocked on capture dates. Copy its `correction` object to a separate file, fill in the confirmed bounds, and run the printed `request-data` command. The plan token binds this correction to the original source, allowance and review. Use the new request ID for delivery. The original plan and receipt remain available for inspection.
+
+An isolated supervised worker can also submit a request from its current stage:
 
 ```sh
 mnmx loop request-data RUN --from request.json
 mnmx loop supply-data RUN --from delivery.json --file forecast.gz
 ```
 
-`request.json` contains the current stage `token`, one `source`, ISO `start` and `end` dates and a positive integer `allowance`. The coordinator performs the fetch through its own ledger. Delivery supplies the returned `requestId`, matching `source`, `fetchedAt`, `requestsUsed`, and a nonempty `usageReceipt` reference. An optional `sha256` is checked against the delivered bytes. The harness rejects over-allowance deliveries. It returns the stage with the capture ID and digest. Each independent check receives copies of the captures under `MNMX_CAPTURES`, named by request ID. For an autonomous planner's acquisition request, supply to the **critique directory** printed for the turn. The next review of the requested goals in that history and scope can cite the capture.
+`request.json` contains the current stage `token`, one `source`, ordered `start` and `end` bounds and a nonnegative integer `allowance`. Use calendar dates such as `2026-01-31` or zoned timestamps such as `2026-01-31T18:30:00Z`. Use zero for retained evidence. The coordinator performs the fetch through its own ledger. Delivery supplies the returned `requestId`, matching `source`, `fetchedAt`, `requestsUsed`, and a nonempty `usageReceipt` reference. An optional `sha256` is checked against the delivered bytes. The harness rejects over-allowance deliveries. It returns the stage with the capture ID and digest. Each independent check receives copies of the captures under `MNMX_CAPTURES`, named by request ID. For an autonomous planner's acquisition request, supply to the **critique directory** printed for the turn. The next review of the requested goals in that history and scope can cite the capture.
 
 A supervising session with externally measured token counts may attach `--usage FILE` to `loop respond`. Supply `inputTokens`, `cachedInputTokens` and `outputTokens`. The receipt identifies caller-supplied usage. Stages without counters appear in `missing`; measured subtotals remain available.
 

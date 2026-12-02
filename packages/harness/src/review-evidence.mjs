@@ -2,6 +2,7 @@ import {mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, existsSyn
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {hash, manifest, read} from './storage.mjs';
+import {validateCapture} from './critique-contracts.mjs';
 import {hashOf} from '@mnmx/engine';
 
 export function candidateIdentity(path) {
@@ -52,11 +53,16 @@ export function checkActionEvidence(response, catalog, location) {
   }
 }
 
+export function planCapture(s, acquire) {
+  if (acquire.windowNeeded !== undefined) {
+    s.status = 'awaiting-capture-window';
+    s.captureWindow = acquire;
+  } else requestCapture(s,acquire);
+}
+
 export function requestCapture(s, request) {
-  if (typeof request.source !== 'string' || !request.source.trim() || !Number.isSafeInteger(request.allowance) || request.allowance < 0 ||
-      typeof request.start !== 'string' || typeof request.end !== 'string' || !Number.isFinite(Date.parse(request.start)) || !Number.isFinite(Date.parse(request.end)) || Date.parse(request.end)<Date.parse(request.start)) {
-    throw Error('A capture request needs one source, ordered dates and a nonnegative integer request allowance (zero for retained evidence)');
-  }
+  const {token,...capture} = request;
+  validateCapture(capture);
   s.captureRequest = {...request,id:randomUUID(),stage:s.stage};
   s.status = 'awaiting-capture';
 }

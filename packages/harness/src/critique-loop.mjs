@@ -180,6 +180,7 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
           if (entry.goalDecision?.proposalIndex != null || review.output.plan.length) {
             Object.assign(entry, await implement(turnSettings, builder, project, review, turn, maxRepairs, loadSettings));
           }
+          else if (review.output.captureWindow) Object.assign(entry,{status:review.output.status,captureWindow:review.output.captureWindow});
           else if (review.output.captureRequest) Object.assign(entry,{status:'awaiting-capture',captureRequest:review.output.captureRequest});
           else entry.status = entry.goalProposals.length ? 'proposed' : 'no-action';
         } catch (error) {
@@ -191,7 +192,7 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
         }
         report.turns.push(entry);
         save(join(run, 'turn-' + turn + '.json'), entry);
-        if (['blocked','awaiting-capture'].includes(entry.status)) {
+        if (['blocked','awaiting-capture','awaiting-capture-window'].includes(entry.status)) {
           report.status = entry.status;
           break;
         }

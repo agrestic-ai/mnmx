@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {hash} from '../src/storage.mjs';
 import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -161,6 +162,37 @@ test('a retained capture has zero request allowance and valid delivery resumes t
   assert.equal(capture.sha256.length,64);
 });
 
+test('a simulation window waits for calendar bounds on the issued plan token',async t=>{
+  const {config,project} = fixture(t);
+  const stage = await respond(await startSupervised(config),finding);
+  const acquire = {source:'colony census',windowNeeded:'Opening census through the first feeding window',allowance:0};
+  const answer = {summary:'Collect matched steps',plan:[],goalProposals:[],acquire};
+  for (const [start,end] of [
+    ['completed step 0','final matched observation'], ['2026-02-29','2026-03-01'],
+    ['2026-03-01T12:00:00','2026-03-02'], ['2026-01-02T01:00:00Z','2026-01-02T01:30:00+01:00'],
+  ]) {
+    await assert.rejects(respond(stage,{...answer,acquire:{source:acquire.source,allowance:0,start,end}}),/Invalid/);
+  }
+  const held = await respond(stage,answer);
+  assert.equal(held.status,'awaiting-capture-window');
+  assert.equal(held.captureRequest,undefined);
+  assert.deepEqual((await respond(stage,answer)).captureWindow,acquire);
+  const diagnosis = await supervisedCommand(['doctor','--run',stage.run]);
+  const file = join(project,'window.json');
+  const correct = fields=>{
+    writeFileSync(file,JSON.stringify({...diagnosis.correction,...fields}));
+    return supervisedCommand(['request-data',stage.run,'--from',file]);
+  };
+  await assert.rejects(correct({start:'2026-02-30',end:'2026-03-01'}),/real calendar date/);
+  await assert.rejects(correct({start:'2024-02-29',end:'2024-02-29',source:'different'}),/only/);
+  const next = await correct({start:'2024-02-29',end:'2024-02-29T01:00:00+01:00'});
+  assert.equal(next.status,'awaiting-capture');
+  assert.deepEqual((await correct({start:'2024-02-29',end:'2024-02-29T01:00:00+01:00'})).captureRequest,next.captureRequest);
+  await assert.rejects(correct({start:'2024-02-29',end:'2024-03-01'}),/Conflicting/);
+  assert.equal(next.captureRequest.source,acquire.source);
+  assert.equal(next.captureRequest.allowance,0);
+});
+
 test('doctor diagnoses older blocked local acquisitions without altering their receipt',async t=>{
   const {project} = fixture(t);
   const run = join(project,'old-review');
@@ -173,6 +205,35 @@ test('doctor diagnoses older blocked local acquisitions without altering their r
   assert.equal(result.owner,'harness');
   assert.equal(result.evidence,realpathSync(join(run,'plan','response.json')));
   assert.equal(readFileSync(receipt,'utf8'),original);
+});
+
+test('an archived plan with prose dates can receive a bounded capture without reopening its review',async t=>{
+  const {project} = fixture(t);
+  const run = join(project,'history','run-retained');
+  mkdirSync(join(run,'plan'),{recursive:true});
+  const planRequest = {kind:'critique-plan',revision:'snapshot',reviews:[{goalId:'colony',revision:'snapshot',scope:{include:['census']}}]};
+  const token = hash(JSON.stringify(planRequest));
+  const proposal = {source:'matched colony archive',start:'Last matched completed step before the forage intervention',
+    end:'End of the first larval feeding window',allowance:0};
+  const response = JSON.stringify({requestHash:token,summary:'Collect the census',plan:[],goalProposals:[],acquire:proposal});
+  const receipt = JSON.stringify({status:'blocked',reason:'A capture request needs one source, ordered dates and a nonnegative integer request allowance (zero for retained evidence)',independentTest:'unknown'});
+  writeFileSync(join(run,'plan','request.json'),JSON.stringify({...planRequest,requestHash:token}));
+  writeFileSync(join(run,'plan','response.json'),response);
+  writeFileSync(join(run,'receipt.json'),receipt);
+  const inspect = ()=>supervisedCommand(['doctor','--run',run]);
+  const diagnosis = await inspect();
+  assert.deepEqual(diagnosis.proposedCapture,proposal);
+  const file = join(project,'confirmed.json');
+  writeFileSync(file,JSON.stringify({...diagnosis.correction,start:'2026-01-01',end:'2026-01-01'}));
+  const pending = await supervisedCommand(['request-data',run,'--from',file]);
+  assert.deepEqual(pending.goals,['colony']);
+  assert.equal(pending.request.allowance,0);
+  assert.equal((await inspect()).status,'awaiting-capture');
+  writeFileSync(file,JSON.stringify({requestId:pending.request.id,source:proposal.source,fetchedAt:'2026-01-01',requestsUsed:0,usageReceipt:'test fixture'}));
+  await supervisedCommand(['supply-data',run,'--from',file,'--file',join(project,'retained.json')]);
+  assert.equal((await inspect()).status,'capture-supplied');
+  assert.equal(readFileSync(join(run,'receipt.json'),'utf8'),receipt);
+  assert.equal(readFileSync(join(run,'plan','response.json'),'utf8'),response);
 });
 
 test('failed replay issues a repair and records the exact passing candidate',async t=>{

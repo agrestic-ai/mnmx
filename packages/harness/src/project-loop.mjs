@@ -92,6 +92,7 @@ async function reviewItem(work, worktree, common, history, item, maxRepairs, spe
   if (previousEvidence) review.previousFailure = {reason:previousEvidence.failure,evidence:previousEvidence};
   review.desktop = spec.desktop;
   const output = review.output;
+  if (output.captureWindow) return {status:'blocked',reason:'Awaiting confirmed capture dates',captureWindow:output.captureWindow,receipt:output.receipt,critique:output.run,reviewedGoals:output.reviewedGoals};
   if (output.captureRequest) return {status:'blocked',reason:'Awaiting requested capture',captureRequest:output.captureRequest,receipt:output.receipt,critique:output.run,reviewedGoals:output.reviewedGoals};
   const result = output.plan.length ? await implement(settings,builder,work,review,1,repairs,load)
     : {status:output.goalProposals.length ? 'proposed' : 'no-action', changed:[]};
