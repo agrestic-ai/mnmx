@@ -1,4 +1,4 @@
-import {artifacts,citations,checkActionEvidence,planEvidenceInstruction,planCapture,recordedUsage,resolveCitations,usageSummary} from './review-evidence.mjs';
+import {artifacts,matchesReviewSnapshot,checkActionEvidence,planEvidenceInstruction,planCapture,recordedUsage,resolveCitations,requiresEvidenceFollowUp,usageSummary} from './review-evidence.mjs';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync} from 'node:fs';
 import {dirname, join, resolve, sep} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -220,19 +220,14 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
     const captures = Object.fromEntries(Object.entries(session.captures).filter(([,c])=>c.goals.includes(g.id)));
     context.captures = captures;
     context.artifactManifest = join(session.run,'artifacts.json');
-    guidance += 'Report archive acquisition and eligibility as separate assessments when the schema includes them. Record unknown when timing evidence is missing. Cite captures by artifactId (source: followed by the exact relative path) and observation; the harness computes the digest. ';
+    guidance += 'Report archive acquisition and eligibility as separate assessments when the schema includes them. Record unknown when timing evidence is missing. Cite captures using the exact capture: artifactId in captures and an observation; the harness computes the digest. Cite project files using their exact source: artifactId from the manifest. ';
     const result = await ask(session, turn + '-review', 'critique-review', {goal: focus, priorCriteria, choice, index, ...context},
-      fields, guidance + (session.item ? 'Investigate only the assigned queueItem and its expected outcome within this goal. ' : '') + 'Investigate the selected goal in the project files. Start with priorCriteria and the snapshot changes. For each acceptance entry record what the evidence demonstrates and what remains unverified. For text, cite exact excerpts by relative path. For inspected captures, cite their path, SHA-256 and a specific observation, including a timestamp for video. Claim only what you could inspect. Use null for an unknown build or absent demonstration. Name a build only when the evidence identifies it. Describe the material gap and a concrete next step, or use null for both if no material gap was found. Summarize the finding in one sentence. Set readyToPlan only when further eligible investigations are unlikely to change the plan.');
-    resolveCitations(result,artifacts(session.files,captures));
+      fields, guidance + (session.item ? 'Investigate only the assigned queueItem and its expected outcome within this goal. ' : '') + 'Investigate the selected goal in the project files. Start with priorCriteria and the snapshot changes. For each acceptance entry record what the evidence demonstrates and what remains unverified. For text, cite exact excerpts by relative path. For inspected captures, include a timestamp in the observation for video. Claim only what you could inspect. Use null for an unknown build or absent demonstration. Name a build only when the evidence identifies it. Describe the material gap and a concrete next step, or use null for both if no material gap was found. Summarize the finding in one sentence. Set readyToPlan only when further eligible investigations are unlikely to change the plan.');
     if ((result.gap === null) !== (result.nextStep === null)) throw Error('A material gap needs a next step');
+    resolveCitations(result,artifacts(session.files,captures),
+      citation=>matchesReviewSnapshot(citation,session.files,captures,session.workspace));
     const criteria = Object.values(result.criteria ?? {});
     if (criteria.some(c => (!c.demonstrated && !c.unverified) || ((c.demonstrated || c.build) && !c.evidence.length))) throw Error('A criterion needs cited evidence for demonstrated behavior or an unverified question');
-    for (const {artifactId,path, quote, sha256} of citations(result)) {
-      if (artifactId && captures[artifactId]?.path === path && hash(readFileSync(path)) === sha256) continue;
-      if (!Object.hasOwn(session.files, path) || (sha256 !== undefined ? sha256 !== session.files[path] : !readFileSync(join(session.workspace, path), 'utf8').includes(quote))) {
-        throw Error('Critique evidence does not match the project snapshot: ' + path);
-      }
-    }
     const row = index.find(item => item.id === g.id);
     const sequence = history.length + turn;
     if (session.config.trackFindings && result.gap) {
@@ -365,7 +360,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     if (planInputTokenLimit !== undefined && (!usage.total || usage.total.inputTokens >= planInputTokenLimit)) {
       const reason = usage.total ? 'input-token-limit' : 'usage-unavailable';
       const output = {nextEligibleAt,revision, reviewedGoals:goalIds, synthesis:'deferred', reason, planInputTokenLimit, reviews, usage, run};
-      save(join(run,'receipt.json'),{status:'deferred',claims:reviews.flatMap(r=>r.assessments ?? []),usage:usageSummary(session.stages),independentTest:'unknown'});
+      save(join(run,'receipt.json'),{status:'deferred',claims:reviews.flatMap(r=>r.assessments ?? []),evidenceFollowUps:reviews.flatMap(r=>r.evidenceFollowUps ?? []),usage:usageSummary(session.stages),independentTest:'unknown'});
       save(join(run, 'review.json'), output);
       return {output, files, history:root, explicitPaths:config.scope.include};
     }
@@ -374,16 +369,19 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const manifestPath = join(run,'artifacts.json');
     const evidenceLocation = manifestPath + ' (source files) or captures in this request (delivered captures)';
     const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:manifestPath}, synthesis(goalIds,config.claimPlans,config.claimPlans),
-      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. ' + (config.claimPlans ? captureInstruction + ' ' : '') + 'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
+      'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. ' + (config.claimPlans ? captureInstruction + ' ' : '') + 'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Carry unresolved evidence in the summary as follow-up when there is no supported material gap. Use acquire for a gap that requires new evidence. Treat only a non-null gap as a basis for project changes. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...result.plan, ...result.goalProposals];
-    if (result.acquire) {
+    const evidenceFollowUps = reviews.flatMap(r=>r.evidenceFollowUps ?? []);
+    if (result.acquire && !gaps.size && requiresEvidenceFollowUp(reviews)) {
+      evidenceFollowUps.push({subject:result.acquire.source, reason:'Evidence remains unverified', acquire:result.acquire});
+    } else if (result.acquire) {
       if (steps.length) throw Error('Acquire evidence before dispatching actions');
       const pending = {stage:'plan'};
       planCapture(pending,result.acquire);
       if (pending.captureRequest) save(join(run,'capture-request.json'),{request:pending.captureRequest,goals:goalIds,scope:hashOf(config.scope)});
       const output = {nextEligibleAt,revision,reviewedGoals:goalIds,summary:result.summary,plan:[],goalProposals:[],run,...pending,usage:reviewUsage(session.stages)};
-      output.receipt = {status:pending.status,claims:reviews.flatMap(r=>r.assessments ?? []),usage:usageSummary(session.stages),independentTest:'unknown'};
+      output.receipt = {status:pending.status,claims:reviews.flatMap(r=>r.assessments ?? []),evidenceFollowUps,usage:usageSummary(session.stages),independentTest:'unknown'};
       save(join(run,'receipt.json'),output.receipt);
       save(join(run,'plan.json'),output);
       return {output,files:baseline ?? files,history:root,explicitPaths:config.scope.include};
@@ -415,7 +413,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       output.goalDecision = decision;
     }
     output.usage = reviewUsage(session.stages);
-    output.receipt = {claims:[...reviews.flatMap(r=>r.assessments ?? []),...Object.values(captures).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id}))],usage:usageSummary(session.stages),independentTest:'unknown',artifacts:join(run,'artifacts.json')};
+    output.receipt = {evidenceFollowUps,claims:[...reviews.flatMap(r=>r.assessments ?? []),...Object.values(captures).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id}))],usage:usageSummary(session.stages),independentTest:'unknown',artifacts:join(run,'artifacts.json')};
     save(join(run,'receipt.json'),output.receipt);
     save(join(run, 'plan.json'), output);
     return {output, files:baseline ?? files, history: root, explicitPaths:config.scope.include};

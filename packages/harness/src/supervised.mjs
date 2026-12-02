@@ -1,4 +1,4 @@
-import {artifacts,candidateIdentity,citations,checkActionEvidence,planEvidenceInstruction,planCapture,recheckHistory,receiveCapture,requestCapture,resolveCitations,usageSummary,verifierEnvironment} from './review-evidence.mjs';
+import {artifacts,candidateIdentity,matchesReviewSnapshot,checkActionEvidence,planEvidenceInstruction,planCapture,recheckHistory,receiveCapture,requestCapture,resolveCitations,requiresEvidenceFollowUp,usageSummary,verifierEnvironment} from './review-evidence.mjs';
 import * as engineApi from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
@@ -85,8 +85,8 @@ function handoff(s) {
   const context = s.projectContext?.direction ? {...s.projectContext,goals:s.projectContext.goals.filter(g=>ids.includes(g.id))} : {};
   const catalog = artifacts(s.files,s.captures);
   const instructions = {
-    review:'Inspect the snapshot and cite exact excerpts or capture hashes. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
-    plan:'Name one contract, one testable claim and the available evidence IDs for each action. Prioritize actions for the reviewed gaps. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + captureInstruction + ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') : ''),
+    review:'Inspect the snapshot. Cite registered files and captures using the exact artifactId from artifacts and an observation. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
+    plan:'Name one contract, one testable claim and the available evidence IDs for each action. Prioritize actions for the reviewed gaps. Carry unresolved evidence in the summary as follow-up when there is no supported material gap. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + captureInstruction + ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') : ''),
     'goal-decision':'Choose a proposed goal revision and its affected goal IDs, or defer it with a reason.',
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
     repair:'Use the previous check evidence to repair the candidate within the selected action.',
@@ -111,7 +111,7 @@ function finish(s, status, reason) {
       ...(status === 'implemented' && !s.verification?.results.length ? ['No independent verification command or replay case was configured.'] : []),
       ...(reason ? [reason] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => status !== 'implemented' || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(status==='implemented' && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
   s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []),
-    verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
+    evidenceFollowUps:[...s.reviews.flatMap(r=>r.evidenceFollowUps ?? []),...s.plan?.evidenceFollowUps ?? []],verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
     claims:[...s.reviews.flatMap(r=>r.assessments ?? []),...(s.verification?.results ?? []).flatMap(r=>(r.assertions ?? []).map(a=>({claim:a.key,status:a.passed?'passed':'failed',verifier:r.id,output:r.stdout}))),
       ...Object.values(s.captures ?? {}).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id})),
       ...s.reviews.flatMap(r=>Object.entries(r.criteria ?? {}).flatMap(([id,c])=>[
@@ -235,15 +235,10 @@ async function createRun(path, settings, project, c, root, options, register) {
   } finally { release(); }
 }
 
-function checkReview(s, answer) {
+function checkReview(answer) {
   if ((answer.gap === null) !== (answer.nextStep === null)) throw Error('A gap needs a next step');
   const entries = Object.values(answer.criteria ?? {});
   if (entries.some(c => (!c.demonstrated && !c.unverified) || ((c.demonstrated || c.build) && !c.evidence.length))) throw Error('A demonstrated criterion needs evidence or an unverified question');
-  for (const c of citations(answer)) {
-    if (c.artifactId?.startsWith('capture:') && s.captures?.[c.artifactId]?.sha256 === hash(readFileSync(c.path))) continue;
-    if (!Object.hasOwn(s.files,c.path) || (c.sha256 !== undefined ? c.sha256 !== s.files[c.path] :
-        !readFileSync(join(s.run,'baseline',c.path),'utf8').includes(c.quote))) throw Error('Citation does not match baseline: '+c.path);
-  }
 }
 
 function recordAnswer(s,answer) {
@@ -272,8 +267,9 @@ async function respond(s, answer) {
   }
   if (s.stage === 'review') {
     const resolved = structuredClone(answer);
-    resolveCitations(resolved,artifacts(s.files,s.captures));
-    checkReview(s,resolved);
+    resolveCitations(resolved,artifacts(s.files,s.captures),
+      citation=>matchesReviewSnapshot(citation,s.files,s.captures,join(s.run,'baseline')), 'Citation does not match baseline');
+    checkReview(resolved);
     recordAnswer(s,answer);
     s.reviews.push({...resolved,goalId:s.goals[s.reviews.length].id});
     s.answers.push(digest);
@@ -282,7 +278,8 @@ async function respond(s, answer) {
   if (s.stage === 'plan') {
     const gaps = new Set(s.reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...answer.plan,...answer.goalProposals];
-    if (answer.acquire) {
+    const deferredCapture = answer.acquire && !gaps.size && requiresEvidenceFollowUp(s.reviews);
+    if (answer.acquire && !deferredCapture) {
       if (steps.length) throw Error('Acquire evidence before dispatching actions');
       planCapture(s,answer.acquire);
       recordAnswer(s,answer);
@@ -294,7 +291,8 @@ async function respond(s, answer) {
     if (!!gaps.size !== !!steps.length || steps.some(p => !p.goals.some(id => gaps.has(id)))) throw Error('Plan actions must address reviewed gaps');
     recordAnswer(s,answer);
     const maintenance = maintainProjectGoals().id;
-    s.plan = {...answer,plan:answer.plan.filter(p=>!p.goals.includes(maintenance)),
+    s.plan = {...answer, ...(deferredCapture && {acquire:null,
+      evidenceFollowUps:[{subject:answer.acquire.source,reason:'Evidence remains unverified',acquire:answer.acquire}]}),plan:answer.plan.filter(p=>!p.goals.includes(maintenance)),
       goalProposals:[...answer.goalProposals,...answer.plan.filter(p=>p.goals.includes(maintenance))]};
     s.answers.push(digest);
     if (s.maintenance && s.plan.goalProposals.length) return transition(s,'goal-decision');

@@ -16,20 +16,83 @@ export function artifacts(files,captures = {}) {
     ...Object.values(captures).map(c=>({id:c.id,path:c.path,sha256:c.sha256}))];
 }
 
-export function resolveCitations(review, catalog) {
-  for (const a of review.assessments ?? []) {
-    if (a.status !== 'unknown' && !a.evidence.length) throw Error('A passed or failed claim needs cited evidence');
-  }
-  for (const c of citations(review)) {
-    if (!c.artifactId) continue;
-    const artifact = catalog.find(a=>a.id===c.artifactId);
-    if (!artifact) throw Error('Unknown cited artifact: '+c.artifactId);
-    Object.assign(c,{path:artifact.path,sha256:artifact.sha256});
-  }
+function resolveArtifact(citation, catalog, artifactId) {
+  const exact = catalog.find(artifact => artifact.id === artifactId);
+  if (exact) return exact;
+  // Older guidance described captures as source:run-.../captures/ID.
+  if (!/^source:run-[^/]+\/captures\/[^/]+$/.test(artifactId)) return;
+  const suffix = '/' + artifactId.slice('source:'.length);
+  const matches = catalog.filter(artifact => artifact.id.startsWith('capture:') && artifact.path.endsWith(suffix));
+  if (matches.length !== 1) return;
+  citation.originalArtifactId = artifactId;
+  return matches[0];
 }
 
-export function citations(review) {
-  return [...review.evidence,...Object.values(review.criteria ?? {}).flatMap(v=>v.evidence),...(review.assessments ?? []).flatMap(a=>a.evidence)];
+export function resolveCitations(review, catalog, matchesSnapshot, mismatch = 'Critique evidence does not match the project snapshot') {
+  const followUps = [];
+  function verifyEvidence(owner, subject) {
+    const before = followUps.length;
+    owner.evidence = owner.evidence.filter(citation => {
+      let {artifactId} = citation;
+      if (!artifactId && citation.sha256) {
+        const matches = catalog.filter(artifact => artifact.id.startsWith('capture:') &&
+          artifact.path === citation.path && artifact.sha256 === citation.sha256);
+        if (matches.length === 1) artifactId = matches[0].id;
+      }
+      if (artifactId) {
+        const artifact = resolveArtifact(citation, catalog, artifactId);
+        if (!artifact) {
+          followUps.push({subject, citation, reason:'Unknown or ambiguous artifact ID'});
+          return false;
+        }
+        Object.assign(citation, {artifactId:artifact.id, path:artifact.path, sha256:artifact.sha256});
+      }
+      if (matchesSnapshot(citation)) return true;
+      if (citation.quote !== undefined) throw Error(mismatch + ': ' + citation.path);
+      followUps.push({subject, citation, reason:'Citation does not match the retained evidence'});
+      return false;
+    });
+    return followUps.length > before;
+  }
+
+  if (verifyEvidence(review, 'Review finding')) {
+    review.summary = 'Part of the review finding remains unverified. Recover and check the cited evidence.';
+    review.gap = null;
+    review.nextStep = null;
+  }
+  for (const [subject, criterion] of Object.entries(review.criteria ?? {})) {
+    if (verifyEvidence(criterion, subject)) {
+      criterion.unverified = [criterion.unverified,
+        criterion.demonstrated && 'Unverified claim: ' + criterion.demonstrated,
+        'Recover and check the cited evidence.'].filter(Boolean).join(' ');
+      criterion.demonstrated = null;
+      criterion.build = null;
+    }
+  }
+  for (const assessment of review.assessments ?? []) {
+    const missing = verifyEvidence(assessment, assessment.claim);
+    if (missing || (assessment.status !== 'unknown' && !assessment.evidence.length)) {
+      if (!missing) followUps.push({subject:assessment.claim, reason:'No evidence cited'});
+      assessment.status = 'unknown';
+      assessment.basis = 'Recover and check the evidence for this claim. ' + assessment.basis;
+    }
+  }
+  if (followUps.length) review.evidenceFollowUps = followUps;
+}
+
+export function requiresEvidenceFollowUp(reviews) {
+  return reviews.some(review => review.evidenceFollowUps?.length ||
+    review.assessments?.some(assessment => assessment.status === 'unknown'));
+}
+
+export function matchesReviewSnapshot(citation, files, captures, root) {
+  const {artifactId, path, quote, sha256} = citation;
+  const capture = captures?.[artifactId];
+  if (capture && capture.path === path) {
+    return existsSync(path) && sha256 === capture.sha256 && hash(readFileSync(path)) === sha256;
+  }
+  return Object.hasOwn(files, path) && (sha256 !== undefined ? sha256 === files[path] :
+    readFileSync(join(root, path), 'utf8').includes(quote));
 }
 
 export function planEvidenceInstruction(catalog, location) {
