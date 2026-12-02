@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.catalog.outputs.publish }}
+      github_pages: ${{ steps.hosting.outputs.github_pages }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +48,14 @@ jobs:
           npm run docs:build
           node scripts/website/package-site.mjs public
           echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Check whether the GitHub Pages mirror is enabled
+        id: hosting
+        if: steps.catalog.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
+          echo "github_pages=$enabled" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         if: steps.catalog.outputs.publish == 'true'
         with:
@@ -54,7 +63,7 @@ jobs:
 
   deploy:
     needs: build
-    if: needs.build.outputs.publish == 'true'
+    if: needs.build.outputs.publish == 'true' && needs.build.outputs.github_pages == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -82,4 +91,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy public --project-name=mnmx --branch=main
+          command: pages deploy public --project-name=mnmx --branch=main --commit-hash=${{ github.sha }}
