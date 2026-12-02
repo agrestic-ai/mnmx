@@ -57,9 +57,8 @@ The Pages workflow publishes the generated site to GitHub Pages and uses Direct 
 public_dir=$(mktemp -d)
 node scripts/website/testbed-catalog.mjs
 npm run docs:build
-cp -R website/docs website/explorer website/library "$public_dir/"
-cp website/index.html website/style.css website/icon.svg website/emperador-marble.jpg "$public_dir/"
+node scripts/website/package-site.mjs "$public_dir"
 npx wrangler pages deploy "$public_dir" --project-name mnmx --branch main
 ```
 
-After deploying, compare the served HTML, CSS, icon, and marble texture with the files in `website/`. The hosted documentation is included in the static deployment.
+After deploying, compare the served files with the packaged directory. Reload a tab opened before deployment with its cache enabled. HTML revalidates, content-hashed assets can be reused for a year, and a changed texture also changes the URL of the stylesheet that references it. The hosted documentation is included in the static deployment.
