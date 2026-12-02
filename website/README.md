@@ -51,7 +51,7 @@ Changes to the registry, goal bundles or eval data on main trigger a rebuild. On
 
 The production project is `mnmx`, on the `main` branch. Its public deployment is [mnmx.pages.dev](https://mnmx.pages.dev). The custom hostnames `mnmx.ai` and `www.mnmx.ai` both target `mnmx.pages.dev` through proxied Cloudflare DNS records. Activation requires delegating the domain to Cloudflare at the registrar.
 
-The Pages workflow publishes the generated site to GitHub Pages and uses Direct Upload for Cloudflare Pages. The Cloudflare job requires the repository Actions secrets `CLOUDFLARE_API_TOKEN` (Pages edit access) and `CLOUDFLARE_ACCOUNT_ID`. For a manual upload, use an authenticated Wrangler CLI from the repository root.
+Website changes pushed to main trigger a Cloudflare Pages Direct Upload for mnmx.ai. The deployment records the pushed commit SHA. The same build also publishes a GitHub Pages mirror when that feature is enabled for the repository. The Cloudflare job requires the repository Actions secrets `CLOUDFLARE_API_TOKEN` (Pages edit access) and `CLOUDFLARE_ACCOUNT_ID`. For a manual upload, use an authenticated Wrangler CLI from the repository root.
 
 ```sh
 public_dir=$(mktemp -d)
