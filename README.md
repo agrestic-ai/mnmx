@@ -2,14 +2,25 @@
 
 Min-maxing your goals. [mnmx.ai](https://mnmx.ai)
 
+mnmx is a goal-driven harness for autonomous project development. Give it an
+outcome you want to improve. It investigates the project, chooses useful work,
+implements a change, and reviews the result to decide what to do next.
+
+For example, suppose people get stuck after your CLI reports an error. Give
+mnmx the goal “people can recover from errors” and it can look for a message
+whose advice fails, try the recovery steps, and revise the message. In this
+project, a missing config once produced a Node import error. The revised
+message tells callers where to run the command and how to select a config.
+[See the original and revised messages](docs/testbed/errors-humane.md).
+
 `@mnmx/engine` decides which changes people and agents can land. A change needs
 completed prerequisites, and every governing hold must pass on attested evidence.
 The engine lands eligible work atomically. It keeps goals, evidence, and history in
 Git. Each goal has its own chain of signed records for changes that land,
 rejections, claims, and judgments.
 
-A harness runs the work. A CI job, agent loop, or bot schedules work, runs builds
-and tests, handles signing, and manages keys. It calls the engine through `read`,
+A CI job, agent loop, or bot schedules work, runs builds and tests, handles
+signing, and manages keys. It calls the engine through `read`,
 `check`, and `submit`.
 
 The engine is a headless library with an optional `mnmx` command wrapper. It
@@ -29,10 +40,27 @@ npm pack ./packages/harness --ignore-scripts --pack-destination /tmp
 
 # In your application, using the filenames printed above
 npm install --save-exact /tmp/mnmx-engine-0.1.0.tgz /tmp/mnmx-harness-0.5.1.tgz
-npx --no-install mnmx loop doctor review.json --smoke
 ```
 
-An existing application can use a supervised loop without initializing a Git repository. The [supervised profile and handoff guide](packages/harness/README.md#supervised-loops) includes a source-only candidate, retained input, verification command, and pacing settings.
+## Run one improvement turn
+
+From the application you want to improve, with the harness installed and Codex
+authenticated, run one turn. It edits the working tree when it finds an action.
+
+```sh
+npx --no-install mnmx-harness loop --turns 1
+```
+
+The harness uses your configured goals and critique questions. In a project
+without a configuration or goals file, it starts by looking for a gap between
+documented behavior, implementation, and tests. Inspect the diff and the
+report under `.mnmx/loops/` to see what it chose, why, and how it checked the
+result. [Loop configuration and verification](packages/harness/README.md#critique-and-implement-for-n-turns)
+
+An existing application can also use a supervised loop without initializing a
+Git repository. Once you have a supervised profile, rehearse its handoff with
+`npx --no-install mnmx loop doctor review.json --smoke`.
+[Supervised profile and handoff guide](packages/harness/README.md#supervised-loops)
 
 ## Run the pilot locally
 
@@ -112,9 +140,19 @@ mnmx-harness critique scripts/critique.config.mjs --goal errors.humane --budget 
 
 The automatic loop remembers past reviews across runs. [Critique configuration and outputs](packages/harness/README.md#critique-a-project)
 
-To critique and implement the highest-priority action on each turn, run `mnmx-harness loop --turns 5` from the project you want to edit. Each turn reviews the updated working tree. [Loop configuration and verification](packages/harness/README.md#critique-and-implement-for-n-turns)
+To see what a reader takes away from a piece of writing, run
+`mnmx reading README.md --intent private-intent.txt`. A fresh reader sees only
+the text. Add `--revise` to edit it and screen the result with another reader.
+The same command screens images and sampled video. Add `--audio-model NAME`
+to give a local audio-capable reviewer the soundtrack. Use `--playback` to collect
+a first reading of the original film or recording, including what the viewer heard.
+[Blind reading workflow](docs/cli.md#find-out-what-a-reader-takes-away)
 
 ## Try it locally
+
+This engine API example shows how a proposed change qualifies to land. Its
+attested coverage of 90% clears the 85% minimum while the 95% target leaves
+room for improvement.
 
 From this checkout, run `npm ci` and `npm run build`, then save this as
 `quickstart.mjs` in the repository root and run `node quickstart.mjs`:
@@ -287,9 +325,9 @@ and comparison guidance.
 ## How it works
 
 - Goals name the desired result, governing holds, evidence, ownership, and next review.
-- Prerequisites must be explicitly finished; inherited holds must pass on attested evidence about the exact candidate.
+- The improvement harness investigates the project, produces a prioritized plan, and implements the highest-priority action on each turn. The next turn reviews the updated working tree to choose the next improvement.
+- The harness collects evidence and calls `read`, `check`, then `submit`. Prerequisites must be explicitly finished and inherited holds must pass on attested evidence about the exact candidate.
 - Each land or rejection leaves a signed record. A land moves the workspace head and appends its record in one store transaction.
-- The harness decides when to work, collects evidence, and calls `read`, `check`, then `submit`.
 
 See [the philosophy](docs/philosophy.md) for the reasoning behind goal loops, recoverability, collaboration, and organizational context.
 
