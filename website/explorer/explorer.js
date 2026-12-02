@@ -51,7 +51,12 @@ function showGoal(project, goal, open) {
     const cases = (project.evaluations ?? []).filter(c => c.goalId === goal.id && c.entryId === id);
     if (cases.length) {
       const list = el("ul");
-      for (const c of cases) list.append(el("li", c.description && c.description !== rule ? c.id + " · " + c.description : "Eval " + c.id));
+      for (const c of cases) {
+        const item = el("li", c.description && c.description !== rule ? c.id + " · " + c.description : "Eval " + c.id);
+        item.dataset.eval = c.id;
+        item.tabIndex = -1;
+        list.append(item);
+      }
       body.append(list);
     }
     entries.append(el("dt", id), body);
@@ -179,12 +184,13 @@ function renderDetail(p, target, preserve) {
   article.append(el("p", stats.join(" · "), "evidence"));
 }
 
-function focusGoal(id) {
+function focusGoal(id, evalId) {
   const box = [...byId("project").querySelectorAll(".goal")].find(box => box.dataset.goal === id);
   if (box) {
     box.open = true;
-    box.querySelector("summary").focus({ preventScroll: true });
-    box.scrollIntoView({ block: "start" });
+    const check = evalId && [...box.querySelectorAll("[data-eval]")].find(item => item.dataset.eval === evalId);
+    (check || box.querySelector("summary")).focus({ preventScroll: true });
+    (check || box).scrollIntoView({ block: "start" });
   }
 }
 
@@ -194,7 +200,7 @@ function render(navigate = false, preserve = false) {
   const p = bundled().find(p => p.key === key);
   byId("index-screen").hidden = Boolean(key);
   byId("detail-screen").hidden = !key;
-  document.title = p ? p.name + " goals · mnmx" : "Goal explorer · mnmx";
+  document.title = p ? p.name + " goals · mnmx" : "Project explorer · mnmx";
   if (!key) {
     renderIndex();
   } else if (!p) {
@@ -204,7 +210,7 @@ function render(navigate = false, preserve = false) {
     if (byId("project").dataset.project !== key) byId("goal-menu").open = !matchMedia("(max-width: 760px)").matches;
     renderDetail(p, target, preserve);
   }
-  if (navigate && target && p) focusGoal(target);
+  if (navigate && target && p) focusGoal(target, route.get("eval"));
   else if (navigate) window.scrollTo(0, 0);
 }
 
@@ -231,7 +237,10 @@ byId("search").oninput = () => render();
 window.addEventListener("hashchange", () => render(true));
 byId("detail-screen").addEventListener("click", event => {
   const anchor = event.target.closest("a");
-  if (anchor && anchor.hash === location.hash) focusGoal(new URLSearchParams(anchor.hash.slice(1)).get("goal"));
+  if (anchor && anchor.hash === location.hash) {
+    const route = new URLSearchParams(anchor.hash.slice(1));
+    focusGoal(route.get("goal"), route.get("eval"));
+  }
 });
 render(Boolean(new URLSearchParams(location.hash.slice(1)).get("goal")));
 setInterval(refreshCatalog, 5 * 60 * 1000);

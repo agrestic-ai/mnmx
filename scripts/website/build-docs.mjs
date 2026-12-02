@@ -46,7 +46,7 @@ function page(title, description, contents, current) {
   <div class="shell">
     <header>
       <a class="wordmark" href="../index.html" aria-label="mnmx home"><span class="mark" aria-hidden="true">m<span>•</span></span>mnmx</a>
-      <nav aria-label="Main navigation">${link('Goal definitions', 'index.html', 'goals')}${link('CLI reference', 'cli.html', 'cli')}${link('Standard library', '../library/index.html', 'library')}${link('Goal explorer', '../explorer/index.html', 'explorer')}</nav>
+      <nav aria-label="Main navigation">${link('Goal definitions', 'index.html', 'goals')}${link('CLI reference', 'cli.html', 'cli')}${link('Standard library', '../library/index.html', 'library')}${link('Project explorer', '../explorer/index.html', 'explorer')}</nav>
     </header>
     <main id="main">${contents}</main>
     <footer><a class="wordmark" href="../index.html">mnmx.</a><a href="#main">Back to top ↑</a></footer>
@@ -158,7 +158,7 @@ function cliPage() {
     <div class="manual">${contentsNav(tools.map(t => [t.bin, t.bin]))}
       <div class="body-copy">${tools.map(({bin, pkg, commands, notes, example, intro}) => {
         const rows = commands.map(({usage, description}) => {
-          const name = usage.split(' ').slice(0, /^(?:pilot|project) /.test(usage) ? 2 : 1).join(' ');
+          const name = usage.match(/^loop doctor --run|^(?:pilot|project|loop) [a-z][a-z-]*|^\S+/)[0];
           return { name, id: bin + '-' + slug(name.replace(/^--/, '')), usage, description };
         });
         return `<section class="reference-group" id="${bin}"><div class="entry-head"><h2>${bin}</h2><span>${pkg} · Node 22.18+</span></div>

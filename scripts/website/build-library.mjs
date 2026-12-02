@@ -32,7 +32,7 @@ function page(title, description, content, current = 'true') {
   <div class="shell">
     <header>
       <a class="wordmark" href="../index.html" aria-label="mnmx home"><span class="mark" aria-hidden="true">m<span>•</span></span>mnmx</a>
-      <nav aria-label="Main navigation"><a href="index.html" aria-current="${current}">Standard library</a><a href="../explorer/index.html">Goal explorer</a><a href="../docs/index.html">Docs</a><a class="nav-github" href="https://github.com/agrestic-ai/mnmx">GitHub <span aria-hidden="true">↗</span></a></nav>
+      <nav aria-label="Main navigation"><a href="index.html" aria-current="${current}">Standard library</a><a href="../explorer/index.html">Project explorer</a><a href="../docs/index.html">Docs</a><a class="nav-github" href="https://github.com/agrestic-ai/mnmx">GitHub <span aria-hidden="true">↗</span></a></nav>
     </header>
     <main id="main">${content}</main>
     <footer><a class="wordmark" href="../index.html">mnmx<span class="footer-dot">.</span></a><div><a href="${repository}/LICENSE">MIT license</a><a href="https://github.com/agrestic-ai/mnmx">Source <span aria-hidden="true">↗</span></a></div></footer>
