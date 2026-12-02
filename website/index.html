@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f0e7">
-  <meta name="description" content="Connect short-term work to long-term goals. Run the mnmx standard library of goals and evals with your own Codex or Claude subscription, or use Pi with OpenRouter.">
-  <meta property="og:title" content="mnmx — Goal and eval standard library and harness">
-  <meta property="og:description" content="Run reusable goals and evals with Codex, Claude Code, or Pi with OpenRouter.">
+  <meta name="description" content="Give mnmx a project goal. Run a bounded improvement turn, review the change and its checks, and organize larger work into subprojects.">
+  <meta property="og:title" content="mnmx — Goal-driven project improvement">
+  <meta property="og:description" content="Run one improvement turn against your project goals and inspect what changed.">
   <link rel="canonical" href="https://mnmx.ai/">
   <meta property="og:url" content="https://mnmx.ai/">
   <meta property="og:type" content="website">
-  <title>mnmx — Goal and eval standard library and harness</title>
+  <title>mnmx — Goal-driven project improvement</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=emperador-stone">
+  <link rel="stylesheet" href="./style.css?v=homepage-improvement">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -21,7 +21,7 @@
       <a class="wordmark" href="./" aria-label="mnmx home"><span class="mark" aria-hidden="true">m<span>•</span></span>mnmx</a>
       <nav aria-label="Main navigation">
         <a href="./library/index.html">Standard library</a>
-        <a href="./explorer/index.html">Goal explorer</a>
+        <a href="./explorer/index.html">Project explorer</a>
         <a href="./docs/index.html">Docs</a>
         <a class="nav-github" href="https://github.com/agrestic-ai/mnmx">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
@@ -30,32 +30,75 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <h1 id="hero-title">Reusable goals and evals, with a harness to run them.</h1>
-          <p class="intro">Use the mnmx standard library to connect short-term work to long-term goals. The harness checks each implementation against those goals. Use your own Codex or Claude subscription, or run Pi with a provider such as OpenRouter.</p>
+          <h1 id="hero-title">Set the goals, watch your project self-improve.</h1>
+          <p class="intro">MNMX runs through the Codex CLI or Claude Code. Sign in with your ChatGPT or Claude subscription and each turn uses that plan’s allowance. MNMX picks a change that serves your goals, tries it, and checks the result.</p>
           <div class="actions">
-            <a class="button primary" href="./library/index.html">Explore the library <span aria-hidden="true">→</span></a>
-            <a class="text-link" href="#harness">See how the harness works <span aria-hidden="true">↓</span></a>
+            <a class="button primary" href="#harness">Run one turn <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="./explorer/index.html">Explore example projects <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <figure class="goal-map" id="example">
-          <figcaption>Goal hierarchy for <code>regexparam</code></figcaption>
+          <figcaption>Product design in <strong>mnmx</strong></figcaption>
           <div class="parent-goal">
             <span class="goal-symbol" aria-hidden="true">◎</span>
             <div>
               <h2>Long-term goal</h2>
-              <p>Keep existing routes working as the parser changes.</p>
+              <p>When something goes wrong, help people find their way forward.</p>
             </div>
           </div>
           <div class="child-goals">
-            <h3>Short-term goals</h3>
+            <h3>What that means in practice</h3>
             <ul class="related-goals">
-              <li>Match routes with optional parameters.</li>
-              <li>Build paths from named parameter values.</li>
+              <li>Mistyped an option? Show where to find the supported ones.</li>
+              <li>Missing a setup file? Show how to create it or choose an existing one.</li>
             </ul>
           </div>
-          <p class="map-eval"><strong>Example eval</strong> For <code>/users/:id?</code>, check that both <code>/users</code> and <code>/users/42</code> match.</p>
-          <a class="map-link" href="./explorer/index.html#project=testbed%2Fregexparam&amp;goal=regexparam-parse">Explore the regexparam goals <span aria-hidden="true">→</span></a>
+          <p class="map-eval"><strong>One change to the command line</strong> Someone tries <code>mnmx --colour</code>.</p>
+          <dl class="eval-result">
+            <div><dt>Before</dt><dd>Unknown option: --colour</dd></div>
+            <div><dt>After</dt><dd>Unknown option: --colour. Run <code>mnmx --help</code> to see the supported options.</dd></div>
+          </dl>
+          <p class="map-eval">Try the advice. Can you find a supported option and run the command successfully? Use that same check the next time someone gets stuck.</p>
+          <div class="example-links">
+            <a class="map-link" href="./library/errors-humane.html">Read the recovery goal and review criteria <span aria-hidden="true">→</span></a>
+          </div>
         </figure>
+      </section>
+
+      <section class="text-section" id="harness" aria-labelledby="harness-title">
+        <h2 id="harness-title">Try it on your project</h2>
+        <div>
+          <p>Start in your project directory with the MNMX engine and harness installed. The harness uses Codex by default. To run the whole turn with Claude Code, set both the reviewer and builder to <code>{&quot;type&quot;: &quot;claude&quot;}</code> in your harness configuration. In a standalone project, <code>--turns 1</code> stops after one review and implementation cycle. <code>--budget 1</code> lets the reviewer investigate one goal during that cycle.</p>
+          <pre class="run-command"><code>npx --no-install mnmx-harness loop --turns 1 --budget 1</code></pre>
+          <p>If you haven’t written goals yet, mnmx looks for a gap between the documentation, the code and the tests. If it finds an action, it edits the working tree. Review the diff and the run’s <code>result.json</code> under <code>.mnmx/loops/</code>.</p>
+          <p>For longer runs you can also limit agent sessions, repair attempts and elapsed time.</p>
+          <details class="turn-receipt">
+            <summary>Set up the engine and harness from source</summary>
+            <p>Use Node.js 22.18 or later. From the mnmx source checkout, build and pack both packages from the same revision.</p>
+            <pre class="run-command"><code>npm ci
+npm run build
+npm pack --ignore-scripts --pack-destination /tmp
+npm pack ./packages/harness --ignore-scripts --pack-destination /tmp</code></pre>
+            <p>In your project, run <code>npm install --save-exact</code> with the two tarball paths printed above. For subscription usage, sign in to the Codex CLI with ChatGPT or to Claude Code with your Claude plan. Use the CLI’s subscription login without an API key override.</p>
+          </details>
+          <details class="turn-receipt" open>
+            <summary>What one turn changed in mnmx itself</summary>
+            <p>The reviewer chose the CLI’s error messages because a missing dependency produced a raw exception. The existing test only checked that the dependency’s name appeared. The change tells the caller which import to fix and tests that recovery advice.</p>
+            <dl>
+              <dt>Files changed</dt><dd><code>src/cli.ts</code> and <code>src/cli.test.ts</code></dd>
+              <dt>Recorded verification</dt><dd>All seven CLI tests passed. TypeScript reported no errors.</dd>
+            </dl>
+          </details>
+          <a class="text-link" href="./docs/cli.html#mnmx-harness-loop">See loop options <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+      <section class="text-section testbed-examples" aria-labelledby="subproject-title">
+        <h2 id="subproject-title">Give a deliverable its own goal</h2>
+        <div>
+          <p>This homepage is a subproject. It inherits Agrestic’s principle that visitors should see real work. Its own goal is more specific: a developer should be able to start one improvement turn. The error-message example lets visitors try the advice for themselves.</p>
+          <p>Each subproject keeps its own queue and review history. In an initialized project, <code>mnmx project tree</code> shows the branches. Run <code>mnmx project show</code> inside a child to see which goals it inherits.</p>
+          <a class="text-link" href="./docs/cli.html#mnmx-project-create">Create a subproject <span aria-hidden="true">→</span></a>
+        </div>
       </section>
 
       <section class="library" id="library" aria-labelledby="library-title">
@@ -74,19 +117,11 @@
         </dl>
       </section>
 
-      <section class="text-section" id="harness" aria-labelledby="harness-title">
-        <h2 id="harness-title">How the harness runs the evals</h2>
-        <div>
-          <p>Choose an agent for each role. Codex can plan, Claude Code can build, and Pi can review through OpenRouter. The harness calls your authenticated CLIs and checks each build against the same goals. In the <code>regexparam</code> example, a check caught an extra trailing slash when an optional parameter was missing.</p>
-          <p>The harness sends the failure to the builder for repair. After the repair rounds, it runs held-out cases and saves the results alongside each attempt.</p>
-          <a class="text-link" href="https://github.com/agrestic-ai/mnmx/blob/main/packages/harness/examples/regexparam/README.md">Run the regexparam example <span aria-hidden="true">↗</span></a>
-        </div>
-      </section>
       <section class="text-section testbed-examples" aria-labelledby="testbed-title">
-        <h2 id="testbed-title">Inside the testbed</h2>
+        <h2 id="testbed-title">Example projects</h2>
         <div>
           <p>See which checks cover optional routes in <a href="./explorer/index.html#project=testbed%2Fregexparam&amp;goal=regexparam-parse">regexparam</a>, or explore editing and undo in the <a href="./explorer/index.html#project=testbed%2Ftask-app&amp;goal=task-app">task app</a>.</p>
-          <a class="button primary" href="./explorer/index.html">Browse testbed projects <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="./explorer/index.html">Open Project explorer <span aria-hidden="true">→</span></a>
         </div>
       </section>
     </main>

@@ -1,6 +1,6 @@
 # mnmx homepage
 
-The homepage for [mnmx.ai](https://mnmx.ai) uses static HTML and CSS with a goal hierarchy drawn from the regexparam testbed and examples from the standard library. The landing page has no JavaScript or build step. The goal explorer uses browser JavaScript and a generated static snapshot. Google Fonts supplies DM Sans and Manrope; system fonts are the fallback. The example does not show live project data.
+The homepage for [mnmx.ai](https://mnmx.ai) uses static HTML and CSS with a goal hierarchy drawn from the [error-message design trial](../docs/testbed/errors-humane.md) and examples from the standard library. The landing page has no JavaScript or build step. The project explorer uses browser JavaScript and a generated static snapshot. Google Fonts supplies DM Sans and Manrope; system fonts are the fallback. The example does not show live project data.
 
 The [homepage design goal](../goals/homepage-design.ts) inherits the [mnmx visual language](../src/visual-language.ts) and adds criteria for the Emperador panel and its legibility.
 
@@ -32,7 +32,7 @@ Open [the standard library](library/index.html) to browse public runtime exports
 
 Edit descriptions and examples in `scripts/website/library-entries.mjs`. Evaluation metadata, source excerpts, and reviewer prompts come from the linked library definitions and bundled rubrics. Run `npm run docs:build` after editing library entries, definitions, or rubrics. `npm run docs:check` verifies the generated pages.
 
-## Goal explorer
+## Project explorer
 
 Open `explorer/index.html` to browse the maintained testbed, including from a local checkout. Regenerate the snapshot after changing the registry, goals, or evaluation cases.
 
