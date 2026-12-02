@@ -392,3 +392,29 @@ process.exitCode=pass?0:1;
   });
   await assert.rejects(invoke('loop'),e=>JSON.parse(e.stdout).turns.length===0);
 });
+
+test('a queue item can carry a missing capture forward and still run its registered check', async t => {
+  const {configPath,invoke} = fixture(t);
+  const config = read(configPath);
+  const adapter = config.agents.reviewer.command[1];
+  const script = readFileSync(adapter,'utf8').replace("summary:'Missing example'", "assessments:[{claim:'Archive eligibility',status:'unknown',basis:'Archive unavailable',evidence:[]}],summary:'Missing example'");
+  writeFileSync(adapter,script.replace("summary:'Write example',plan:[{action:'Write example',goals:[request.reviews[0].goalId],rationale:'Example missing',verify:'Read example',tradeoff:null}],goalProposals:[]",
+    "summary:'Archive unavailable',plan:[],goalProposals:[],acquire:{source:'Original archive',start:'2026-12-01',end:'2026-12-02',allowance:0}"));
+  const item = {id:'archive',goal:'project.behavior',expects:'Review the archive'};
+  const settings = {...config,claimPlans:true,loopCheck:[process.execPath,'-e','process.exit(0)']};
+  writeFileSync(configPath,JSON.stringify({...settings,items:[item]}));
+  await assert.rejects(invoke('loop','--turns','1'), error => {
+    assert.equal(error.code,2);
+    const blocked = JSON.parse(error.stdout).turns[0];
+    assert.equal(blocked.status,'blocked');
+    assert.equal(blocked.receipt.status,'awaiting-capture');
+    return true;
+  });
+  writeFileSync(configPath,JSON.stringify({...settings,items:[{...item,capturePolicy:'follow-up'}]}));
+  const complete = JSON.parse((await invoke('loop','--turns','1')).stdout).turns[0];
+  assert.equal(complete.status,'no-action');
+  assert.equal(complete.receipt.independentTest.exitCode,0);
+  assert.equal(complete.receipt.claims[0].status,'unknown');
+  assert.equal(complete.receipt.evidenceFollowUps[0].acquire.source,'Original archive');
+  assert.equal(existsSync(join(complete.critique,'capture-request.json')),false);
+});

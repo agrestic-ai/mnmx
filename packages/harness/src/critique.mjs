@@ -373,10 +373,12 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...result.plan, ...result.goalProposals];
     const evidenceFollowUps = reviews.flatMap(r=>r.evidenceFollowUps ?? []);
-    if (result.acquire && !gaps.size && requiresEvidenceFollowUp(reviews)) {
+    const deferredCapture = result.acquire && (item?.capturePolicy === 'follow-up' ||
+      (!gaps.size && requiresEvidenceFollowUp(reviews)));
+    if (result.acquire && steps.length) throw Error('Acquire evidence before dispatching actions');
+    if (deferredCapture) {
       evidenceFollowUps.push({subject:result.acquire.source, reason:'Evidence remains unverified', acquire:result.acquire});
     } else if (result.acquire) {
-      if (steps.length) throw Error('Acquire evidence before dispatching actions');
       const pending = {stage:'plan'};
       planCapture(pending,result.acquire);
       if (pending.captureRequest) save(join(run,'capture-request.json'),{request:pending.captureRequest,goals:goalIds,scope:hashOf(config.scope)});
@@ -387,7 +389,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       return {output,files:baseline ?? files,history:root,explicitPaths:config.scope.include};
     }
     if (config.claimPlans) checkActionEvidence(result,catalog,evidenceLocation);
-    if (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id)))) {
+    if (!deferredCapture && (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id))))) {
       throw Error('Plan actions must address reviewed material gaps');
     }
     const plan = [];

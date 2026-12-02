@@ -28,6 +28,9 @@ export function projectDirection(settings, repository) {
 export function assignment(settings, id, repository) {
   const item = settings.items.find(row => row.id === id);
   if (!item) return null;
+  if (item.capturePolicy !== undefined && !['required','follow-up'].includes(item.capturePolicy)) {
+    throw Error('Expected capturePolicy to be required or follow-up');
+  }
   const direction = projectDirection(settings, repository);
   const inherited = direction.length ? {
     lineage:settings.lineage.map(({project,outcome})=>({project:repositoryPath(repository,project),...(outcome !== undefined && {outcome})})),
