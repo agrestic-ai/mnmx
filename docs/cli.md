@@ -18,6 +18,9 @@ Git record refs can stay as they are.
 ```text
 mnmx --help
 mnmx --version
+mnmx reading FILE --intent FILE [--revise | --playback | --audio-model NAME] [--audio-url URL] [--mute] [--from RUN] [--title TITLE] [--ffmpeg PATH] [--model MODEL] [--codex PATH]
+mnmx reading --record RUN --response FILE [--model MODEL] [--codex PATH]
+mnmx reading --compare RUN
 mnmx align [--source codex|claude|pi] [--history-dir PATH] [--since DATE] [--limit N] [--evidence] [--model MODEL] [--codex PATH]
 mnmx setup [DIRECTORY] [--dry-run] [--model MODEL] [--codex PATH]
 mnmx init [--goals] [--config PATH]
@@ -34,6 +37,66 @@ mnmx read GOAL [--config PATH]
 mnmx check GOAL [--item ID --claim-token TOKEN] [--config PATH]
 mnmx submit GOAL [--item ID --claim-token TOKEN] [--config PATH]
 ```
+
+## Find out what a reader takes away
+
+Write a private account of the intended audience, the experience or inference you care about, and anything you want readers to interpret for themselves. From the project directory, run:
+
+```sh
+mnmx reading README.md --intent /path/to/creator-intent.txt
+```
+
+The command uses your authenticated Codex CLI. Each reader gets the title (the filename), the full UTF-8 text, and the same open question in a fresh session. A separate session compares the saved first reading with the creator’s account, cites the passages involved, and proposes exact edits and a prediction. The default prints the reading and proposals. To carry a screening through revision, include `--revise` from the start:
+
+```sh
+mnmx reading README.md --intent /path/to/creator-intent.txt --revise
+```
+
+When the comparison proposes a change, another fresh reader encounters the edited text. A final session assesses the prediction against both readings. After those steps succeed, the command replaces the original file if it still matches the screened source. Review the assessment and diff to decide whether to keep the edit. To continue from a previous reading, add `--from RUN` with the earlier run directory. This carries the exact saved response forward when the text and title still match. Every changed candidate gets a fresh reader.
+
+### Screen a film, image, or recording
+
+```sh
+mnmx reading film.mp4 --title "Table for Two" --intent intent.txt
+mnmx reading poster.png --intent intent.txt
+mnmx reading song.wav --intent intent.txt
+```
+
+For a PNG or JPEG, the fresh Codex session receives the image itself. FFmpeg decodes BMP and TIFF images and samples MP4, MOV, WebM, MKV and AVI video. Install FFmpeg on PATH or pass `--ffmpeg PATH`. The video reader receives chronological contact sheets with up to 144 frames. The manifest records the presentation time of every frame, the layout and the SHA-256 of each attachment. This screening covers sampled pictures and visible titles. Sound, continuous motion and moments between samples remain open.
+
+### Use a model that can hear the soundtrack
+
+Start an audio- and image-capable llama.cpp server on the same machine. This example uses Gemma 4 E4B. The first launch downloads the weights and multimodal projector.
+
+```sh
+llama serve -hf unsloth/gemma-4-E4B-it-GGUF:Q4_K_M --alias mnmx-audio --host 127.0.0.1 --port 9931 -c 32768 -np 1 --reasoning off
+```
+
+In the project directory, run either a film screening or an audio-only reading.
+
+```sh
+mnmx reading film.mp4 --intent intent.txt --audio-model mnmx-audio
+mnmx reading song.wav --intent intent.txt --audio-model mnmx-audio
+```
+
+The reader receives the decoded first audio stream as chronological chunks of up to 24 seconds, downmixed to 16 kHz mono PCM. Video includes the same timestamped picture samples as the visual workflow. This mode accepts up to ten minutes of decoded audio per run. Pictures are sampled and stereo placement is lost. The receipt preserves the source digest, picture hashes, WAV hashes, exact sample-derived ranges and the model response. Each local model request starts a separate conversation. Only the second request includes the creator’s account. If that comparison is interrupted, run `mnmx reading --compare RUN` to retry from the saved observation. The new comparison links to the original screening.
+
+For a matched picture-only control, repeat the film command with `--mute`, using the same title, file, server and model. Compare the two verbatim first readings, then check any claimed cues against the actual edit. A timestamp in the delivery record identifies supplied media. The model’s description is a qualitative observation and can be wrong. Use `--audio-url http://127.0.0.1:PORT/v1` to select another loopback server with the same chat completions interface and native `input_audio` support. [Gemma audio understanding](https://gemma.ai/get-started/capabilities/audio/) · [llama.cpp multimodal support](https://github.com/ggml-org/llama.cpp/tree/master/tools/mtmd)
+
+### Collect a playback response
+
+For listening or continuous viewing, select `--playback`. Audio files (including WAV, MP3, M4A, Ogg and FLAC) and GIF, WebP, APNG, AVIF and SVG images use playback by default. Open the returned `index.html` in a browser that supports the file’s codec. Share only its `public/` folder with a fresh viewer. It contains the byte-identical media, public title and open screening question. The run directory also contains the **private creator intent**.
+
+```sh
+mnmx reading film.mp4 --title "Table for Two" --intent intent.txt --playback
+mnmx reading --record RUN --response screening-response.json
+```
+
+The viewer saves their first reading before the exposure questions appear, then downloads the response. The page records played ranges when the reading was saved and at download, along with rate, volume and mute events. The viewer separately records which portions they actually saw and heard. Entering an unmuted interval establishes a player setting. The viewer supplies the evidence of listening. The record command checks the media digest, saves the response in a new run, and sends the reading and private intent to the Codex comparison session. You can collect multiple independent responses from the same public packet.
+
+The comparison can propose an edit and predict what another viewer will infer. Render that revision in your editor and screen the new file using `--from PREVIOUS_REVIEW_RUN` with the same public title. The new viewer receives only the new artifact. The comparison sees the previous prediction after the independent reading is saved. Automatic `--revise` operates on text.
+
+Keep the returned directories under `.mnmx/readings/` local when the intent is private. They retain the screened artifact identity, model requests, verbatim responses and comparison.
 
 ## Review goals against project conversations
 

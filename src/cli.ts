@@ -14,6 +14,7 @@ import type {ClaimNextRequest,ClaimNextResult,Submission,Preview,Outcome} from '
 import {firstCommit,ensurePilot,localPilot,localPilotState,pilotCommand} from './pilot.ts';
 import {align} from './align.ts';
 import {setup} from './setup.ts';
+import {reading} from './reading.ts';
 import {projectCommand} from './project-command.ts';
 
 export interface CliAdapter {
@@ -79,6 +80,7 @@ async function execute(args: string[]): Promise<CommandResult> {
   }
   if(args[0]==='pilot'){return {result: await pilotCommand(args.slice(1))};}
   if(args[0]==='align') return {result: await align(args.slice(1))};
+  if(args[0]==='reading') return {result: await reading(args.slice(1))};
   if(args[0]==='setup'){return {result: setup(args.slice(1))};}
   if(args[0]==='project') return projectCommand(args.slice(1), process.cwd());
   if(args.length===1&&(args[0]==='--help'||args[0]==='-h')||args.length===0){return {result: {commands: engineCommands, notes: engineNotes}, text: help};}

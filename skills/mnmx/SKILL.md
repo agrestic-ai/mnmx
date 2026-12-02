@@ -53,4 +53,6 @@ For longer work, use `engine.claim`, `checkpoint`, and `release` through the exi
 
 ## Report the result
 
+For a blind first reading of text, images, video, or audio, use `mnmx reading FILE --intent FILE` with the creator’s own private account. Codex screens still images or sampled video frames. For a model that receives the actual soundtrack, use `--audio-model NAME` with a local audio/vision server and FFmpeg. For a matched picture-only control, repeat with `--mute`. Check claims about musical cues against the cut. Use `--playback` for continuous viewing or human listening, share only the public packet, then run `mnmx reading --record RUN --response FILE`. Report the actual visual and audible exposure. Add `--revise` for text edits, or screen a separately rendered media revision with `--from RUN` and the same public title. Read the independent retelling and the saved prediction alongside the final assessment. Report the artifact revision, what changed in the reading, and any open audience question.
+
 Show the goal and candidate, the verdict and blocking reasons, evidence names and subjects, and whether a signed land or rejection record exists. If the host has no execution environment, provide the proposed goal and harness files or a concrete integration plan, and state which checks remain unrun.
