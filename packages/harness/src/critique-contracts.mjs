@@ -40,7 +40,7 @@ const isoDate = {
 };
 export const captureRequest = object({source:text,start:isoDate,end:isoDate,allowance});
 const missingWindow = object({windowNeeded:text,source:text,allowance});
-export const captureInstruction = 'For acquire, leave both action lists empty. Give one source and a nonnegative integer allowance (zero for retained evidence). Use confirmed YYYY-MM-DD dates or zoned ISO timestamps for start and end, earliest first. If the dates are unknown, give windowNeeded describing the event or simulation steps whose calendar bounds the coordinator must confirm. Otherwise use acquire: null when no capture is needed.';
+export const captureInstruction = 'First look for independently supported work within the assigned goal. Keep missing observations unknown and describe the next useful check in the summary. Set acquire to null when an action can proceed. Request a capture only when the remaining work depends on it. A historical artifact may never have existed. For reproducible behavior, describe a fresh observation with its actual timing. For acquire, leave both action lists empty. Give one source and a nonnegative integer allowance (zero for retained evidence). Use confirmed YYYY-MM-DD dates or zoned ISO timestamps for start and end, earliest first. If the dates are unknown, give windowNeeded describing the event or simulation steps whose calendar bounds the coordinator must confirm. Otherwise use acquire: null when no capture is needed.';
 
 export function validateCapture(request) {
   validate(captureRequest, request, 'capture request');
