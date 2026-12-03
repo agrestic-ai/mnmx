@@ -30,6 +30,8 @@ function fixture(t) {
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 const request=JSON.parse(readFileSync(process.argv[2],'utf8'));
+const focus=request.goal?.queueItem?.focus ?? request.focus ?? request.queueItem?.focus;
+if(focus) writeFileSync(join(process.argv[3],request.kind+'.focus'),focus);
 let response={requestHash:request.requestHash};
 if(request.kind==='critique-review'){
   const id=request.goal.id;
@@ -54,6 +56,16 @@ writeFileSync(request.responsePath,JSON.stringify(response));
   writeFileSync(configPath,JSON.stringify({...read(configPath),agents:{builder:agent,reviewer:agent},maxRepairs:0}));
   return {root,project,git,invoke,configPath};
 }
+
+test('review focus reaches all three stages without changing the claim',async t=>{
+  const {root,invoke}=fixture(t);
+  const focus='Check the missing example';
+  const {turns:[turn]}=JSON.parse((await invoke('loop','--goal','project.behavior','--focus',focus)).stdout);
+  assert.equal(turn.focus,focus);
+  assert.equal(turn.item.focus,undefined);
+  for(const stage of ['review','plan','implement'])
+    assert.equal(readFileSync(join(root,'critique-'+stage+'.focus'),'utf8'),focus);
+});
 
 test('two initialized loops dispatch distinct items in parallel and publish verified local branches',async t=>{
   const {project,git,invoke}=fixture(t);

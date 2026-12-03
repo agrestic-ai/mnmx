@@ -133,7 +133,9 @@ mnmx init
 mnmx loop --workers 2
 ```
 
-This starts up to two workers and waits for both results. You can also run `mnmx loop` independently in multiple terminals or scheduled jobs. Each worker claims one item at a time. Use `mnmx loop --status` to see the current owners, candidate branches, worktrees, verification results, and evidence paths.
+For a specific question, use `mnmx loop --goal GOAL --focus "Check the missed transition and test its boundary"`. The reviewer, planner and builder receive the suggestion. The queue assignment and required checks stay unchanged.
+
+The two-worker example starts up to two workers and waits for both results. You can also run `mnmx loop` independently in multiple terminals or scheduled jobs. Each worker claims one item at a time. Use `mnmx loop --status` to see the current owners, candidate branches, worktrees, verification results, and evidence paths.
 
 Initialization adopts `goals/goals.json` if present. Otherwise it creates two editable starter goals in `mnmx/goals.json` covering ordinary use and regression checks. Edit their statements and acceptance criteria to describe the project. `mnmx init --goals` adds the workflow to an existing project and can be repeated. Project-authored configs and existing goal definitions are preserved.
 

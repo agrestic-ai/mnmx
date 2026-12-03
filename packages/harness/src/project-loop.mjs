@@ -177,7 +177,9 @@ export function projectLoop(directory, options = {}) {
   return paced(projectSettings(directory).config.limits,() => runProjectLoop(directory,options));
 }
 
-async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, history}) {
+async function runProjectLoop(directory, {turns=1, goal, focus, maxRepairs, budget, history}) {
+  if (focus !== undefined && (typeof focus !== 'string' || !focus.trim() || focus.length > 4000))
+    throw Error('Give a review focus of 1 to 4000 characters');
   if (!Number.isSafeInteger(turns) || turns < 1) throw Error('turns must be a positive integer');
   if (budget !== undefined && budget !== 1) throw Error('Initialized loops review one claimed item per turn. Use --turns for more items.');
   const project = realpathSync(directory);
@@ -225,7 +227,9 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
     const branch = 'codex/mnmx-'+randomUUID();
     const worktree = join(run,'work-'+turn);
     const work = join(worktree,prefix);
-    const entry = {turn, item:claim.item, base, worktree, branch};
+    const entry = {turn, item:claim.item, base, worktree, branch, ...(focus && {focus})};
+    // Advice travels with the review. The signed assignment and verification stay unchanged.
+    const reviewAssignment = focus ? {...claim.item, focus} : claim.item;
     let completed = false;
     try {
       const spec = assignment(queue.settings,claim.item.id,repository);
@@ -273,9 +277,9 @@ async function runProjectLoop(directory, {turns=1, goal, maxRepairs, budget, his
             start = git(work,'rev-parse','HEAD');
             startControls = readControls(worktree,controls);
           }
-          Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,claim.item,maxRepairs,spec,verify,evidence));
+          Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,reviewAssignment,maxRepairs,spec,verify,evidence));
         }
-      } else Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,claim.item,maxRepairs,spec,verify));
+      } else Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,reviewAssignment,maxRepairs,spec,verify));
       if (entry.status === 'blocked') throw Error(entry.reason);
       checkWorktree(worktree,branch,start,startControls);
       if (entry.changed.length) {
