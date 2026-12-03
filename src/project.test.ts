@@ -25,6 +25,17 @@ function writeProject(directory: string, config: object, goals: object[]) {
   writeFileSync(join(control, "goals.json"), JSON.stringify(goals));
 }
 
+test("a project capture default covers generated work and respects an explicit requirement", t => {
+  const root = repository(t);
+  const goals = [goalSpec("game")];
+  writeProject(root, {capturePolicy:"follow-up"}, goals);
+  assert.partialDeepStrictEqual(projectSettings(root).items, [{id:"game", capturePolicy:"follow-up"}]);
+  writeProject(root, {capturePolicy:"follow-up", items:[
+    {id:"release", goal:"game", expects:"Verify playback", capturePolicy:"required"},
+  ]}, goals);
+  assert.partialDeepStrictEqual(projectSettings(root).items, [{id:"release", capturePolicy:"required"}]);
+});
+
 test("a nested project carries ancestor policy, context and source while queue work stays local", t => {
   const root = repository(t);
   const team = join(root, "team");

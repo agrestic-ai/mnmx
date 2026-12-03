@@ -132,6 +132,9 @@ export function projectSettings(directory: string) {
   const localIds = new Set(goals.map(g => g.id));
   const entries: (QueueItem & {goal:string})[] = config.items ?? goals.map(g => ({id:g.id, goal:g.id, expects:g.statement}));
   if (!Array.isArray(entries)) throw Error("loop items must be an ordered array");
+  if (config.capturePolicy !== undefined && !["required", "follow-up"].includes(config.capturePolicy)) {
+    throw Error("Expected capturePolicy to be required or follow-up");
+  }
   // Keep explicit ordering and the default goal items. Feedback work enters through
   // the same dependency, claim, and completion checks as a configured item.
   const workDirectory = feedbackWorkDirectory(project);
@@ -145,7 +148,9 @@ export function projectSettings(directory: string) {
     }
   }
   const seen = new Set<string>();
-  const items = [...entries, ...queued.values()].filter(item => {
+  const items = [...entries, ...queued.values()].map(item =>
+    config.capturePolicy === undefined ? item : {capturePolicy:config.capturePolicy, ...item}
+  ).filter(item => {
     queueScope(item.id);
     if (seen.has(item.id) || typeof item.expects !== "string" || !item.expects.trim()) throw Error("Duplicate ID or missing outcome for loop item " + item.id);
     seen.add(item.id);
