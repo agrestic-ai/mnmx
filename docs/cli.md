@@ -133,6 +133,10 @@ mnmx init
 mnmx loop --workers 2
 ```
 
+When a parallel queue has several available items and uses a Codex reviewer, the reviewer first compares their effects across the project. It records the limiting goal, an alternative, risks and an assessment for each goal. The engine rechecks availability when claiming work. An ordered queue, a supplied goal or an existing claim keeps its scope. A failed comparison or a tight session limit leaves queue order in place and records the reason. Custom command adapters keep their queue policy.
+
+Review, planning, implementation and repair receive a project goal index, the full applicable catalog and inherited direction where present. Consider improvements to the weakest important outcomes, shared dependencies and regressions. Claims and evidence still apply only to the work actually verified.
+
 For a specific question, use `mnmx loop --goal GOAL --focus "Check the missed transition and test its boundary"`. The reviewer, planner and builder receive the suggestion. The queue assignment and required checks stay unchanged.
 
 A coordinator that can run a native check may describe it with `--host-check "Unreal food fate suite"`. If the builder needs that environment, MNMX preserves the patch and returns an unverified turn for the coordinator. The description is never executed. The coordinator owns the independent check and its receipt.

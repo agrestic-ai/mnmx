@@ -10,7 +10,9 @@ import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {projectQueue, projectSettings, queueGoal} from '@mnmx/engine/project';
 import {normalizeAgent} from './contracts.mjs';
-import {critiqueSettings, runCritique} from './critique.mjs';
+import {balanceInstruction, critiqueSettings, runCritique} from './critique.mjs';
+import {runAgent} from './agents.mjs';
+import {responseContract,validate} from './critique-contracts.mjs';
 import {checkProject, implement} from './critique-loop.mjs';
 import {argv} from './process.mjs';
 import {alive, hash, read, save} from './storage.mjs';
@@ -177,6 +179,61 @@ export function projectLoop(directory, options = {}) {
   return paced(projectSettings(directory).config.limits,() => runProjectLoop(directory,options));
 }
 
+// Compare project outcomes before claiming a parallel item. The engine still
+// decides eligibility and ownership atomically if another worker wins the race.
+async function preferProjectWork(queue, request, root, run, turn, timeoutMs) {
+  const config = queue.settings.config;
+  const reviewer = config.agents?.reviewer ?? {type:'codex'};
+  if (request.mode !== 'parallel' || reviewer.type !== 'codex' || request.items.length < 2) return;
+  const remaining = (config.limits?.sessions ?? Infinity)-(workload().workload?.sessions ?? 0);
+  if (remaining < 4) return {source:'queue order',reason:'Reserve remaining sessions for review, planning and implementation'};
+  const records = await queue.engine.records(queueGoal);
+  const unavailable = new Set(records.filter(r=>['land','override'].includes(r.kind)).map(r=>r.queueItem));
+  const view = await queue.engine.read(queueGoal);
+  for (const claim of view.claims) unavailable.add(claim.body.queueItem);
+  const options = request.items.filter(item=>!unavailable.has(item.id));
+  if (options.length < 2) return;
+  const dir = mkdtempSync(join(run,'selection-'));
+  const goals = queue.settings.goals;
+  const ids = goals.map(g=>g.id);
+  const latest = new Map();
+  for (const name of readdirSync(root).filter(n=>n.startsWith('run-'))) {
+    const file = join(root,name,'result.json');
+    const owner = join(root,name,'owner.json');
+    if (!existsSync(file) || !existsSync(owner)) continue;
+    const result = read(file);
+    const started = read(owner).started;
+    for (const row of result.turns) {
+      const id = row.item?.goal;
+      if (id && !(latest.get(id)?.started > started)) latest.set(id,{started,status:row.status,
+        candidate:row.candidate,observation:String(row.summary ?? row.reason ?? '').slice(0,500)});
+    }
+  }
+  const instruction = balanceInstruction+' Choose one eligible item. Give a brief assessment of the evidence or uncertainty and expected effect for every goal. Explain the strongest alternative and a concrete regression check. Treat prior turns as observations, not proof of current behavior.';
+  const body = {kind:'critique-select',turn,workspace:dir,responsePath:join(dir,'response.json'),instruction,
+    projectGoals:goals,options,latest:Object.fromEntries(latest)};
+  const input = {...body,requestHash:hash(JSON.stringify(body))};
+  const text = {type:'string',minLength:1};
+  const schema = responseContract(input.requestHash,{item:{type:'string',enum:options.map(i=>i.id)},
+    limitingGoal:{type:'string',enum:ids},reason:text,alternative:text,regressionCheck:text,
+    assessment:{type:'object',properties:Object.fromEntries(ids.map(id=>[id,text])),required:ids,additionalProperties:false}});
+  save(join(dir,'request.json'),input);
+  save(join(dir,'response-schema.json'),schema);
+  try {
+    await runAgent(normalizeAgent(structuredClone(reviewer),'reviewer'),input,schema,
+      instruction+' Return the schema with requestHash unchanged.\n'+JSON.stringify(input),
+      {cwd:dir,dir,timeoutMs:Math.min(timeoutMs,180000)});
+    const decision = read(input.responsePath);
+    validate(schema,decision);
+    request.items = [...request.items].sort((a,b)=>Number(b.id===decision.item)-Number(a.id===decision.item));
+    return {source:'model',dir,...decision};
+  } catch (error) {
+    const fallback = {source:'queue order',dir,reason:String(error.message)};
+    save(join(dir,'fallback.json'),fallback);
+    return fallback;
+  }
+}
+
 async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRepairs, budget, history}) {
   if (hostCheck !== undefined && (typeof hostCheck !== "string" || !hostCheck.trim() || hostCheck.length > 1000))
     throw Error("Describe the available host check in 1 to 1000 characters");
@@ -215,6 +272,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     const timeout = queue.settings.config.agentTimeoutMs ?? 1200000;
     if (!Number.isSafeInteger(repairs) || repairs < 0 || !Number.isSafeInteger(timeout) || timeout < 1) throw Error('Invalid loop timeout or repair limit');
     const ttlHours = Math.max(24,Math.ceil((5 + 2 * repairs) * timeout / 3600000) + 2);
+    const selection = goal ? undefined : await preferProjectWork(queue,request,root,run,turn,timeout);
     const claim = await queue.engine.claimNext({...request, worker, ttlHours});
     if (claim.status !== 'claimed') {
       if (claim.status === 'empty' && waiting.length) {
@@ -229,9 +287,12 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     const branch = 'codex/mnmx-'+randomUUID();
     const worktree = join(run,'work-'+turn);
     const work = join(worktree,prefix);
-    const entry = {turn, item:claim.item, base, worktree, branch, ...(focus && {focus})};
+    const entry = {turn, item:claim.item, base, worktree, branch, ...(focus && {focus}), ...(selection && {selection})};
     // Advice travels with the review. The signed assignment and verification stay unchanged.
     const reviewAssignment = {...claim.item, ...(focus && {focus}), ...(hostCheck && {hostCheck})};
+    if (selection?.item===claim.item.id) reviewAssignment.projectTradeoff = {
+      limitingGoal:selection.limitingGoal,reason:selection.reason,alternative:selection.alternative,
+      regressionCheck:selection.regressionCheck};
     let completed = false;
     try {
       const spec = assignment(queue.settings,claim.item.id,repository);

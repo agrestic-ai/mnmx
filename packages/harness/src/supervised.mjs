@@ -10,7 +10,7 @@ import {parseArgs, isDeepStrictEqual} from 'node:util';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {directionContext, directionInstruction, loadCritique} from './critique.mjs';
+import {balanceInstruction, directionContext, directionInstruction, loadCritique} from './critique.mjs';
 import {captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
 import {snapshotProject} from './critique-project.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
@@ -82,7 +82,7 @@ function handoff(s) {
   const action = writable ? (s.decision?.proposalIndex != null ? s.plan.goalProposals[s.decision.proposalIndex] : s.plan.plan[0]) : undefined;
   const goal = s.stage === 'review' ? s.goals[s.reviews.length] : undefined;
   const ids = goal ? [goal.id] : action ? [...action.goals,...s.decision?.affectedGoalIds ?? []] : s.reviews.map(r=>r.goalId);
-  const context = s.projectContext?.direction ? {...s.projectContext,goals:s.projectContext.goals.filter(g=>ids.includes(g.id))} : {};
+  const context = s.projectContext?.direction ? {...s.projectContext,goals:s.projectContext.goals.filter(g=>ids.includes(g.id))} : s.projectContext ?? {};
   const catalog = artifacts(s.files,s.captures);
   const instructions = {
     review:'Inspect the snapshot. Cite registered files and captures using the exact artifactId from artifacts and an observation. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
@@ -91,7 +91,7 @@ function handoff(s) {
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
     repair:'Use the previous check evidence to repair the candidate within the selected action.',
   };
-  const instruction = instructions[s.stage] + (context.direction ? ' ' + directionInstruction : '');
+  const instruction = instructions[s.stage] + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
   return {run:s.run, status:s.status, instruction, stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : 'inspection'),
     artifacts:catalog, captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal, ...context,
     reviews:['plan','goal-decision'].includes(s.stage) ? s.reviews : undefined, proposals:s.stage === 'goal-decision' ? s.plan.goalProposals : undefined,
@@ -209,7 +209,9 @@ async function createRun(path, settings, project, c, root, options, register) {
     mkdirSync(scratch);
     const environment = Object.fromEntries(c.scratchEnv.map(key=>[key,scratch]));
     const s = {...c,run,project,path,goals,files,modes,revision,environment,deadline:Date.now()+c.elapsedMs,sessions:0,repairs:0,reviews:[],answers:[]};
-    if (settings.direction?.length) s.projectContext = directionContext(settings,settings.goalDefinitions.map(g=>g.id));
+    s.projectContext = directionContext(settings,settings.goalDefinitions.map(g=>g.id));
+    s.projectContext.goalCatalog = join(run,'project-goals.json');
+    save(s.projectContext.goalCatalog,settings.projectDefinitions);
     if (options.key !== undefined) s.scheduledBy = process.env.CODEX_THREAD_ID;
     s.claimPlans = true;
     s.stageUsage = [];

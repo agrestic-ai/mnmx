@@ -421,3 +421,17 @@ for (const missingWindow of [false,true]) test(
   assert.equal(second.receipt.claims[0].status,'unknown');
   assert.equal(f.records().at(-1).evidence[0].sha256,delivered.sha256);
 });
+
+test('job filters restrict review eligibility while every project outcome stays visible', t => {
+  const f = fixture(t);
+  const file = join(f.root,'bundle','goals.json');
+  const goals = read(file);
+  Object.assign(goals[0],{acceptance:{survey:'Check coverage'},applicability:{survey:{kind:'survey'}}});
+  writeFileSync(file,JSON.stringify(goals));
+  writeFileSync(f.config,JSON.stringify({...read(f.config),job:{kind:'reference'}}));
+  const result = JSON.parse(execFileSync(process.execPath,[cli,'critique',f.config,'--budget','1']));
+  const choice = read(join(result.run,'1-select/request.json'));
+  assert.deepEqual(choice.eligibleIds,['b','c']);
+  assert.deepEqual(choice.projectGoals.map(g=>g.id),['a','b','c','legacy']);
+  assert.deepEqual(read(choice.goalCatalog)[0].acceptance,{survey:'Check coverage'});
+});

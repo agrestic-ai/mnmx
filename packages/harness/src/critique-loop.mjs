@@ -7,7 +7,7 @@ import {normalizeAgent} from './contracts.mjs';
 import {implementation, responseContract, validate} from './critique-contracts.mjs';
 import {candidateIdentity,recordedUsage,usageSummary,verifierReceipt,verifierEnvironment,loopReceipt} from './review-evidence.mjs';
 import {snapshotProject,changesSinceReview} from './critique-project.mjs';
-import {directionContext, directionInstruction, loadCritique, runCritique} from './critique.mjs';
+import {balanceInstruction, directionContext, directionInstruction, loadCritique, runCritique} from './critique.mjs';
 import {argv, execute} from './process.mjs';
 import {hash, lock, read, save} from './storage.mjs';
 
@@ -87,13 +87,13 @@ export async function implement(settings, builder, project, review, turn, maxRep
     const task = previousFailure
       ? 'Recover from the previous verification failure. Inspect the existing edits and failure evidence, fix the cause within the original action, and rerun verification.'
       : 'Implement the selected action in the current project.';
-    const context = directionContext(settings, action.goals);
+    const context = {...directionContext(settings, action.goals),goalCatalog:join(output.run,'project-goals.json')};
     const hostCheck = !review.verify && review.item?.hostCheck;
     const instruction = task + ' ' + scope + ' ' + (review.verify
       ? 'Leave edits in the worktree. MNMX runs the registered verification commands. Leave all verifier launches to MNMX. Report implementation readiness in verified and explain any remaining issue in verification.'
       : instructions) + (hostCheck ? ' The coordinator offers this independent check: '+hostCheck+
         '. Set needsHostCheck only when that check is needed and cannot run here. In that case leave the patch intact, set verified to false and name the check in verification. Avoid repeating a known environment failure.' : '') + (review.desktop === false ? ' Desktop launches are disabled for this project.' : '') +
-      (context.direction ? ' ' + directionInstruction : '');
+      ' ' + balanceInstruction + (context.direction ? ' ' + directionInstruction : '');
     const body = {kind: 'critique-implement', turn, attempt: repair + 1, workspace: project, revision: output.revision,
       action, findings, ...context, ...(review.item && {queueItem:review.item}), instruction, responsePath: join(dir, 'response.json'), ...(accepted && {goalDecision: decision}), ...(previousFailure && {previousFailure})};
     const requestHash = hash(JSON.stringify(body));
@@ -175,8 +175,8 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
         let review;
         try {
           const current = turn === 1 ? settings : await loadSettings();
-          const {eligible,definitions,goalDefinitions,direction,projectOutcome} = current;
-          const turnSettings = {...settings,eligible,definitions,goalDefinitions,direction,projectOutcome};
+          const {eligible,definitions,goalDefinitions,projectDefinitions,direction,projectOutcome} = current;
+          const turnSettings = {...settings,eligible,definitions,goalDefinitions,projectDefinitions,direction,projectOutcome};
           review = await runCritique(turnSettings, {...options, project, goal: turn === 1 ? first : undefined}, true);
           entry.critique = review.output.run;
           entry.reviewedGoals = review.output.reviewedGoals;

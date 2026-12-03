@@ -73,19 +73,30 @@ export async function critiqueSettings(configPath, config) {
   const coverageEvery = config.coverageEvery ?? 3;
   if (!Number.isSafeInteger(coverageEvery) || coverageEvery < 1) throw Error('coverageEvery must be a positive integer');
   const definitions = Object.fromEntries(goals.map(g => [g.id, hashOf(g)]));
-  const goalDefinitions = direction.length ? JSON.parse(JSON.stringify(applicable)) : [];
+  const goalDefinitions = JSON.parse(JSON.stringify(applicable));
+  const projectDefinitions = applicable === local ? goalDefinitions : JSON.parse(JSON.stringify(local));
   const outcome = direction.length && local.find(g=>g.id === config.outcome);
   const projectOutcome = outcome ? JSON.parse(JSON.stringify(outcome)) : undefined;
-  return {config: {...profileOptions(config, eligible), verifierEnv:config.verifierEnv,verifierEnvKeys:config.verifierEnvKeys,claimPlans:config.claimPlans ?? (adapter.type !== 'command'), limits:config.limits, candidate:config.candidate, replayCases:config.replayCases, outcome:config.outcome, smokeCheck:config.smokeCheck, bundle:config.bundle, source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, goalDefinitions, direction, projectOutcome, adapter, timeoutMs};
+  return {config: {...profileOptions(config, eligible), verifierEnv:config.verifierEnv,verifierEnvKeys:config.verifierEnvKeys,claimPlans:config.claimPlans ?? (adapter.type !== 'command'), limits:config.limits, candidate:config.candidate, replayCases:config.replayCases, outcome:config.outcome, smokeCheck:config.smokeCheck, bundle:config.bundle, source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, goalDefinitions, projectDefinitions, direction, projectOutcome, adapter, timeoutMs};
 }
 
 export const directionInstruction = 'Use inherited direction to interpret the local goals and evaluate the proposed work. Keep actions within the local goals and project files.';
 
+export const balanceInstruction = 'Evaluate the whole project using projectGoals and any inherited direction. '
+  + 'Compare feasible actions by how they improve the weakest important outcomes, unlock dependencies and preserve gains elsewhere. '
+  + 'Account for missing evidence and explicit priorities. Identify the limiting goal, benefits across goals, tradeoffs and a regression check in your reasoning or verification. '
+  + 'The catalog includes goals outside this job. Use only the assigned goals and applicable criteria for the claim. Only report evidence for outcomes actually checked.';
+
 export function directionContext(settings, ids = []) {
-  if (!settings.direction?.length) return {};
+  const fields = ['id','statement','state','serves','dependsOn','governedBy','hold','target','priority'];
+  const projectGoals = settings.projectDefinitions.map(goal => ({
+    ...Object.fromEntries(fields.filter(k=>goal[k]!==undefined).map(k=>[k,goal[k]])),
+    criteria:Object.keys(goal.acceptance ?? {})
+  }));
+  if (!settings.direction?.length) return {projectGoals};
   const goals = settings.goalDefinitions.filter(g=>ids.includes(g.id));
   const {projectOutcome} = settings;
-  return {direction:settings.direction, goals, ...(projectOutcome && {projectOutcome})};
+  return {projectGoals,direction:settings.direction, goals, ...(projectOutcome && {projectOutcome})};
 }
 
 function reviewRecords(dir) {
@@ -142,6 +153,8 @@ async function ask(session, name, kind, data, fields, instruction) {
   const responsePath = join(dir, 'response.json');
   if (session.desktop === false) instruction += ' Desktop launches are disabled. Inspect the supplied files and evidence.';
   const context = directionContext(session.settings, data.goal ? [data.goal.id] : data.reviews?.map(r=>r.goalId) ?? data.eligibleIds);
+  context.goalCatalog = join(run,'project-goals.json');
+  instruction += ' ' + balanceInstruction;
   if (context.direction) instruction += ' ' + directionInstruction;
   const body = {kind, revision, workspace, responsePath, instruction, ...data, ...context};
   const requestHash = hash(JSON.stringify(body));
@@ -177,16 +190,18 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
     let choice, mode;
     if (first && turn === 1) {
       mode = 'manual';
-      choice = {goalId: first, reason: 'Requested by the user.', inspect: goalById.get(first).critique};
-    } else if ((automatic + 1) % session.coverageEvery === 0) {
+      choice = {goalId: first, reason: 'Assigned for this review.', inspect: goalById.get(first).critique};
+    } else if (session.adapter.type !== 'codex' && (automatic + 1) % session.coverageEvery === 0) {
       mode = 'coverage';
       const oldest = remaining.reduce((a, b) => (a.lastReview?.sequence ?? 0) <= (b.lastReview?.sequence ?? 0) ? a : b);
       choice = {goalId: oldest.id, reason: 'Least recently reviewed eligible goal.', inspect: oldest.critique};
     } else {
       mode = 'model';
       const eligibleIds = remaining.map(row => row.id);
+      const coverage = (automatic + 1) % session.coverageEvery === 0
+        ? ' Compare the least recently examined goals explicitly. Explain if another action better protects the weakest outcome.' : '';
       choice = await ask(session, turn + '-select', 'critique-select', {index, eligibleIds},
-        selection(eligibleIds), 'Choose the eligible goal whose investigation is most likely to change the plan. Explain why now and what project evidence to inspect.');
+        selection(eligibleIds), 'Choose the eligible investigation most likely to improve the project across goals. Explain why now and what evidence to inspect.' + coverage);
     }
     const g = goalById.get(choice.goalId);
     const focus = {...(session.item && {queueItem:session.item}), id: g.id, statement: g.statement, critique: g.critique, acceptance: g.acceptance};
@@ -222,7 +237,7 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
     context.artifactManifest = join(session.run,'artifacts.json');
     guidance += 'Report archive acquisition and eligibility as separate assessments when the schema includes them. Record unknown when timing evidence is missing. Cite captures using the exact capture: artifactId in captures and an observation; the harness computes the digest. Cite project files using their exact source: artifactId from the manifest. ';
     const result = await ask(session, turn + '-review', 'critique-review', {goal: focus, priorCriteria, choice, index, ...context},
-      fields, guidance + (session.item ? 'Investigate only the assigned queueItem and its expected outcome within this goal. If queueItem.focus is present, investigate that suggestion first and test it against the evidence. ' : '') + 'Investigate the selected goal in the project files. Start with priorCriteria and the snapshot changes. For each acceptance entry record what the evidence demonstrates and what remains unverified. For text, cite exact excerpts by relative path. For inspected captures, include a timestamp in the observation for video. Claim only what you could inspect. Use null for an unknown build or absent demonstration. Name a build only when the evidence identifies it. Describe the material gap and a concrete next step, or use null for both if no material gap was found. Summarize the finding in one sentence. Set readyToPlan only when further eligible investigations are unlikely to change the plan.');
+      fields, guidance + (session.item ? 'Investigate the assigned queueItem and its expected outcome. Trace effects on other project goals while keeping the action within the assignment. If queueItem.focus is present, investigate that suggestion first and test it against the evidence. ' : '') + 'Investigate the selected goal in the project files. Start with priorCriteria and the snapshot changes. For each acceptance entry record what the evidence demonstrates and what remains unverified. For text, cite exact excerpts by relative path. For inspected captures, include a timestamp in the observation for video. Claim only what you could inspect. Use null for an unknown build or absent demonstration. Name a build only when the evidence identifies it. Describe the material gap and a concrete next step, or use null for both if no material gap was found. Summarize the finding in one sentence. Set readyToPlan only when further eligible investigations are unlikely to change the plan.');
     if ((result.gap === null) !== (result.nextStep === null)) throw Error('A material gap needs a next step');
     resolveCitations(result,artifacts(session.files,captures),
       citation=>matchesReviewSnapshot(citation,session.files,captures,session.workspace));
@@ -341,6 +356,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       if (hash(readFileSync(capture.path)) !== capture.sha256) throw Error('Delivered capture changed: '+capture.id);
       session.captures[capture.id] = capture;
     }
+    save(join(run,'project-goals.json'),settings.projectDefinitions);
     save(join(run,'artifacts.json'),artifacts(files));
     save(join(run, 'index.json'), index);
     let nextEligibleAt;
@@ -371,7 +387,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const capturePriority = item?.capturePolicy === 'follow-up'
       ? 'This queue carries missing captures as follow-up. Prefer a concrete improvement supported by the available evidence, with a reproducible check. Keep other claims unknown and describe any fresh observation needed in the summary. Use acquire only when no independent action is supported. '
       : '';
-    const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:manifestPath,...(item?.focus && {focus:item.focus})}, synthesis(goalIds,config.claimPlans,config.claimPlans),
+    const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:manifestPath,...(item?.focus && {focus:item.focus}),...(item?.projectTradeoff && {projectTradeoff:item.projectTradeoff})}, synthesis(goalIds,config.claimPlans,config.claimPlans),
       capturePriority +
       'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. ' + (config.claimPlans ? captureInstruction + ' ' : '') + 'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Carry unresolved evidence in the summary as follow-up. Treat only a non-null gap as a basis for project changes. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));

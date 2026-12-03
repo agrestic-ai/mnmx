@@ -31,7 +31,10 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 const request=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const focus=request.goal?.queueItem?.focus ?? request.focus ?? request.queueItem?.focus;
-if(focus) writeFileSync(join(process.argv[3],request.kind+'.focus'),focus);
+if(focus) {
+  writeFileSync(join(process.argv[3],request.kind+'.focus'),focus);
+  writeFileSync(join(process.argv[3],request.kind+'.goals'),JSON.stringify(request.projectGoals.map(g=>g.id)));
+}
 let response={requestHash:request.requestHash};
 if(request.kind==='critique-review'){
   const id=request.goal.id;
@@ -58,14 +61,54 @@ writeFileSync(request.responsePath,JSON.stringify(response));
   return {root,project,git,invoke,configPath};
 }
 
+test('parallel Codex selection compares all goals and can choose the second item before claiming',async t=>{
+  const {root,invoke,configPath}=fixture(t);
+  const executable=join(root,'selector.mjs');
+  writeFileSync(executable,`#!/usr/bin/env node
+import {readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {dirname,join} from 'node:path';
+const file=process.argv[process.argv.indexOf('--output-last-message')+1];
+const request=join(dirname(file),'request.json');
+const r=JSON.parse(readFileSync(request));
+if(r.kind==='critique-select'){
+  writeFileSync(file,JSON.stringify({requestHash:r.requestHash,item:r.options[1].id,
+    limitingGoal:'project.verification',reason:'Both outcomes need a reproducible check',
+    alternative:'Behavior alone leaves validation weak',regressionCheck:'Retest existing behavior',
+    assessment:Object.fromEntries(r.projectGoals.map(g=>[g.id,'Evidence incomplete']))}));
+}else {
+  execFileSync(process.execPath,[${JSON.stringify(join(root,'worker.mjs'))},request,${JSON.stringify(root)}]);
+  const answer=JSON.parse(readFileSync(file));
+  if(r.goal && Object.keys(r.goal.acceptance).length) answer.criteria=Object.fromEntries(
+    Object.keys(r.goal.acceptance).map(id=>[id,{demonstrated:null,unverified:'unknown',build:null,evidence:[]}]));
+  writeFileSync(file,JSON.stringify(answer));
+}
+`,{mode:0o755});
+  const config=read(configPath);
+  config.claimPlans=false;
+  config.agents.reviewer={type:'codex',executable};
+  writeFileSync(configPath,JSON.stringify(config));
+  const {turns:[turn]}=JSON.parse((await invoke('loop')).stdout);
+  assert.equal(turn.selection.source,'model');
+  assert.equal(turn.item.goal,'project.verification');
+  assert.equal(turn.item.projectTradeoff,undefined);
+  assert.equal(read(join(turn.critique,'plan','request.json')).projectTradeoff.regressionCheck,'Retest existing behavior');
+  const {turns:[next]}=JSON.parse((await invoke('loop')).stdout);
+  assert.equal(next.item.goal,'project.behavior');
+  assert.equal(next.selection,undefined);
+});
+
 test('review focus reaches all three stages without changing the claim',async t=>{
   const {root,invoke}=fixture(t);
   const focus='Check the missing example';
   const {turns:[turn]}=JSON.parse((await invoke('loop','--goal','project.behavior','--focus',focus)).stdout);
   assert.equal(turn.focus,focus);
   assert.equal(turn.item.focus,undefined);
-  for(const stage of ['review','plan','implement'])
+  for(const stage of ['review','plan','implement']){
     assert.equal(readFileSync(join(root,'critique-'+stage+'.focus'),'utf8'),focus);
+    const goals=read(join(root,'critique-'+stage+'.goals'));
+    assert.ok(goals.includes('project.behavior') && goals.includes('project.verification'));
+  }
 });
 
 test('an explicit native check request retains the patch without a redundant repair or a pass',async t=>{
