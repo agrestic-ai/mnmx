@@ -1,9 +1,10 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { queueScope } from "../claim.ts";
 import { readdirSync } from "node:fs";
 import { GitError, GitStore } from "./git.ts";
 import { Contention, MergeConflict } from "./store.ts";
@@ -276,6 +277,71 @@ describe("GitStore", () => {
 });
 
 describe("GitStore claim transactions", () => {
+  it("reports Git's exit after early stdin closure and refuses incomplete input even on exit zero [git.truth#write]", async () => {
+    const who = actors();
+    const bin = await mkdtemp(join(dir, "git-bin-"));
+    const path = process.env.PATH!;
+    // GitStore snapshots its environment. Only this store uses the test executable.
+    let store: GitStore;
+    try {
+      process.env.PATH = bin + ":" + path;
+      store = new GitStore(dir);
+    } finally {
+      process.env.PATH = path;
+    }
+    const goal = "pipe-work";
+    const goals = chain().map(g => g.id === "checkout" ? { ...g, id: goal } : g);
+    const engine = new Engine({ goals, store, signer: who.engine, trust: who.keys });
+    // Exceed the pipe buffer so the write is outstanding when the reader closes.
+    const items = [{ id: "x".repeat(4 * 1024 * 1024), expects: "progress" }];
+    for (const code of [73, 0]) {
+      await writeFile(join(bin, "git"), `#!/bin/sh
+if [ "$1" = hash-object ]; then
+  exec 0<&-
+  echo "object storage refused" >&2
+  exit ${code}
+fi
+PATH=\${PATH#*:} exec git "$@"
+`, { mode: 0o755 });
+      await assert.rejects(engine.claimNext({ goal, items, actor: who.ana, why: "admission" }), (error) => {
+        assert.ok(error instanceof GitError);
+        assert.match(error.message, code ? /hash-object exited 73/ : /stdin/);
+        assert.match(error.message, /object storage refused/);
+        return true;
+      });
+      assert.deepEqual(await store.claimed(goal), []);
+      assert.equal(await store.recordHead(goal), null);
+    }
+  });
+
+  it("keeps the Git refusal and publishes neither ref until a queue claim succeeds [claims#lock]", async () => {
+    const who = actors();
+    const store = new GitStore(dir);
+    const goal = "refusal-work";
+    const goals = chain().map(g => g.id === "checkout" ? { ...g, id: goal } : g);
+    const engine = new Engine({ goals, store, signer: who.engine, trust: who.keys });
+    const request = { goal, items: [{ id: "task", expects: "progress" }], actor: who.ana, why: "admission" };
+    const ref = GitStore.claimRef(goal, queueScope("task"));
+    const lock = join(dir, git("rev-parse", "--git-path", ref) + ".lock");
+    await mkdir(dirname(lock), { recursive: true });
+    await writeFile(lock, "", { flag: "wx" });
+    try {
+      await assert.rejects(engine.claimNext(request), (error) => {
+        assert.ok(error instanceof Contention);
+        assert.match(error.message, /update-ref exited/);
+        assert.ok(error.message.includes(ref));
+        return true;
+      });
+      assert.deepEqual(await store.claimed(goal), []);
+      assert.equal(await store.recordHead(goal), null);
+    } finally {
+      await rm(lock);
+    }
+    assert.equal((await engine.claimNext(request)).status, "claimed");
+    assert.equal((await store.claimed(goal)).length, 1);
+    assert.equal((await engine.records(goal)).length, 1);
+  });
+
   it("records one no-op submit across independent engines [submit#request-id]", async () => {
     const who = actors();
     const store = new GitStore(dir);

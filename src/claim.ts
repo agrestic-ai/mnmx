@@ -122,8 +122,9 @@ export async function claimNext(ctx: Context, req: ClaimNextRequest): Promise<Cl
   let history = await ctx.history(req.goal);
   for (const item of items) {
     const scope = queueScope(item.id);
+    const attempts = 8;
     for (let attempt = 0; ; attempt++) {
-      if (attempt >= 8) throw new Contention("queue changed repeatedly; retry claim-next");
+      if (attempt >= attempts) throw new Contention("queue changed repeatedly; retry claim-next");
       if (attempt > 0) history = await ctx.history(req.goal);
       if (history.completedQueueItems.has(item.id)) break;
       try {
@@ -151,7 +152,7 @@ export async function claimNext(ctx: Context, req: ClaimNextRequest): Promise<Cl
         if (req.mode !== "parallel") return {status: "held", held};
         break;
       } catch (error) {
-        if (!(error instanceof Contention)) throw error;
+        if (!(error instanceof Contention) || attempt === attempts - 1) throw error;
       }
     }
   }

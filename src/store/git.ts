@@ -12,6 +12,8 @@
  * a stale index.
  */
 import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { finished } from "node:stream/promises";
 import { hashOf, short, type Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
 import { attestationId, type Attestation } from "../inputs.ts";
@@ -189,20 +191,33 @@ export class GitStore implements Store<Hash> {
     return (await this.#run(args, input, env)).toString("utf8").trim();
   }
 
-  #run(args: string[], input?: string, env?: NodeJS.ProcessEnv): Promise<Buffer> {
-    return new Promise((resolve, reject) => {
-      const child = spawn("git", args, { cwd: this.dir, env: { ...this.#env, ...env }, stdio: ["pipe", "pipe", "pipe"] });
-      const out: Buffer[] = [];
-      let err = "";
-      child.stdout.on("data", (d: Buffer) => out.push(d));
-      child.stderr.setEncoding("utf8").on("data", (d: string) => (err += d));
-      child.on("error", (e) => reject(new GitError(e.message)));
-      child.on("close", (code) => {
-        const stdout = Buffer.concat(out);
-        code === 0 ? resolve(stdout) : reject(new GitError((err || stdout.toString("utf8")).trim() || `git ${args[0]} exited ${code}`));
-      });
-      child.stdin.end(input ?? "");
+  async #run(args: string[], input?: string, env?: NodeJS.ProcessEnv): Promise<Buffer> {
+    const child = spawn("git", args, { cwd: this.dir, env: { ...this.#env, ...env }, stdio: ["pipe", "pipe", "pipe"] });
+    const out: Buffer[] = [];
+    let err = "";
+    child.stdout.on("data", (d: Buffer) => out.push(d));
+    child.stderr.setEncoding("utf8").on("data", (d: string) => (err += d));
+
+    // Git can close stdin before writing its diagnostic. Drain both outputs before
+    // deciding which failure to report, even when the pipe fails first.
+    const written = finished(child.stdin, { readable: false }).catch((error: Error) => error);
+    const closed = once(child, "close");
+    child.stdin.end(input);
+    const [code, signal] = await closed.catch((error: Error) => {
+      throw new GitError(error.message, { cause: error });
     });
+    const inputError = await written;
+    const stdout = Buffer.concat(out);
+    if (code !== 0) {
+      const status = signal ? `terminated by ${signal}` : `exited ${code}`;
+      const detail = err.trim() || stdout.toString("utf8").trim() || inputError?.message;
+      throw new GitError(`git ${args[0]} ${status}` + (detail ? `: ${detail}` : ""), { cause: inputError });
+    }
+    if (inputError) {
+      const diagnostic = err.trim();
+      throw new GitError(`git ${args[0]} stdin: ${inputError.message}` + (diagnostic ? `\n${diagnostic}` : ""), { cause: inputError });
+    }
+    return stdout;
   }
 }
 
