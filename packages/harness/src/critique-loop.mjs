@@ -88,15 +88,18 @@ export async function implement(settings, builder, project, review, turn, maxRep
       ? 'Recover from the previous verification failure. Inspect the existing edits and failure evidence, fix the cause within the original action, and rerun verification.'
       : 'Implement the selected action in the current project.';
     const context = directionContext(settings, action.goals);
+    const hostCheck = !review.verify && review.item?.hostCheck;
     const instruction = task + ' ' + scope + ' ' + (review.verify
       ? 'Leave edits in the worktree. MNMX runs the registered verification commands. Leave all verifier launches to MNMX. Report implementation readiness in verified and explain any remaining issue in verification.'
-      : instructions) + (review.desktop === false ? ' Desktop launches are disabled for this project.' : '') +
+      : instructions) + (hostCheck ? ' The coordinator offers this independent check: '+hostCheck+
+        '. Set needsHostCheck only when that check is needed and cannot run here. In that case leave the patch intact, set verified to false and name the check in verification. Avoid repeating a known environment failure.' : '') + (review.desktop === false ? ' Desktop launches are disabled for this project.' : '') +
       (context.direction ? ' ' + directionInstruction : '');
     const body = {kind: 'critique-implement', turn, attempt: repair + 1, workspace: project, revision: output.revision,
       action, findings, ...context, ...(review.item && {queueItem:review.item}), instruction, responsePath: join(dir, 'response.json'), ...(accepted && {goalDecision: decision}), ...(previousFailure && {previousFailure})};
     const requestHash = hash(JSON.stringify(body));
     const request = {...body, requestHash};
-    const schema = responseContract(requestHash, implementation);
+    const schema = responseContract(requestHash, hostCheck
+      ? {...implementation,needsHostCheck:{type:'boolean'}} : implementation);
     save(join(dir, 'request.json'), request);
     save(join(dir, 'response-schema.json'), schema);
     const prompt = instruction + '\nReturn JSON matching the schema and copy requestHash verbatim.\n' + JSON.stringify(request);
@@ -105,6 +108,7 @@ export async function implement(settings, builder, project, review, turn, maxRep
     stages.push({stage:repair ? 'repair-'+repair : 'implementation',tokens});
     const response = read(body.responsePath);
     validate(schema, response);
+    if (response.needsHostCheck) response.verified = false;
     const environment = verifierEnvironment(settings.config);
     const receipt = {claims:findings.flatMap(r=>r.assessments ?? []),usage:usageSummary(stages),environment,independentTest:null};
     if (command || review.verify) {
@@ -134,6 +138,8 @@ export async function implement(settings, builder, project, review, turn, maxRep
     const reason = checkFailure?.reason ?? response.verification;
     previousFailure = {reason, summary: response.summary, verification: response.verification, changed, check: checkFailure};
     save(join(dir, 'verification-failure.json'), previousFailure);
+    if (response.needsHostCheck && changed.length)
+      return {...result,status:'blocked',reason,needsHostCheck:true};
     if (repair >= maxRepairs) return {...result, status: 'blocked', reason};
   }
 }

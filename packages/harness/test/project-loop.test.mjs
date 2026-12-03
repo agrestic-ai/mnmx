@@ -48,6 +48,7 @@ if(request.kind==='critique-review'){
 } else if(request.kind==='critique-implement'){
   writeFileSync(join(request.workspace,request.queueItem.id+'.txt'),'verified');
   Object.assign(response,{summary:'Wrote example',verified:true,verification:'Read example'});
+  if(request.queueItem.hostCheck) Object.assign(response,{needsHostCheck:true,verification:'Requires native editor'});
 } else throw Error('unexpected dispatch '+request.kind);
 writeFileSync(request.responsePath,JSON.stringify(response));
 `);
@@ -65,6 +66,21 @@ test('review focus reaches all three stages without changing the claim',async t=
   assert.equal(turn.item.focus,undefined);
   for(const stage of ['review','plan','implement'])
     assert.equal(readFileSync(join(root,'critique-'+stage+'.focus'),'utf8'),focus);
+});
+
+test('an explicit native check request retains the patch without a redundant repair or a pass',async t=>{
+  const {project,invoke,configPath}=fixture(t);
+  writeFileSync(configPath,JSON.stringify({...read(configPath),maxRepairs:1}));
+  await assert.rejects(invoke('loop','--goal','project.behavior','--host-check','Native editor'),error=>{
+    const turn=JSON.parse(error.stdout).turns[0];
+    assert.equal(turn.status,'blocked');
+    assert.equal(turn.needsHostCheck,true);
+    assert.equal(turn.attempts,1);
+    assert.equal(turn.candidate,undefined);
+    assert.ok(existsSync(join(turn.worktree,turn.changed[0])));
+    assert.equal(existsSync(join(project,turn.changed[0])),false);
+    return true;
+  });
 });
 
 test('two initialized loops dispatch distinct items in parallel and publish verified local branches',async t=>{

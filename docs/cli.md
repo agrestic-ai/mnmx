@@ -135,6 +135,8 @@ mnmx loop --workers 2
 
 For a specific question, use `mnmx loop --goal GOAL --focus "Check the missed transition and test its boundary"`. The reviewer, planner and builder receive the suggestion. The queue assignment and required checks stay unchanged.
 
+A coordinator that can run a native check may describe it with `--host-check "Unreal food fate suite"`. If the builder needs that environment, MNMX preserves the patch and returns an unverified turn for the coordinator. The description is never executed. The coordinator owns the independent check and its receipt.
+
 The two-worker example starts up to two workers and waits for both results. You can also run `mnmx loop` independently in multiple terminals or scheduled jobs. Each worker claims one item at a time. Use `mnmx loop --status` to see the current owners, candidate branches, worktrees, verification results, and evidence paths.
 
 Initialization adopts `goals/goals.json` if present. Otherwise it creates two editable starter goals in `mnmx/goals.json` covering ordinary use and regression checks. Edit their statements and acceptance criteria to describe the project. `mnmx init --goals` adds the workflow to an existing project and can be repeated. Project-authored configs and existing goal definitions are preserved.

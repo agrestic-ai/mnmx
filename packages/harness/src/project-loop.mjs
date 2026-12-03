@@ -177,7 +177,9 @@ export function projectLoop(directory, options = {}) {
   return paced(projectSettings(directory).config.limits,() => runProjectLoop(directory,options));
 }
 
-async function runProjectLoop(directory, {turns=1, goal, focus, maxRepairs, budget, history}) {
+async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRepairs, budget, history}) {
+  if (hostCheck !== undefined && (typeof hostCheck !== "string" || !hostCheck.trim() || hostCheck.length > 1000))
+    throw Error("Describe the available host check in 1 to 1000 characters");
   if (focus !== undefined && (typeof focus !== 'string' || !focus.trim() || focus.length > 4000))
     throw Error('Give a review focus of 1 to 4000 characters');
   if (!Number.isSafeInteger(turns) || turns < 1) throw Error('turns must be a positive integer');
@@ -229,7 +231,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, maxRepairs, budg
     const work = join(worktree,prefix);
     const entry = {turn, item:claim.item, base, worktree, branch, ...(focus && {focus})};
     // Advice travels with the review. The signed assignment and verification stay unchanged.
-    const reviewAssignment = focus ? {...claim.item, focus} : claim.item;
+    const reviewAssignment = {...claim.item, ...(focus && {focus}), ...(hostCheck && {hostCheck})};
     let completed = false;
     try {
       const spec = assignment(queue.settings,claim.item.id,repository);

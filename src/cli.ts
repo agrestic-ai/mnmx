@@ -65,14 +65,14 @@ async function execute(args: string[]): Promise<CommandResult> {
         const result = await harness.supervisedCommand(args.slice(1));
         return {result,exitCode:result.ok === false || result.status === 'blocked' ? 1 : 0};
       }
-      const {values} = parseArgs({args:args.slice(1), options:{turns:{type:'string'}, goal:{type:'string'},focus:{type:'string'},workers:{type:'string'},status:{type:'boolean'}}});
+      const {values} = parseArgs({args:args.slice(1), options:{turns:{type:'string'}, goal:{type:'string'},focus:{type:'string'},'host-check':{type:'string'},workers:{type:'string'},status:{type:'boolean'}}});
       if(!existsSync(loopConfig)) throw Error('Run mnmx init --goals from the project root first.');
       if(typeof harness.projectLoops!=='function') throw Error('Update @mnmx/harness to a version supporting initialized loops.');
       if(values.status){
-        if(values.turns!==undefined || values.goal!==undefined || values.focus!==undefined || values.workers!==undefined) throw Error('Use mnmx loop --status on its own');
+        if(values.turns!==undefined || values.goal!==undefined || values.focus!==undefined || values['host-check']!==undefined || values.workers!==undefined) throw Error('Use mnmx loop --status on its own');
         return {result:await harness.projectLoopStatus(process.cwd())};
       }
-      const result=await harness.projectLoops(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,focus:values.focus,workers:Number(values.workers ?? 1)});
+      const result=await harness.projectLoops(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,focus:values.focus,hostCheck:values['host-check'],workers:Number(values.workers ?? 1)});
       return {result, exitCode:result.status==='blocked' ? 2 : ['held','pending'].includes(result.status) ? 1 : 0};
     }
     if(typeof harness.reviewProfile!=='function') throw Error('Update @mnmx/harness to a version that supports review profiles.');
