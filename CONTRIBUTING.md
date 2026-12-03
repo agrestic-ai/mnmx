@@ -7,6 +7,10 @@ npm ci
 npm run check
 ```
 
+The root `file:.` development dependency lets the paired runner load this checkout’s
+engine from the separate harness package. A separate install in `packages/harness`
+can shadow that link. Use a clean checkout to reproduce CI.
+
 The engine has no runtime dependencies. Keep its public API in `src/index.ts`,
 engine behavior and unit tests in `src/`, examples in `examples/`, and its own
 requirements in `goals/`. Explain behavioral changes in the relevant goal and
