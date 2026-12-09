@@ -1,4 +1,4 @@
-import {artifacts,candidateIdentity,matchesReviewSnapshot,checkActionEvidence,planEvidenceInstruction,planCapture,recheckHistory,receiveCapture,requestCapture,resolveCitations,requiresEvidenceFollowUp,usageSummary,verifierEnvironment} from './review-evidence.mjs';
+import {artifacts,candidateIdentity,matchesReviewSnapshot,UnknownPlanArtifact,checkActionEvidence,planEvidenceInstruction,planCapture,recheckHistory,receiveCapture,requestCapture,resolveCitations,requiresEvidenceFollowUp,usageSummary,verifierEnvironment} from './review-evidence.mjs';
 import * as engineApi from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
@@ -91,11 +91,12 @@ function handoff(s) {
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
     repair:'Use the previous check evidence to repair the candidate within the selected action.',
   };
-  const instruction = instructions[s.stage] + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
+  const correction = s.stage === 'plan' && s.planCorrection;
+  const instruction = instructions[s.stage] + (correction ? ' ' + correction.error + ' Reconsider the rejected plan and return the complete corrected plan.' : '') + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
   return {run:s.run, status:s.status, instruction, stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : 'inspection'),
     artifacts:catalog, captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal, ...context,
     reviews:['plan','goal-decision'].includes(s.stage) ? s.reviews : undefined, proposals:s.stage === 'goal-decision' ? s.plan.goalProposals : undefined,
-    decision:s.decision, action,
+    decision:s.decision, action, ...(correction && {correction}),
     failure:writable ? s.failure : undefined, earlyEdits:writable ? s.earlyEdits : undefined, prematureCandidate:writable ? s.prematureCandidate : undefined, sessions:s.sessions, deadline:s.deadline};
 }
 
@@ -289,7 +290,18 @@ async function respond(s, answer) {
       persist(s);
       return handoff(s);
     }
-    if (s.claimPlans) checkActionEvidence(answer,artifacts(s.files,s.captures),'the handoff artifacts array');
+    if (s.claimPlans) {
+      try {
+        checkActionEvidence(answer,artifacts(s.files,s.captures),'the handoff artifacts array');
+      } catch (error) {
+        if (!(error instanceof UnknownPlanArtifact)) throw error;
+        recordAnswer(s,answer);
+        s.answers.push(digest);
+        if (s.planCorrection) return finish(s,'blocked',error.message);
+        s.planCorrection = {error:error.message,rejected:answer};
+        return transition(s,'plan');
+      }
+    }
     if (!!gaps.size !== !!steps.length || steps.some(p => !p.goals.some(id => gaps.has(id)))) throw Error('Plan actions must address reviewed gaps');
     recordAnswer(s,answer);
     const maintenance = maintainProjectGoals().id;
@@ -564,7 +576,7 @@ async function diagnose(path, project, smoke) {
     }
     const reviews = Math.min(settings.eligible.length,config.goalLimit);
     const goalDecisionStages = Number(settings.eligible.some(g=>g.id === maintainProjectGoals().id && g.state === 'active'));
-    const maximumStages = reviews ? reviews + 2 + goalDecisionStages + config.maxRepairs : 0;
+    const maximumStages = reviews ? reviews + 2 + goalDecisionStages + config.maxRepairs + Number(!!config.claimPlans) : 0;
     return {stageEstimate:{minimum:reviews ? 2 : 0,maximum:maximumStages,maximumFitsSessionLimit:maximumStages<=config.maxSessions},
       ok:Object.values(checks).every(Boolean),node:process.version,engine:engine.version,engineRevision,harness:harness.version,requiredEngine:harness.dependencies['@mnmx/engine'],
       adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,limits:{goals:config.goalLimit,

@@ -370,9 +370,10 @@ test('planner waits for a bounded capture and distinguishes acquisition from eli
   const {config,project} = fixture(t);
   const review = await startSupervised(config);
   const next = await supervisedAction(review.run,{requestHash:review.token,...finding,assessments:[{claim:'Forecast was public before cutoff',status:'unknown',basis:'Publication time missing',evidence:[]}],evidence:[{artifactId:'source:retained.json',observation:'Four dimensions'}]},{inputTokens:100,cachedInputTokens:60,outputTokens:4});
-  await assert.rejects(respond(next,{...plan,plan:[{...plan.plan[0],evidenceIds:['source:absent']}]}),/available evidence/);
+  const retry = await respond(next,{...plan,plan:[{...plan.plan[0],evidenceIds:['source:absent']}]});
+  assert.match(retry.instruction,/available evidence/);
   const acquire = {source:'weather archive',start:'2026-01-01',end:'2026-01-02',allowance:1};
-  const paused = await respond(next,{summary:'Need the archive',acquire,plan:[],goalProposals:[]});
+  const paused = await respond(retry,{summary:'Need the archive',acquire,plan:[],goalProposals:[]});
   assert.equal(paused.status,'awaiting-capture');
   assert.equal(existsSync(join(next.run,'candidate')),false);
   const delivery = {requestId:paused.captureRequest.id,source:acquire.source,fetchedAt:'2026-01-03T00:00:00Z',requestsUsed:2,usageReceipt:'ledger-42'};
@@ -394,16 +395,31 @@ test('planner waits for a bounded capture and distinguishes acquisition from eli
   assert.equal(result.report.receipt.usage.measured.cachedInputTokens,60);
 });
 
-test('plan citation errors pinpoint the entry and allow correction in the same handoff', async t => {
+test('plan citation errors pinpoint the entry and allow one fresh planning handoff', async t => {
   const {config,project} = fixture(t,{candidate:{include:['src','retained.json','example.txt']}});
   writeFileSync(join(project,'example.txt'),'A playtest observation.');
   const next = await respond(await startSupervised(config),finding);
   const id = next.artifacts.find(row => row.path === 'example.txt').id;
   assert.match(next.instruction,/copy each evidenceIds entry verbatim/);
   const proposal = {...plan.plan[0],evidenceIds:['source:retained.json','example.txt:14']};
-  await assert.rejects(respond(next,{...plan,goalProposals:[proposal]}),
+  const retry = await respond(next,{...plan,goalProposals:[proposal]});
+  assert.equal(retry.stage,'plan');
+  assert.notEqual(retry.token,next.token);
+  assert.deepEqual(retry.correction.rejected.goalProposals,[proposal]);
+  assert.match(retry.instruction,
     /goalProposals\[0\]\.evidenceIds\[1\].*"example\.txt:14".*"source:example\.txt"/);
   proposal.evidenceIds[1] = id;
-  const build = await respond(next,{...plan,goalProposals:[proposal]});
+  const build = await respond(retry,{...plan,goalProposals:[proposal]});
   assert.equal(build.stage,'implementation');
+});
+
+test('a second unregistered plan citation stops before implementation', async t => {
+  const {config} = fixture(t);
+  const next = await respond(await startSupervised(config),finding);
+  const invalid = {...plan,plan:[{...plan.plan[0],evidenceIds:['source:missing/retained.json']}]};
+  const retry = await respond(next,invalid);
+  const end = await respond(retry,invalid);
+  assert.equal(end.status,'blocked');
+  assert.match(end.reason,/not a registered artifact/);
+  assert.equal(existsSync(join(next.run,'candidate')),false);
 });

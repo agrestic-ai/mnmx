@@ -995,6 +995,8 @@ The run's `receipt.json` records stage usage, cached input, missing usage, and i
 
 ### Plan a claim and request a capture
 
+If a plan cites an unknown artifact, the planner gets one correction using the same catalog. The original stays on disk. Critique records the second request under `plan-correction`. Supervised work returns a fresh read-only planning handoff with the rejected answer and the validation error. Use its new token. The usual time and session limits apply. A second invalid citation stops that plan before implementation. The harness never substitutes a similar filename.
+
 Each new supervised plan action specifies `contract`, one testable `claim`, `evidenceIds`, and a verification step. Reviewers cite binary or compressed artifacts using `{"artifactId":"source:fixtures/weather.gz","observation":"Five hourly rows"}`. The harness resolves the ID and records the actual SHA-256. Native autonomous reviewers use this contract as well. Existing command adapters can opt in with `"claimPlans":true`.
 
 Record independently supported facts in review `assessments`. Each assessment has `claim`, `status` (`passed`, `failed`, or `unknown`), `basis`, and `evidence`. A passed or failed assessment requires a citation. For example, record successful archive acquisition and unknown pre-race eligibility separately when the capture lacks a publication timestamp.

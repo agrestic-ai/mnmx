@@ -100,6 +100,8 @@ export function planEvidenceInstruction(catalog, location) {
   return 'For both plan and goalProposals, copy each evidenceIds entry verbatim from the id field in ' + location + '. Cite the whole artifact. Put line numbers or excerpts in the rationale.' + example;
 }
 
+export class UnknownPlanArtifact extends Error {}
+
 export function checkActionEvidence(response, catalog, location) {
   const ids = new Set(catalog.map(artifact => artifact.id));
   for (const list of ['plan', 'goalProposals']) {
@@ -109,7 +111,7 @@ export function checkActionEvidence(response, catalog, location) {
         const path = id.replace(/:\d+(?::\d+)?(?:-\d+)?$/, '');
         const match = catalog.find(artifact => artifact.path === path || artifact.id === path);
         const correction = match ? ' Use ' + JSON.stringify(match.id) + ' for that artifact.' : '';
-        throw Error(list + '[' + index + '].evidenceIds[' + offset + ']: ' + JSON.stringify(id) +
+        throw new UnknownPlanArtifact(list + '[' + index + '].evidenceIds[' + offset + ']: ' + JSON.stringify(id) +
           ' is not a registered artifact ID.' + correction + ' Select an available evidence ID from ' + location + '.');
       }
     }
@@ -184,7 +186,7 @@ export function loopReceipt(report) {
 
 export function recordedUsage(run) {
   const stages = readdirSync(run).filter(n=>/^\d+-(review|select)$/.test(n)).sort((a,b)=>parseInt(a)-parseInt(b) || b.localeCompare(a));
-  stages.push('plan','goal-decision','implementation');
+  stages.push('plan','plan-correction','goal-decision','implementation');
   const impl = join(run,'implementation');
   if (existsSync(impl)) stages.push(...readdirSync(impl).filter(n=>/^repair-\d+$/.test(n)).sort((a,b)=>Number(a.slice(7))-Number(b.slice(7))).map(n=>join('implementation',n)));
   return usageSummary(stages.filter(n=>existsSync(join(run,n,'invocation.json'))).map(stage=>{

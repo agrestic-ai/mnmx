@@ -8,10 +8,15 @@ import {responseContract,synthesis,validate,validateCapture} from './critique-co
 import {requestCapture} from './review-evidence.mjs';
 import {hash,read,save} from './storage.mjs';
 
+export function planDirectory(run) {
+  const retry = join(run,'plan-correction');
+  return existsSync(retry) ? retry : join(run,'plan');
+}
+
 export function captureWindowPlan(run) {
   const receiptFile = join(run,'receipt.json');
-  const evidence = join(run,'plan','response.json');
-  const requestFile = join(run,'plan','request.json');
+  const evidence = join(planDirectory(run),'response.json');
+  const requestFile = join(planDirectory(run),'request.json');
   if (![receiptFile,evidence,requestFile].every(existsSync)) return null;
   const receipt = read(receiptFile);
   if (receipt.status !== 'awaiting-capture-window' && !(receipt.status === 'blocked' && (

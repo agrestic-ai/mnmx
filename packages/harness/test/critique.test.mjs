@@ -435,3 +435,27 @@ test('job filters restrict review eligibility while every project outcome stays 
   assert.deepEqual(choice.projectGoals.map(g=>g.id),['a','b','c','legacy']);
   assert.deepEqual(read(choice.goalCatalog)[0].acceptance,{survey:'Check coverage'});
 });
+
+for (const fixed of [true,false]) test('one strict plan correction, valid = '+fixed, async t => {
+  const f = fixture(t);
+  writeFileSync(f.config,JSON.stringify({...read(f.config),goal:'a',budget:1,claimPlans:true}));
+  const script = join(f.root,'reviewer.mjs');
+  writeFileSync(script,readFileSync(script,'utf8').replace('writeFileSync(req.responsePath',`
+    if (req.kind==='critique-review') result.assessments=[];
+    if (req.kind==='critique-plan') {
+      result.acquire=null;
+      Object.assign(result.plan[0],{contract:'Setup',claim:'Documented',evidenceIds:[
+        req.correction && ${fixed} ? 'source:setup.md' : 'source:missing/setup.md']});
+    }
+    writeFileSync(req.responsePath`));
+  if (!fixed) {
+    await assert.rejects(critique(f.config),/not a registered artifact/);
+    return;
+  }
+  const result = await critique(f.config);
+  assert.deepEqual(result.plan[0].evidenceIds,['source:setup.md']);
+  const original = read(join(result.run,'plan/response.json'));
+  const retry = read(join(result.run,'plan-correction/request.json'));
+  assert.deepEqual(original.plan,retry.correction.rejected.plan);
+  assert.match(retry.correction.error,/not a registered artifact/);
+});

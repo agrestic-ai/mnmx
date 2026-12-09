@@ -3,7 +3,7 @@
 import {existsSync, realpathSync} from 'node:fs';
 import {join} from 'node:path';
 import {hostname} from 'node:os';
-import {captureWindowPlan} from './capture-recovery.mjs';
+import {captureWindowPlan,planDirectory} from './capture-recovery.mjs';
 import {alive, read} from './storage.mjs';
 
 function optional(path) {
@@ -96,12 +96,12 @@ export function diagnoseRun(path) {
     stage:turn?.status ?? receipt?.usage?.stages?.at(-1)?.stage ?? null,reason:turn?.reason ?? receipt?.reason ?? null,
     receipt:receipt ? join(run,'receipt.json') : null, independentTest:turn?.receipt?.independentTest ?? receipt?.independentTest ?? 'unknown'};
   if (pending?.corrects) Object.assign(result,{originalStatus:result.status,originalReason:result.reason,
-    status:'awaiting-capture',reason:null,evidence:join(reviewRun,'plan','response.json')});
+    status:'awaiting-capture',reason:null,evidence:join(planDirectory(reviewRun),'response.json')});
   if (request && !existsSync(join(reviewRun,'capture-delivery.json'))) return captureAdvice(result,request,reviewRun);
   if (request) return {...result,status:'capture-supplied',owner:'scheduler',action:'Use the delivered capture on the next eligible review.',delivery:join(reviewRun,'capture-delivery.json')};
   const correction = ['blocked','awaiting-capture-window'].includes(result.status) && captureWindowPlan(reviewRun);
   if (correction) return {...windowAdvice(result,reviewRun,correction.token,correction.acquire),evidence:correction.evidence};
-  const response = join(reviewRun,'plan','response.json');
+  const response = join(planDirectory(reviewRun),'response.json');
   if (result.status === 'blocked' && result.reason?.includes('positive request allowance') && optional(response)?.acquire?.allowance === 0) {
     return {...result,owner:'harness',evidence:response,action:'Use a revision with zero-request captures and stage the retained evidence for the next eligible run.'};
   }

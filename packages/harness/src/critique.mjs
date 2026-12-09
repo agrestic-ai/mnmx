@@ -1,4 +1,4 @@
-import {artifacts,matchesReviewSnapshot,checkActionEvidence,planEvidenceInstruction,planCapture,recordedUsage,resolveCitations,requiresEvidenceFollowUp,usageSummary} from './review-evidence.mjs';
+import {artifacts,matchesReviewSnapshot,UnknownPlanArtifact,checkActionEvidence,planEvidenceInstruction,planCapture,recordedUsage,resolveCitations,requiresEvidenceFollowUp,usageSummary} from './review-evidence.mjs';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync} from 'node:fs';
 import {dirname, join, resolve, sep} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -387,9 +387,20 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const capturePriority = item?.capturePolicy === 'follow-up'
       ? 'This queue carries missing captures as follow-up. Prefer a concrete improvement supported by the available evidence, with a reproducible check. Keep other claims unknown and describe any fresh observation needed in the summary. Use acquire only when no independent action is supported. '
       : '';
-    const result = await ask(session, 'plan', 'critique-plan', {index, reviews,captures,artifactManifest:manifestPath,...(item?.focus && {focus:item.focus}),...(item?.projectTradeoff && {projectTradeoff:item.projectTradeoff})}, synthesis(goalIds,config.claimPlans,config.claimPlans),
-      capturePriority +
+    const requestPlan = (stage, correction) => ask(session, stage, 'critique-plan', {correction,index, reviews,captures,artifactManifest:manifestPath,...(item?.focus && {focus:item.focus}),...(item?.projectTradeoff && {projectTradeoff:item.projectTradeoff})}, synthesis(goalIds,config.claimPlans,config.claimPlans),
+      (correction ? correction.error + " Reconsider the rejected plan using only registered evidence. Return the complete corrected plan. " : "") + capturePriority +
       'Name one specific contract, one claim and the evidence that can verify it before assigning implementation. ' + (config.claimPlans ? captureInstruction + ' ' : '') + 'Put suggested changes to goal definitions, acceptance criteria, priorities or relationships in goalProposals. Identify the affected goal IDs and the smallest useful revision. Defer work that depends on a revision until a later turn. In plan, list only independent implementation actions under the current goals, highest impact first. For each item cite the reviewed goals it advances, explain the rationale and tradeoffs, and describe verification. Base both lists on material gaps from this run. Carry unresolved evidence in the summary as follow-up. Treat only a non-null gap as a basis for project changes. Return empty lists when there are none.' + (config.claimPlans ? ' ' + planEvidenceInstruction(catalog,evidenceLocation) : ''));
+
+    let result = await requestPlan('plan');
+    if (config.claimPlans) {
+      try {
+        checkActionEvidence(result,catalog,evidenceLocation);
+      } catch (error) {
+        if (!(error instanceof UnknownPlanArtifact)) throw error;
+        result = await requestPlan('plan-correction',{error:error.message, rejected:result});
+        checkActionEvidence(result,catalog,evidenceLocation);
+      }
+    }
     const gaps = new Set(reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...result.plan, ...result.goalProposals];
     const evidenceFollowUps = reviews.flatMap(r=>r.evidenceFollowUps ?? []);
@@ -408,7 +419,6 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       save(join(run,'plan.json'),output);
       return {output,files:baseline ?? files,history:root,explicitPaths:config.scope.include};
     }
-    if (config.claimPlans) checkActionEvidence(result,catalog,evidenceLocation);
     if (!deferredCapture && (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id))))) {
       throw Error('Plan actions must address reviewed material gaps');
     }
