@@ -4,6 +4,7 @@ export default demonstratedGoal({
   id: "signals",
   statement: "Records are the feedback: every goal exposes signals computed from them, and they roll up its serves edges to the goals it exists for.",
   acceptance: {
+    progress: "Compare distinct attempts with observed outcome changes over seven and thirty days. Surface excluded opportunities, missing measurements and weak results separately, including work serving a broader goal. A review signal never blocks a submission.",
     stalled: "Stalled: a goal's gap to its target is still open while its velocity is flat or negative.",
     drift: "Drift: an aspire-goal's judge scores are falling while every hold that serves it passes on its latest land, override or observe. A serving goal with no hold imposes no passing-record prerequisite: adding a statement-only serving goal, even one with no records, does not suppress otherwise valid drift.",
     friction: "Friction: lands and rejections, the rejection rate, how often each hold blocked work, and open overrides with the age of the oldest.",

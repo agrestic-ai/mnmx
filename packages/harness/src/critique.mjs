@@ -59,10 +59,16 @@ export async function critiqueSettings(configPath, config) {
   const timeoutMs = config.agentTimeoutMs ?? 1200000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw Error('Invalid agentTimeoutMs');
   const adapter = normalizeAgent(structuredClone(config.agents?.reviewer ?? {type: 'codex'}), 'reviewer');
+  const signalsByGoal = new Map();
+  if (config.engine) {
+    for (const g of goals) {
+      signalsByGoal.set(g.id, await config.engine.signals(g.id));
+    }
+  }
   const reviewGoals = await Promise.all(eligible.map(async ({id, statement, critique, acceptance, state}) => {
     const row = {id, statement, critique, acceptance, state};
     if (config.engine) {
-      const signals = await config.engine.signals(id);
+      const signals = signalsByGoal.get(id);
       row.signals = {stalled: signals.stalled, drifting: signals.drift.drifting,
         overdue: signals.followUp.overdueReview, gap: signals.quantity?.gap ?? null};
     }
@@ -74,7 +80,13 @@ export async function critiqueSettings(configPath, config) {
   if (!Number.isSafeInteger(coverageEvery) || coverageEvery < 1) throw Error('coverageEvery must be a positive integer');
   const definitions = Object.fromEntries(goals.map(g => [g.id, hashOf(g)]));
   const goalDefinitions = JSON.parse(JSON.stringify(applicable));
-  const projectDefinitions = applicable === local ? goalDefinitions : JSON.parse(JSON.stringify(local));
+  const projectDefinitions = JSON.parse(JSON.stringify(local));
+  for (const g of projectDefinitions) {
+    const signals = signalsByGoal.get(g.id);
+    if (signals?.progress?.review || signals?.withoutRecentWork?.length) {
+      g.progressReview = {windows:signals.progress.windows, withoutRecentWork:signals.withoutRecentWork};
+    }
+  }
   const outcome = direction.length && local.find(g=>g.id === config.outcome);
   const projectOutcome = outcome ? JSON.parse(JSON.stringify(outcome)) : undefined;
   return {config: {...profileOptions(config, eligible), verifierEnv:config.verifierEnv,verifierEnvKeys:config.verifierEnvKeys,claimPlans:config.claimPlans ?? (adapter.type !== 'command'), limits:config.limits, candidate:config.candidate, replayCases:config.replayCases, outcome:config.outcome, smokeCheck:config.smokeCheck, bundle:config.bundle, source, agents, loopCheck, maxRepairs, goal: firstGoal, budget, history, planInputTokenLimit, coverageEvery, scope: reviewScope(config.scope)}, base: dirname(configPath), eligible: reviewGoals, definitions, goalDefinitions, projectDefinitions, direction, projectOutcome, adapter, timeoutMs};
@@ -83,12 +95,13 @@ export async function critiqueSettings(configPath, config) {
 export const directionInstruction = 'Use inherited direction to interpret the local goals and evaluate the proposed work. Keep actions within the local goals and project files.';
 
 export const balanceInstruction = 'Evaluate the whole project using projectGoals and any inherited direction. '
+  + 'Check progressReview and reviewCoverage. Coverage counts investigations only. Trace repeated activity with weak results or missing choices to the rule or assumption limiting progress. Compare continuing with a different approach and specify a bounded test, success measure and next review. Missing measurements call for evidence. '
   + 'Compare feasible actions by how they improve the weakest important outcomes, unlock dependencies and preserve gains elsewhere. '
   + 'Account for missing evidence and explicit priorities. Identify the limiting goal, benefits across goals, tradeoffs and a regression check in your reasoning or verification. '
   + 'The catalog includes goals outside this job. Use only the assigned goals and applicable criteria for the claim. Only report evidence for outcomes actually checked.';
 
 export function directionContext(settings, ids = []) {
-  const fields = ['id','statement','state','serves','dependsOn','governedBy','hold','target','priority'];
+  const fields = ['id','statement','state','serves','dependsOn','governedBy','hold','target','priority','progressReview','reviewCoverage'];
   const projectGoals = settings.projectDefinitions.map(goal => ({
     ...Object.fromEntries(fields.filter(k=>goal[k]!==undefined).map(k=>[k,goal[k]])),
     criteria:Object.keys(goal.acceptance ?? {})
@@ -256,6 +269,7 @@ async function investigate(session, index, goalById, budget, first, reviewsDir, 
       result.decision = prior?.decision ?? null;
     }
     const review = {...(measurements.length ? {measurements} : {}), ...choice, mode, sequence, at: new Date().toISOString(), revision: session.revision,
+      eligibleIds: mode === 'manual' ? [first] : remaining.map(row => row.id),
       scope:session.scope, definition: row.definition, ...(session.directionHash && {direction:session.directionHash}),
       critique: g.critique, acceptance: g.acceptance, ...result};
     save(join(reviewsDir, String(sequence).padStart(12, '0') + '.json'), review);
@@ -330,6 +344,17 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const reviewsDir = join(root, 'reviews');
     mkdirSync(reviewsDir, {recursive: true});
     const history = reviewRecords(reviewsDir);
+    // Bundle-only projects also have review history. Include goals outside
+    // the job. Older reviews establish selection but not what was offered.
+    const asOf = new Date().toISOString();
+    const recent = history.filter(r => Date.parse(r.at) > Date.parse(asOf) - 30 * 86400000);
+    settings = {...settings, projectDefinitions:settings.projectDefinitions.map(g => {
+      if (g.state !== 'active' || !g.critique || recent.length < 4) return g;
+      const coverage = engine.reviewProgress({asOf, attempts:recent.map(r => ({
+        id:String(r.sequence), at:r.at, available:r.eligibleIds?.includes(g.id), change:Number(r.goalId === g.id),
+      }))});
+      return coverage.review ? {...g, reviewCoverage:coverage.windows} : g;
+    })};
     for (const id of Object.keys(config.findingDecisions)) {
       if (!history.some(r => r.findingId === id)) throw Error('Unknown finding in this history: ' + id);
     }

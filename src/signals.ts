@@ -15,9 +15,14 @@ import { historyState, type HistoryState } from "./history.ts";
 import { reviewDue } from "./read.ts";
 import { hoursBetween, past, type Context } from "./context.ts";
 import { isPerson } from "./signing.ts";
+import { reviewProgress, type ProgressReview, type ProgressAttempt } from "./progress.ts";
 
 export type Signals = {
   goal: GoalId;
+  /** Recent work on this outcome, including work on goals that serve it. */
+  progress: ProgressReview;
+  /** Active branches with no observed lands during an otherwise busy week. */
+  withoutRecentWork: GoalId[];
   /** The goal's own quantity, when it has one. */
   quantity: {
     measure: string;
@@ -63,7 +68,7 @@ export type Rollup = {
   overridden: GoalId[];
 };
 
-type Own = Omit<Signals, "rollup">;
+type Own = Omit<Signals, "rollup" | "progress" | "withoutRecentWork">;
 type SignalHistory = { records: Record[]; state: HistoryState };
 type Histories = (id: GoalId) => Promise<SignalHistory>;
 
@@ -90,7 +95,41 @@ export async function signals<C>(ctx: Context<C>, id: GoalId): Promise<Signals> 
     if (failingNow(g, state.lastMeasured)) rollup.failing.push(g.id);
     if (state.open.some((o) => g.workspace !== undefined || o.override.holds.includes(g.id))) rollup.overridden.push(g.id);
   }
-  return { ...(await own(ctx, goal.id, histories)), rollup };
+  const current = await own(ctx, goal.id, histories);
+  // A governing goal and the workspace it governs can share the same records.
+  // Count each signed land once. Only the outcome's own target series can
+  // establish movement. Passing a downstream check carries no such implication.
+  const attempts = new Map<Hash, ProgressAttempt>();
+  const now = ctx.now();
+  const recent = new Set<GoalId>();
+  const below = ctx.graph.below(goal.id);
+  for (const g of [goal, ...below]) {
+    for (const record of (await histories(g.id)).records) {
+      if (!landed(record)) continue;
+      const timestamp = Date.parse(record.at);
+      const age = now.getTime() - timestamp;
+      if (age < 0 || age >= 30 * 86400000) continue;
+      if (age < 7 * 86400000) recent.add(g.id);
+      const id = recordHash(record);
+      attempts.set(id, { id, at: new Date(timestamp).toISOString() });
+    }
+  }
+  if (goal.target !== undefined && current.quantity) {
+    const sign = directionOf(goal) === "up" ? 1 : -1;
+    let previous: number | undefined;
+    for (const point of current.quantity.trajectory) {
+      const attempt = attempts.get(point.record);
+      if (attempt && previous !== undefined) attempt.change = sign * (point.value - previous);
+      previous = point.value;
+    }
+  }
+  const open = goal.state !== "finished" && goal.state !== "stopped" && current.quantity?.gap !== 0;
+  const progress = reviewProgress({ asOf: now.toISOString(), attempts: [...attempts.values()], open });
+  const withoutRecentWork = open && progress.windows[0]!.attempts >= 4
+    ? below.filter(g => g.state === "active" && !recent.has(g.id)
+        && !ctx.graph.below(g.id).some(child => recent.has(child.id))).map(g => g.id)
+    : [];
+  return { ...current, progress, withoutRecentWork, rollup };
 }
 
 /** A workspace goal fails on any of its results; any other goal on the results named after it. */

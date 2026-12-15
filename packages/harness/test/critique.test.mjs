@@ -82,10 +82,14 @@ test('coverage spans short runs and counts successful automatic selections indep
   await once();
   await once();
   await once('c');
-  await once();
+  const fifth = await once();
   assert.deepEqual(f.records().map(r => [r.goalId, r.mode]), [
     ['a', 'manual'], ['c', 'model'], ['c', 'model'], ['c', 'manual'], ['b', 'coverage'],
   ]);
+  const b = read(join(fifth.run, 'project-goals.json')).find(g => g.id === 'b');
+  assert.deepEqual(b.reviewCoverage[0].reasons, ['flat']);
+  assert.equal(b.reviewCoverage[0].excluded, 2);
+  assert.equal(b.reviewCoverage[0].attempts, 4);
   const next = await critique(f.config, {budget: 10});
   assert.equal(new Set(next.reviewedGoals).size, 3);
   assert.equal(next.reviewedGoals.length, 3);

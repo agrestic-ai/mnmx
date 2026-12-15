@@ -70,6 +70,7 @@ export { isDue, nextReview, type View, type Certification, type Due } from "./re
 export { series, trajectory, velocity, gap, forecast, noiseBand, ratchet, directionOf, type Point, type SeriesOptions, type Direction, type Velocity, type Proposal } from "./series.ts";
 export { median, movingMedian, theilSen, type Fit } from "./stats.ts";
 export { type Signals, type Rollup } from "./signals.ts";
+export { reviewProgress, type ProgressInput, type ProgressAttempt, type ProgressReview } from "./progress.ts";
 export { judgeIdentity, agreement, type JudgmentRequest, type Agreement } from "./judge.ts";
 export { canonical, hashOf, sha256, type Hash } from "./hash.ts";
 

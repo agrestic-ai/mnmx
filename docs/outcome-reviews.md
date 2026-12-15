@@ -1,5 +1,13 @@
 # Review an outcome in use
 
+## Detect work that misses the outcome
+
+The critique harness retains the choices available at each investigation. It flags active goals with a critique question that went unexamined during a busy period, even outside the current job. In `projectGoals`, `reviewCoverage` counts investigations and `progressReview` describes engine outcomes. A run of assigned reviews can explain why a goal was excluded. Check the assignment rule before expanding scope. Compare continuing with a different approach, name a bounded test and record the result and next review.
+
+Read `const {progress, withoutRecentWork} = await engine.signals(goalId)`. The engine counts distinct signed lands on the goal and its serving branches. It tracks change in the goal's own smoothed target quantity, with the sign oriented toward improvement. A busy week also highlights active branches without a land. Check whether they needed work and whether the chooser could reach them.
+
+For an outcome measured by the host, import `reviewProgress` from `@mnmx/engine`. Supply `{asOf, attempts}` with zoned timestamps. Each opportunity has a unique `id`, `at`, optional signed `change` in one consistent unit, and optional `available` for whether the option was offered. Omit unknown observations. Use zero for measured absence of change. Repeat IDs must agree. A review examines the trailing seven and thirty days separately. Four attempts trigger assessment by default. When fewer than half have observations, investigate the evidence gap. With enough evidence, compare net movement and the optional `minimumRate` per measured attempt. Set `open: false` for a satisfied outcome. These signals advise the reviewer and leave admission policy intact.
+
 The four helpers in `@mnmx/engine/stdlib` return advisory goal specs. Wrap the ones your project adopts with `goal.with({owner, nextReview})`. Choose a durable goal ID. References such as `board.legibility#compositing` retain their meaning across reviews. Each helper puts its rubric into the goal's critique question so the installed harness supplies it to the reviewer.
 
 ## Try the first two goals in a consumer repository

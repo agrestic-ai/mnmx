@@ -40,6 +40,8 @@ suite demonstrates its cases, not complete behavioral equivalence. The shipped
 
 ## Drive the engine
 
+Read `engine.signals(goalId).then(s => s.progress)` and inspect `withoutRecentWork` across the project, including goals outside today's queue. Compare seven and thirty days. Use `reviewProgress` with dated owner attempts for outcomes tracked outside the engine. A missing observation stays unknown. When activity continues with little improvement, trace the selection rule, compare a different strategy with continuing, and test one bounded alternative. Record the decision, the measure, a regression check and when to revisit it. Keep independent work moving.
+
 The application creates a `Store`, a stable engine signer, and a `KeyRing` containing the public keys of the engine, runners, and accountable people. Agents may use per-session keys. Keep private keys outside source control. An agent submission names a trusted `op:` person in `onBehalfOf`; it cannot declare its own accountability. The engine verifies record chains when reading them.
 
 1. `engine.read(goalId)` to inspect state, obligations, dependencies, certification, and context. Resolve unknowns before acting. `engine.due()` identifies timed reviews.
