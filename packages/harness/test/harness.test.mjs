@@ -176,7 +176,7 @@ writeFileSync(request.responsePath, JSON.stringify(response));
 `, {mode: 0o755});
   const models = override
    ? {orchestrator:'custom-plan', builder:'custom-build', reviewer:'custom-review'}
-   : {orchestrator:'gpt-6.2-sol', builder:'gpt-6.1-terra', reviewer:'gpt-6.2-sol'};
+   : {orchestrator:'gpt-6.3-astra', builder:'gpt-6.1-terra', reviewer:'gpt-6.3-astra'};
   f.config.agents = {builder:{type:'codex',executable}, reviewer:{type:'codex',executable}};
   if (override) for (const [role, model] of Object.entries(models)) {
    f.config.agents[role] = {type:'codex',executable,model};
@@ -267,7 +267,7 @@ console.log(JSON.stringify(pi ? response : {type:'result',subtype:'success',is_e
   f.config.agents = {builder:{type:builder, model:'builder-model', executable:join(f.root,builder)},
    reviewer:{type:reviewer, executable:join(f.root,reviewer)}};
   assert.deepEqual(normalize(f.config, f.root).agents.orchestrator,
-   {type:'codex',model:'gpt-6.2-sol',executable:'codex'});
+   {type:'codex',model:'gpt-6.3-astra',executable:'codex'});
   f.config.agents.orchestrator = {...f.config.agents.builder,model:'manager-model'};
   f.config.agents.builder.subagents = true;
   writeFileSync(f.configPath, JSON.stringify(f.config));

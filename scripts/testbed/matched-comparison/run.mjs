@@ -124,7 +124,7 @@ async function compare(specFile, output) {
   const sourceConfig = read(resolve(base, spec.harnessConfig));
   const configBase = dirname(resolve(base, spec.harnessConfig));
   const options = {
-    executable: 'codex', effort: 'low', builder: 'gpt-6.2-sol', reviewer: 'gpt-6.2-sol',
+    executable: 'codex', effort: 'low', builder: 'gpt-6.3-astra', reviewer: 'gpt-6.3-astra',
     agentTimeoutMs: 180000, ...spec.provider,
   };
   if (!['low', 'medium', 'high', 'xhigh'].includes(options.effort)) throw Error('Invalid reasoning effort');

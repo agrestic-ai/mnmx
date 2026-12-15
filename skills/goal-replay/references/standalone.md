@@ -86,9 +86,9 @@ A config uses paths relative to the config file:
     }]
   },
   "agents": {
-    "orchestrator": {"type": "codex", "model": "gpt-6.2-sol"},
+    "orchestrator": {"type": "codex", "model": "gpt-6.3-astra"},
     "builder": {"type": "codex", "model": "gpt-6.1-terra"},
-    "reviewer": {"type": "codex", "model": "gpt-6.2-sol"}
+    "reviewer": {"type": "codex", "model": "gpt-6.3-astra"}
   },
   "maxRepairs": 2,
   "agentTimeoutMs": 1200000,

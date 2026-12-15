@@ -40,7 +40,7 @@ console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 100,
       maxRepairs: 1,
       order: ['mnmx', 'simple'],
       provider: { ...pilot.provider, executable: fake },
-      pricesUsdPerMillion: { 'gpt-6.2-sol': { input: 10, cachedInput: 1, cacheWriteInput: 5, output: 20 } },
+      pricesUsdPerMillion: { 'gpt-6.3-astra': { input: 10, cachedInput: 1, cacheWriteInput: 5, output: 20 } },
       evaluator: { ...pilot.evaluator, root: join(docs, 'evaluator'), reference: join(example, 'original') },
     }));
     await exec(process.execPath, [join(repo, 'scripts/testbed/matched-comparison/run.mjs'), spec, output], { timeout: 20_000 });

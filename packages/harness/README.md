@@ -174,9 +174,9 @@ Save a JSON config such as `reconstruction/harness.json`:
     }]
   },
   "agents": {
-    "orchestrator": {"type": "codex", "model": "gpt-6.2-sol"},
+    "orchestrator": {"type": "codex", "model": "gpt-6.3-astra"},
     "builder": {"type": "codex", "model": "gpt-6.1-terra"},
-    "reviewer": {"type": "codex", "model": "gpt-6.2-sol"}
+    "reviewer": {"type": "codex", "model": "gpt-6.3-astra"}
   },
   "maxRepairs": 2,
   "agentTimeoutMs": 1200000,
@@ -222,12 +222,12 @@ on the builder to give the orchestrator additional delegation instructions.
 ```json
 {
   "agents": {
-    "orchestrator": {"type": "codex", "model": "gpt-6.2-sol"},
+    "orchestrator": {"type": "codex", "model": "gpt-6.3-astra"},
     "builder": {
       "type": "codex", "model": "gpt-6.1-terra", "subagents": true,
       "subagentPrompt": "Assign each worker a distinct module and verify the integrated result."
     },
-    "reviewer": {"type": "codex", "model": "gpt-6.2-sol"}
+    "reviewer": {"type": "codex", "model": "gpt-6.3-astra"}
   }
 }
 ```
@@ -417,7 +417,7 @@ implement with Pi’s configured model, and review with Claude Sonnet, use this
 ```json
 {
   "agents": {
-    "orchestrator": {"type": "codex", "model": "gpt-6.2-sol"},
+    "orchestrator": {"type": "codex", "model": "gpt-6.3-astra"},
     "builder": {"type": "pi"},
     "reviewer": {"type": "claude", "model": "sonnet"}
   }

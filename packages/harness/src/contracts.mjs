@@ -99,7 +99,7 @@ export function normalizeAgent(a,role){
   if(a.type==='command'){argv(a.command,{});if(!a.command.some(x=>x.includes('{request}')))throw Error('Command adapter requires {request}');}
   else{
    a.executable??=a.type;
-   if(a.type==='codex')a.model??=role==='builder'?'gpt-6.1-terra':'gpt-6.2-sol';
+   if(a.type==='codex')a.model??=role==='builder'?'gpt-6.1-terra':'gpt-6.3-astra';
    if(typeof a.executable!=='string'||!a.executable.trim()||(a.model!==undefined&&(typeof a.model!=='string'||!a.model.trim())))throw Error('Invalid '+a.type+' adapter');
   }
  return a;
