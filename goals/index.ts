@@ -12,6 +12,7 @@
 import principles from "./principles.ts";
 import maintain from "./maintain.ts";
 import phases from "./phases.ts";
+import adoption from "./adoption.ts";
 import mnmx from "./mnmx.ts";
 import tsPackage from "./ts-package.ts";
 import headless from "./headless.ts";
@@ -45,6 +46,7 @@ export default [
   ...principles,
   maintain,
   ...phases,
+  adoption,
   codeStory,
   codeNarrative,
   codeEssential,
