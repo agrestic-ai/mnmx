@@ -197,7 +197,7 @@ ordered plan. For repairs it also receives the previous candidate and eligible
 repair feedback. The harness saves the plan for the implementation session,
 then runs independent checks and review. Resume reuses a completed plan.
 
-A built-in builder enables Sol 6.2 planning through Codex by default. When the
+A built-in builder enables the default Codex orchestrator shown above. When the
 builder also uses Codex, the default orchestrator reuses its executable.
 Set `agents.orchestrator` to configure its adapter or model, or to `false` to
 skip planning for a direct build. Delegated builds require an orchestrator.

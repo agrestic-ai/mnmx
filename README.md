@@ -121,10 +121,11 @@ Manual and scheduled workers can use `mnmx claim-next GOAL` to acquire the next 
 
 Agents can use `mnmx --json check demo` to receive live JSON Lines progress and the final verdict. Both executables also accept a command as JSON over stdin. [Agent protocol](docs/cli.md#json-mode-for-agents)
 
-For automatic goals-to-artifacts reconstruction, the separate
-[`@mnmx/harness`](packages/harness/README.md) uses Sol 6.2 to plan each build, Terra to
-implement it, and a fresh Sol 6.2 session to review it. All three models are
-configurable. The harness checks each candidate and resumes interrupted runs. It supports
+[`@mnmx/harness`](packages/harness/README.md) builds artifacts from goals.
+By default, Codex uses `gpt-6.3-astra` to plan each build, `gpt-6.1-terra` to
+implement it, and a fresh `gpt-6.3-astra` session to review it. You can set
+the model for each role. The harness checks each candidate and resumes
+interrupted runs. It supports
 Codex, Pi, Claude Code, and custom command adapters. See the
 [standalone workflow](docs/standalone-harness.md) for using it in another project
 and the shipped [goal-replay skill](skills/goal-replay/SKILL.md) for deriving

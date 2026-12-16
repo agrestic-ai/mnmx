@@ -14,10 +14,10 @@ on PATH, run from this directory:
 mnmx-harness run mnmx-harness.json --output ./runs/fresh-1
 ```
 
-That command runs a Sol 6.2 planner, a Terra builder, and an independent Sol 6.2
-reviewer, performs at most two repairs, preserves every attempt, and evaluates
-held-out checks at the end. Model names are configuration values; your account
-must have access to the selected models. Use a new output directory each run.
+Both example configs use `gpt-6.3-astra` for planning and independent review
+and `gpt-6.1-terra` for building and repairs. Choose models your account can
+access. The harness preserves every attempt, allows up to two repairs, and
+runs held-out checks at the end. Use a new output directory each run.
 The Codex adapter invokes the Codex CLI without requiring this chat.
 
 To demonstrate a live repair of the preserved historical failed artifact:
