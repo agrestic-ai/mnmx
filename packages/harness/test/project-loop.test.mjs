@@ -489,3 +489,59 @@ test('a queue item can carry a missing capture forward and still run its registe
   assert.equal(complete.receipt.evidenceFollowUps[0].acquire.source,'Original archive');
   assert.equal(existsSync(join(complete.critique,'capture-request.json')),false);
 });
+
+test('a follow-up queue item dispatches a mixed plan, retains the capture as follow-up and runs its registered check', async t => {
+  const {configPath,invoke} = fixture(t);
+  const config = read(configPath);
+  const adapter = config.agents.reviewer.command[1];
+  writeFileSync(adapter,readFileSync(adapter,'utf8')
+    .replace("summary:'Missing example'", "assessments:[{claim:'Archive eligibility',status:'unknown',basis:'Archive unavailable',evidence:[]}],summary:'Missing example'")
+    .replace("tradeoff:null}],goalProposals:[]",
+    "tradeoff:null,contract:'Setup',claim:'Documented',evidenceIds:['source:README.md']}],goalProposals:[],acquire:{source:'Original archive',start:'2026-12-01',end:'2026-12-02',allowance:0}"));
+  const settings = {...config,claimPlans:true,loopCheck:[process.execPath,'-e','process.exit(0)']};
+  writeFileSync(configPath,JSON.stringify({...settings,items:[{id:'archive',goal:'project.behavior',expects:'Review the archive',capturePolicy:'follow-up'}]}));
+  const complete = JSON.parse((await invoke('loop','--turns','1')).stdout).turns[0];
+  assert.equal(complete.status,'implemented');
+  assert.equal(complete.receipt.independentTest.exitCode,0);
+  assert.equal(complete.receipt.evidenceFollowUps[0].reason,'Evidence remains unverified');
+  assert.equal(complete.receipt.evidenceFollowUps[0].acquire.source,'Original archive');
+  assert.equal(existsSync(join(complete.critique,'capture-request.json')),false);
+});
+
+test('a follow-up capture never exempts plan actions from the reviewed material gaps', async t => {
+  const {configPath,invoke} = fixture(t);
+  const config = read(configPath);
+  const adapter = config.agents.reviewer.command[1];
+  writeFileSync(adapter,readFileSync(adapter,'utf8')
+    .replace("gap:'Missing example',nextStep:'Write example'","gap:null,nextStep:null")
+    .replace("summary:'Missing example'", "assessments:[{claim:'Archive eligibility',status:'unknown',basis:'Archive unavailable',evidence:[]}],summary:'Missing example'")
+    .replace("tradeoff:null}],goalProposals:[]",
+      "tradeoff:null,contract:'Setup',claim:'Documented',evidenceIds:['source:README.md']}],goalProposals:[],acquire:{source:'Original archive',start:'2026-12-01',end:'2026-12-02',allowance:0}"));
+  const settings = {...config,claimPlans:true,loopCheck:[process.execPath,'-e','process.exit(0)']};
+  writeFileSync(configPath,JSON.stringify({...settings,items:[{id:'archive',goal:'project.behavior',expects:'Review the archive',capturePolicy:'follow-up'}]}));
+  await assert.rejects(invoke('loop','--turns','1'), error => {
+    const [turn] = JSON.parse(error.stdout).turns;
+    assert.equal(turn.status,'blocked');
+    assert.match(turn.reason,/Plan actions must address reviewed material gaps/);
+    return true;
+  });
+});
+
+test('a required capture still refuses a mixed plan before any action', async t => {
+  const {configPath,invoke} = fixture(t);
+  const config = read(configPath);
+  const adapter = config.agents.reviewer.command[1];
+  writeFileSync(adapter,readFileSync(adapter,'utf8')
+    .replace("summary:'Missing example'", "assessments:[{claim:'Archive eligibility',status:'unknown',basis:'Archive unavailable',evidence:[]}],summary:'Missing example'")
+    .replace("tradeoff:null}],goalProposals:[]",
+    "tradeoff:null,contract:'Setup',claim:'Documented',evidenceIds:['source:README.md']}],goalProposals:[],acquire:{source:'Original archive',start:'2026-12-01',end:'2026-12-02',allowance:0}"));
+  const settings = {...config,claimPlans:true,loopCheck:[process.execPath,'-e','process.exit(0)']};
+  writeFileSync(configPath,JSON.stringify({...settings,items:[{id:'archive',goal:'project.behavior',expects:'Review the archive'}]}));
+  await assert.rejects(invoke('loop','--turns','1'), error => {
+    const [turn] = JSON.parse(error.stdout).turns;
+    assert.equal(turn.status,'blocked');
+    assert.match(turn.reason,/Acquire evidence before dispatching actions/);
+    assert.equal(turn.changed,undefined);
+    return true;
+  });
+});

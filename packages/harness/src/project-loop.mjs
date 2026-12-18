@@ -99,6 +99,7 @@ async function reviewItem(work, worktree, common, history, item, maxRepairs, spe
   const result = output.plan.length ? await implement(settings,builder,work,review,1,repairs,load)
     : {status:output.goalProposals.length ? 'proposed' : 'no-action', changed:[]};
   result.receipt ??= output.receipt;
+  if (output.receipt?.evidenceFollowUps?.length && !result.receipt.evidenceFollowUps?.length) result.receipt.evidenceFollowUps = output.receipt.evidenceFollowUps;
   if (!output.plan.length && settings.config.loopCheck) {
     const command = argv(settings.config.loopCheck,{node:process.execPath,workspace:work});
     const env = verifierEnvironment(settings.config);

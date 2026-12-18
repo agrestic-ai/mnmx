@@ -431,7 +431,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
     const evidenceFollowUps = reviews.flatMap(r=>r.evidenceFollowUps ?? []);
     const deferredCapture = result.acquire && (item?.capturePolicy === 'follow-up' ||
       (!gaps.size && requiresEvidenceFollowUp(reviews)));
-    if (result.acquire && steps.length) throw Error('Acquire evidence before dispatching actions');
+    if (result.acquire && steps.length && item?.capturePolicy !== 'follow-up') throw Error('Acquire evidence before dispatching actions');
     if (deferredCapture) {
       evidenceFollowUps.push({subject:result.acquire.source, reason:'Evidence remains unverified', acquire:result.acquire});
     } else if (result.acquire) {
@@ -444,7 +444,7 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
       save(join(run,'plan.json'),output);
       return {output,files:baseline ?? files,history:root,explicitPaths:config.scope.include};
     }
-    if (!deferredCapture && (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id))))) {
+    if ((!deferredCapture || steps.length) && (Boolean(gaps.size) !== Boolean(steps.length) || steps.some(step => !step.goals.some(id => gaps.has(id))))) {
       throw Error('Plan actions must address reviewed material gaps');
     }
     const plan = [];
