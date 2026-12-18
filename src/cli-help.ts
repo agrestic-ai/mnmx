@@ -1,10 +1,10 @@
 /** Shared by terminal help and the hosted command reference. */
-export const setupModel = 'gpt-6.1-sol';
+export const setupModel = 'gpt-6.3-astra';
 export const engineCommands = [
-  {usage: 'reading FILE --intent FILE [--revise | --playback | --audio-model NAME] [--audio-url URL] [--mute] [--from RUN] [--title TITLE] [--ffmpeg PATH] [--model MODEL] [--codex PATH]', description: 'Screen text, images, sampled video or a playback packet. Use --audio-model with a local audio/vision server to listen to the decoded soundtrack. Use --revise for text or --from to assess a newly rendered media revision.'},
+  {usage: 'reading FILE --intent FILE [--revise | --playback | --audio-model NAME] [--audio-url URL] [--mute] [--from RUN] [--title TITLE] [--ffmpeg PATH] [--model MODEL] [--codex PATH]', description: `Screen text, images, sampled video or a playback packet. Use --audio-model with a local audio/vision server to listen to the decoded soundtrack. Use --revise for text or --from to assess a newly rendered media revision. The default Codex model is ${setupModel}.`},
   {usage: 'reading --compare RUN', description: 'Retry the local audio-model comparison using its saved blind reading and delivery evidence.'},
   {usage: 'reading --record RUN --response FILE [--model MODEL] [--codex PATH]', description: 'Record a playback response against its pinned media and compare what the viewer actually saw and heard with the creator’s intent.'},
-  {usage: 'align [--source codex|claude|pi] [--history-dir PATH] [--since DATE] [--limit N] [--evidence] [--model MODEL] [--codex PATH]', description: 'Review project goals against historical user messages using Codex. Use --evidence for a local preview.'},
+  {usage: 'align [--source codex|claude|pi] [--history-dir PATH] [--since DATE] [--limit N] [--evidence] [--model MODEL] [--codex PATH]', description: `Review project goals against historical user messages using Codex. Use --evidence for a local preview. The default Codex model is ${setupModel}.`},
   {usage: 'recheck RUN [--turn N] [--env FILE] [--scratch-env NAME]', description: 'Run the pinned independent verifier on the retained candidate and append its verdict.'},
   {usage: 'jobs [run ID]', description: 'Inspect registered jobs and their observed mnmx invocations, or invoke one job profile.'},
   {usage: 'loop request-data RUN --from REQUEST | loop supply-data RUN --from RECEIPT --file CAPTURE', description: 'Request a bounded coordinator capture or deliver its bytes and usage receipt.'},

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -51,10 +51,16 @@ test('align reviews only scoped user turns across providers and cites original l
     writeFileSync(fake,`#!/usr/bin/env node
 const fs = require('node:fs');
 const input = fs.readFileSync(0,'utf8');
+fs.writeFileSync(${JSON.stringify(join(root,'model'))}, process.argv[process.argv.indexOf('--model')+1]);
 if (!input.includes('Search by date.') || input.includes('Unrelated project')) process.exit(1);
 fs.writeFileSync(process.argv[process.argv.indexOf('--output-last-message')+1], 'Support date search [U1].');
 `,{mode:0o755});
     const result = run('--codex',fake,'--since','2026-01-02');
+    const chosen = () => readFileSync(join(root,'model'),'utf8');
+    assert.equal(result.model,'gpt-6.3-astra');
+    assert.equal(chosen(),result.model);
+    assert.equal(run('--codex',fake,'--model','custom-model').model,'custom-model');
+    assert.equal(chosen(),'custom-model');
     assert.equal(result.report,'Support date search [U1].');
     assert.deepEqual(result.citations,[{id:'U1',source:'pi',file:'session.jsonl',line:3,time:'2026-01-02T00:00:00Z'}]);
   } finally { rmSync(root,{recursive:true,force:true}); }

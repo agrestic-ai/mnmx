@@ -17,6 +17,7 @@ const withProject = (fn: (root:string, command:(...args:string[])=>ReturnType<ty
   const viewer = join(root,'fixture');
   writeFileSync(viewer, `#!/usr/bin/env node
 const fs=require('node:fs'), args=process.argv.slice(2), prompt=fs.readFileSync(0,'utf8');
+fs.appendFileSync(${JSON.stringify(join(root,'models'))},args[args.indexOf('--model')+1]+'\\n');
 const schema=JSON.parse(fs.readFileSync(args[args.indexOf('--output-schema')+1]));
 let reply;
 if(schema.properties.reading) {
@@ -48,8 +49,10 @@ test('image screening supplies pixels without private intent and pins the exact 
   assert.equal(delivery.attachments[0].sha256,original);
   assert.equal(delivery.audioDelivered,false);
   assert.equal(JSON.parse(readFileSync(join(run,'first-reading.json'),'utf8')).reply.reading,'A small mark.');
-  const next=cmd('still.png','--title','Study','--intent','private.txt','--from',run);
+  const next=cmd('still.png','--title','Study','--intent','private.txt','--from',run,'--model','custom-model');
   assert.equal(next.status,0,next.error);
+  assert.deepEqual(readFileSync(join(root,'models'),'utf8').trim().split('\n'),
+    ['gpt-6.3-astra','gpt-6.3-astra','custom-model','custom-model']);
   const request=readFileSync(join(next.output.run,'first-reading-request.json'),'utf8');
   assert.doesNotMatch(request,/confidential|Another viewer|A small mark/);
   assert.match(readFileSync(join(next.output.run,'comparison-request.json'),'utf8'),/Another viewer/);

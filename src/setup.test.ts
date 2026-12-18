@@ -49,17 +49,17 @@ ${agentBody}
 
 const standardResponse = `respond({content:${JSON.stringify(revised)}, summary:'Updated project guidance'});`;
 
-test('setup asks Sol for guidance and creates AGENTS.md in the selected directory', () => temporary(root => {
+test('setup asks Astra for guidance and creates AGENTS.md in the selected directory', () => temporary(root => {
   const project = fixture(root, standardResponse);
   const result = project.run('repo with spaces');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).status, 'created');
-  assert.equal(JSON.parse(result.stdout).model, 'gpt-6.1-sol');
+  assert.equal(JSON.parse(result.stdout).model, 'gpt-6.3-astra');
   assert.equal(readFileSync(join(project.repo, 'AGENTS.md'), 'utf8'), revised);
 
   const {args, prompt} = project.request();
   assert.equal(args[0], 'exec');
-  assert.equal(args[args.indexOf('--model') + 1], 'gpt-6.1-sol');
+  assert.equal(args[args.indexOf('--model') + 1], 'gpt-6.3-astra');
   assert.equal(args[args.indexOf('--sandbox') + 1], 'read-only');
   assert.match(prompt, /mnmx/);
 }));

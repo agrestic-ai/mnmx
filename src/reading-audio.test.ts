@@ -24,12 +24,15 @@ else if(args.includes('-vf')){
 `,{mode:0o755});
     const requests: {messages:{role:string,content:{type:string,input_audio?:{format:string,data:string},image_url?:{url:string}}[]}[]}[]=[];
     t.mock.method(globalThis,'fetch',async (_url:unknown,init:RequestInit) => {
-      const body=JSON.parse(String(init.body)); requests.push(body);
+      const body=JSON.parse(String(init.body));
+      assert.equal(body.model,'local-listener');
+      requests.push(body);
       const reply=body.response_format.json_schema.schema.properties.reading ?
         {reading:'A study.',seen:'One picture.',heard:'Listening notes.'} : {comparison:'Compared.',edit:'',prediction:''};
       return Response.json({model:'local-listener',choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}]});
     });
     const args=['film.mp4','--intent','intent.txt','--ffmpeg',ffmpeg,'--audio-model','local-listener'];
+    assert.throws(() => reading([...args,'--model','custom-model']), /separate local model/);
     const screening=await reading(args);
     const silent=await reading([...args,'--mute']);
     assert.ok('run' in screening && 'run' in silent);

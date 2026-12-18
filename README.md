@@ -105,10 +105,10 @@ GitHub hosting does not publish the package to npm.
 
 The package's `mnmx` bin loads a project `mnmx.config.mjs` and calls
 its engine. It supports `setup`, `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
-Run `mnmx setup [DIRECTORY]` to have Sol inspect a project and create or revise
+Run `mnmx setup [DIRECTORY]` to have Astra inspect a project and create or revise
 its `AGENTS.md` for goal-driven development and harness use, preserving existing
 project conventions. It requires an authenticated Codex CLI; `--dry-run` previews
-the revision, and `--model` overrides the default `gpt-6.1-sol`.
+the revision, and `--model` overrides the default `gpt-6.3-astra`.
 `init` creates a Git-backed local starter. `pilot init`, `pilot record` and
 `pilot replay` operate the separate CI audit repository. See the [pilot guide](docs/pilot.md)
 and [CLI configuration](docs/cli.md).

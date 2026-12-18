@@ -32,7 +32,7 @@ const args = process.argv.slice(2);
 const prompt = fs.readFileSync(0, 'utf8');
 const calls = ${JSON.stringify(join(project, 'requests.jsonl'))};
 const index = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\\n').length : 0;
-fs.appendFileSync(calls, JSON.stringify({prompt, files: fs.readdirSync('.')}) + '\\n');
+fs.appendFileSync(calls, JSON.stringify({prompt, model: args[args.indexOf('--model')+1], files: fs.readdirSync('.')}) + '\\n');
 const scenario = ${JSON.stringify(scenario)};
 const edits = scenario === 'no-gap' ? [] : [{before: 'enters', after: 'knocks'}];
 if (scenario === 'bad-edit') edits[0].before = 'missing';
@@ -57,11 +57,12 @@ event({type:'turn.completed'});
 }
 
 test('reading preserves both independent readings and only applies screened, exact edits', () => {
-  const {child, calls, source, files} = trial(['--revise']);
+  const {child, calls, source, files} = trial(['--revise', '--model', 'custom-model']);
   assert.equal(child.status, 0, child.stderr);
   assert.equal(JSON.parse(child.stdout).status, 'revised');
   assert.equal(source, '# Story\n\nA visitor knocks.\n');
   assert.equal(calls.length, 4);
+  for (const call of calls) assert.equal(call.model, 'custom-model');
   for (const i of [0, 2]) {
     assert.doesNotMatch(calls[i].prompt, /Private|A visit\.|reading-test-/);
     assert.deepEqual(calls[i].files, []);
@@ -80,6 +81,7 @@ test('default reading only compares, and an aligned reading avoids a needless re
     assert.equal(JSON.parse(r.child.stdout).status, status);
     assert.equal(r.source, r.original);
     assert.equal(r.calls.length, 2);
+    for (const call of r.calls) assert.equal(call.model, 'gpt-6.3-astra');
   }
 });
 

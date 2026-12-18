@@ -276,7 +276,12 @@ stages and use the terminal event to decide what to do next.
 
 Run `mnmx setup` in a project, or `mnmx setup /path/to/project`, to create
 or revise its `AGENTS.md`. Setup calls an authenticated local Codex CLI with
-`gpt-6.1-sol` by default. Sol inspects the project's existing guidance, goals,
+`gpt-6.3-astra` by default. The same default applies to `mnmx align` and
+Codex sessions in `mnmx reading`. Use `--model MODEL` to override it.
+For soundtrack reviews, `--audio-model NAME` selects a separate local model
+for both reading and comparison and cannot be combined with `--model`.
+
+Astra inspects the project's existing guidance, goals,
 checks and harness configuration in a read-only sandbox and returns a complete
 document. Its instructions preserve project conventions, establish acceptance
 criteria before implementation, and guide independent verification and harness
