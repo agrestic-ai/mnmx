@@ -10,7 +10,7 @@ export default [
     id: "goal.loops",
     statement:
       "Work runs on goal loops: define a goal and its constraints, decide and act, collect feedback, and refine the decisions and the trajectory. " +
-      "Goals nest, and a parent loop steers its children from their feedback.",
+      "Goals nest, and a parent loop steers its children from their feedback. Within delegated authority and available resources, discover alternatives, compare expected benefit and cost against waiting, verify the result and change course in light of observed effects.",
   }),
   goal({
     id: "constraints",

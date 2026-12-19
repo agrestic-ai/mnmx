@@ -1110,3 +1110,65 @@ For an explicit no-reasoning stage use `"reasoning":"none"`. To erase retained
 research content after settlement, run `mnmx-harness supervisor redact CONFIG KEYFILE`.
 The key file supplies key and stage. A permanent tombstone prevents redispatch.
 Apply project redactions to external ledger, queue and ingestion copies separately.
+
+## Choose a bounded action
+
+The same API works for a code repository, a service desk or a field study. Start with
+one outcome, a trusted list of permitted actions and your own units. The host can
+propose new opportunities even when its queue is empty.
+
+```js
+import {reserveOpportunity, settleOpportunity, reviewPredictions} from '@mnmx/harness'
+const grant = {project:'library', goal:'return-visits', action:'review-counts'}
+const state = {resources:{minutes:{limit:60, protected:15, price:0.1}}, reservations:[]}
+const study = {...grant, id:'week-2', experiment:'repeat-visit', subject:'branch-2/week-2',
+  check:'Compare independent attendance counts', stop:'One review',
+  cost:{minutes:20}, benefit:6, probability:0.5, learning:1, observeBy:'2027-01-09T12:00:00Z'}
+const request = {asOf:'2027-01-08T12:00:00Z', grants:[grant], opportunities:[study], waitValue:0}
+const turn = reserveOpportunity(state, request, 'run-1')
+if (turn.plan.choice) {
+  // Persist the reservation before work. Here a completed review took 18 minutes.
+  const next = settleOpportunity(turn.state,'run-1',{minutes:18})
+  const result = {...study, reservation:'run-1', success:false,
+    at:'2027-01-09T11:00:00Z', evidence:'independent-register-2'}
+  console.log(reviewPredictions(next.reservations,[result],result.at))
+}
+```
+
+Call `planOpportunities(request)` with `resources` in the request for a dry run.
+Use one common decision unit for benefit, learning, avoidedLoss, sharedBenefit,
+harm, waitValue and each resource's price per unit. The comparison adds expected
+benefit (probability times benefit), learning, shared benefit and avoided loss,
+then subtracts harm and resource cost. Treat estimates as hypotheses. Protect
+commitments in resource limits before discretionary selection. Keep cash in
+integer minor units and track future service capacity separately. Any missing grant
+or resource excludes the option. Supply optional availableAt and expiresAt times.
+The result retains rejected options and reasons, including the value of waiting.
+
+Pass trusted history entries with id, project, experiment, subject, at, disposition
+and optional revisitAt. Pending, unchanged and closed experiments stay parked
+across question rewrites until the specified time, a later open decision or a
+new subject. Give each experiment a stable ID and each input or cohort a distinct
+subject. Use the same subject for repeated checks of an unchanged artifact.
+
+These functions are pure. Read, reserve and persist inside one exclusive transaction
+per shared pool. Recheck permissions and acquire the owning queue claim before
+execution. Settle known unused work at zero and retain unresolved reservations
+across restarts. Record actual overruns. Never interpret an estimate as authority to
+spend, send or land. Compare prediction errors only among comparable outcomes.
+Review unresolved predictions on their due dates. Supply independently checked,
+dated levels to `outcomeHistory` in @mnmx/engine with a stable project, goal,
+measure, version, unit and cohort. Each sample adds an id, at, evidence, subject,
+value (null for unknown), optional eligible denominator and optional note.
+This review is advisory and leaves signed check and submit decisions intact.
+
+For automatic operation call `pursueOpportunity({id, discover, transact, execute, verify})`
+at each scheduled wake. Use a stable run id. The trusted host supplies a fresh
+request from `discover()` and an exclusive `transact(update)` which passes its latest
+ledger to update, durably commits the returned state and returns the result field.
+The owner runs `execute(choice, id)` under its normal claim and returns a receipt
+including actual usage. A separate runner calls `verify(choice, receipt, id)` and
+returns a verdict (pass, fail or unknown) and evidence locator. Never let a worker
+set its own grants or self-certify a change. Keep the plan and the outcome separate.
+On reconcile, inspect the original owner receipt and settle the reserved id once.
+A new wake can work on independent experiments in the remaining budget.

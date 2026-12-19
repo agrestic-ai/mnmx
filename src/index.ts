@@ -78,3 +78,4 @@ export { resolveContext, ContextResolutionError, type GoalContext, type ContextR
 
 export {explainCriteria, type JobMetadata, type Applicability} from "./applicability.ts";
 export {applicationOutcome, type ApplicationEvent} from "./application-outcome.ts";
+export { outcomeHistory, type OutcomeSeries, type OutcomeSample } from "./outcomes.ts";
