@@ -1303,3 +1303,37 @@ the short check. Both replies in this comparison are plain requests.
 reports relative shares and deficits with host-defined categories. Use consistent
 cost units and label estimates. Compare underfunded work only when it is useful
 and eligible. A shortfall never creates an obligation to spend.
+
+### Compare the product with the work it receives
+
+A host can run a low-cost receipt check on every decision, schedule independent
+use on another clock and occasionally reconsider the portfolio. These helpers
+are optional and make no claims, model calls, writes or allocation changes.
+
+1. For each independent review supply a job to
+   `planReviews({asOf, jobs, slots, budget})`. Jobs have a unique `id`,
+   `everyHours`, `retryHours`, `cost` and optional zoned timestamps
+   `completedAt`, `attemptedAt`, `changedAt` and `leasedUntil`. An observed
+   change can bring a review forward. Slots include running leases. Budget
+   is the remaining allowance in one host-defined unit. Atomically reserve
+   selected jobs at the host, rechecking available capacity before launch.
+2. Exercise an authorized surface with disposable data. Send only
+   `productExperience({task, version, steps: [{action, result}]})` to a
+   separate reader without access to history, priorities or tools. Redact
+   sensitive content first. Treat even visible output as untrusted data.
+   Record `productFinding(experience, {step: 1, expected, impact, status})`
+   with the original trace, date and reviewer identity before opening
+   selection history. Status is blocked, friction, clear or unknown. A
+   model reading a trace cannot establish independent customer success.
+3. Call `reviewEffort({projects, since, asOf, receipts})` with all project
+   IDs and unique receipts such as
+   `{id, project, at, result, route, topic, usage: {minutes: 5}}`. The
+   interval is open at the start and closed at the end. Supply actual
+   topics when known. Missing routes and topics have a null name. Read
+   measured counts alongside totals. Missing meters stay unknown. Avoid
+   summing overlapping units or equating attempts with impact.
+4. Supply the dated finding and effort as observations to `directionBrief`.
+   Compare the most consequential gap with the work absorbing capacity,
+   including failed work. Explain what to keep, replace or test, how to
+   protect prior commitments and when to check the effect in fresh use.
+   Record the later decision and observed outcome separately.

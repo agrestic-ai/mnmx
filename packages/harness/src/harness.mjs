@@ -306,3 +306,4 @@ export {recheckCommand} from './recheck.mjs';
 export {jobsCommand} from './jobs.mjs';
 export {planOpportunities, reserveOpportunity, settleOpportunity, reviewPredictions, pursueOpportunity} from "./opportunities.mjs";
 export {directionProfile, directionBrief, reviewDirection, checkDirection, premiseSchema, premiseDecision, directionTrialPackets, scoreDirectionTrial, directionAllocation} from './direction.mjs';
+export {productExperience, productFinding, reviewEffort, planReviews} from './product-review.mjs';
