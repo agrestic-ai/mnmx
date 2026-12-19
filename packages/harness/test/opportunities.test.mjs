@@ -34,6 +34,17 @@ test('question wording and goal changes do not reopen a parked experiment',()=>{
   assert.equal(planOpportunities({...req,opportunities:[{...o,expiresAt:asOf}]}).choice,null)
 })
 
+test('reservation honors in-flight work from the host and the shared ledger together',()=>{
+  const pending = {...o,subject:'branch-2',id:'b',cost:{minutes:1}}
+  const first = reserveOpportunity(state,req,'active').state
+  const request = {...req,pending:[pending],opportunities:[{...o,cost:{minutes:1}},pending]}
+  const blocked = reserveOpportunity(first,request,'other')
+  assert.equal(blocked.state,first)
+  assert.equal(blocked.plan.choice,null)
+  assert.deepEqual(blocked.plan.options.map(option=>option.reasons),[['in flight'],['in flight']])
+  assert.equal(reserveOpportunity(first,{...request,pending:[]},'available').plan.choice.id,'b')
+})
+
 test('settle once, charge actuals, retain uncertainty across restarts and never oversubscribe',()=>{
   const first=reserveOpportunity(state,req,'turn1').state
   const resumed=JSON.parse(JSON.stringify(first))

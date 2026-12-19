@@ -1145,6 +1145,11 @@ integer minor units and track future service capacity separately. Any missing gr
 or resource excludes the option. Supply optional availableAt and expiresAt times.
 The result retains rejected options and reasons, including the value of waiting.
 
+If a second queue can own the same work, include its live `pending` list in the
+request. Each entry supplies project, experiment and subject. Planning and reservation
+both exclude these entries. Reservation also checks unsettled work in its own ledger.
+Include the other queue’s resource commitments in the host’s resource totals once.
+
 Pass trusted history entries with id, project, experiment, subject, at, disposition
 and optional revisitAt. Pending, unchanged and closed experiments stay parked
 across question rewrites until the specified time, a later open decision or a

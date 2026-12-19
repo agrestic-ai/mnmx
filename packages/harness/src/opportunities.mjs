@@ -83,7 +83,7 @@ export function reserveOpportunity(state, request, id) {
   name(id)
   if (state.reservations.some(r=>r.id===id)) throw Error('Reservation id already used')
   const plan=planOpportunities({...request,resources:state.resources,
-    pending:state.reservations.filter(r=>!r.actual).map(r=>r.choice)})
+    pending:[...(request.pending ?? []),...state.reservations.filter(r=>!r.actual).map(r=>r.choice)]})
   if (!plan.choice) return {state,plan}
   const reservation={id,choice:structuredClone(plan.choice),asOf:plan.asOf}
   const resources=structuredClone(state.resources)
