@@ -121,8 +121,11 @@ async function execute(args: string[]): Promise<CommandResult> {
     const project=initializeGoals(dirname(path));
     const created=createStarterFile(path,scaffold);
     if(!created && !goalsOnly) throw Error('Config already exists: '+path);
-    if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,scaffold);
-    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',state,...project,next:'mnmx loop'}};
+    const existing=!created && lstatSync(path).isFile() ? readFileSync(path,'utf8') : undefined;
+    if(existing===pilotScaffold) writeFileSync(path,scaffold);
+    const starter=created || existing===pilotScaffold || existing===scaffold;
+    const pilot=starter && !configured ? {goal:'demo',read:'mnmx read demo',check:'mnmx check demo'} : undefined;
+    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',state,...project,next:'mnmx loop',...(pilot && {pilot})}};
   }
   const inspect = command==='explain' || command==='outcome';
   if (inspect && positional.length!==3 && !(command==='explain' && positional.length===2)) throw Error('Usage: mnmx '+command+' GOAL '+(command==='explain'?'JOB.json':'DECISION_HASH')+' [--config PATH]');

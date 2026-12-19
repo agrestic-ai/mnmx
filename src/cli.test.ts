@@ -191,7 +191,13 @@ test('CLI missing-config advice distinguishes the selected file from its depende
 test('CLI init works without an installed package, never overwrites and absent evidence stays unknown',()=>temporary(directory=>{
  project(directory);
  const initialized=invoke(directory,['init']);assert.equal(initialized.status,0,initialized.stderr);assert.equal(JSON.parse(initialized.stdout).mode,'git-pilot');
+ const guidance=JSON.parse(initialized.stdout);
+ assert.equal(guidance.next,'mnmx loop');
+ assert.deepEqual(guidance.pilot,{goal:'demo',read:'mnmx read demo',check:'mnmx check demo'});
  const config=readFileSync(join(directory,'mnmx.config.mjs'),'utf8');assert.equal(invoke(directory,['init']).status,2);assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
+ const repeated=invoke(directory,['init','--goals']);assert.equal(repeated.status,0,repeated.stderr);
+ assert.deepEqual(JSON.parse(repeated.stdout).pilot,guidance.pilot);
+ assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
  const read=invoke(directory,['read','demo']);assert.equal(read.status,0,read.stderr);assert.equal(JSON.parse(read.stdout).goal.id,'demo');
  const checked=invoke(directory,['check','demo']);assert.equal(checked.status,1,checked.stderr);assert.equal(JSON.parse(checked.stdout).verdict,'unknown');
  const submitted=invoke(directory,['submit','demo']);assert.equal(submitted.status,1,submitted.stderr);assert.equal(JSON.parse(submitted.stdout).kind,'reject');
@@ -374,6 +380,7 @@ test('init --goals adopts existing project goals and preserves a custom engine a
  for(let i=0;i<2;i++){
    const result=invoke(directory,['init','--goals']);
    assert.equal(result.status,0,result.stderr);
+   assert.equal(JSON.parse(result.stdout).pilot,undefined);
    assert.deepEqual(JSON.parse(result.stdout).eligible,['user.goal']);
  }
  assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),custom);
