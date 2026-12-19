@@ -10,7 +10,7 @@ export default [
     id: "goal.loops",
     statement:
       "Work runs on goal loops: define a goal and its constraints, decide and act, collect feedback, and refine the decisions and the trajectory. " +
-      "Goals nest, and a parent loop steers its children from their feedback. Within delegated authority and available resources, discover alternatives, compare expected benefit and cost against waiting, verify the result and change course in light of observed effects.",
+      "Goals nest, and a parent loop steers its children from their feedback. Within delegated authority and available resources, discover alternatives, compare expected benefit and cost against waiting, verify the result and change course in light of observed effects. Look for consequential gaps outside the queue, including needs the written goals miss. Test recommendations against later decisions and product results. Keep proposals separate from authorized goal changes.",
   }),
   goal({
     id: "constraints",

@@ -1177,3 +1177,75 @@ returns a verdict (pass, fail or unknown) and evidence locator. Never let a work
 set its own grants or self-certify a change. Keep the plan and the outcome separate.
 On reconcile, inspect the original owner receipt and settle the reserved id once.
 A new wake can work on independent experiments in the remaining budget.
+
+## Review project direction
+
+Use a direction review when the work queue looks healthy but the product may
+still disappoint someone. A host can schedule it at a meaningful checkpoint,
+including when no assignment is available. Supply the full goal tree, including
+inherited requirements. Give a fresh reader only the actual product or a safe
+sample. Keep the reader independent from the maker. Its answer is an observation
+of that reader, never a substitute for measured customer behavior.
+
+```js
+import {reviewDirection} from '@mnmx/harness'
+const result = await reviewDirection({
+  project:'library', asOf:'2027-01-10T09:00:00Z',
+  goals:[{id:'access',statement:'Residents can borrow the books they want'}],
+  observations:[{id:'desk',at:'2027-01-09T17:00:00Z',text:'98% of submitted requests were filled'}],
+  artifact:'Search the library catalog',
+  history:[{key:'access',kind:'decision',at:'2026-11-12T18:00:00Z',
+    principle:'Include people who leave before requesting a book',source:'board minutes'}]
+}, {
+  read: async artifact => 'I could not tell how to request an unlisted title',
+  review: async brief => ({
+    kind:'investigate', reference:'desk', question:'How many searches end empty?',
+    gap:'The desk only counts submitted requests', alternative:'Buy more popular titles',
+    action:'Compare anonymous unsuccessful searches with the request log',
+    check:'An independent librarian recounts one day', stop:'One branch, one day',
+    revisit:'When the next weekly sample arrives', proposedGoal:'Measure access before checkout'
+  })
+})
+console.log(result.proposal)
+```
+
+Replace the example callbacks with separate readers, human or automated.
+Without a reader or a recorded first impression, the brief records an unknown.
+Use `directionBrief(input)` and `checkDirection(brief, reply)` to split the review
+across processes. Cite an observation in `reference`. A proposal may advance,
+investigate, evaluate, explore, recover or wait. Compare it with the current
+plan through the owner's normal workflow. No proposal grants authority, edits
+goals or relaxes checks. Only the host can approve a new direction.
+
+Keep reviewed preferences in private history. Entries have a stable key,
+source, zoned time, principle and optional project scope. Use decision,
+correction or withdrawal for a deliberate change. Suggestions are ignored.
+Use a distinct key for each independent preference. A later change supersedes the
+same key. Never import raw conversations as policy. Supply only permitted,
+redacted material and keep receipts and evaluation answers private.
+
+### Check anticipation against a previous decision
+
+`directionTrialPackets(cases, history)` produces a baseline and a guided prompt
+per case. Supply id, project, cutoff and an ordered evidence list of
+`{id, at, request, result}` pairs completed before the decision. Use excerpts
+available then. Exclude later summaries, filenames that give away the answer,
+current code, and the decision itself. The helper rejects late evidence, filters
+preferences by time, and projects only the two message fields into the prompts.
+It cannot detect a future fact pasted inside an earlier excerpt.
+
+Use separate stateless calls with the same model and settings, no tools and no
+shared memory. Randomly assign methods to A and B per case and save the assignment
+before prediction. Freeze both answers before revealing the next intervention.
+Grade anonymously with 2 for the same concrete action, 1 for the same problem
+with a different action, and 0 for unrelated advice or a missing prediction.
+Pass `[{id, project, arms:{A:'direction', B:'baseline'}}]` and
+`[{id, A:2, B:1, reason:'Only A investigated abandoned searches'}]` to
+`scoreDirectionTrial`. Report misses, coverage, ties and regressions as well as
+exact matches. Keep examples that informed the design separate from new tests.
+Agreement with an operator and effectiveness for users are different questions.
+
+`directionAllocation({delivery:3, discovery:1}, [{id:'one',kind:'delivery',cost:2}])`
+reports relative shares and deficits with host-defined categories. Use consistent
+cost units and label estimates. Compare underfunded work only when it is useful
+and eligible. A shortfall never creates an obligation to spend.
