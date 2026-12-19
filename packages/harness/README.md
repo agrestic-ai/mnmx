@@ -1224,6 +1224,44 @@ Use a distinct key for each independent preference. A later change supersedes th
 same key. Never import raw conversations as policy. Supply only permitted,
 redacted material and keep receipts and evaluation answers private.
 
+### Test the premise behind a plan
+
+Set `reviewPremise: true` in the input to `directionBrief` or `reviewDirection`
+when continuing the current plan deserves scrutiny. The brief adds questions
+and a JSON schema in `brief.premise`. The reviewer names the assumption, gives
+a plausible counterexample and separates that possibility from the observed
+basis for the decision. Flag a suggested plan with `proposal: true` on its
+observation to exclude it from the admissible references.
+
+For example, a library might have enough books to serve every neighborhood
+and still leave most households unable to collect their holds.
+
+```js
+import {premiseDecision} from '@mnmx/harness'
+
+const result = premiseDecision(['loans'], {
+  reference:'loans',
+  assumption:'More copies would shorten the time until a reader gets a book',
+  counterexample:'A book could sit uncollected because pickup hours overlap work',
+  basis:'The loan report counts reservations but omits pickup times',
+  verdict:'unknown',
+  keep:'Order copies for the titles with the longest queues',
+  change:'Test an evening pickup window at the busiest branch',
+  test:'Compare time waiting for stock with time waiting for pickup'
+})
+console.log(result.action) // Compare time waiting for stock with time waiting for pickup
+```
+
+With `checkDirection`, put the object above in `reply.premise` and supply
+`kind`, `question`, `gap`, `check`, `stop`, `revisit` and any proposed goal as usual.
+The harness derives the reference, action and alternative. A supported
+assumption selects `keep`, a contradicted one selects `change`, and an unknown
+selects `test`. An unknown limits the recommendation to investigation,
+evaluation or waiting. Waiting never starts the selected action. The host
+must still verify the citation and decide whether the proposed test is useful
+and permitted. Validation checks the reference and structure. It cannot
+establish that a model interpreted an observation correctly.
+
 ### Check anticipation against a previous decision
 
 `directionTrialPackets(cases, history)` produces a baseline and a guided prompt
@@ -1244,6 +1282,14 @@ Pass `[{id, project, arms:{A:'direction', B:'baseline'}}]` and
 `scoreDirectionTrial`. Report misses, coverage, ties and regressions as well as
 exact matches. Keep examples that informed the design separate from new tests.
 Agreement with an operator and effectiveness for users are different questions.
+
+For a comparison with the previous guided method use
+`directionTrialPackets(cases, history, {comparePremises:true})`. In this mode
+`baseline` is the original guided prompt. The new `direction` prompt requests
+structured JSON. Use `premiseDecision(pair.references, parsedReply).action`
+as the only forecast from that arm. Keep the alternatives and assignment key
+out of the grading packet. Count an invalid answer as a miss. Report the cost
+of both arms and separate changes of premise from ordinary follow-through.
 
 `directionAllocation({delivery:3, discovery:1}, [{id:'one',kind:'delivery',cost:2}])`
 reports relative shares and deficits with host-defined categories. Use consistent

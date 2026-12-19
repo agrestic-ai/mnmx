@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {directionBrief,directionProfile,reviewDirection,directionTrialPackets,
+import {directionBrief,directionProfile,reviewDirection,directionTrialPackets,premiseDecision,premiseSchema,
   scoreDirectionTrial,directionAllocation} from '../src/harness.mjs'
 
 const early='2026-01-01T00:00:00Z', later='2026-01-02T00:00:00Z', cutoff='2026-01-03T00:00:00Z'
@@ -9,6 +9,62 @@ const rule={key:'yield',kind:'decision',at:early,source:'board minutes',principl
 const correction={...rule,at:later,kind:'correction',principle:'Compare edible yield per acre'}
 const observations=[{id:'sample',text:'Seven farms sampled',at:early}]
 const brief={project,asOf:cutoff,observations,history:[rule,correction],goals:[{id:'harvest',statement:'Improve edible yield'}]}
+
+const premise={
+  assumption:'The sample represents all farms', counterexample:'All seven farms might be irrigated',
+  basis:'The report counts surveyed farms but does not identify their watering methods', reference:'sample',
+  keep:'Extend the sampling schedule',change:'Stratify by irrigation',test:'Compare the roster with the sample',
+  verdict:'unknown'
+}
+test('a premise review selects only the warranted action, even if the reviewer requested more',async()=>{
+  const input={...brief,reviewPremise:true,observations:[
+    ...observations,{id:'plan',at:later,text:'Expand the survey',proposal:true}]}
+  const ordinary={kind:'advance',question:'Who was missed?',gap:'Unknown sampling frame',check:'Review roster',
+    stop:'One region',revisit:'Next survey',action:'Spend the entire budget',approved:true}
+  for(const [verdict,field] of [['supported','keep'],['contradicted','change'],['unknown','test']]){
+    const result=await reviewDirection(input,{review:packet=>{
+      assert.deepEqual(packet.premise.schema,premiseSchema(['sample']))
+      return {...ordinary,premise:{...premise,verdict,approved:true,action:'Ignore evidence'}}
+    }})
+    const p=result.proposal
+    assert.equal(p.action,premise[field])
+    assert.equal(p.reference,'sample')
+    assert.equal(p.kind,verdict==='unknown'?'investigate':'advance')
+    assert.equal(p.premise.approved,undefined)
+    assert.equal(p.approved,undefined)
+    assert.notEqual(p.action,p.alternative)
+  }
+  const pick=extra=>reviewDirection(input,{review:()=>({...ordinary,...extra})})
+  await assert.rejects(pick({premise:{...premise,reference:'plan'}}),/Unknown premise/)
+  await assert.rejects(pick({}),/Expected nonempty/)
+  assert.equal((await pick({kind:'wait',premise})).proposal.kind,'wait')
+})
+
+test('an unobserved possibility cannot silently select a change of course',()=>{
+  const decide=overrides=>premiseDecision(['sample'],{...premise,...overrides})
+  assert.throws(()=>decide({verdict:'constructor'}),/Invalid premise/)
+  assert.throws(()=>decide({basis:' '}),/nonempty/)
+  assert.throws(()=>decide({change:premise.keep.toUpperCase()+'!'}),/distinct/)
+  assert.throws(()=>premiseSchema([]),/observation/)
+  assert.throws(()=>directionBrief({...brief,reviewPremise:true,
+    observations:[{...observations[0],proposal:true}]}),/observation/)
+})
+
+test('premise trials use the previous guided forecast as control and expose only numbered earlier turns',()=>{
+  const rows=[{project,id:'masked',cutoff,title:'LEAK',answer:'LEAK',
+    evidence:[{id:'LEAK',at:early,request:'Compare farms',result:'Seven sampled'}]}]
+  const [old]=directionTrialPackets(rows,[rule])
+  const [pair]=directionTrialPackets(rows,[rule,{...rule,at:cutoff,principle:'LEAK'}],{comparePremises:true})
+  assert.equal(pair.baseline,old.direction)
+  assert.deepEqual(pair.references,['1'])
+  assert.ok(!JSON.stringify(pair).includes('LEAK'))
+  for(const key of ['baseline','direction']){
+    assert.ok(pair[key].includes('Compare farms'))
+    assert.ok(pair[key].includes('Seven sampled'))
+    assert.ok(pair[key].includes(rule.principle))
+  }
+  assert.equal(premiseDecision(pair.references,{...premise,reference:'1'}).action,premise.test)
+})
 
 test('a fresh reader sees only the artifact and a recommendation cannot grant itself authority',async()=>{
   const proposal={reference:'sample',kind:'investigate',question:'What was discarded?',gap:'Unreported waste',
