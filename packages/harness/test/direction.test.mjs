@@ -66,6 +66,22 @@ test('premise trials use the previous guided forecast as control and expose only
   assert.equal(premiseDecision(pair.references,{...premise,reference:'1'}).action,premise.test)
 })
 
+test('a compact premise check retains ordinary review fields and produces one plain forecast',async()=>{
+  const input={...brief,reviewPremise:'compact',observations:[
+    ...observations,{id:'plan',at:later,text:'Plant another orchard',proposal:true}]}
+  const answer={kind:'evaluate',reference:'sample',question:'How do farms differ?',gap:'Small sample',
+    alternative:'Plant more',action:'Compare against roster',check:'Verify locations',stop:'One region',revisit:'Next harvest'}
+  const result=await reviewDirection(input,{review:()=>answer})
+  assert.deepEqual(result.brief.compact.references,['sample'])
+  assert.equal(result.proposal.action,answer.action)
+  await assert.rejects(reviewDirection(input,{review:()=>({...answer,reference:'plan'})}),/proposal/)
+  const rows=[{id:'pair',project,cutoff,evidence:[{id:'a',at:early,request:'Compare',result:'Seven farms'}]}]
+  const [pair]=directionTrialPackets(rows,[],{comparePremises:'compact'})
+  assert.equal(pair.baseline,directionTrialPackets(rows)[0].direction)
+  assert.ok(result.brief.checks.every(check=>pair.direction.includes(check)))
+  assert.equal(pair.references,undefined)
+})
+
 test('a fresh reader sees only the artifact and a recommendation cannot grant itself authority',async()=>{
   const proposal={reference:'sample',kind:'investigate',question:'What was discarded?',gap:'Unreported waste',
     alternative:'Plant more',action:'Weigh discarded fruit',check:'Sample bins',stop:'One day',

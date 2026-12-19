@@ -1226,6 +1226,12 @@ redacted material and keep receipts and evaluation answers private.
 
 ### Test the premise behind a plan
 
+For routine reviews set `reviewPremise: 'compact'`. This replaces the longer
+checklist with three questions about the original concern, assumptions introduced
+by the worker and the best next action. The usual reply format stays the same.
+Use the gap field to state the assumption and the observed discrepancy. If
+there is no discrepancy, follow through on the outstanding commitment.
+
 Set `reviewPremise: true` in the input to `directionBrief` or `reviewDirection`
 when continuing the current plan deserves scrutiny. The brief adds questions
 and a JSON schema in `brief.premise`. The reviewer names the assumption, gives
@@ -1290,6 +1296,8 @@ structured JSON. Use `premiseDecision(pair.references, parsedReply).action`
 as the only forecast from that arm. Keep the alternatives and assignment key
 out of the grading packet. Count an invalid answer as a miss. Report the cost
 of both arms and separate changes of premise from ordinary follow-through.
+Use `{comparePremises:'compact'}` to compare the earlier guided method with
+the short check. Both replies in this comparison are plain requests.
 
 `directionAllocation({delivery:3, discovery:1}, [{id:'one',kind:'delivery',cost:2}])`
 reports relative shares and deficits with host-defined categories. Use consistent
