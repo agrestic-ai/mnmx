@@ -45,6 +45,7 @@ test('project create, show, read and claim use the child lineage and queue',()=>
  const localConfig=JSON.parse(readFileSync(join(child,'mnmx','loop.json'),'utf8'));
  assert.equal(localConfig.parent,join('..','..'));
  const shown=invoke(child,['--json','project','show']);assert.equal(shown.status,0,shown.stderr);
+ assert.equal(summary.pilot,undefined);
  const {created:_,...description}=summary;
  assert.deepEqual(JSON.parse(shown.stdout.trimEnd().split('\n').at(-1)!).result,description);
  const read=invoke(child,['read','demo']);assert.equal(read.status,0,read.stderr);
@@ -188,15 +189,26 @@ test('CLI missing-config advice distinguishes the selected file from its depende
  assert.ok(!thrownMessage.includes(directory));
 }));
 
+test('a nondefault config does not suggest commands for the default adapter',()=>temporary(directory=>{
+ project(directory);
+ const result=invoke(directory,['init','--config','other.mjs']);
+ assert.equal(result.status,0,result.stderr);
+ assert.equal(JSON.parse(result.stdout).pilot,undefined);
+}));
+
 test('CLI init works without an installed package, never overwrites and absent evidence stays unknown',()=>temporary(directory=>{
  project(directory);
  const initialized=invoke(directory,['init']);assert.equal(initialized.status,0,initialized.stderr);assert.equal(JSON.parse(initialized.stdout).mode,'git-pilot');
  const guidance=JSON.parse(initialized.stdout);
  assert.equal(guidance.next,'mnmx loop');
+ assert.deepEqual(guidance.loop,{command:guidance.next,requires:'@mnmx/harness'});
  assert.deepEqual(guidance.pilot,{goal:'demo',read:'mnmx read demo',check:'mnmx check demo'});
  const config=readFileSync(join(directory,'mnmx.config.mjs'),'utf8');assert.equal(invoke(directory,['init']).status,2);assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
  const repeated=invoke(directory,['init','--goals']);assert.equal(repeated.status,0,repeated.stderr);
  assert.deepEqual(JSON.parse(repeated.stdout).pilot,guidance.pilot);
+ const shown=invoke(directory,['project','show']);assert.equal(shown.status,0,shown.stderr);
+ assert.deepEqual(JSON.parse(shown.stdout).pilot,guidance.pilot);
+ assert.deepEqual(JSON.parse(shown.stdout).loop,guidance.loop);
  assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
  const read=invoke(directory,['read','demo']);assert.equal(read.status,0,read.stderr);assert.equal(JSON.parse(read.stdout).goal.id,'demo');
  const checked=invoke(directory,['check','demo']);assert.equal(checked.status,1,checked.stderr);assert.equal(JSON.parse(checked.stdout).verdict,'unknown');
@@ -380,8 +392,11 @@ test('init --goals adopts existing project goals and preserves a custom engine a
  for(let i=0;i<2;i++){
    const result=invoke(directory,['init','--goals']);
    assert.equal(result.status,0,result.stderr);
-   assert.equal(JSON.parse(result.stdout).pilot,undefined);
    assert.deepEqual(JSON.parse(result.stdout).eligible,['user.goal']);
+   assert.equal(JSON.parse(result.stdout).pilot,undefined);
+   const shown=invoke(directory,['project','show']);
+   assert.equal(shown.status,0,shown.stderr);
+   assert.equal(JSON.parse(shown.stdout).pilot,undefined);
  }
  assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),custom);
  assert.equal(readFileSync(join(directory,'goals/goals.json'),'utf8'),JSON.stringify(goals));

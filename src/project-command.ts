@@ -10,6 +10,26 @@ import {ensurePilot, firstCommit} from './pilot.ts';
 import {createStarterFile, defaultCheck, loopConfig, projectSettings, queueGoal, queueState, validateHierarchyControls} from './project.ts';
 import {projectTree} from './project-tree.ts';
 
+export const rootScaffold = `import {fileURLToPath} from 'node:url';
+export default ({localProject}) => localProject(fileURLToPath(new URL('.', import.meta.url)));
+`;
+
+// Only the generated root adapter routes demo to the Git pilot. Never load a user's adapter to give advice.
+export function pilotGuidance(path: string) {
+  if (path !== resolve(adapterFile)) return {};
+  try {
+    if (readOptional(path) === rootScaffold) {
+      return {
+        pilot:{goal:'demo', read:'mnmx read demo', check:'mnmx check demo'},
+        loop:{command:'mnmx loop', requires:'@mnmx/harness'},
+      };
+    }
+  } catch {
+    // An unreadable adapter need not prevent inspection of the project queue.
+  }
+  return {};
+}
+
 const scaffold = `import {fileURLToPath} from 'node:url';
 export default ({projectQueue}) => projectQueue(fileURLToPath(new URL('.', import.meta.url)));
 `;
@@ -149,7 +169,9 @@ export function projectCommand(args: string[], directory: string): CommandResult
     const commands = engineCommands.filter(entry => entry.usage.startsWith('project '));
     return {result:{commands}, text:commands.map(entry => `mnmx ${entry.usage}\n  ${entry.description}\n`).join('\n')};
   }
-  if (command === 'show' && !rest.length) return {result:describeProject(loadProject(directory))};
+  if (command === 'show' && !rest.length) {
+    return {result:{...describeProject(loadProject(directory)), ...pilotGuidance(join(directory, adapterFile))}};
+  }
   if (command === 'tree' && !rest.length) return {result:projectTree(directory)};
   if (command !== 'create') throw Error('Usage: mnmx project create|show|tree');
   const {positionals, values, tokens} = parseArgs({

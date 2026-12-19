@@ -15,7 +15,7 @@ import {firstCommit,ensurePilot,localPilot,localPilotState,pilotCommand} from '.
 import {align} from './align.ts';
 import {setup} from './setup.ts';
 import {reading} from './reading.ts';
-import {projectCommand} from './project-command.ts';
+import {projectCommand, rootScaffold, pilotGuidance} from './project-command.ts';
 
 export interface CliAdapter {
   engine: {
@@ -34,10 +34,6 @@ export interface CliAdapter {
 const pilotScaffold=`// Pilot the committed HEAD with the CLI's Git-backed adapter.
 import {fileURLToPath} from 'node:url';
 export default ({localPilot}) => localPilot(fileURLToPath(new URL('.', import.meta.url)));
-`;
-
-const scaffold=`import {fileURLToPath} from 'node:url';
-export default ({localProject}) => localProject(fileURLToPath(new URL('.', import.meta.url)));
 `;
 
 const progress = channel('mnmx.cli.progress');
@@ -119,13 +115,10 @@ async function execute(args: string[]): Promise<CommandResult> {
     const state=localPilotState(dirname(path));
     ensurePilot(state);
     const project=initializeGoals(dirname(path));
-    const created=createStarterFile(path,scaffold);
+    const created=createStarterFile(path,rootScaffold);
     if(!created && !goalsOnly) throw Error('Config already exists: '+path);
-    const existing=!created && lstatSync(path).isFile() ? readFileSync(path,'utf8') : undefined;
-    if(existing===pilotScaffold) writeFileSync(path,scaffold);
-    const starter=created || existing===pilotScaffold || existing===scaffold;
-    const pilot=starter && !configured ? {goal:'demo',read:'mnmx read demo',check:'mnmx check demo'} : undefined;
-    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',state,...project,next:'mnmx loop',...(pilot && {pilot})}};
+    if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,rootScaffold);
+    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',state,...project,next:'mnmx loop',...pilotGuidance(path)}};
   }
   const inspect = command==='explain' || command==='outcome';
   if (inspect && positional.length!==3 && !(command==='explain' && positional.length===2)) throw Error('Usage: mnmx '+command+' GOAL '+(command==='explain'?'JOB.json':'DECISION_HASH')+' [--config PATH]');
