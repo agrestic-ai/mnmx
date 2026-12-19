@@ -29,18 +29,13 @@ production `GitStore` requires `git`.
 
 ## Install the engine and improvement harness together
 
-From this checkout, build and pack the two packages from the same revision. In your application, install both tarballs in one command so the harness resolves the same engine as the CLI.
+In your application, install both packages from the [public release](https://github.com/agrestic-ai/mnmx/releases/tag/v0.1.0) in one command so the harness resolves the same engine as the CLI.
 
 ```sh
-# In the mnmx checkout
-npm ci
-npm run build
-npm pack --ignore-scripts --pack-destination /tmp
-npm pack ./packages/harness --ignore-scripts --pack-destination /tmp
-
-# In your application, using the filenames printed above
-npm install --save-exact /tmp/mnmx-engine-0.1.0.tgz /tmp/mnmx-harness-0.5.1.tgz
+npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-harness-0.5.1.tgz
 ```
+
+To build from source instead, run `npm ci`, `npm run build`, `npm pack --ignore-scripts` and `npm pack ./packages/harness --ignore-scripts` in a checkout, then install the two tarballs together.
 
 ## Run one improvement turn
 
@@ -64,15 +59,10 @@ Git repository. Once you have a supervised profile, rehearse its handoff with
 
 ## Run the pilot locally
 
-From this checkout, build and pack the CLI. Install the resulting tarball in a trusted Node project with a committed test script. Use its absolute path in the install command.
+In a Git project with a first commit and a committed test script, install the engine and run the pilot.
 
 ```sh
-# In the mnmx checkout
-npm ci
-npm pack --pack-destination /tmp
-
-# In the project you want to try
-npm install --no-save --package-lock=false /tmp/mnmx-engine-0.1.0.tgz
+npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz
 npx --no-install mnmx init
 npx --no-install mnmx submit demo
 npx --no-install mnmx read demo

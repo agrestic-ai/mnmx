@@ -21,6 +21,9 @@ function git(dir: string, ...args: string[]) {
 export function firstCommit(directory: string, retry: string) {
   try { return git(directory, 'rev-parse', '--verify', 'HEAD^{commit}'); }
   catch (error) {
+    if (String((error as {stderr?: string}).stderr).includes('not a git repository')) {
+      throw Error(`This directory is not a Git project. Run git init and create your first commit, then ${retry}.`);
+    }
     const head = spawnSync('git', ['-C', directory, 'symbolic-ref', '-q', 'HEAD'], { encoding: 'utf8' });
     if (head.status === 0) {
       const ref = spawnSync('git', ['-C', directory, 'show-ref', '--verify', '--quiet', head.stdout.trim()]);
