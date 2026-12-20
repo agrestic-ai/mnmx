@@ -95,7 +95,7 @@ export async function critiqueSettings(configPath, config) {
 export const directionInstruction = 'Use inherited direction to interpret the local goals and evaluate the proposed work. Keep actions within the local goals and project files.';
 
 export const balanceInstruction = 'Evaluate the whole project using projectGoals and any inherited direction. '
-  + 'Check progressReview and reviewCoverage. Coverage counts investigations only. Trace repeated activity with weak results or missing choices to the rule or assumption limiting progress. Compare continuing with a different approach and specify a bounded test, success measure and next review. Missing measurements call for evidence. '
+  + 'Check progressReview and reviewCoverage on goals that include them. Coverage counts investigations only. Trace repeated activity with weak results or missing choices to the rule or assumption limiting progress. Compare continuing with a different approach and specify a bounded test, success measure and next review. Missing measurements call for evidence. '
   + 'Compare feasible actions by how they improve the weakest important outcomes, unlock dependencies and preserve gains elsewhere. '
   + 'Account for missing evidence and explicit priorities. Identify the limiting goal, benefits across goals, tradeoffs and a regression check in your reasoning or verification. '
   + 'The catalog includes goals outside this job. Use only the assigned goals and applicable criteria for the claim. Only report evidence for outcomes actually checked.';

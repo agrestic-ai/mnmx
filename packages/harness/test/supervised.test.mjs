@@ -9,9 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {startSupervised,supervisedAction,supervisedCommand} from '../src/supervised.mjs';
 
 const cli = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
-function fixture(t,extra={}) {
-  const project = mkdtempSync(join(tmpdir(),'mnmx-supervised-'));
-  t.after(()=>rmSync(project,{recursive:true,force:true}));
+function fixture(t,extra={},repo=false) {
+  const top = mkdtempSync(join(tmpdir(),'mnmx-supervised-'));
+  t.after(()=>rmSync(top,{recursive:true,force:true}));
+  const project = repo ? join(top,'sub') : top;
+  if (repo) {mkdirSync(project);execFileSync('git',['init','-q'],{cwd:top});}
   const json = (name,data)=>writeFileSync(join(project,name),JSON.stringify(data));
   mkdirSync(join(project,'src'));
   json('goals.json',[{id:'quality',statement:'Capture gaps',owner:'role:maintainer',nextReview:{on:'change'},critique:'Do gaps survive?'}]);
@@ -268,7 +270,7 @@ test('an active maintenance goal offers a decision before editing the isolated b
   await assert.rejects(respond(build,done),/goal revisions disagree/);
   defs[0].statement = 'Capture missing dimensions separately';
   writeFileSync(join(build.workspace,'goals.json'),JSON.stringify(defs));
-  assert.equal((await respond(build,done)).status,'implemented');
+  assert.equal((await respond(build,done)).status,'implemented-unverified');
 });
 
 test('supervised handoffs keep inherited project direction pinned through decision and repair',async t=>{
@@ -422,4 +424,67 @@ test('a second unregistered plan citation stops before implementation', async t 
   assert.equal(end.status,'blocked');
   assert.match(end.reason,/not a registered artifact/);
   assert.equal(existsSync(join(next.run,'candidate')),false);
+});
+
+const build = async (config,change) => {
+  const review = await startSupervised(config);
+  const next = await respond(review,finding);
+  const stage = await respond(next,plan);
+  writeFileSync(join(stage.workspace,'src/app.mjs'),change);
+  return respond(stage,done);
+};
+
+test('a check that cannot run on the unchanged project blocks the run without spending repairs',async t=>{
+  const {config} = fixture(t,{replayCases:[],maxRepairs:2,loopCheck:['{node}','../outside/check.mjs']});
+  const result = await build(config,'// changed');
+  assert.equal(result.status,'blocked');
+  assert.equal(result.report.workload.repairs,0);
+  assert.equal(result.report.workload.sessions,3);
+  assert.match(result.reason,/check .*outside\/check\.mjs fails on the unchanged project \(exit 1\).*configuration problem/);
+  const state = JSON.parse(readFileSync(join(result.run,'state.json')));
+  assert.equal(state.baselineCheck.passed,false);
+  const doctor = await supervisedCommand(['doctor',config]);
+  assert.equal(doctor.checks.verification,false);
+  assert.match(doctor.verificationReason,/fails on the unchanged project/);
+});
+
+test('a failing check that works on the unchanged project still sends the builder to repair',async t=>{
+  const {config} = fixture(t,{replayCases:[],loopCheck:['{node}','-e',"process.exit(require('fs').readFileSync('src/app.mjs','utf8').includes('good') ? 0 : 1)"]});
+  writeFileSync(join(config,'../src/app.mjs'),'// gaps:1 good');
+  const result = await build(config,'// bad');
+  assert.equal(result.stage,'repair');
+  assert.equal(result.status,'pending');
+});
+
+test('a change with no independent check ends implemented-unverified',async t=>{
+  const {config} = fixture(t,{replayCases:[]});
+  const result = await build(config,'// changed');
+  assert.equal(result.status,'implemented-unverified');
+  assert.equal(result.report.verifiedInIsolation,null);
+  assert.ok(result.report.unresolved.includes('No independent verification command or replay case was configured.'));
+  assert.equal(JSON.parse(readFileSync(join(result.run,'receipt.json'))).independentTest,'unknown');
+});
+
+test('the result gives a command that applies the patch from the project or its repository',async t=>{
+  for (const repo of [true,false]) {
+    const {config,project} = fixture(t,{replayCases:[]},repo);
+    const result = await build(config,'// changed');
+    const {argv,command} = result.report.apply;
+    assert.equal(command.startsWith('git '),true);
+    if (repo) assert.ok(argv.includes('--directory=sub'));
+    execFileSync(argv[0],argv.slice(1),{cwd:tmpdir()});
+    assert.equal(readFileSync(join(project,'src/app.mjs'),'utf8'),'// changed');
+  }
+});
+
+test('review answers name the criterion that has neither evidence nor an open question',async t=>{
+  const {config} = fixture(t);
+  const goals = JSON.parse(readFileSync(join(config,'../goals.json')));
+  goals[0].acceptance = {works:'It works',holds:'It holds'};
+  writeFileSync(join(config,'../goals.json'),JSON.stringify(goals));
+  const review = await startSupervised(config);
+  const none = {demonstrated:null,unverified:null,build:null,evidence:[]};
+  await assert.rejects(respond(review,{...finding,criteria:{works:{...none,unverified:'Unchecked'},holds:none}}),/Criterion holds: give either demonstrated with evidence or an unverified question/);
+  await assert.rejects(respond(review,{...finding,criteria:{works:{...none,demonstrated:'Seen'},holds:{...none,unverified:'Unchecked'}}}),/Criterion works: a demonstrated or build claim needs at least one evidence citation/);
+  assert.match(JSON.stringify(review.responseSchema),/Every criterion needs either demonstrated/);
 });

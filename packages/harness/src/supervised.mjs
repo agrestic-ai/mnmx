@@ -85,7 +85,7 @@ function handoff(s) {
   const context = s.projectContext?.direction ? {...s.projectContext,goals:s.projectContext.goals.filter(g=>ids.includes(g.id))} : s.projectContext ?? {};
   const catalog = artifacts(s.files,s.captures);
   const instructions = {
-    review:'Inspect the snapshot. Cite registered files and captures using the exact artifactId from artifacts and an observation. Report each substantiated claim separately from unresolved claims in assessments. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
+    review:'Inspect the snapshot. Cite registered files and captures using the exact artifactId from artifacts and an observation. Report each substantiated claim separately from unresolved claims in assessments. Every criterion needs either demonstrated with evidence or an unverified question. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
     plan:'Name one contract, one testable claim and the available evidence IDs for each action. Prioritize actions for the reviewed gaps. Carry unresolved evidence in the summary as follow-up when there is no supported material gap. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + captureInstruction + ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') : ''),
     'goal-decision':'Choose a proposed goal revision and its affected goal IDs, or defer it with a reason.',
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
@@ -100,17 +100,39 @@ function handoff(s) {
     failure:writable ? s.failure : undefined, earlyEdits:writable ? s.earlyEdits : undefined, prematureCandidate:writable ? s.prematureCandidate : undefined, sessions:s.sessions, deadline:s.deadline};
 }
 
+// The patch names files baseline/X and submitted-ID/X, so it needs -p2 and the project's place in its repository.
+function applyCommand(project, patch) {
+  const git = (...a) => {try {return execFileSync('git',['-C',project,...a],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();} catch {return null;}};
+  const root = git('rev-parse','--show-toplevel'), prefix = (git('rev-parse','--show-prefix') ?? '').replace(/\/$/,'');
+  const args = root ? ['-C',root,'apply','-p2',...prefix ? ['--directory='+prefix] : [],patch] : ['-C',project,'apply','-p2',patch];
+  const argv = ['git',...args];
+  return {argv, command:argv.map(a => /^[\w@%+=:,.\/-]+$/.test(a) ? a : "'"+a.replace(/'/g,"'\\''")+"'").join(' ')};
+}
+
+// Run the project check on the unchanged baseline once per run, so a check that cannot run is not blamed on the candidate.
+async function checkBaseline(s, source = join(s.run,'baseline')) {
+  if (!s.loopCheck) return null;
+  if (!s.baselineCheck) {
+    const result = await verifyCopy({...s,replayCases:[]},source,s.run,'loop',s.deadline);
+    const row = result.results[0];
+    s.baselineCheck = {passed:result.passed,directory:result.directory,...!result.passed && {reason:'The check '+s.loopCheck.join(' ')+' fails on the unchanged project (exit '+(/Process failed: ([^;\n]+)/.exec(row.error ?? '')?.[1] ?? 'unknown')+'), so it cannot judge a candidate. This is a configuration problem: the check may refer to files outside the project copy, which holds only the declared source paths. Evidence: '+row.directory}};
+  }
+  return s.baselineCheck;
+}
+
 function finish(s, status, reason) {
   s.status = status;
   s.reason = reason;
+  const done = ['implemented','implemented-unverified'].includes(status);
   s.report = {status, reason, run:s.run, workload:{sessions:s.sessions,goals:s.reviews.length,repairs:s.repairs,elapsedMs:Date.now()-(s.deadline-s.elapsedMs)}, retryOf:s.retryOf, reviewed:s.reviews, plan:s.plan, decision:s.decision,
     baseline:join(s.run,'baseline'), manifest:join(s.run,'manifest.json'), stages:join(s.run,'stages'), reportedVerification:s.builderResponse?.verification,
     implemented:s.patch ? {patch:s.patch, candidate:s.submitted, baseline:join(s.run,'manifest.json')} : null,
+    ...(done && s.patch && {apply:applyCommand(s.project,s.patch)}),
     verifiedInIsolation:['implemented','verified'].includes(status) && s.verification?.passed && s.verification.results.length ? s.verification.directory : null,
     baselineReplay:s.baselineReplay?.directory, checks:s.verification?.directory,
     observedLive:[], unresolved:[...s.reviews.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c => c.unverified ? [c.unverified] : [])),
-      ...(status === 'implemented' && !s.verification?.results.length ? ['No independent verification command or replay case was configured.'] : []),
-      ...(reason ? [reason] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => status !== 'implemented' || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(status==='implemented' && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
+      ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
+      ...(reason ? [reason] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
   s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []),
     evidenceFollowUps:[...s.reviews.flatMap(r=>r.evidenceFollowUps ?? []),...s.plan?.evidenceFollowUps ?? []],verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
     claims:[...s.reviews.flatMap(r=>r.assessments ?? []),...(s.verification?.results ?? []).flatMap(r=>(r.assertions ?? []).map(a=>({claim:a.key,status:a.passed?'passed':'failed',verifier:r.id,output:r.stdout}))),
@@ -240,8 +262,11 @@ async function createRun(path, settings, project, c, root, options, register) {
 
 function checkReview(answer) {
   if ((answer.gap === null) !== (answer.nextStep === null)) throw Error('A gap needs a next step');
-  const entries = Object.values(answer.criteria ?? {});
-  if (entries.some(c => (!c.demonstrated && !c.unverified) || ((c.demonstrated || c.build) && !c.evidence.length))) throw Error('A demonstrated criterion needs evidence or an unverified question');
+  const entries = Object.entries(answer.criteria ?? {});
+  const ids = test => entries.filter(([,c]) => test(c)).map(([id]) => id).join(', ');
+  const empty = ids(c => !c.demonstrated && !c.unverified), bare = ids(c => (c.demonstrated || c.build) && !c.evidence.length);
+  if (empty || bare) throw Error([empty && 'Criterion '+empty+': give either demonstrated with evidence or an unverified question, not neither.',
+    bare && 'Criterion '+bare+': a demonstrated or build claim needs at least one evidence citation.'].filter(Boolean).join(' '));
 }
 
 function recordAnswer(s,answer) {
@@ -350,7 +375,11 @@ async function respond(s, answer) {
   if (changed && answer.verified && s.verification.passed && Date.now() < s.deadline) {
     s.patch = patch;
     s.submitted = submitted;
-    return finish(s,'implemented');
+    return finish(s,s.verification.results.length ? 'implemented' : 'implemented-unverified');
+  }
+  if (!s.verification.passed && Date.now() < s.deadline) {
+    const unchanged = await checkBaseline(s);
+    if (unchanged && !unchanged.passed) return finish(s,'blocked',unchanged.reason);
   }
   s.failure = {verification:answer.verification,checks:s.verification.directory,changed};
   if (s.repairs >= s.maxRepairs) return finish(s,'blocked','Verification failed or no change; repair limit reached');
@@ -552,6 +581,11 @@ async function diagnose(path, project, smoke) {
       const [exe] = argv(cmd,{node:process.execPath,workspace:snapshot,scratch:root});
       checks[role] = resolveExecutable(exe,snapshot);
     }
+    let baselineCheck;
+    if (config.loopCheck && checks.verification) {
+      baselineCheck = await checkBaseline({...config,run:root,deadline:Date.now()+config.elapsedMs},snapshot);
+      checks.verification = baselineCheck.passed;
+    }
     let smokeResult, smokeCheck;
     if (smoke) {
       const target = settings.eligible.find(g => g.id === settings.config.goal) ?? settings.eligible[0];
@@ -580,7 +614,7 @@ async function diagnose(path, project, smoke) {
     return {stageEstimate:{minimum:reviews ? 2 : 0,maximum:maximumStages,maximumFitsSessionLimit:maximumStages<=config.maxSessions},
       ok:Object.values(checks).every(Boolean),node:process.version,engine:engine.version,engineRevision,harness:harness.version,requiredEngine:harness.dependencies['@mnmx/engine'],
       adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,limits:{goals:config.goalLimit,
-        sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck};
+        sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck,...baselineCheck?.reason && {verificationReason:baselineCheck.reason}};
   } finally {rmSync(root,{recursive:true,force:true});}
 }
 

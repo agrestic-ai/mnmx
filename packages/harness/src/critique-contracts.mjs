@@ -22,7 +22,8 @@ export function criterionFields(acceptance, assess = false) {
   const fields = {...finding};
   if (assess) fields.assessments = list(object({claim:text,status:{type:'string',enum:['passed','failed','unknown']},basis:text,evidence:list(citation)}));
   if (!Object.keys(acceptance).length) return fields;
-  const entry = object({demonstrated: nullable, unverified: nullable, build: nullable, evidence: list(citation)});
+  const entry = object({demonstrated: {...nullable, description:'The claim the cited evidence supports. Every criterion needs either demonstrated (with at least one evidence citation) or an unverified question.'},
+    unverified: {...nullable, description:'The open question when the criterion is not demonstrated. Use null only when demonstrated is given.'}, build: nullable, evidence: list(citation)});
   return {...fields, criteria: object(Object.fromEntries(Object.keys(acceptance).map(id => [id, entry])))};
 }
 

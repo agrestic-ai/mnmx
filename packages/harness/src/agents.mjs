@@ -100,7 +100,8 @@ async function invokeAgent(adapter, request, schema, prompt, {cwd, dir, timeoutM
  } else if (adapter.type === 'claude') {
   const result = JSON.parse(output);
   if (result?.subtype !== 'success' || result.is_error || !result.structured_output) {
-   throw Error('Claude Code returned no successful structured response; see ' + join(dir, 'stdout.log'));
+   const said = typeof result?.result === 'string' ? result.result.trim().slice(0, 300) : '';
+   throw Error('Claude Code returned no successful structured response' + (said ? ': ' + said : '') + '; see ' + join(dir, 'stdout.log'));
   }
   saveResponse(responsePath, result.structured_output);
   return typeof result.session_id === 'string' ? [result.session_id] : [];

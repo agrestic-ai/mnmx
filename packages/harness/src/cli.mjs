@@ -12,7 +12,7 @@ import {resolve, join} from 'node:path';
 
 async function execute([command, ...args]) {
   let result;
-  if (!command || ['--help', '-h'].includes(command)) {
+  if (!command || [command,...args].some(a => ['--help', '-h'].includes(a))) {
     return {result: {commands: harnessCommands, notes: harnessNotes}, text: help};
   }
   if (command === 'supervisor') {
@@ -127,6 +127,6 @@ try {
     process.exitCode = exitCode;
   }
 } catch (error) {
-  console.error(error.stack ?? String(error));
+  console.error(String(error.code).startsWith('ERR_PARSE_ARGS') ? error.message.split('. ')[0].replace(/\.$/, '') + '. See mnmx-harness --help.' : error.stack ?? String(error));
   process.exitCode = 2;
 }

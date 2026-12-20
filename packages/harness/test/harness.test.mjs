@@ -534,3 +534,16 @@ test('external playtests and completed runs reach version-aware goal triage outs
  writeFileSync(adapter,'throw Error("unexpected rerun")');
  assert.deepEqual((await triage()).decisions, decisions);
 });
+
+test('a Claude Code login failure reports the CLI message', async t => {
+ const root = mkdtempSync(join(tmpdir(),'mnmx-claude-')), {runAgent} = await import('../src/agents.mjs');
+ t.after(() => rmSync(root,{recursive:true,force:true}));
+ const executable = join(root,'claude');
+ writeFileSync(executable,"#!/usr/bin/env node\nconsole.log(JSON.stringify({type:'result',subtype:'success',is_error:true,result:' Not logged in \u00b7 Please run /login '+'x'.repeat(400)}));\n");
+ chmodSync(executable,0o755);
+ const dir = join(root,'run');
+ mkdirSync(dir);
+ const request = {kind:'review',workspace:root,responsePath:join(dir,'response.json')};
+ await assert.rejects(runAgent({type:'claude',executable},request,{type:'object'},'prompt',{cwd:root,dir,timeoutMs:20000}),
+  error => /structured response: Not logged in \u00b7 Please run \/login x+; see .*stdout\.log/.test(error.message) && error.message.length < 500);
+});
