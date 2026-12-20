@@ -499,7 +499,7 @@ const usage = {inputTokens:10,cachedInputTokens:2,outputTokens:3};
 const state = run => JSON.parse(readFileSync(join(run,'state.json')));
 
 test('a driver that cannot launch can be retried; a rejected answer gets one more attempt with its usage and author recorded',async t=>{
-  const {config,project} = fixture(t,{maxRepairs:0});
+  const {config,project} = fixture(t,{maxRepairs:0,limits:{clock:'first-answer'}});
   const goals = JSON.parse(readFileSync(join(project,'goals.json')));
   goals[0].acceptance = {works:'It works'};
   writeFileSync(join(project,'goals.json'),JSON.stringify(goals));

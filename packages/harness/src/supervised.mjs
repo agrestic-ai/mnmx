@@ -70,10 +70,12 @@ function checkedConfig(path, settings, project) {
   if (new Set(evidence.map(e => e.id)).size !== evidence.length) throw Error('Evidence IDs must be unique');
   if (raw.acceptanceReview !== undefined && typeof raw.acceptanceReview !== 'boolean') throw Error('Invalid acceptanceReview');
   const acceptanceReview = raw.acceptanceReview !== false;
+  if (!['start','first-answer',undefined].includes(limits.clock)) throw Error('limits.clock must be start or first-answer');
   return {...options, verifierEnv:verifierEnvironment(raw), trackedOnly, bundlePath:raw.bundle && resolve(dirname(path),raw.bundle,'goals.json'), replayCases:raw.replayCases ?? [], loopCheck:raw.loopCheck, smokeCheck:raw.smokeCheck, acceptanceReview, evidence,
     ...(isApplicationBinding(raw.outcome) && {outcome:raw.outcome}),
     goalLimit, maxSessions:integer(limits.sessions, goalLimit+3+maxRepairs+(acceptanceReview ? 1+maxRepairs : 0), 'limits.sessions', 0),
     maxRepairs, elapsedMs:integer(limits.elapsedMs, 3600000, 'limits.elapsedMs', 1),
+    clock:limits.clock ?? 'start',
     reserve:limits.reserve, commandTimeoutMs:settings.timeoutMs};
 }
 
@@ -325,7 +327,7 @@ async function createRun(path, settings, project, c, root, options, register) {
     const scratch = join(run,'scratch');
     mkdirSync(scratch);
     const environment = Object.fromEntries(c.scratchEnv.map(key=>[key,scratch]));
-    const s = {...c,run,project,path,goals,files,modes,revision,environment,startedAt:new Date().toISOString(),sessions:0,repairs:0,reviews:[],answers:[]};
+    const s = {...c,run,project,path,goals,files,modes,revision,environment,startedAt:new Date().toISOString(),sessions:0,repairs:0,reviews:[],answers:[],...(c.clock !== 'first-answer' && {deadline:Date.now()+c.elapsedMs})};
     s.histories = Object.fromEntries(goals.filter(g => history.has(g.id)).map(g => [g.id,history.get(g.id)]));
     s.queue = queueItems(project);
     if (c.evidence.length) await registerEvidence(s);

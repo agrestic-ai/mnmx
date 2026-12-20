@@ -988,8 +988,9 @@ removes `usage` before validating the answer and records it for that stage in th
 receipt, marked as driver-supplied. Without it the stage shows no counters.
 
 Every handoff carries `remainingMs`. The run's time limit (`limits.elapsedMs`, one
-hour by default) starts when the first answer is accepted, so reading the first
-handoff costs nothing. Each entry in the receipt's `usage.stages` records `answeredBy`, `driver` or
+hour by default) starts when the run starts. Set `"clock": "first-answer"` in the
+profile's `limits` to start it when the first answer is accepted, so reading the first
+handoff costs nothing; such a run has no `deadline` until then. Each entry in the receipt's `usage.stages` records `answeredBy`, `driver` or
 `session` (answered through `loop respond`), and the receipt's `independence` is `separate` only when
 every answered stage, including review, plan and implementation, came from a driver
 process. Otherwise it is `unseparated` and `unresolved` says that review and build may
