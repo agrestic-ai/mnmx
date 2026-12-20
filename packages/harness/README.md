@@ -955,8 +955,57 @@ At a wait, resume at the returned eligibility time. For a retained artifact, req
 a capture with allowance zero and deliver it with `requestsUsed: 0` and its usage
 receipt. The coordinator can resume the same supervised run after supplying it.
 Each stage invocation keeps its stdout and exit record. Restarting reuses a successful
-answer. If a driver exits unsuccessfully or its exit is unknown, inspect the
-invocation and supply the answer for that token before continuing.
+answer. If a driver cannot launch or exits unsuccessfully, the next `loop continue`
+with a driver starts a numbered attempt (`TOKEN-driver`, `TOKEN-driver-2`, ...) and
+keeps the earlier ones as evidence. Two drivers never run at once. If an attempt's
+exit is unknown, inspect it and supply the answer for that token before continuing.
+When the harness rejects a driver's answer, it issues the same stage again with a
+`rejection` field (and the text in `instruction`) holding the error. A second
+rejection for that stage fails the run. Answers given through `loop respond` are not
+retried this way; resubmit them.
+
+A driver may add a top-level `usage` object to the response it prints:
+`{"inputTokens":1200,"cachedInputTokens":800,"outputTokens":90}`. These are
+nonnegative integers and `cachedInputTokens` cannot exceed `inputTokens`. The harness
+removes `usage` before validating the answer and records it for that stage in the
+receipt, marked as driver-supplied. Without it the stage shows no counters.
+
+Every handoff carries `remainingMs`. The run's time limit (`limits.elapsedMs`, one
+hour by default) starts when the first answer is accepted, so reading the first
+handoff costs nothing. Each entry in the receipt's `usage.stages` records `answeredBy`, `driver` or
+`session` (answered through `loop respond`), and the receipt's `independence` is `separate` only when
+every answered stage, including review, plan and implementation, came from a driver
+process. Otherwise it is `unseparated` and `unresolved` says that review and build may
+have been answered by the same agent.
+
+`mnmx loop doctor PROFILE --driver /absolute/path/to/handler` probes the driver once.
+It runs in the project directory with `MNMX_DRIVER_PROBE=1` and no arguments, with a
+two-minute limit. The handler should confirm that its model command can answer, then
+exit 0. A nonzero exit or launch failure sets `checks.driver` to false and reports
+the handler's stderr as `driverReason`.
+
+`mnmx loop template RUN` prints a blank answer for the open stage on stdout, with every
+required field present and `requestHash` set. It prints a one-line hint for each field
+on stderr. The template does not validate until you fill it in.
+
+When a run ends `implemented` or `implemented-unverified`, `mnmx loop apply RUN [--to DIR]`
+copies the submitted files into the project (or into the checkout at DIR) and deletes
+the files the candidate removed. It first checks that every file the candidate touches
+still matches the run's baseline; if any differ it changes nothing and lists them.
+Running it again reports `alreadyApplied`. The run records `landed: {at, files, project}`
+in its state, report and receipt. After committing, `mnmx loop land RUN --commit SHA`
+compares each candidate file with its content in that commit and records
+`landed.commit`, `landed.matches` and `landed.amended` (the files whose committed
+content differs from the sealed candidate). It works whether or not `loop apply` was used.
+
+Each run keeps several copies of the project. The harness clones them with
+copy-on-write where the filesystem supports it. From a project, `mnmx loop prune
+[--keep-days N]` (default 7) deletes the inspection, candidate and scratch copies and the
+check workspaces of finished runs older than N days. It keeps state, manifest, goals, stage
+records, `candidate.patch`, the baseline, the submitted candidate and the check logs, so
+`recheck`, `loop apply` and `loop land` still work. It never touches a run that is pending,
+waiting or awaiting capture, and it prints the runs pruned and the bytes freed (apparent
+file sizes).
 
 Run `mnmx loop doctor --run RUN` when a scheduled job exits with work outstanding.
 It reads the saved stage, rejected answer or verification evidence, remaining session

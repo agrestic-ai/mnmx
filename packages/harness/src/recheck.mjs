@@ -1,7 +1,7 @@
-import {cpSync,existsSync,mkdirSync,renameSync,writeFileSync,realpathSync} from 'node:fs';
+import {existsSync,mkdirSync,renameSync,writeFileSync,realpathSync} from 'node:fs';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
-import {lock,read,save} from './storage.mjs';
+import {cloneTree,lock,read,save} from './storage.mjs';
 import {randomUUID} from 'node:crypto';
 import {candidateIdentity,loopReceipt,recheckHistory} from './review-evidence.mjs';
 import {verifyCopy} from './candidate.mjs';
@@ -31,7 +31,7 @@ export async function recheckCommand(args) {
     const result = await verifyCopy({loopCheck:receipt.command,replayCases:[],verifierEnv:{...receipt.environment,...env},scratchEnv,commandTimeoutMs:receipt.timeoutMs},receipt.candidate,run,false,Date.now()+receipt.timeoutMs);
     if (result.passed && entry.assignment?.item.evidence?.length) {
       const workspace = join(result.directory,'registered-workspace');
-      cpSync(receipt.candidate,workspace,{recursive:true});
+      cloneTree(receipt.candidate,workspace);
       const scratch = join(result.directory,'registered-scratch');
       mkdirSync(scratch);
       const overrides = {...receipt.environment,...env,...Object.fromEntries(scratchEnv.map(k=>[k,scratch]))};

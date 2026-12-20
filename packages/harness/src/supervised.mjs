@@ -3,7 +3,7 @@ import * as engineApi from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
 import {reservation} from './pacing.mjs';
-import {readdirSync,rmSync, accessSync, constants, statSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync} from 'node:fs';
+import {readdirSync,rmSync, accessSync, constants, statSync, lstatSync, chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync} from 'node:fs';
 import {basename, delimiter, dirname, join, relative, resolve, sep} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {parseArgs, isDeepStrictEqual} from 'node:util';
@@ -12,12 +12,15 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {balanceInstruction, directionContext, directionInstruction, loadCritique} from './critique.mjs';
 import {captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
-import {snapshotProject} from './critique-project.mjs';
+import {ignoringRepository,snapshotProject} from './critique-project.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
 import {argv,execute} from './process.mjs';
 import {correctedWindow,recoverCaptureWindow} from './capture-recovery.mjs';
-import {diagnoseRun,runningDriver} from './run-doctor.mjs';
-import {hash,lock, manifest, read, save, verify} from './storage.mjs';
+import {diagnoseRun,driverAttempts,runningDriver} from './run-doctor.mjs';
+import {cloneTree,hash,lock, manifest, read, save, verify} from './storage.mjs';
+
+// The run's clock starts when its first answer is accepted.
+const due = s => s.deadline ?? Infinity;
 
 function persist(state) {
   const tmp = join(state.run, randomUUID() + '.tmp');
@@ -66,7 +69,7 @@ function checkedConfig(path, settings, project) {
 
 function makeView(state) {
   const path = join(state.run, 'inspection');
-  cpSync(join(state.run,'baseline'), path, {recursive:true});
+  cloneTree(join(state.run,'baseline'), path);
   for (const file of Object.keys(state.files)) chmodSync(join(path,file), 0o444 | (state.modes[file] & 0o111));
 }
 
@@ -92,12 +95,12 @@ function handoff(s) {
     repair:'Use the previous check evidence to repair the candidate within the selected action.',
   };
   const correction = s.stage === 'plan' && s.planCorrection;
-  const instruction = instructions[s.stage] + (correction ? ' ' + correction.error + ' Reconsider the rejected plan and return the complete corrected plan.' : '') + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
+  const instruction = instructions[s.stage] + (correction ? ' ' + correction.error + ' Reconsider the rejected plan and return the complete corrected plan.' : '') + (s.rejection ? ' The previous answer was rejected: ' + s.rejection + ' Return a corrected answer.' : '') + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
   return {run:s.run, status:s.status, instruction, stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : 'inspection'),
     artifacts:catalog, captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal, ...context,
     reviews:['plan','goal-decision'].includes(s.stage) ? s.reviews : undefined, proposals:s.stage === 'goal-decision' ? s.plan.goalProposals : undefined,
     decision:s.decision, action, ...(correction && {correction}),
-    failure:writable ? s.failure : undefined, earlyEdits:writable ? s.earlyEdits : undefined, prematureCandidate:writable ? s.prematureCandidate : undefined, sessions:s.sessions, deadline:s.deadline};
+    failure:writable ? s.failure : undefined, earlyEdits:writable ? s.earlyEdits : undefined, prematureCandidate:writable ? s.prematureCandidate : undefined, sessions:s.sessions, deadline:s.deadline ?? null, remainingMs:s.deadline == null ? s.elapsedMs : Math.max(0,s.deadline-Date.now()), ...(s.rejection && {rejection:s.rejection})};
 }
 
 // The patch names files baseline/X and submitted-ID/X, so it needs -p2 and the project's place in its repository.
@@ -113,27 +116,35 @@ function applyCommand(project, patch) {
 async function checkBaseline(s, source = join(s.run,'baseline')) {
   if (!s.loopCheck) return null;
   if (!s.baselineCheck) {
-    const result = await verifyCopy({...s,replayCases:[]},source,s.run,'loop',s.deadline);
+    const result = await verifyCopy({...s,replayCases:[]},source,s.run,'loop',due(s));
     const row = result.results[0];
     s.baselineCheck = {passed:result.passed,directory:result.directory,...!result.passed && {reason:'The check '+s.loopCheck.join(' ')+' fails on the unchanged project (exit '+(/Process failed: ([^;\n]+)/.exec(row.error ?? '')?.[1] ?? 'unknown')+'), so it cannot judge a candidate. This is a configuration problem: the check may refer to files outside the project copy, which holds only the declared source paths. Evidence: '+row.directory}};
   }
   return s.baselineCheck;
 }
 
+function writeReceipt(s) {
+  const tmp = join(s.run,randomUUID()+'.tmp');
+  writeFileSync(tmp,JSON.stringify(s.report.receipt,null,2));
+  renameSync(tmp,join(s.run,'receipt.json'));
+}
+
 function finish(s, status, reason) {
   s.status = status;
   s.reason = reason;
+  const answered = (s.stageUsage ?? []).filter(u => u.answeredBy);
+  const separate = ['review','plan'].every(stage => answered.some(u => u.stage === stage)) && answered.every(u => u.answeredBy === 'driver');
   const done = ['implemented','implemented-unverified'].includes(status);
-  s.report = {status, reason, run:s.run, workload:{sessions:s.sessions,goals:s.reviews.length,repairs:s.repairs,elapsedMs:Date.now()-(s.deadline-s.elapsedMs)}, retryOf:s.retryOf, reviewed:s.reviews, plan:s.plan, decision:s.decision,
+  s.report = {status, reason, run:s.run, workload:{sessions:s.sessions,goals:s.reviews.length,repairs:s.repairs,elapsedMs:s.deadline == null ? 0 : Date.now()-(s.deadline-s.elapsedMs)}, retryOf:s.retryOf, reviewed:s.reviews, plan:s.plan, decision:s.decision,
     baseline:join(s.run,'baseline'), manifest:join(s.run,'manifest.json'), stages:join(s.run,'stages'), reportedVerification:s.builderResponse?.verification,
     implemented:s.patch ? {patch:s.patch, candidate:s.submitted, baseline:join(s.run,'manifest.json')} : null,
-    ...(done && s.patch && {apply:applyCommand(s.project,s.patch)}),
+    ...(done && s.patch && {apply:applyCommand(s.project,s.patch)}), ...(s.landed && {landed:s.landed}),
     verifiedInIsolation:['implemented','verified'].includes(status) && s.verification?.passed && s.verification.results.length ? s.verification.directory : null,
     baselineReplay:s.baselineReplay?.directory, checks:s.verification?.directory,
     observedLive:[], unresolved:[...s.reviews.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c => c.unverified ? [c.unverified] : [])),
       ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
-      ...(reason ? [reason] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
-  s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []),
+      ...(reason ? [reason] : []), ...(answered.length && !separate ? ['Review and build may have been answered by the same agent.'] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
+  s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(s.landed && {landed:s.landed}),
     evidenceFollowUps:[...s.reviews.flatMap(r=>r.evidenceFollowUps ?? []),...s.plan?.evidenceFollowUps ?? []],verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
     claims:[...s.reviews.flatMap(r=>r.assessments ?? []),...(s.verification?.results ?? []).flatMap(r=>(r.assertions ?? []).map(a=>({claim:a.key,status:a.passed?'passed':'failed',verifier:r.id,output:r.stdout}))),
       ...Object.values(s.captures ?? {}).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id})),
@@ -141,30 +152,28 @@ function finish(s, status, reason) {
         ...(c.demonstrated ? [{criterion:r.goalId+'#'+id,claim:c.demonstrated,status:'demonstrated',evidence:c.evidence}] : []),
         ...(c.unverified ? [{criterion:r.goalId+'#'+id,claim:c.unverified,status:'unknown'}] : [])]))]};
   persist(s);
-  const tmp = join(s.run,randomUUID()+'.tmp');
-  writeFileSync(tmp,JSON.stringify(s.report.receipt,null,2));
-  renameSync(tmp,join(s.run,'receipt.json'));
+  writeReceipt(s);
   return handoff(s);
 }
 
 async function admit(s) {
-  if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+  if (Date.now() >= due(s)) return finish(s,'blocked','Elapsed time limit reached');
   if (s.status === 'pending') return handoff(s);
   if (s.sessions >= s.maxSessions) return finish(s,'blocked','Session limit reached before ' + s.stage);
   if (s.nextEligibleAt && Date.now() < Date.parse(s.nextEligibleAt)) return handoff(s);
   if (s.reserve) {
     let response;
-    try { response = await reservation(s.reserve,{stage:s.stage,token:s.token,run:s.run,sessions:s.sessions,deadline:s.deadline},
-      s.run,s.run,Math.max(1,Math.min(s.commandTimeoutMs,s.deadline-Date.now())));
+    try { response = await reservation(s.reserve,{stage:s.stage,token:s.token,run:s.run,sessions:s.sessions,deadline:s.deadline ?? null},
+      s.run,s.run,Math.max(1,Math.min(s.commandTimeoutMs,due(s)-Date.now())));
     } catch (error) {return finish(s,'blocked',error.message);}
     if (!response.allowed) {
-      if (Date.parse(response.nextEligibleAt) >= s.deadline) return finish(s,'blocked','Next eligibility '+response.nextEligibleAt+' exceeds run deadline');
+      if (Date.parse(response.nextEligibleAt) >= due(s)) return finish(s,'blocked','Next eligibility '+response.nextEligibleAt+' exceeds run deadline');
       Object.assign(s,{status:'waiting',nextEligibleAt:response.nextEligibleAt,reason:response.reason ?? 'Reservation deferred'});
       persist(s);
       return handoff(s);
     }
   }
-  if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+  if (Date.now() >= due(s)) return finish(s,'blocked','Elapsed time limit reached');
   if (s.stage === 'implementation' && !s.continuingCandidate) {
     if (existsSync(join(s.run,'candidate'))) {
       const retained = 'premature-' + randomUUID();
@@ -172,7 +181,7 @@ async function admit(s) {
       s.prematureCandidate = join(s.run,retained);
     }
     verify(join(s.run,'baseline'),s.files);
-    cpSync(join(s.run,'baseline'), join(s.run,'candidate'), {recursive:true});
+    cloneTree(join(s.run,'baseline'), join(s.run,'candidate'));
   }
   delete s.continuingCandidate;
   Object.assign(s,{sessions:s.sessions+1,status:'pending',reason:null,nextEligibleAt:null});
@@ -186,6 +195,7 @@ async function admit(s) {
 }
 
 function transition(s, stage) {
+  delete s.rejection;
   Object.assign(s,{stage,token:randomUUID(),status:'ready',nextEligibleAt:null});
   persist(s);
   return admit(s);
@@ -231,7 +241,7 @@ async function createRun(path, settings, project, c, root, options, register) {
     const scratch = join(run,'scratch');
     mkdirSync(scratch);
     const environment = Object.fromEntries(c.scratchEnv.map(key=>[key,scratch]));
-    const s = {...c,run,project,path,goals,files,modes,revision,environment,deadline:Date.now()+c.elapsedMs,sessions:0,repairs:0,reviews:[],answers:[]};
+    const s = {...c,run,project,path,goals,files,modes,revision,environment,sessions:0,repairs:0,reviews:[],answers:[]};
     s.projectContext = directionContext(settings,settings.goalDefinitions.map(g=>g.id));
     s.projectContext.goalCatalog = join(run,'project-goals.json');
     save(s.projectContext.goalCatalog,settings.projectDefinitions);
@@ -247,7 +257,7 @@ async function createRun(path, settings, project, c, root, options, register) {
     }
     makeView(s);
     save(join(run,'manifest.json'),{project,revision,files,modes,environment,candidate:join(run,'candidate'),verificationRoot:run});
-    if (goals.length && c.replayCases.length) s.baselineReplay = await verifyCopy(s,baseline,run,true,s.deadline);
+    if (goals.length && c.replayCases.length) s.baselineReplay = await verifyCopy(s,baseline,run,true,due(s));
     Object.assign(s,{stage:'review',token:randomUUID(),status:'ready',scheduleKey:options.key});
     if (!goals.length) {
       const result = finish(s,'blocked','Goal investigation limit reached');
@@ -270,17 +280,20 @@ function checkReview(answer) {
 }
 
 function recordAnswer(s,answer) {
+  s.deadline ??= Date.now()+s.elapsedMs;
   const path = join(s.run,'stages',s.token+'-response.json');
   if (!existsSync(path)) save(path,answer);
   else if (!isDeepStrictEqual(read(path),answer)) throw Error('A different answer already exists for this token');
 }
 
-async function respond(s, answer) {
+async function respond(s, answer, by = 'session') {
   const digest = hashOf(answer);
   if (s.answers.includes(digest)) return ['ready','waiting','pending'].includes(s.status) ? admit(s) : handoff(s);
   if (s.status !== 'pending') throw Error('No open response for this run');
-  if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+  if (Date.now() >= due(s)) return finish(s,'blocked','Elapsed time limit reached');
   validate(responseSchema(s),answer);
+  const entry = s.stageUsage?.find(u => u.token === s.token);
+  if (entry) entry.answeredBy ??= by;
   verify(join(s.run,'baseline'),s.files);
   if (['review','plan','goal-decision'].includes(s.stage)) {
     if (!isDeepStrictEqual(manifest(join(s.run,'inspection')),s.files)) {
@@ -353,7 +366,7 @@ async function respond(s, answer) {
         file.split(sep).some(p => ['.git','.mnmx','node_modules'].includes(p))) throw Error('File outside candidate manifest: '+file);
   }
   const submitted = mkdtempSync(join(s.run,'submitted-'));
-  cpSync(candidate,submitted,{recursive:true});
+  cloneTree(candidate,submitted);
   verify(submitted,candidateFiles);
   if (s.bundleFile) {
     const definitions = directory => new Map(new GoalGraph(read(join(directory,s.bundleFile)).map(spec=>goal(spec))).all().map(g=>[g.id,hashOf(g)]));
@@ -364,7 +377,7 @@ async function respond(s, answer) {
   s.submitted = submitted;
   s.candidateDigest = candidateIdentity(submitted).digest;
   s.builderResponse = answer;
-  s.verification = await verifyCopy(s,submitted,s.run,false,s.deadline);
+  s.verification = await verifyCopy(s,submitted,s.run,false,due(s));
   const patch = join(s.run,'candidate.patch');
   verify(join(s.run,'baseline'),s.files);
   const changed = patchBetween(s.run,'baseline',basename(submitted),patch);
@@ -372,12 +385,12 @@ async function respond(s, answer) {
   s.verdicts.push({candidateDigest:s.candidateDigest,passed:s.verification.passed,directory:s.verification.directory,stage:s.stage,at:new Date().toISOString()});
   recordAnswer(s,answer);
   s.answers.push(digest);
-  if (changed && answer.verified && s.verification.passed && Date.now() < s.deadline) {
+  if (changed && answer.verified && s.verification.passed && Date.now() < due(s)) {
     s.patch = patch;
     s.submitted = submitted;
     return finish(s,s.verification.results.length ? 'implemented' : 'implemented-unverified');
   }
-  if (!s.verification.passed && Date.now() < s.deadline) {
+  if (!s.verification.passed && Date.now() < due(s)) {
     const unchanged = await checkBaseline(s);
     if (unchanged && !unchanged.passed) return finish(s,'blocked',unchanged.reason);
   }
@@ -435,48 +448,84 @@ function recordStageError(run, error) {
   renameSync(temp,join(run,'stages',state.token+'-error.json'));
 }
 
+function checkedUsage(usage) {
+  if (!['inputTokens','cachedInputTokens','outputTokens'].every(k=>Number.isSafeInteger(usage?.[k]) && usage[k]>=0) || usage.cachedInputTokens>usage.inputTokens) throw Error('Invalid stage usage');
+  return usage;
+}
+
+// A driver's answer may carry the stage's token usage; the harness records it and strips it.
+function takeUsage(s, {usage, ...answer}) {
+  const entry = s.stageUsage?.find(u => u.token === s.token);
+  if (usage !== undefined && entry) Object.assign(entry,{tokens:checkedUsage(usage),source:'driver'});
+  return answer;
+}
+
+// Give the same stage a fresh token and the rejection text; the stage's second rejection fails the run.
+function reissue(s, error) {
+  Object.assign(s,{token:randomUUID(),status:'ready',nextEligibleAt:null,rejection:error.message,continuingCandidate:s.stage === 'implementation'});
+  persist(s);
+  return admit(s);
+}
+
 // Each invocation is journaled before starting the driver. A restart may reuse a
-// successful response, but must never pay for an ambiguous invocation twice.
+// successful response, but must never pay for an ambiguous invocation twice. A
+// failed attempt stays as evidence and a later continue starts a numbered attempt.
 async function continueSupervised(path, driverPath) {
   const run = realpathSync(path);
   const driver = driverPath === undefined ? null : realpathSync(driverPath);
   const release = lock(run);
   try {
-    const s = read(join(run,'state.json'));
+    let s = read(join(run,'state.json'));
     if (s.run !== run) throw Error('Run identity mismatch');
-    if (['awaiting-capture','awaiting-capture-window'].includes(s.status) && Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+    if (['awaiting-capture','awaiting-capture-window'].includes(s.status) && Date.now() >= due(s)) return finish(s,'blocked','Elapsed time limit reached');
     let step = ['ready','waiting','pending'].includes(s.status) ? await admit(s) : handoff(s);
     while (step.status === 'pending') {
-      const stageFile = join(run,'stages',step.token+'.json');
-      const answerFile = join(run,'stages',step.token+'-answer.json');
-      const attempt = join(run,'stages',step.token+'-driver');
-      if (runningDriver(attempt)) throw Error('Stage driver is still running: '+attempt);
-      const recorded = join(run,'stages',step.token+'-response.json');
-      let answer;
+      const stages = join(run,'stages');
+      const stageFile = join(stages,step.token+'.json');
+      const answerFile = join(stages,step.token+'-answer.json');
+      const attempts = driverAttempts(stages,step.token);
+      const active = attempts.find(runningDriver);
+      if (active) throw Error('Stage driver is still running: '+active);
+      const recorded = join(stages,step.token+'-response.json');
+      const last = attempts.at(-1), exitFile = last && join(last,'exit.json');
+      let answer, by = 'session';
       if (existsSync(recorded)) {
         answer = read(recorded);
       } else if (existsSync(answerFile)) {
         answer = read(answerFile);
-      } else if (existsSync(attempt)) {
-        const exitFile = join(attempt,'exit.json');
-        const exit = existsSync(exitFile) ? read(exitFile) : null;
-        if (!exit || exit.code !== 0 || exit.error) {
-          throw Error('Previous stage driver has no successful exit. Inspect '+attempt+' and supply a corrected answer for '+step.token);
-        }
-        answer = JSON.parse(readFileSync(join(attempt,'stdout.log'),'utf8'));
-      } else if (driver) {
-        const timeoutMs = Math.min(s.commandTimeoutMs,s.deadline-Date.now());
-        if (timeoutMs <= 0) return finish(s,'blocked','Elapsed time limit reached');
-        mkdirSync(attempt);
-        const output = await execute([driver,stageFile],{cwd:step.workspace,env:s.environment,dir:attempt,timeoutMs});
-        answer = JSON.parse(output);
       } else {
-        return {...step,answerFile};
+        if (last && !existsSync(exitFile)) throw Error('Previous stage driver left no exit record. Inspect '+last+' and supply an answer for '+step.token);
+        const exit = last && read(exitFile);
+        if (exit && exit.code === 0 && !exit.error) {
+          try { answer = JSON.parse(readFileSync(join(last,'stdout.log'),'utf8')); by = 'driver'; } catch { /* Unreadable output: try again. */ }
+        }
+        if (!answer && !driver) return {...step,answerFile};
+        if (!answer) {
+          const timeoutMs = Math.min(s.commandTimeoutMs,due(s)-Date.now());
+          if (timeoutMs <= 0) return finish(s,'blocked','Elapsed time limit reached');
+          const attempt = join(stages,step.token+'-driver'+(attempts.length ? '-'+(attempts.length+1) : ''));
+          mkdirSync(attempt);
+          try {
+            answer = JSON.parse(await execute([driver,stageFile],{cwd:step.workspace,env:s.environment,dir:attempt,timeoutMs}));
+          } catch (error) {
+            if (!existsSync(join(attempt,'exit.json'))) save(join(attempt,'exit.json'),{code:null,error:error.message});
+            throw error instanceof SyntaxError ? Error('The stage driver did not print one JSON answer. Evidence: '+attempt) : error;
+          }
+          by = 'driver';
+        }
       }
       // The public respond command accepts replays. A stage driver must answer
       // this particular handoff or it could keep replaying an earlier answer.
       if (answer?.requestHash !== step.token) throw Error('Expected the current handoff token at '+stageFile);
-      step = await respond(s,answer);
+      try {
+        step = await respond(s,by === 'driver' ? takeUsage(s,answer) : answer,by);
+      } catch (error) {
+        if (by !== 'driver' || s.rejection) throw error;
+        const spent = s.stageUsage?.find(u => u.token === s.token)?.tokens;
+        s = read(join(run,'state.json'));
+        if (spent) Object.assign(s.stageUsage.find(u => u.token === s.token),{tokens:spent,source:'driver'});
+        step = await reissue(s,error);
+      }
     }
     return step;
   } catch (error) {
@@ -492,9 +541,9 @@ export async function supervisedAction(run, response, usage) {
     const s = read(join(run,'state.json'));
     if (s.run !== run) throw Error('Run identity mismatch');
     if (response !== undefined) {
-      if (runningDriver(join(run,'stages',s.token+'-driver'))) throw Error('Stage driver is still running');
+      if (driverAttempts(join(run,'stages'),s.token).some(runningDriver)) throw Error('Stage driver is still running');
       if (usage !== undefined) {
-        if (!['inputTokens','cachedInputTokens','outputTokens'].every(k=>Number.isSafeInteger(usage?.[k]) && usage[k]>=0) || usage.cachedInputTokens>usage.inputTokens) throw Error('Invalid stage usage');
+        checkedUsage(usage);
         const entry = s.stageUsage?.find(u=>u.token===response.requestHash);
         if (entry && s.answers.includes(hashOf(response)) && isDeepStrictEqual(entry.tokens,usage)) return await respond(s,response);
         if (!entry || response.requestHash !== s.token || s.answers.includes(hashOf(response))) throw Error('Usage requires the current stage token');
@@ -551,7 +600,7 @@ async function seriesReport(runs, withLive) {
   return {totals,runs:reports};
 }
 
-async function diagnose(path, project, smoke) {
+async function diagnose(path, project, smoke, driver) {
   path = realpathSync(path);
   const settings = await loadCritique(path);
   const source = realpathSync(project ?? resolve(dirname(path),settings.config.source ?? '.'));
@@ -560,7 +609,13 @@ async function diagnose(path, project, smoke) {
   try {
     const snapshot = join(root,'source');
     mkdirSync(snapshot);
-    const {files, revision} = snapshotProject(source,snapshot,root,config.scope);
+    let files, revision;
+    try { ({files, revision} = snapshotProject(source,snapshot,root,config.scope)); }
+    catch (error) {
+      const top = ignoringRepository(source);
+      if (!top) throw error;
+      return {ok:false,checks:{files:false},filesReason:error.message,ignoredBy:top};
+    }
     inspectCases(config.replayCases,files);
     const base = dirname(fileURLToPath(import.meta.resolve('@mnmx/engine')));
     const engine = read(join(base,'../package.json'));
@@ -580,6 +635,15 @@ async function diagnose(path, project, smoke) {
       if (!cmd) continue;
       const [exe] = argv(cmd,{node:process.execPath,workspace:snapshot,scratch:root});
       checks[role] = resolveExecutable(exe,snapshot);
+    }
+    let driverReason;
+    if (driver) {
+      const dir = mkdtempSync(join(root,'driver-'));
+      try { await execute([resolve(driver)],{cwd:source,env:{MNMX_DRIVER_PROBE:'1'},dir,timeoutMs:120000}); checks.driver = true; }
+      catch (error) {
+        checks.driver = false;
+        driverReason = (existsSync(join(dir,'stderr.log')) ? readFileSync(join(dir,'stderr.log'),'utf8').trim().slice(-1600) : '') || error.message;
+      }
     }
     let baselineCheck;
     if (config.loopCheck && checks.verification) {
@@ -614,7 +678,7 @@ async function diagnose(path, project, smoke) {
     return {stageEstimate:{minimum:reviews ? 2 : 0,maximum:maximumStages,maximumFitsSessionLimit:maximumStages<=config.maxSessions},
       ok:Object.values(checks).every(Boolean),node:process.version,engine:engine.version,engineRevision,harness:harness.version,requiredEngine:harness.dependencies['@mnmx/engine'],
       adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,limits:{goals:config.goalLimit,
-        sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck,...baselineCheck?.reason && {verificationReason:baselineCheck.reason}};
+        sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck,...baselineCheck?.reason && {verificationReason:baselineCheck.reason},...driverReason && {driverReason}};
   } finally {rmSync(root,{recursive:true,force:true});}
 }
 
@@ -623,9 +687,102 @@ function resolveExecutable(exe,cwd) {
   return paths.some(p => {try {accessSync(p,constants.X_OK); return statSync(p).isFile();} catch {return false;}});
 }
 
+function finished(s, run) {
+  if (s.run !== run || !['implemented','implemented-unverified'].includes(s.status) || !s.submitted) throw Error('Expected a finished run with a submitted candidate');
+  const sealed = candidateIdentity(s.submitted);
+  if (sealed.digest !== s.candidateDigest) throw Error('Retained candidate changed since verification');
+  return {files:sealed.files, names:[...new Set([...Object.keys(s.files),...Object.keys(sealed.files)])].filter(f => s.files[f] !== sealed.files[f]).sort()};
+}
+
+function landed(s, fields) {
+  s.landed = {...s.landed,...fields};
+  if (s.report) s.report.landed = s.landed;
+  if (s.report?.receipt) s.report.receipt.landed = s.landed;
+  persist(s);
+  if (s.report?.receipt) writeReceipt(s);
+  return s.landed;
+}
+
+// Copy a finished run's submitted files into the live project, but only over the baseline versions.
+function applyRun(path, to) {
+  const run = realpathSync(path), release = lock(run);
+  try {
+    const s = read(join(run,'state.json'));
+    const {files, names} = finished(s,run);
+    const project = realpathSync(to ?? s.project);
+    const live = f => existsSync(join(project,f)) ? hash(readFileSync(join(project,f))) : undefined;
+    if (names.every(f => live(f) === files[f])) return {ok:true,run,project,alreadyApplied:true,files:names,landed:s.landed};
+    const differing = names.filter(f => live(f) !== s.files[f]);
+    if (differing.length) return {ok:false,run,project,reason:'These project files differ from the run baseline. Nothing was changed.',differing};
+    for (const f of names) {
+      const target = join(project,f);
+      if (files[f] === undefined) { rmSync(target,{force:true}); continue; }
+      mkdirSync(dirname(target),{recursive:true});
+      copyFileSync(join(s.submitted,f),target);
+      chmodSync(target,statSync(join(s.submitted,f)).mode & 0o777);
+    }
+    return {ok:true,run,project,applied:{added:names.filter(f => s.files[f] === undefined),modified:names.filter(f => s.files[f] !== undefined && files[f] !== undefined),deleted:names.filter(f => files[f] === undefined)},
+      landed:landed(s,{at:new Date().toISOString(),files:names,project})};
+  } finally {release();}
+}
+
+// Compare each candidate file with its content in the commit that carried it.
+function landRun(path, commit) {
+  const run = realpathSync(path), release = lock(run);
+  try {
+    if (!/^[0-9a-f]{7,64}$/i.test(commit)) throw Error('Expected a commit SHA');
+    const s = read(join(run,'state.json'));
+    const {files, names} = finished(s,run);
+    const git = (...a) => execFileSync('git',['-C',s.project,...a],{stdio:['ignore','pipe','ignore'],maxBuffer:1<<30});
+    const full = String(git('rev-parse','--verify',commit+'^{commit}')).trim();
+    const blob = f => { try { return hash(git('show',full+':./'+f)); } catch { return undefined; } };
+    const amended = names.filter(f => blob(f) !== files[f]);
+    return {ok:true,run,commit:full,matches:!amended.length,amended,landed:landed(s,{commit:full,matches:!amended.length,amended})};
+  } finally {release();}
+}
+
+// Delete the bulky copies of old finished runs. Evidence, the baseline and the submitted candidate stay.
+function pruneRuns(project, days) {
+  if (!Number.isFinite(days) || days < 0) throw Error('Invalid --keep-days');
+  const root = join(realpathSync(project),'.mnmx','supervised');
+  const dirs = dir => readdirSync(dir,{withFileTypes:true}).filter(e => e.isDirectory()).map(e => e.name);
+  const size = p => lstatSync(p).isDirectory() ? readdirSync(p).reduce((n,name) => n+size(join(p,name)),0) : lstatSync(p).size;
+  const bulky = run => dirs(run).flatMap(name => /^(inspection|candidate|scratch|premature-.*|early-.*)$/.test(name) ? [join(run,name)]
+    : /-check-/.test(name) ? dirs(join(run,name)).flatMap(id => ['workspace','scratch'].map(x => join(run,name,id,x))).filter(existsSync) : []);
+  const pruned = [];
+  for (const name of existsSync(root) ? readdirSync(root) : []) {
+    const run = join(root,name), file = join(run,'state.json');
+    if (!name.startsWith('run-') || !existsSync(file) || existsSync(join(run,'.lock'))) continue;
+    if (!['implemented','implemented-unverified','blocked','no-action','proposed','verified'].includes(read(file).status) || statSync(file).mtimeMs > Date.now()-days*864e5) continue;
+    const paths = bulky(run), freedBytes = paths.reduce((n,p) => n+size(p),0);
+    for (const p of paths) rmSync(p,{recursive:true,force:true});
+    if (paths.length) pruned.push({run,freedBytes});
+  }
+  return {ok:true,root,keepDays:days,runs:pruned.length,freedBytes:pruned.reduce((n,r) => n+r.freedBytes,0),pruned,note:'Sizes are apparent file sizes; space shared by copy-on-write clones may free less.'};
+}
+
+// A blank answer for the open stage: every required field present, none yet filled in.
+function answerTemplate(path) {
+  const run = realpathSync(path), s = read(join(run,'state.json'));
+  if (s.run !== run || s.status !== 'pending') throw Error('No open stage for this run');
+  const schema = responseSchema(s), lines = [];
+  const blank = f => f.const !== undefined ? f.const : f.type === 'object' ? Object.fromEntries(Object.entries(f.properties).map(([k,v]) => [k,blank(v)]))
+    : f.type === 'array' ? [] : f.type === 'boolean' ? false : f.type === 'string' ? '' : null;
+  const walk = (f, at) => {
+    for (const [key,field] of Object.entries(f.properties ?? f.items?.properties ?? {})) {
+      const name = at ? at+'.'+key : key, kind = [field.type].flat().filter(Boolean).join(' or ') || 'one of several forms';
+      lines.push(name+': '+(field.description ?? kind+(field.enum ? ' ('+field.enum.join(', ')+')' : '')+(field.minItems ? ', at least '+field.minItems : '')));
+      walk(field.type === 'array' ? field.items : field, name);
+    }
+  };
+  walk(schema,'');
+  console.error('Fill in every field for the '+s.stage+' stage. This template does not validate until you do.\n'+lines.join('\n'));
+  return blank(schema);
+}
+
 export async function supervisedCommand([action,...args]) {
   const {positionals,values} = parseArgs({args,allowPositionals:true,options:{
-    run:{type:'string'},key:{type:'string'},driver:{type:'string'},usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},live:{type:'boolean'},
+    run:{type:'string'},key:{type:'string'},driver:{type:'string'},usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},live:{type:'boolean'},to:{type:'string'},commit:{type:'string'},'keep-days':{type:'string'},
   }});
   const [path] = positionals;
   if (values.run !== undefined) {
@@ -633,7 +790,8 @@ export async function supervisedCommand([action,...args]) {
     return diagnoseRun(values.run);
   }
   if (values.key !== undefined && (action !== 'start' || !values.supervised)) throw Error('--key requires loop start --supervised');
-  if (values.driver !== undefined && action !== 'continue') throw Error('--driver requires loop continue');
+  if (values.driver !== undefined && !['continue','doctor'].includes(action)) throw Error('--driver requires loop continue or loop doctor');
+  if (action === 'prune' && !positionals.length) return pruneRuns(values.project ?? process.cwd(),Number(values['keep-days'] ?? 7));
   if (action === 'continue' && positionals.length === 1) return continueSupervised(path,values.driver);
   if (action === 'series' && path) return seriesReport(positionals,values.live);
   if (action === 'link-outcome' && positionals.length === 3 && values.config) {
@@ -654,17 +812,20 @@ export async function supervisedCommand([action,...args]) {
     const profile = ['review.json','mnmx/loop.json','critique.config.mjs','critique.json','scripts/critique.config.mjs','mnmx-harness.json']
       .map(name=>join(project,name)).find(existsSync);
     if (!profile) throw Error('Supply the profile path to loop '+action);
-    if (action === 'doctor') return diagnose(profile,project,values.smoke);
+    if (action === 'doctor') return diagnose(profile,project,values.smoke,values.driver);
     if (values.supervised) return startSupervised(profile,{...values,project});
   }
   if (positionals.length !== 1) throw Error('Expected one profile or run directory');
-  if (action === 'doctor') return diagnose(path,values.project,values.smoke);
+  if (action === 'doctor') return diagnose(path,values.project,values.smoke,values.driver);
+  if (action === 'apply') return applyRun(path,values.to);
+  if (action === 'land') return landRun(path,values.commit ?? (() => {throw Error('Expected loop land RUN --commit SHA');})());
+  if (action === 'template') return answerTemplate(path);
   if (action === 'start' && values.supervised) return startSupervised(path,values);
   if (action === 'apply-early') {
     const run = realpathSync(path), release = lock(run);
     try {
       const s = read(join(run,'state.json'));
-      if (s.run !== run || s.stage !== 'implementation' || s.status !== 'pending' || !s.earlyEdits || Date.now() >= s.deadline) throw Error('Expected an open implementation with retained edits');
+      if (s.run !== run || s.stage !== 'implementation' || s.status !== 'pending' || !s.earlyEdits || Date.now() >= due(s)) throw Error('Expected an open implementation with retained edits');
       const candidate = join(run,'candidate');
       verify(candidate,s.files);
       const options = {cwd:candidate,env:{...process.env,GIT_CEILING_DIRECTORIES:run}};
@@ -697,7 +858,7 @@ export async function supervisedCommand([action,...args]) {
           return handoff(s);
         }
         if (s.status === 'awaiting-capture-window') {
-          if (Date.now() >= s.deadline) return finish(s,'blocked','Elapsed time limit reached');
+          if (Date.now() >= due(s)) return finish(s,'blocked','Elapsed time limit reached');
           requestCapture(s,correctedWindow(s.captureWindow,s.token,payload));
           s.captureRequest.corrects = s.token;
           delete s.captureWindow;

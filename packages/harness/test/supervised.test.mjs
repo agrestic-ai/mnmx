@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {hash} from '../src/storage.mjs';
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
+import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {startSupervised,supervisedAction,supervisedCommand} from '../src/supervised.mjs';
+import {recheckSupervised,startSupervised,supervisedAction,supervisedCommand} from '../src/supervised.mjs';
 
 const cli = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
 function fixture(t,extra={},repo=false) {
@@ -123,7 +123,7 @@ console.log(JSON.stringify({requestHash:request.token,...(request.stage === 'pla
   assert.equal((await inspect()).remainingSessions,0);
 });
 
-test('run doctor records rejected answers, and restarting a failed driver requires a corrected answer',async t=>{
+test('run doctor records rejected answers, and a failed driver attempt can be retried or answered by hand',async t=>{
   const {project,config} = fixture(t);
   const first = await startSupervised(config);
   const driver = join(project,'driver');
@@ -131,9 +131,10 @@ test('run doctor records rejected answers, and restarting a failed driver requir
   const drive = ()=>supervisedCommand(['continue',first.run,'--driver',driver]);
   await assert.rejects(drive(),/Process failed/);
   writeFileSync(driver,'#!/bin/sh\nexit 0\n');
-  await assert.rejects(drive(),/Previous stage driver/);
+  await assert.rejects(drive(),/did not print one JSON answer/);
   const inspect = ()=>supervisedCommand(['doctor','--run',first.run]);
-  assert.equal((await inspect()).driverExit,6);
+  assert.equal((await inspect()).driverExit,0);
+  assert.equal((await inspect()).driverAttempts,2);
   writeFileSync((await inspect()).answerFile,JSON.stringify({requestHash:first.token}));
   await assert.rejects(supervisedCommand(['continue',first.run]),/Invalid/);
   assert.match((await inspect()).reason,/Invalid/);
@@ -487,4 +488,164 @@ test('review answers name the criterion that has neither evidence nor an open qu
   await assert.rejects(respond(review,{...finding,criteria:{works:{...none,unverified:'Unchecked'},holds:none}}),/Criterion holds: give either demonstrated with evidence or an unverified question/);
   await assert.rejects(respond(review,{...finding,criteria:{works:{...none,demonstrated:'Seen'},holds:{...none,unverified:'Unchecked'}}}),/Criterion works: a demonstrated or build claim needs at least one evidence citation/);
   assert.match(JSON.stringify(review.responseSchema),/Every criterion needs either demonstrated/);
+});
+
+const nodeDriver = (project,body,mode=0o755) => {
+  const file = join(project,'driver-'+Math.random().toString(36).slice(2)+'.mjs');
+  writeFileSync(file,'#!/usr/bin/env node\nimport {readFileSync,writeFileSync} from "node:fs";\nconst request = process.argv[2] && JSON.parse(readFileSync(process.argv[2]));\n'+body,{mode});
+  return file;
+};
+const usage = {inputTokens:10,cachedInputTokens:2,outputTokens:3};
+const state = run => JSON.parse(readFileSync(join(run,'state.json')));
+
+test('a driver that cannot launch can be retried; a rejected answer gets one more attempt with its usage and author recorded',async t=>{
+  const {config,project} = fixture(t,{maxRepairs:0});
+  const goals = JSON.parse(readFileSync(join(project,'goals.json')));
+  goals[0].acceptance = {works:'It works'};
+  writeFileSync(join(project,'goals.json'),JSON.stringify(goals));
+  const first = await startSupervised(config);
+  assert.equal(first.remainingMs,3600000);
+  assert.equal(state(first.run).deadline,undefined);
+  const driver = nodeDriver(project,`
+const none = {demonstrated:null,unverified:null,build:null,evidence:[]};
+const answers = {
+  review: request.rejection ? {...${JSON.stringify(finding)},criteria:{works:{...none,unverified:'Unchecked'}}}
+    : {...${JSON.stringify(finding)},criteria:{works:{...none,demonstrated:'Seen'}}},
+  plan: ${JSON.stringify(plan)},
+  implementation: ${JSON.stringify(done)},
+};
+if (request.stage === 'implementation') writeFileSync('src/app.mjs','console.log(JSON.stringify({gaps:4}))');
+console.log(JSON.stringify({requestHash:request.token,...answers[request.stage],usage:${JSON.stringify(usage)}}));
+`,0o644);
+  const drive = ()=>supervisedCommand(['continue',first.run,'--driver',driver]);
+  await assert.rejects(drive(),/EACCES|Process failed/);
+  await assert.rejects(drive(),/EACCES|Process failed/);
+  assert.equal((await supervisedCommand(['doctor','--run',first.run])).driverAttempts,2);
+  chmodSync(driver,0o755);
+  const result = await drive();
+  assert.equal(result.status,'implemented');
+  const s = state(first.run);
+  assert.ok(s.deadline > Date.now());
+  assert.equal(existsSync(join(first.run,'stages',first.token+'-driver')),true);
+  assert.equal(existsSync(join(first.run,'stages',first.token+'-driver-3')),true);
+  const request = JSON.parse(readFileSync(join(first.run,'stages',s.stageUsage[1].token+'.json')));
+  assert.match(request.rejection,/needs at least one evidence citation/);
+  assert.equal(request.stage,'review');
+  assert.ok(request.remainingMs <= 3600000);
+  assert.deepEqual(s.stageUsage.map(u=>u.answeredBy),[undefined,'driver','driver','driver']);
+  assert.deepEqual(result.report.receipt.usage.measured,{inputTokens:40,cachedInputTokens:8,outputTokens:12});
+  assert.deepEqual(result.report.receipt.usage.total,{inputTokens:40,cachedInputTokens:8,outputTokens:12});
+  assert.equal(result.report.receipt.independence,'separate');
+  assert.equal(result.report.unresolved.some(u=>/same agent/.test(u)),false);
+});
+
+test('a second rejected driver answer fails the stage, and a session-answered run is unseparated',async t=>{
+  const {config,project} = fixture(t);
+  const first = await startSupervised(config);
+  const driver = nodeDriver(project,'console.log(JSON.stringify({requestHash:request.token}));');
+  await assert.rejects(supervisedCommand(['continue',first.run,'--driver',driver]),/Invalid/);
+  assert.equal(state(first.run).sessions,2);
+  const next = await supervisedAction(first.run,{requestHash:state(first.run).token,...finding});
+  const build = await respond(next,plan);
+  writeFileSync(join(build.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:4}))");
+  const result = await respond(build,done);
+  assert.equal(result.report.receipt.independence,'unseparated');
+  assert.ok(result.report.unresolved.includes('Review and build may have been answered by the same agent.'));
+});
+
+test('apply lands the candidate once over the baseline, and land records whether the commit matches it',async t=>{
+  const {config,project} = fixture(t,{replayCases:[]},true);
+  const top = join(project,'..');
+  const result = await build(config,'// changed');
+  const src = join(project,'src/app.mjs');
+  const copy = mkdtempSync(join(tmpdir(),'mnmx-apply-'));
+  t.after(()=>rmSync(copy,{recursive:true,force:true}));
+  cpSync(project,copy,{recursive:true});
+  const applied = await supervisedCommand(['apply',result.run]);
+  assert.deepEqual(applied.applied.modified,['src/app.mjs']);
+  assert.equal(readFileSync(src,'utf8'),'// changed');
+  assert.equal(applied.landed.files[0],'src/app.mjs');
+  const again = JSON.parse(execFileSync(process.execPath,[cli,'loop','apply',result.run]));
+  assert.equal(again.alreadyApplied,true);
+  assert.equal(again.landed.at,applied.landed.at);
+  writeFileSync(src,'// edited since');
+  const refused = await supervisedCommand(['apply',result.run]);
+  assert.deepEqual([refused.ok,refused.differing],[false,['src/app.mjs']]);
+  assert.equal(readFileSync(src,'utf8'),'// edited since');
+  assert.equal((await supervisedCommand(['apply',result.run,'--to',copy])).ok,true);
+  assert.equal(readFileSync(join(copy,'src/app.mjs'),'utf8'),'// changed');
+  const commit = message => {
+    execFileSync('git',['add','sub/src'],{cwd:top});
+    execFileSync('git',['-c','user.name=t','-c','user.email=t@example.com','commit','-qm',message],{cwd:top});
+    return execFileSync('git',['rev-parse','HEAD'],{cwd:top,encoding:'utf8'}).trim();
+  };
+  writeFileSync(src,'// changed');
+  const exact = await supervisedCommand(['land',result.run,'--commit',commit('Exact')]);
+  assert.deepEqual([exact.matches,exact.amended],[true,[]]);
+  writeFileSync(src,'// amended');
+  const sha = commit('Amended');
+  const amended = await supervisedCommand(['land',result.run,'--commit',sha]);
+  assert.deepEqual([amended.matches,amended.amended,amended.commit],[false,['src/app.mjs'],sha]);
+  const receipt = JSON.parse(readFileSync(join(result.run,'receipt.json')));
+  assert.deepEqual([receipt.landed.commit,receipt.landed.matches,receipt.landed.files],[sha,false,['src/app.mjs']]);
+  assert.equal(state(result.run).report.landed.commit,sha);
+  await assert.rejects(supervisedCommand(['land',result.run,'--commit=-bad']),/commit SHA/);
+});
+
+test('prune removes the bulky copies of old finished runs and leaves open runs and evidence',async t=>{
+  const {config,project} = fixture(t,{replayCases:[],loopCheck:['{node}','-e','process.exit(0)']});
+  const done = await build(config,'// changed');
+  const open = await startSupervised(config);
+  const old = new Date(Date.now()-30*864e5);
+  for (const run of [done.run,open.run]) utimesSync(join(run,'state.json'),old,old);
+  const check = join(done.report.checks,'verification');
+  assert.equal(existsSync(join(check,'workspace')),true);
+  assert.equal((await supervisedCommand(['prune','--project',project,'--keep-days','60'])).runs,0);
+  const freed = await supervisedCommand(['prune','--project',project]);
+  assert.equal(freed.runs,1);
+  assert.ok(freed.freedBytes > 0);
+  for (const name of ['inspection','candidate','scratch']) assert.equal(existsSync(join(done.run,name)),false);
+  assert.equal(existsSync(join(check,'workspace')),false);
+  assert.equal(existsSync(join(check,'stdout.log')),true);
+  for (const name of ['state.json','manifest.json','candidate.patch','baseline']) assert.equal(existsSync(join(done.run,name)),true);
+  assert.equal(existsSync(join(open.run,'inspection')),true);
+  assert.equal((await recheckSupervised(done.run)).status,'implemented');
+});
+
+test('a template names every required field of the open stage and does not validate until filled',async t=>{
+  const {config,project} = fixture(t);
+  const goals = JSON.parse(readFileSync(join(project,'goals.json')));
+  goals[0].acceptance = {works:'It works'};
+  writeFileSync(join(project,'goals.json'),JSON.stringify(goals));
+  const review = await startSupervised(config);
+  const hints = [];
+  t.mock.method(console,'error',text=>hints.push(text));
+  const template = await supervisedCommand(['template',review.run]);
+  assert.equal(template.requestHash,review.token);
+  assert.deepEqual(Object.keys(template),Object.keys(review.responseSchema.properties));
+  assert.deepEqual(template.criteria.works,{demonstrated:null,unverified:null,build:null,evidence:[]});
+  assert.match(hints.join('\n'),/criteria\.works\.demonstrated: The claim the cited evidence supports/);
+  await assert.rejects(supervisedAction(review.run,template),/Invalid|Missing/);
+  const next = await respond(review,{...finding,criteria:{works:{...template.criteria.works,unverified:'Unchecked'}}});
+  assert.equal((await supervisedCommand(['template',next.run])).acquire,null);
+  await assert.rejects(supervisedCommand(['template',await realpathSync(join(next.run,'baseline'))]),/ENOENT/);
+});
+
+test('doctor runs the driver in probe mode and reports why it cannot answer',async t=>{
+  const {config,project} = fixture(t);
+  const probe = body => nodeDriver(project,body);
+  const ok = await supervisedCommand(['doctor',config,'--driver',probe("if (process.env.MNMX_DRIVER_PROBE !== '1' || process.argv.length !== 2 || process.cwd() !== "+JSON.stringify(realpathSync(project))+") process.exit(3);")]);
+  assert.equal(ok.checks.driver,true);
+  const bad = await supervisedCommand(['doctor',config,'--driver',probe("console.error('claude: not logged in');process.exit(1);")]);
+  assert.deepEqual([bad.ok,bad.checks.driver,bad.driverReason],[false,false,'claude: not logged in']);
+});
+
+test('a project folder ignored by an enclosing repository is named in the start and doctor errors',async t=>{
+  const {config,project} = fixture(t,{candidate:{include:['src']},replayCases:[]},true);
+  const top = realpathSync(join(project,'..'));
+  writeFileSync(join(top,'.gitignore'),'sub/\n');
+  await assert.rejects(startSupervised(config),error=>error.message.includes(top) && /ignored by the Git repository/.test(error.message));
+  const doctor = await supervisedCommand(['doctor',config]);
+  assert.deepEqual([doctor.ok,doctor.ignoredBy,doctor.checks.files],[false,top,false]);
+  assert.match(doctor.filesReason,/ignored by the Git repository/);
 });

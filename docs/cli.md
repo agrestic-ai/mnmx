@@ -162,6 +162,10 @@ A successful turn closes its stable item ID even when the item is still listed. 
 
 `mnmx loop` defaults to one turn. `--turns N` sets a maximum per worker. Ordered queues allow one worker at a time, including when more workers are requested. Exit 0 means completed or empty, exit 1 means held or pending verification, and a blocked implementation exits 2. Projects can register scoped verifiers, declare hardware requirements, and disable desktop checks across workers. See the [shared verification configuration](../packages/harness/README.md#shared-verification-for-initialized-queues). The initialized workflow also runs through `mnmx-harness loop --turns N` with automatic config discovery. Projects without initialized loop configuration retain their standalone single-checkout workflow. An initialized project directs older loop invocations to its shared config before dispatch.
 
+### Supervised loop commands
+
+`mnmx-harness loop start PROFILE --supervised` issues one stage at a time. Answer it with `loop respond RUN --from FILE`, or let `loop continue RUN --driver HANDLER` call a handler for each stage. After a run ends `implemented`, `loop apply RUN [--to DIR]` copies the candidate into the project if its files still match the run's baseline, and `loop land RUN --commit SHA` records whether that commit matches the candidate. `loop template RUN` prints a blank answer for the open stage. `loop prune [--keep-days N]` removes the bulky copies of finished runs older than N days (default 7). `loop doctor PROFILE --driver HANDLER` probes a handler. See the [harness README](../packages/harness/README.md) for the handler contract, usage reporting and receipt fields.
+
 ## Give a subproject its own outcome
 
 Start in an initialized Git project. For example, AntFarm's product goals could describe a worker carrying food from a Flamengo street to its nest. Marketing owns the promise shown to players. The trailer team owns a cut that makes that interaction visible. Create the two projects from their respective parents.

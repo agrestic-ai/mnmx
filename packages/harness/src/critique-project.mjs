@@ -1,5 +1,5 @@
 import {execFileSync, spawnSync} from 'node:child_process';
-import {copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
+import {constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync} from 'node:fs';
 import {dirname, isAbsolute, join, normalize, relative, sep} from 'node:path';
 import {hash, manifest} from './storage.mjs';
 
@@ -53,16 +53,26 @@ function visitFiles(project, excludedDirs, visitFile, scope = {}, explicitPaths 
   }
 }
 
+// The enclosing Git repository's root when it ignores the project folder itself.
+export function ignoringRepository(project) {
+  const git = (...args) => spawnSync('git', ['-C', project, ...args], {encoding: 'utf8'});
+  const top = git('rev-parse', '--show-toplevel');
+  return !top.status && top.stdout.trim() && git('check-ignore', '-q', '--', project).status === 0 ? top.stdout.trim() : null;
+}
+
 export function snapshotProject(projectPath, workspacePath, historyPath, scope) {
   scope = reviewScope(scope);
   const workspace = realpathSync(workspacePath);
   visitFiles(realpathSync(projectPath), [workspace, realpathSync(historyPath)], (file, path) => {
     const destination = join(workspace, file);
     mkdirSync(dirname(destination), {recursive: true});
-    copyFileSync(path, destination);
+    copyFileSync(path, destination, constants.COPYFILE_FICLONE);
   }, scope);
   const files = manifest(workspace);
-  if (!Object.keys(files).length) throw Error('The project has no files to critique');
+  if (!Object.keys(files).length) {
+    const top = ignoringRepository(projectPath);
+    throw Error('The project has no files to critique' + (top ? ': the folder is ignored by the Git repository at ' + top + '. Remove it from that repository\'s ignore rules or give the project its own repository.' : ''));
+  }
   return {files, revision: hash(JSON.stringify(files))};
 }
 

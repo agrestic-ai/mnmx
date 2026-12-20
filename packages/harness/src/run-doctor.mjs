@@ -1,6 +1,6 @@
 // Inspect saved evidence only. Calling loop next can admit a stage or close an
 // expired run, so it is an operator action rather than a diagnostic read.
-import {existsSync, realpathSync} from 'node:fs';
+import {existsSync, readdirSync, realpathSync} from 'node:fs';
 import {join} from 'node:path';
 import {hostname} from 'node:os';
 import {captureWindowPlan,planDirectory} from './capture-recovery.mjs';
@@ -16,27 +16,35 @@ export function runningDriver(attempt) {
   return child && (child.host !== hostname() || alive(child.pid)) ? child : null;
 }
 
+// A stage's driver attempts, oldest first: TOKEN-driver, TOKEN-driver-2, ...
+export function driverAttempts(stages, token) {
+  if (!existsSync(stages)) return [];
+  const own = new RegExp('^'+token+'-driver(?:-(\\d+))?$');
+  return readdirSync(stages).map(name => [own.exec(name),name]).filter(([m]) => m)
+    .sort(([a],[b]) => (a[1] ?? 1)-(b[1] ?? 1)).map(([,name]) => join(stages,name));
+}
+
 function supervised(run, s, receipt) {
   if (s.run !== run) throw Error('Run identity mismatch');
   const stages = join(run,'stages');
   const lastAccepted = s.stageUsage?.findLast(entry => existsSync(join(stages,entry.token+'-response.json')));
   const result = {run,kind:'supervised',status:s.status,stage:s.stage,reason:s.reason ?? null,
     lastAcceptedStage:lastAccepted?.stage ?? null, scheduleKey:s.scheduleKey ?? null,
-    deadline:new Date(s.deadline).toISOString(),remainingSessions:Math.max(0,s.maxSessions-s.sessions),
+    deadline:s.deadline == null ? null : new Date(s.deadline).toISOString(),remainingSessions:Math.max(0,s.maxSessions-s.sessions),
     nextEligibleAt:s.nextEligibleAt ?? null, candidate:s.submitted ?? (existsSync(join(run,'candidate')) ? join(run,'candidate') : null),
     independentTest:receipt?.independentTest ?? 'unknown', checks:receipt?.checks ?? [], receipt:receipt ? join(run,'receipt.json') : null};
-  if (['ready','pending','waiting','awaiting-capture','awaiting-capture-window'].includes(s.status) && Date.now() >= s.deadline) {
+  if (['ready','pending','waiting','awaiting-capture','awaiting-capture-window'].includes(s.status) && s.deadline != null && Date.now() >= s.deadline) {
     return {...result,reason:'Elapsed time limit reached',owner:'scheduler',action:'Record expiry and use a linked retry when eligible.',args:['loop','continue',run]};
   }
   if (s.status === 'pending') {
-    const driver = join(stages,s.token+'-driver');
-    const exit = optional(join(driver,'exit.json'));
+    const attempts = driverAttempts(stages,s.token), driver = attempts.at(-1);
+    const exit = driver && optional(join(driver,'exit.json'));
     const request = join(stages,s.token+'.json');
-    const child = runningDriver(driver);
-    if (child) return {...result,owner:'stage driver',activeOwner:child,driverEvidence:driver,action:'Wait for the current stage driver to exit.'};
+    const child = attempts.map(runningDriver).find(Boolean);
+    if (child) return {...result,owner:'stage driver',activeOwner:child,driverEvidence:attempts.find(runningDriver),action:'Wait for the current stage driver to exit.'};
     const failure = optional(join(stages,s.token+'-error.json'));
     return {...result,owner:'stage driver',reason:failure?.reason ?? result.reason,token:s.token,request,workspace:join(run,['implementation','repair'].includes(s.stage)?'candidate':'inspection'),
-      driverExit:exit?.code ?? null, driverEvidence:existsSync(driver)?driver:null,
+      driverExit:exit?.code ?? null, driverEvidence:driver ?? null, driverAttempts:attempts.length,
       answerFile:join(stages,s.token+'-answer.json'),
       action:'Answer the issued handoff in its workspace and continue the same run.',args:['loop','continue',run]};
   }

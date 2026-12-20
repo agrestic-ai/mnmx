@@ -1,10 +1,10 @@
 import {candidateIdentity, verifierReceipt} from './review-evidence.mjs';
 import {spawnSync} from 'node:child_process';
-import {cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {argv, execute} from './process.mjs';
-import {hash, manifest, save} from './storage.mjs';
+import {cloneTree, hash, manifest, save} from './storage.mjs';
 import {reviewScope} from './critique-project.mjs';
 
 export function candidateOptions(spec = {}) {
@@ -45,7 +45,7 @@ export async function verifyCopy(config, source, parent, baseline, deadline) {
     const root = join(dir, id);
     mkdirSync(root);
     const workspace = join(root, 'workspace'), scratch = join(root, 'scratch');
-    cpSync(source, workspace, {recursive:true});
+    cloneTree(source, workspace);
     if (candidateIdentity(workspace).digest !== identity.digest) throw Error('Verification copy differs from retained candidate');
     mkdirSync(scratch);
     const env = {...config.verifierEnv,...Object.fromEntries(config.scratchEnv.map(key => [key, scratch]))};
