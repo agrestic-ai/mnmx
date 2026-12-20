@@ -1,10 +1,29 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {constants,cpSync,readFileSync,writeFileSync,readdirSync,mkdirSync,existsSync,renameSync,rmSync,lstatSync,linkSync,unlinkSync} from 'node:fs';
+import {constants,cpSync,readFileSync,writeFileSync,readdirSync,mkdirSync,existsSync,renameSync,rmSync,lstatSync,linkSync,unlinkSync,chmodSync} from 'node:fs';
 import {join,relative,dirname,basename} from 'node:path';
 import {hostname} from 'node:os';
 export const hash=x=>createHash('sha256').update(x).digest('hex');
-// Copy a directory tree, sharing disk blocks where the filesystem can.
-export const cloneTree=(from,to)=>cpSync(from,to,{recursive:true,mode:constants.COPYFILE_FICLONE});
+// On macOS some Node versions apply the umask to copied files. The retained
+// digest covers each file's permission bits. Keep scratch directories private.
+function restoreFileModes(from, to) {
+  for (const entry of readdirSync(from, {withFileTypes:true})) {
+    const source = join(from, entry.name), target = join(to, entry.name);
+    const copy = lstatSync(target);
+    if (entry.isDirectory() && copy.isDirectory()) {
+      restoreFileModes(source, target);
+    } else if (entry.isFile() && copy.isFile()) {
+      const mode = lstatSync(source).mode & 0o777;
+      if ((copy.mode & 0o777) !== mode) chmodSync(target, mode);
+    } else {
+      throw Error('Expected a materialized copy: ' + target);
+    }
+  }
+}
+
+export function cloneTree(from, to) {
+  cpSync(from, to, {recursive:true, mode:constants.COPYFILE_FICLONE});
+  restoreFileModes(from, to);
+}
 export const read=p=>JSON.parse(readFileSync(p,'utf8'));
 export function save(p,v,tempDirectory=dirname(p)){const tmp=join(tempDirectory,basename(p)+'.tmp-'+randomUUID());writeFileSync(tmp,JSON.stringify(v,null,2)+'\n',{flag:'wx'});try{linkSync(tmp,p);}finally{unlinkSync(tmp);}}
 export function manifest(root){
