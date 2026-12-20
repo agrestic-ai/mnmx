@@ -68,10 +68,20 @@
       <section class="text-section" id="harness" aria-labelledby="harness-title">
         <h2 id="harness-title">Try it on your project</h2>
         <div>
-          <p>Start in your project directory with the MNMX engine and harness installed. The harness uses Codex by default. To run the whole turn with Claude Code, set both the reviewer and builder to <code>{&quot;type&quot;: &quot;claude&quot;}</code> in your harness configuration. In a standalone project, <code>--turns 1</code> stops after one review and implementation cycle. <code>--budget 1</code> lets the reviewer investigate one goal during that cycle.</p>
+          <p>Start in your project directory with the MNMX engine and harness installed and the Codex CLI signed in. The harness uses Codex by default. In a standalone project, <code>--turns 1</code> stops after one review and implementation cycle. <code>--budget 1</code> lets the reviewer investigate one goal during that cycle. Without it, <code>--budget</code> defaults to 3.</p>
           <pre class="run-command" tabindex="0"><code>npx --no-install mnmx-harness loop --turns 1 --budget 1</code></pre>
-          <p>If you haven’t written goals yet, mnmx looks for a gap between the documentation, the code and the tests. If it finds an action, it edits the working tree. Review the diff and the run’s <code>result.json</code> under <code>.mnmx/loops/</code>.</p>
-          <p>For longer runs you can also limit agent sessions, repair attempts and elapsed time.</p>
+          <p>To run the turn with Claude Code instead, save this as <code>mnmx-harness.json</code> in the project root. The loop finds it there, and paths in it resolve from the file.</p>
+          <pre class="run-command" tabindex="0"><code>{
+  "version": 1,
+  "source": ".",
+  "bundle": "goals",
+  "agents": {
+    "reviewer": {"type": "claude"},
+    "builder": {"type": "claude"}
+  }
+}</code></pre>
+          <p>A config file must name your goals. Here, <code>goals/goals.json</code> needs at least one goal with a <code>critique</code> question. If you have neither a config file nor <code>goals/goals.json</code>, mnmx looks for a gap between the documentation, the code and the tests. If it finds an action, it edits the working tree. Review the diff and the run’s <code>result.json</code> under <code>.mnmx/loops/</code>.</p>
+          <p>Each turn gets two repair attempts by default. Change that with <code>--max-repairs</code> or <code>maxRepairs</code>. To cap model sessions and elapsed time, set <code>limits.sessions</code> and <code>limits.elapsedMs</code> (milliseconds) in the config.</p>
           <details class="turn-receipt">
             <summary>Set up the engine and harness from source</summary>
             <p>Use Node.js 22.18 or later. From the mnmx source checkout, build and pack both packages from the same revision.</p>
