@@ -126,7 +126,8 @@ nav a span { margin-left: 8px; }
 .related-goals li:last-child::after { bottom: 50%; }
 .child-goals h3, .map-eval strong { color: var(--travertine); }
 .map-eval { margin: 18px 0 12px; color: var(--paper); font-size: 14px; line-height: 1.6; }
-code { font-size: .94em; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+:is(.goal-map, .text-section, .library-heading) :not(pre) > code { white-space: nowrap; }
 .related-goals li {
   position: relative;
   padding: 13px 16px;
@@ -162,13 +163,17 @@ code { font-size: .94em; }
 .library-entries dt:not(:first-child) { margin-top: 16px; border-top: 1px solid #ffffff30; padding-top: 16px; }
 .text-section { display: grid; grid-template-columns: 1fr 1.3fr; gap: 80px; padding: 72px 0; }
 .text-section h2 { max-width: 370px; }
+.text-section > div { min-width: 0; }
 .turn-receipt { margin-bottom: 20px; }
 .turn-receipt summary { cursor: pointer; font-weight: 600; }
 .turn-receipt p { margin-top: 12px; }
 .turn-receipt dt { font-weight: 600; }
 .turn-receipt dd { margin: 4px 0 12px; }
-.run-command { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ink); color: var(--paper); padding: 16px 20px; border-radius: 5px; line-height: 1.6; margin: 0 0 20px; }
+.run-command { overflow-x: auto; background: var(--ink); color: var(--paper); padding: 16px 20px; border-radius: 5px; line-height: 1.6; margin: 0 0 20px; }
 .testbed-examples { border-top: 1px solid var(--line); }
+.run-command code { white-space: pre; font-size: 13.5px; }
+.run-command:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+.library + .testbed-examples { border-top: 0; }
 .testbed-examples p a { color: var(--clay); text-decoration: underline; }
 footer { border-top: 1px solid var(--line); padding: 30px 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 footer .wordmark { font-size: 23px; gap: 0; }
