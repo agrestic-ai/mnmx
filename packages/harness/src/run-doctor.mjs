@@ -43,7 +43,7 @@ function supervised(run, s, receipt) {
     const child = attempts.map(runningDriver).find(Boolean);
     if (child) return {...result,owner:'stage driver',activeOwner:child,driverEvidence:attempts.find(runningDriver),action:'Wait for the current stage driver to exit.'};
     const failure = optional(join(stages,s.token+'-error.json'));
-    return {...result,owner:'stage driver',reason:failure?.reason ?? result.reason,token:s.token,request,workspace:join(run,['implementation','repair'].includes(s.stage)?'candidate':'inspection'),
+    return {...result,owner:'stage driver',reason:failure?.reason ?? result.reason,token:s.token,request,workspace:join(run,['implementation','repair'].includes(s.stage)?'candidate':s.stage==='acceptance'?'acceptance':'inspection'),
       driverExit:exit?.code ?? null, driverEvidence:driver ?? null, driverAttempts:attempts.length,
       answerFile:join(stages,s.token+'-answer.json'),
       action:'Answer the issued handoff in its workspace and continue the same run.',args:['loop','continue',run]};

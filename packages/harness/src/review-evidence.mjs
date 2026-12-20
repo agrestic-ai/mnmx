@@ -11,8 +11,8 @@ export function candidateIdentity(path) {
   return {files,modes,digest:hashOf({files,modes})};
 }
 
-export function artifacts(files,captures = {}) {
-  return [...Object.entries(files).map(([path,sha256])=>({id:'source:'+path,path,sha256})),
+export function artifacts(files,captures = {},prefix = 'source') {
+  return [...Object.entries(files).map(([path,sha256])=>({id:prefix+':'+path,path,sha256})),
     ...Object.values(captures).map(c=>({id:c.id,path:c.path,sha256:c.sha256}))];
 }
 

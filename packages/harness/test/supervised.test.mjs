@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {hash} from '../src/storage.mjs';
-import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
+import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -22,7 +22,7 @@ function fixture(t,extra={},repo=false) {
   writeFileSync(join(project,'src/app.mjs'),"console.log(JSON.stringify({gaps:1}))");
   const config = join(project,'config.json');
   json('config.json',{version:1,source:'.',bundle:'.',candidate:{include:['src','retained.json'],scratchEnv:['CATALOG_DIR']},
-    replayCases:[{id:'gaps',input:'retained.json',command:['{node}','src/app.mjs','{input}'],assert:{gaps:4}}],...extra});
+    replayCases:[{id:'gaps',input:'retained.json',command:['{node}','src/app.mjs','{input}'],assert:{gaps:4}}],acceptanceReview:false,...extra});
   return {config,project};
 }
 
@@ -649,3 +649,125 @@ test('a project folder ignored by an enclosing repository is named in the start 
   assert.deepEqual([doctor.ok,doctor.ignoredBy,doctor.checks.files],[false,top,false]);
   assert.match(doctor.filesReason,/ignored by the Git repository/);
 });
+
+const accepted = {accepted:true,findings:[],unverified:[]};
+const complaint = {accepted:false,findings:[{criterion:null,problem:'The output lost its label',evidence:[{artifactId:'candidate:src/app.mjs',observation:'prints only the count'}]}],unverified:[]};
+const fixedApp = "console.log(JSON.stringify({gaps:4}))";
+const toAcceptance = async (config,change = fixedApp,body = plan) => {
+  const next = await respond(await startSupervised(config),finding);
+  const stage = await respond(next,body);
+  writeFileSync(join(stage.workspace,'src/app.mjs'),change);
+  return {stage,review:await respond(stage,done)};
+};
+
+test('acceptance reads the built candidate against the goal, sends findings to a repair and runs again',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,maxRepairs:1});
+  const {review} = await toAcceptance(config);
+  assert.equal(review.stage,'acceptance');
+  assert.equal(review.writable,false);
+  assert.equal(review.workspace,join(review.run,'acceptance'));
+  assert.equal(readFileSync(join(review.workspace,'src/app.mjs'),'utf8'),fixedApp);
+  assert.equal(review.goalCriteria[0].id,'quality');
+  assert.equal(review.action.action,'Count gaps');
+  assert.equal(review.candidate.checks.passed,true);
+  assert.equal(readFileSync(review.candidate.patch,'utf8').includes('gaps:4'),true);
+  assert.equal(review.artifacts.find(a => a.path === 'src/app.mjs').id,'candidate:src/app.mjs');
+  assert.match(review.instruction,/every criterion/);
+  await assert.rejects(respond(review,{...complaint,accepted:true}),/no findings/);
+  await assert.rejects(respond(review,{...accepted,accepted:false}),/at least one finding/);
+  await assert.rejects(respond(review,{...complaint,findings:[{...complaint.findings[0],evidence:[{path:'src/app.mjs',quote:'absent'}]}]}),/Citation/);
+  const repair = await respond(review,complaint);
+  assert.equal(repair.stage,'repair');
+  assert.equal(repair.failure.acceptance.findings[0].evidence[0].path,'src/app.mjs');
+  writeFileSync(join(repair.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:4,label:1}))");
+  const again = await respond(repair,done);
+  assert.equal(again.stage,'acceptance');
+  const result = await respond(again,{...accepted,unverified:['Phone layout was not checked']});
+  assert.equal(result.status,'implemented');
+  assert.equal(result.report.workload.sessions,6);
+  assert.equal(result.report.receipt.acceptance.accepted,true);
+  assert.equal(JSON.parse(readFileSync(join(result.run,'receipt.json'))).acceptance.ran,true);
+  assert.ok(result.report.unresolved.includes('Phone layout was not checked'));
+  assert.equal(state(result.run).maxSessions,7);
+});
+
+test('acceptance findings that outlast the repair limit block the run and stay in the report',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,maxRepairs:0});
+  const {review} = await toAcceptance(config);
+  const result = await respond(review,complaint);
+  assert.equal(result.status,'blocked');
+  assert.equal(result.reason,'Acceptance review found problems; repair limit reached');
+  assert.equal(result.report.acceptance.findings[0].problem,'The output lost its label');
+  assert.equal(result.report.implemented,null);
+});
+
+test('a profile can skip acceptance and the receipt says so',async t=>{
+  const {config} = fixture(t);
+  const result = await build(config,fixedApp);
+  assert.equal(result.status,'implemented');
+  assert.equal(result.report.receipt.acceptance.ran,false);
+  assert.ok(result.report.unresolved.includes('No review of the candidate against the goal was run.'));
+  assert.equal(state(result.run).maxSessions,6);
+  await assert.rejects(startSupervised(fixture(t,{acceptanceReview:'no'}).config),/Invalid acceptanceReview/);
+  const doctor = await supervisedCommand(['doctor',fixture(t,{acceptanceReview:true}).config]);
+  assert.equal(doctor.stageEstimate.maximum,1+2+0+2+3);
+});
+
+test('a driver answers the acceptance stage and independence covers it',async t=>{
+  const {config,project} = fixture(t,{acceptanceReview:true});
+  const first = await startSupervised(config);
+  const driver = nodeDriver(project,`
+const answers = {review:${JSON.stringify(finding)},plan:${JSON.stringify(plan)},implementation:${JSON.stringify(done)},acceptance:${JSON.stringify(accepted)}};
+if (request.stage === 'implementation') writeFileSync('src/app.mjs',${JSON.stringify(fixedApp)});
+console.log(JSON.stringify({requestHash:request.token,...answers[request.stage]}));
+`);
+  const result = await supervisedCommand(['continue',first.run,'--driver',driver]);
+  assert.equal(result.status,'implemented');
+  assert.deepEqual(state(first.run).stageUsage.map(u=>u.stage),['review','plan','implementation','acceptance']);
+  assert.equal(result.report.receipt.independence,'separate');
+  assert.equal((await supervisedCommand(['doctor','--run',first.run])).remainingSessions,5);
+});
+
+test('a plan check must fail before the change and pass after it',async t=>{
+  const exits = body => ['{node}','-e',body];
+  const wants = "process.exit(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4') ? 0 : 1)";
+  const withCheck = check => ({...plan,plan:[{...plan.plan[0],check}]});
+  const {config} = fixture(t);
+  const confirmed = await build2(config,withCheck({command:exits(wants)}));
+  assert.equal(confirmed.status,'implemented');
+  const [row] = confirmed.report.receipt.planChecks;
+  assert.deepEqual([row.status,row.expectBefore,row.before.passed,row.after.passed],['confirmed','fail',false,true]);
+  assert.equal(confirmed.report.unresolved.some(u => /plan check/.test(u)),false);
+
+  const vacuous = await build2(config,withCheck({command:exits('process.exit(0)')}));
+  assert.equal(vacuous.status,'implemented');
+  assert.equal(vacuous.report.receipt.planChecks[0].status,'not-distinguishing');
+  assert.ok(vacuous.report.unresolved.some(u => /also passed on the unchanged project/.test(u)));
+
+  const guard = await build2(config,withCheck({command:exits('process.exit(0)'),expectBefore:'pass'}));
+  assert.equal(guard.report.receipt.planChecks[0].status,'confirmed');
+
+  const broken = fixture(t,{maxRepairs:1});
+  const failing = await build2(broken.config,withCheck({command:exits('process.exit(1)')}));
+  assert.equal(failing.stage,'repair');
+  assert.equal(failing.failure.planChecks[0].status,'failed');
+  const blocked = await respond(failing,done);
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.reason,'A plan check failed on the candidate; repair limit reached');
+  // The replay baseline, one cached plan baseline and one plan check per candidate.
+  assert.equal(readdirSync(blocked.run).filter(n => n.startsWith('baseline-check-')).length,4);
+  assert.equal(Object.keys(state(blocked.run).planBaselines).length,1);
+
+  const next = await respond(await startSupervised(config),finding);
+  await assert.rejects(respond(next,withCheck({command:['{node}','{input}']})),/placeholders/);
+  await assert.rejects(respond(next,withCheck({command:[]})),/Missing entries/);
+  await assert.rejects(respond(next,withCheck({command:exits('0'),expectBefore:'maybe'})),/Invalid/);
+  assert.match(next.instruction,/may carry a check/);
+});
+
+async function build2(config,body) {
+  const next = await respond(await startSupervised(config),finding);
+  const stage = await respond(next,body);
+  writeFileSync(join(stage.workspace,'src/app.mjs'),fixedApp);
+  return respond(stage,done);
+}

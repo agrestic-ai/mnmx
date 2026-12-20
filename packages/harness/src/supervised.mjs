@@ -11,7 +11,7 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {balanceInstruction, directionContext, directionInstruction, loadCritique} from './critique.mjs';
-import {captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
+import {acceptance, captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
 import {ignoringRepository,snapshotProject} from './critique-project.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
 import {argv,execute} from './process.mjs';
@@ -60,46 +60,57 @@ function checkedConfig(path, settings, project) {
   const maxRepairs = integer(raw.maxRepairs,2,'maxRepairs',0);
   if (raw.loopCheck) argv(raw.loopCheck, {});
   if (raw.smokeCheck) argv(raw.smokeCheck, {});
-  return {...options, verifierEnv:verifierEnvironment(raw), trackedOnly, bundlePath:raw.bundle && resolve(dirname(path),raw.bundle,'goals.json'), replayCases:raw.replayCases ?? [], loopCheck:raw.loopCheck, smokeCheck:raw.smokeCheck,
+  if (raw.acceptanceReview !== undefined && typeof raw.acceptanceReview !== 'boolean') throw Error('Invalid acceptanceReview');
+  const acceptanceReview = raw.acceptanceReview !== false;
+  return {...options, verifierEnv:verifierEnvironment(raw), trackedOnly, bundlePath:raw.bundle && resolve(dirname(path),raw.bundle,'goals.json'), replayCases:raw.replayCases ?? [], loopCheck:raw.loopCheck, smokeCheck:raw.smokeCheck, acceptanceReview,
     ...(isApplicationBinding(raw.outcome) && {outcome:raw.outcome}),
-    goalLimit, maxSessions:integer(limits.sessions, goalLimit+3+maxRepairs, 'limits.sessions', 0),
+    goalLimit, maxSessions:integer(limits.sessions, goalLimit+3+maxRepairs+(acceptanceReview ? 1+maxRepairs : 0), 'limits.sessions', 0),
     maxRepairs, elapsedMs:integer(limits.elapsedMs, 3600000, 'limits.elapsedMs', 1),
     reserve:limits.reserve, commandTimeoutMs:settings.timeoutMs};
 }
 
-function makeView(state) {
-  const path = join(state.run, 'inspection');
-  cloneTree(join(state.run,'baseline'), path);
-  for (const file of Object.keys(state.files)) chmodSync(join(path,file), 0o444 | (state.modes[file] & 0o111));
+function makeView(state, from = 'baseline', to = 'inspection', files = state.files) {
+  const path = join(state.run, to);
+  cloneTree(join(state.run,from), path);
+  for (const file of Object.keys(files)) chmodSync(join(path,file), 0o444 | (statSync(join(path,file)).mode & 0o111));
 }
+
+// The plan action being built: an accepted goal proposal, else the first planned action.
+const actionOf = s => s.decision?.proposalIndex != null ? s.plan.goalProposals[s.decision.proposalIndex] : s.plan.plan[0];
+
+const checkInstruction = 'An action may carry a check: {command:[argv...], expectBefore:"fail" (default) or "pass"}. The harness runs it in a fresh copy of the unchanged project and of the candidate, using only the placeholders {node}, {workspace} and {scratch}. It should fail before the change and pass after it; use expectBefore "pass" for a guard that must keep passing.';
 
 function responseSchema(s) {
   const fields = s.stage === 'review' ? criterionFields(s.goals[s.reviews.length].acceptance,s.claimPlans)
-    : s.stage === 'plan' ? synthesis(s.reviews.map(r => r.goalId),s.claimPlans,s.claimPlans) : s.stage === 'goal-decision' ? goalDecision(s.plan.goalProposals) : implementation;
+    : s.stage === 'plan' ? synthesis(s.reviews.map(r => r.goalId),s.claimPlans,s.claimPlans,true) : s.stage === 'goal-decision' ? goalDecision(s.plan.goalProposals) : s.stage === 'acceptance' ? acceptance : implementation;
   return responseContract(s.token, fields);
 }
 
 function handoff(s) {
   if (s.status !== 'pending') return {run:s.run, status:s.status, reason:s.reason, nextEligibleAt:s.nextEligibleAt, captureRequest:s.captureRequest, ...(s.captureWindow && {captureWindow:s.captureWindow,token:s.token}), report:s.report};
   const writable = ['implementation','repair'].includes(s.stage);
-  const action = writable ? (s.decision?.proposalIndex != null ? s.plan.goalProposals[s.decision.proposalIndex] : s.plan.plan[0]) : undefined;
+  const reviewing = s.stage === 'acceptance';
+  const action = writable || reviewing ? actionOf(s) : undefined;
   const goal = s.stage === 'review' ? s.goals[s.reviews.length] : undefined;
   const ids = goal ? [goal.id] : action ? [...action.goals,...s.decision?.affectedGoalIds ?? []] : s.reviews.map(r=>r.goalId);
   const context = s.projectContext?.direction ? {...s.projectContext,goals:s.projectContext.goals.filter(g=>ids.includes(g.id))} : s.projectContext ?? {};
-  const catalog = artifacts(s.files,s.captures);
+  const catalog = reviewing ? artifacts(s.candidateFiles,{},'candidate') : artifacts(s.files,s.captures);
   const instructions = {
     review:'Inspect the snapshot. Cite registered files and captures using the exact artifactId from artifacts and an observation. Report each substantiated claim separately from unresolved claims in assessments. Every criterion needs either demonstrated with evidence or an unverified question. Use unknown when the available capture cannot establish timing or eligibility. Report the gap and next step.',
-    plan:'Name one contract, one testable claim and the available evidence IDs for each action. Prioritize actions for the reviewed gaps. Carry unresolved evidence in the summary as follow-up when there is no supported material gap. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + captureInstruction + ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') : ''),
+    plan:'Name one contract, one testable claim and the available evidence IDs for each action. Prioritize actions for the reviewed gaps. Carry unresolved evidence in the summary as follow-up when there is no supported material gap. Put changes to goal definitions in goalProposals.' + (s.stage === 'plan' && s.claimPlans ? ' ' + captureInstruction + ' ' + planEvidenceInstruction(catalog,'the handoff artifacts array') + ' ' + checkInstruction : ''),
     'goal-decision':'Choose a proposed goal revision and its affected goal IDs, or defer it with a reason.',
     implementation:'Edit only the issued candidate within the declared source paths. Return your verification result; the harness runs configured checks in fresh copies.',
-    repair:'Use the previous check evidence to repair the candidate within the selected action.',
+    repair:'Use the previous check evidence, plan check results and acceptance findings to repair the candidate within the selected action.',
+    acceptance:'Read the change in candidate.patch against every criterion of the goal and the plan action. Confirm the planned action was done. Look for anything the change removed, weakened or broke that the criteria or the plan said to keep. Cite each finding with an exact file in the candidate workspace, using the exact artifactId from artifacts. Report what you could not check in unverified. Set accepted to true only when there are no findings.',
   };
   const correction = s.stage === 'plan' && s.planCorrection;
   const instruction = instructions[s.stage] + (correction ? ' ' + correction.error + ' Reconsider the rejected plan and return the complete corrected plan.' : '') + (s.rejection ? ' The previous answer was rejected: ' + s.rejection + ' Return a corrected answer.' : '') + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
-  return {run:s.run, status:s.status, instruction, stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : 'inspection'),
+  return {run:s.run, status:s.status, instruction, stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : reviewing ? 'acceptance' : 'inspection'),
     artifacts:catalog, captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal, ...context,
     reviews:['plan','goal-decision'].includes(s.stage) ? s.reviews : undefined, proposals:s.stage === 'goal-decision' ? s.plan.goalProposals : undefined,
     decision:s.decision, action, ...(correction && {correction}),
+    ...(reviewing && {goalCriteria:s.goals.filter(g => ids.includes(g.id)).map(({id,statement,acceptance}) => ({id,statement,acceptance})), candidate:{patch:join(s.run,'candidate.patch'),baseline:join(s.run,'baseline'),
+      checks:{passed:s.verification.passed,directory:s.verification.directory,results:s.verification.results.map(({id,passed,directory,error}) => ({id,passed,directory,error}))},planChecks:s.planChecks}}),
     failure:writable ? s.failure : undefined, earlyEdits:writable ? s.earlyEdits : undefined, prematureCandidate:writable ? s.prematureCandidate : undefined, sessions:s.sessions, deadline:s.deadline ?? null, remainingMs:s.deadline == null ? s.elapsedMs : Math.max(0,s.deadline-Date.now()), ...(s.rejection && {rejection:s.rejection})};
 }
 
@@ -123,6 +134,28 @@ async function checkBaseline(s, source = join(s.run,'baseline')) {
   return s.baselineCheck;
 }
 
+// Run the action's own check on the unchanged project (once per run) and on the candidate.
+async function runPlanCheck(s, source) {
+  const check = actionOf(s)?.check;
+  if (!check) return [];
+  const config = {...s,loopCheck:check.command,replayCases:[]};
+  const attempt = async from => {
+    const result = await verifyCopy(config,from,s.run,'loop',due(s));
+    return {passed:result.passed,exit:result.passed ? 0 : /Process failed: ([^;\n]+)/.exec(result.results[0].error ?? '')?.[1] ?? 'unknown',directory:result.results[0].directory};
+  };
+  const key = hashOf(check.command), expectBefore = check.expectBefore ?? 'fail';
+  s.planBaselines ??= {};
+  const before = s.planBaselines[key] ??= await attempt(join(s.run,'baseline')), after = await attempt(source);
+  return [{command:check.command,expectBefore,before,after,status:!after.passed ? 'failed' : before.passed === (expectBefore === 'pass') ? 'confirmed' : 'not-distinguishing'}];
+}
+
+function repairOrBlock(s, failure, reason) {
+  s.failure = failure;
+  if (s.repairs >= s.maxRepairs) return finish(s,'blocked',reason);
+  s.repairs++;
+  return transition(s,'repair');
+}
+
 function writeReceipt(s) {
   const tmp = join(s.run,randomUUID()+'.tmp');
   writeFileSync(tmp,JSON.stringify(s.report.receipt,null,2));
@@ -133,18 +166,22 @@ function finish(s, status, reason) {
   s.status = status;
   s.reason = reason;
   const answered = (s.stageUsage ?? []).filter(u => u.answeredBy);
-  const separate = ['review','plan'].every(stage => answered.some(u => u.stage === stage)) && answered.every(u => u.answeredBy === 'driver');
+  const separate = ['review','plan',...(s.stageUsage ?? []).some(u => u.stage === 'acceptance') ? ['acceptance'] : []].every(stage => answered.some(u => u.stage === stage)) && answered.every(u => u.answeredBy === 'driver');
   const done = ['implemented','implemented-unverified'].includes(status);
+  const acceptance = s.acceptance ?? (done && s.acceptanceReview === false ? {ran:false,reason:'The profile sets acceptanceReview to false.'} : undefined);
+  const planChecks = s.planChecks?.length ? s.planChecks : undefined;
   s.report = {status, reason, run:s.run, workload:{sessions:s.sessions,goals:s.reviews.length,repairs:s.repairs,elapsedMs:s.deadline == null ? 0 : Date.now()-(s.deadline-s.elapsedMs)}, retryOf:s.retryOf, reviewed:s.reviews, plan:s.plan, decision:s.decision,
     baseline:join(s.run,'baseline'), manifest:join(s.run,'manifest.json'), stages:join(s.run,'stages'), reportedVerification:s.builderResponse?.verification,
     implemented:s.patch ? {patch:s.patch, candidate:s.submitted, baseline:join(s.run,'manifest.json')} : null,
     ...(done && s.patch && {apply:applyCommand(s.project,s.patch)}), ...(s.landed && {landed:s.landed}),
     verifiedInIsolation:['implemented','verified'].includes(status) && s.verification?.passed && s.verification.results.length ? s.verification.directory : null,
-    baselineReplay:s.baselineReplay?.directory, checks:s.verification?.directory,
+    baselineReplay:s.baselineReplay?.directory, checks:s.verification?.directory, acceptance, planChecks,
     observedLive:[], unresolved:[...s.reviews.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c => c.unverified ? [c.unverified] : [])),
       ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
+      ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
+      ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
       ...(reason ? [reason] : []), ...(answered.length && !separate ? ['Review and build may have been answered by the same agent.'] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
-  s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(s.landed && {landed:s.landed}),
+  s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(acceptance && {acceptance}), ...(planChecks && {planChecks}), ...(s.landed && {landed:s.landed}),
     evidenceFollowUps:[...s.reviews.flatMap(r=>r.evidenceFollowUps ?? []),...s.plan?.evidenceFollowUps ?? []],verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
     claims:[...s.reviews.flatMap(r=>r.assessments ?? []),...(s.verification?.results ?? []).flatMap(r=>(r.assertions ?? []).map(a=>({claim:a.key,status:a.passed?'passed':'failed',verifier:r.id,output:r.stdout}))),
       ...Object.values(s.captures ?? {}).map(c=>({claim:'Acquired '+c.request.source,status:'passed',artifactId:c.id})),
@@ -319,6 +356,10 @@ async function respond(s, answer, by = 'session') {
   if (s.stage === 'plan') {
     const gaps = new Set(s.reviews.filter(r => r.gap !== null).map(r => r.goalId));
     const steps = [...answer.plan,...answer.goalProposals];
+    for (const {check} of steps) if (check) {
+      argv(check.command,{});
+      if (check.command.some(x => /\{(baseline|input)\}/.test(x))) throw Error('A plan check may use only the placeholders {node}, {workspace} and {scratch}');
+    }
     const deferredCapture = answer.acquire && !gaps.size && requiresEvidenceFollowUp(s.reviews);
     if (answer.acquire && !deferredCapture) {
       if (steps.length) throw Error('Acquire evidence before dispatching actions');
@@ -358,6 +399,25 @@ async function respond(s, answer, by = 'session') {
     s.answers.push(digest);
     return answer.proposalIndex !== null || s.plan.plan.length ? transition(s,'implementation') : finish(s,'proposed');
   }
+  if (s.stage === 'acceptance') {
+    const resolved = structuredClone(answer);
+    if (resolved.accepted === !!resolved.findings.length) throw Error(resolved.accepted ? 'An accepted candidate has no findings.' : 'A candidate that is not accepted needs at least one finding with evidence.');
+    const catalog = artifacts(s.candidateFiles,{},'candidate');
+    for (const finding of resolved.findings) {
+      const owner = {evidence:finding.evidence};
+      resolveCitations(owner,catalog,citation => matchesReviewSnapshot(citation,s.candidateFiles,{},join(s.run,'acceptance')),'Citation does not match the candidate');
+      finding.evidence = owner.evidence;
+      if (!finding.evidence.length) throw Error('Finding "'+finding.problem+'" needs evidence that matches a file in the candidate.');
+    }
+    recordAnswer(s,answer);
+    s.acceptance = {ran:true,accepted:resolved.accepted,findings:resolved.findings,unverified:resolved.unverified};
+    s.answers.push(digest);
+    if (resolved.accepted) {
+      s.patch = join(s.run,'candidate.patch');
+      return finish(s,s.verification.results.length ? 'implemented' : 'implemented-unverified');
+    }
+    return repairOrBlock(s,{verification:s.builderResponse.verification,checks:s.verification.directory,changed:true,acceptance:{findings:resolved.findings,unverified:resolved.unverified}},'Acceptance review found problems; repair limit reached');
+  }
   const candidate = join(s.run,'candidate');
   const candidateFiles = manifest(candidate);
   const within = (path,dir) => path === dir || path.startsWith(dir+sep);
@@ -377,6 +437,8 @@ async function respond(s, answer, by = 'session') {
   s.submitted = submitted;
   s.candidateDigest = candidateIdentity(submitted).digest;
   s.builderResponse = answer;
+  s.candidateFiles = candidateFiles;
+  delete s.acceptance;
   s.verification = await verifyCopy(s,submitted,s.run,false,due(s));
   const patch = join(s.run,'candidate.patch');
   verify(join(s.run,'baseline'),s.files);
@@ -385,19 +447,23 @@ async function respond(s, answer, by = 'session') {
   s.verdicts.push({candidateDigest:s.candidateDigest,passed:s.verification.passed,directory:s.verification.directory,stage:s.stage,at:new Date().toISOString()});
   recordAnswer(s,answer);
   s.answers.push(digest);
-  if (changed && answer.verified && s.verification.passed && Date.now() < due(s)) {
+  s.planChecks = changed && s.verification.passed ? await runPlanCheck(s,submitted) : [];
+  const planFailed = s.planChecks.filter(c => c.status === 'failed');
+  if (changed && answer.verified && s.verification.passed && !planFailed.length && Date.now() < due(s)) {
+    if (s.acceptanceReview) {
+      rmSync(join(s.run,'acceptance'),{recursive:true,force:true});
+      makeView(s,basename(submitted),'acceptance',candidateFiles);
+      return transition(s,'acceptance');
+    }
     s.patch = patch;
-    s.submitted = submitted;
     return finish(s,s.verification.results.length ? 'implemented' : 'implemented-unverified');
   }
   if (!s.verification.passed && Date.now() < due(s)) {
     const unchanged = await checkBaseline(s);
     if (unchanged && !unchanged.passed) return finish(s,'blocked',unchanged.reason);
   }
-  s.failure = {verification:answer.verification,checks:s.verification.directory,changed};
-  if (s.repairs >= s.maxRepairs) return finish(s,'blocked','Verification failed or no change; repair limit reached');
-  s.repairs++;
-  return transition(s,'repair');
+  return repairOrBlock(s,{verification:answer.verification,checks:s.verification.directory,changed,...planFailed.length && {planChecks:planFailed}},
+    planFailed.length ? 'A plan check failed on the candidate; repair limit reached' : 'Verification failed or no change; repair limit reached');
 }
 
 function checkedEnvironment(env) {
@@ -674,7 +740,7 @@ async function diagnose(path, project, smoke, driver) {
     }
     const reviews = Math.min(settings.eligible.length,config.goalLimit);
     const goalDecisionStages = Number(settings.eligible.some(g=>g.id === maintainProjectGoals().id && g.state === 'active'));
-    const maximumStages = reviews ? reviews + 2 + goalDecisionStages + config.maxRepairs + Number(!!config.claimPlans) : 0;
+    const maximumStages = reviews ? reviews + 2 + goalDecisionStages + config.maxRepairs + Number(!!config.claimPlans) + (config.acceptanceReview ? 1+config.maxRepairs : 0) : 0;
     return {stageEstimate:{minimum:reviews ? 2 : 0,maximum:maximumStages,maximumFitsSessionLimit:maximumStages<=config.maxSessions},
       ok:Object.values(checks).every(Boolean),node:process.version,engine:engine.version,engineRevision,harness:harness.version,requiredEngine:harness.dependencies['@mnmx/engine'],
       adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,limits:{goals:config.goalLimit,
@@ -747,7 +813,7 @@ function pruneRuns(project, days) {
   const root = join(realpathSync(project),'.mnmx','supervised');
   const dirs = dir => readdirSync(dir,{withFileTypes:true}).filter(e => e.isDirectory()).map(e => e.name);
   const size = p => lstatSync(p).isDirectory() ? readdirSync(p).reduce((n,name) => n+size(join(p,name)),0) : lstatSync(p).size;
-  const bulky = run => dirs(run).flatMap(name => /^(inspection|candidate|scratch|premature-.*|early-.*)$/.test(name) ? [join(run,name)]
+  const bulky = run => dirs(run).flatMap(name => /^(inspection|acceptance|candidate|scratch|premature-.*|early-.*)$/.test(name) ? [join(run,name)]
     : /-check-/.test(name) ? dirs(join(run,name)).flatMap(id => ['workspace','scratch'].map(x => join(run,name,id,x))).filter(existsSync) : []);
   const pruned = [];
   for (const name of existsSync(root) ? readdirSync(root) : []) {

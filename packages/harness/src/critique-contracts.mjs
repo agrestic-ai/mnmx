@@ -3,7 +3,7 @@
 const text = {type: 'string', minLength: 1};
 const nullable = {type: ['string', 'null']};
 const list = (items, minItems = 0) => ({type: 'array', items, minItems});
-const object = properties => ({type: 'object', properties, required: Object.keys(properties), additionalProperties: false});
+const object = (properties, optional = []) => ({type: 'object', properties, required: Object.keys(properties).filter(k => !optional.includes(k)), additionalProperties: false});
 
 const citation = {anyOf: [
   object({artifactId:text, observation:text}),
@@ -28,6 +28,7 @@ export function criterionFields(acceptance, assess = false) {
 }
 
 export const implementation = {summary: text, verified: {type: 'boolean'}, verification: text};
+export const acceptance = {accepted: {type: 'boolean'}, findings: list(object({criterion: nullable, problem: text, evidence: list(citation, 1)})), unverified: list(text)};
 export const goalDecision = proposals => ({
   proposalIndex: {type: ['number', 'null'], enum: [null, ...proposals.keys()]},
   affectedGoalIds: list(text),
@@ -54,9 +55,9 @@ export function validateCapture(request) {
   }
   if (Date.parse(request.end) < Date.parse(request.start)) throw Error('Invalid capture request.end: it precedes start');
 }
-export function synthesis(ids, evidencePlan = false, acquire = false) {
+export function synthesis(ids, evidencePlan = false, acquire = false, planChecks = false) {
   const actions = list(object({action: text, goals: list({type: 'string', enum: ids}, 1),
-    rationale: text, verify: text, tradeoff: nullable, ...(evidencePlan && {contract:text,claim:text,evidenceIds:list(text,1)})}));
+    rationale: text, verify: text, tradeoff: nullable, ...(planChecks && {check:object({command:list(text,1),expectBefore:{type:'string',enum:['fail','pass']}},['expectBefore'])}), ...(evidencePlan && {contract:text,claim:text,evidenceIds:list(text,1)})}, planChecks ? ['check'] : []));
   return {summary: text, plan: actions, goalProposals: actions, ...(acquire && {acquire:{anyOf:[{type:'null'},captureRequest,missingWindow],description:captureInstruction}})};
 }
 
@@ -84,6 +85,6 @@ export function validate(schema, value, at = 'response') {
   }
   if (type === 'object') {
     if (Object.keys(value).some(key => !Object.hasOwn(schema.properties, key))) throw Error('Unexpected field in ' + at);
-    for (const [key, field] of Object.entries(schema.properties)) validate(field, value[key], at + '.' + key);
+    for (const [key, field] of Object.entries(schema.properties)) if (value[key] !== undefined || schema.required.includes(key)) validate(field, value[key], at + '.' + key);
   }
 }
