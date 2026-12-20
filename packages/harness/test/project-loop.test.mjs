@@ -545,3 +545,37 @@ test('a required capture still refuses a mixed plan before any action', async t 
     return true;
   });
 });
+
+test('parallel queue favors a fresh item across base changes and leaves explicit claims available',async t=>{
+  const {project,invoke}=fixture(t);
+  for(const base of ['before','after']){
+    const run=join(project,'.git/mnmx-pilot/loops/run-'+base);
+    mkdirSync(run,{recursive:true});
+    writeFileSync(join(run,'owner.json'),JSON.stringify({started:new Date(Date.now()-10000).toISOString()}));
+    const turns=[{turn:1,item:{id:'project.behavior',goal:'project.behavior'},status:'blocked',base}];
+    writeFileSync(join(run,'result.json'),JSON.stringify({status:'blocked',turns}));
+  }
+  const status=JSON.parse((await invoke('loop','--status')).stdout);
+  assert.equal(status.recovery[0].defer,true);
+  const {turns:[fresh]}=JSON.parse((await invoke('loop')).stdout);
+  assert.equal(fresh.item.goal,'project.verification');
+  assert.equal(fresh.selection.source,'recovery');
+  const {turns:[retry]}=JSON.parse((await invoke('loop','--goal','project.behavior')).stdout);
+  assert.equal(retry.item.goal,'project.behavior');
+  assert.deepEqual(JSON.parse((await invoke('loop','--status')).stdout).recovery,[]);
+});
+
+test('failed implementation leaves discoverable unstaged work without publishing its contents',async t=>{
+  const {root,invoke}=fixture(t);
+  const file=join(root,'worker.mjs');
+  writeFileSync(file,readFileSync(file,'utf8').replace(
+    "Object.assign(response,{summary:'Wrote example'", "throw Error('interrupted'); Object.assign(response,{summary:'Wrote example'"));
+  await invoke('loop','--goal','project.behavior').catch(()=>{});
+  const status=JSON.parse((await invoke('loop','--status')).stdout);
+  const turn=status.runs[0].turns[0];
+  assert.equal(turn.status,'blocked');
+  assert.ok(turn.retained.untracked>0);
+  assert.equal(status.recovery[0].action,'inspect worktree');
+  assert.equal(existsSync(join(turn.worktree,'project.behavior.txt')),true);
+  assert.equal(turn.candidate,undefined);
+});

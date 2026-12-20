@@ -1,3 +1,4 @@
+import {loopRetries} from './recovery.mjs';
 import {loopReceipt,recheckHistory,recordedUsage,verifierEnvironment,verifierReceipt} from './review-evidence.mjs';
 import {paced,workload} from './pacing.mjs';
 import {isDeepStrictEqual} from 'node:util';
@@ -185,34 +186,46 @@ export function projectLoop(directory, options = {}) {
 async function preferProjectWork(queue, request, root, run, turn, timeoutMs) {
   const config = queue.settings.config;
   const reviewer = config.agents?.reviewer ?? {type:'codex'};
-  if (request.mode !== 'parallel' || reviewer.type !== 'codex' || request.items.length < 2) return;
-  const remaining = (config.limits?.sessions ?? Infinity)-(workload().workload?.sessions ?? 0);
-  if (remaining < 4) return {source:'queue order',reason:'Reserve remaining sessions for review, planning and implementation'};
+  if (request.mode !== 'parallel' || request.items.length < 2) return;
   const records = await queue.engine.records(queueGoal);
   const unavailable = new Set(records.filter(r=>['land','override'].includes(r.kind)).map(r=>r.queueItem));
   const view = await queue.engine.read(queueGoal);
   for (const claim of view.claims) unavailable.add(claim.body.queueItem);
   const options = request.items.filter(item=>!unavailable.has(item.id));
   if (options.length < 2) return;
-  const dir = mkdtempSync(join(run,'selection-'));
   const goals = queue.settings.goals;
   const ids = goals.map(g=>g.id);
-  const latest = new Map();
+  const latest = new Map(), runs = [];
   for (const name of readdirSync(root).filter(n=>n.startsWith('run-'))) {
     const file = join(root,name,'result.json');
     const owner = join(root,name,'owner.json');
     if (!existsSync(file) || !existsSync(owner)) continue;
     const result = read(file);
     const started = read(owner).started;
+    runs.push({run:name,started,turns:result.turns});
     for (const row of result.turns) {
       const id = row.item?.goal;
       if (id && !(latest.get(id)?.started > started)) latest.set(id,{started,status:row.status,
         candidate:row.candidate,observation:String(row.summary ?? row.reason ?? '').slice(0,500)});
     }
   }
-  const instruction = balanceInstruction+' Choose one eligible item. Give a brief assessment of the evidence or uncertainty and expected effect for every goal. Explain the strongest alternative and a concrete regression check. Treat prior turns as observations, not proof of current behavior.';
+  const recovery = loopRetries(runs).filter(r=>options.some(item=>item.id===r.subject));
+  const fresh = options.filter(item=>!recovery.some(r=>r.subject===item.id && r.defer));
+  if (fresh.length && fresh.length<options.length) {
+    // Preserve claim ordering among equally eligible items and keep deferred
+    // items behind fresh work even if the selector fails or times out.
+    const rank = item => fresh.includes(item) ? 0 : 1;
+    request.items.sort((a,b)=>rank(a)-rank(b));
+    options.splice(0,options.length,...fresh);
+    if (options.length===1) return {source:'recovery',item:options[0].id,reason:'Prefer work without repeated holds'};
+  }
+  if (reviewer.type !== 'codex') return;
+  const remaining = (config.limits?.sessions ?? Infinity)-(workload().workload?.sessions ?? 0);
+  if (remaining < 4) return {source:'queue order',reason:'Reserve remaining sessions for review, planning and implementation'};
+  const dir = mkdtempSync(join(run,'selection-'));
+  const instruction = balanceInstruction+' Inspect recovery before repeating a failed assignment. Reuse evidence and change the method or prerequisite. A new revision alone does not resolve an earlier failure. Choose one eligible item. Give a brief assessment of the evidence or uncertainty and expected effect for every goal. Explain the strongest alternative and a concrete regression check. Treat prior turns as observations, not proof of current behavior.';
   const body = {kind:'critique-select',turn,workspace:dir,responsePath:join(dir,'response.json'),instruction,
-    projectGoals:goals,options,latest:Object.fromEntries(latest)};
+    projectGoals:goals,options,recovery,latest:Object.fromEntries(latest)};
   const input = {...body,requestHash:hash(JSON.stringify(body))};
   const text = {type:'string',minLength:1};
   const schema = responseContract(input.requestHash,{item:{type:'string',enum:options.map(i=>i.id)},
@@ -291,7 +304,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     const entry = {turn, item:claim.item, base, worktree, branch, ...(focus && {focus}), ...(selection && {selection})};
     // Advice travels with the review. The signed assignment and verification stay unchanged.
     const reviewAssignment = {...claim.item, ...(focus && {focus}), ...(hostCheck && {hostCheck})};
-    if (selection?.item===claim.item.id) reviewAssignment.projectTradeoff = {
+    if (selection?.source==='model' && selection.item===claim.item.id) reviewAssignment.projectTradeoff = {
       limitingGoal:selection.limitingGoal,reason:selection.reason,alternative:selection.alternative,
       regressionCheck:selection.regressionCheck};
     let completed = false;
@@ -385,6 +398,17 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       entry.critique ??= error.critiqueRun;
       if (entry.critique) entry.receipt = {...entry.receipt,usage:recordedUsage(entry.critique)};
       Object.assign(entry,{status:'blocked',reason:error.message});
+      // A timeout can leave the only copy of useful work outside a commit.
+      // Never stage those files or let a diagnostic mask the original failure.
+      try {
+        if (!entry.candidate && existsSync(join(worktree,'.git')) &&
+            realpathSync(git(worktree,'rev-parse','--show-toplevel'))===realpathSync(worktree)) {
+          const count = (...args)=>git(worktree,...args).split('\0').filter(Boolean).length;
+          const tracked = count('diff','--name-only','-z',base,'--');
+          const untracked = count('ls-files','--others','--exclude-standard','-z');
+          if (tracked || untracked) entry.retained = {tracked,untracked};
+        }
+      } catch { /* Worktree may already be unavailable. */ }
       report.status = 'blocked';
     } finally {
       if (!completed) await queue.engine.release({...request, scope:claim.scope, token:claim.token, why:'Isolated turn stopped before completion'});
@@ -448,5 +472,5 @@ export async function projectLoopStatus(project) {
       runs.push({run,started:owner.started,status,turns});
     }
   }
-  return {claims,pending:[...(await pendingItems(coordinator,root)).values()],runs:runs.sort((a,b)=>b.started.localeCompare(a.started))};
+  return {claims,recovery:loopRetries(runs),pending:[...(await pendingItems(coordinator,root)).values()],runs:runs.sort((a,b)=>b.started.localeCompare(a.started))};
 }

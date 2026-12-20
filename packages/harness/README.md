@@ -1337,3 +1337,30 @@ are optional and make no claims, model calls, writes or allocation changes.
    including failed work. Explain what to keep, replace or test, how to
    protect prior commitments and when to check the effect in fresh use.
    Record the later decision and observed outcome separately.
+
+### Recover work before repeating it
+
+`reviewRetries({since, asOf, attempts, threshold, delayHours, maxHours, costLimit})`
+groups attempts by stable project and subject across revisions and providers.
+Each attempt names a unique `id`, zoned `at`, `project`, `subject` and
+`result` (held, failed, unchanged or resolved). Set resolved only when
+the owner has settled that work. Pass optional `base`, `candidate`,
+`checked`, `baseline` and measured `cost` in one consistent unit.
+An unmetered attempt counts toward retries and has unknown cost.
+
+The latest checked candidate, incomplete candidate and baseline remain
+separate. Inspect their actual scope, disposition and applicability before
+reusing them. No result here approves an edit or proves user benefit.
+After two unresolved attempts, the suggested pause is six hours, doubling
+up to 48 hours. Hosts can change these limits or trigger an earlier pause
+with a cost limit. An explicit repair, new evidence or a new task can
+advance independently. A new commit alone does not settle an old failure.
+
+`mnmx loop --status` includes recent recovery advice. Parallel selection
+prefers other available assignments while a repeated failure cools down,
+including on a selector fallback. Ordered queues, explicit goals, manual
+recovery and the engine's claim checks keep their existing authority.
+For interrupted implementations with a retained checkout, a blocked turn
+can include counts of tracked changes and untracked files. Inspect that
+worktree privately before starting again. Counts may include setup files.
+The harness does not commit these files or send their contents to selection.
