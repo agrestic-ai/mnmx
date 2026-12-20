@@ -21,7 +21,7 @@ export const harnessCommands = [
   {usage: 'loop doctor PROFILE --driver SCRIPT [--project DIRECTORY] [--smoke]', description: 'Also run the stage driver once in probe mode and report why it cannot answer.'},
   {usage: 'loop continue RUN [--driver EXECUTABLE]', description: 'Advance recorded stage answers or invoke the stage driver until a terminal result, pacing wait, or evidence request.'},
   {usage: 'loop doctor --run RUN', description: 'Inspect the saved stage, limits, verification evidence and next action without advancing the run.'},
-  {usage: 'loop doctor PROFILE [--project DIRECTORY] [--smoke]', description: 'Preview the source manifest, stage limits and executables, and optionally rehearse a provider-free handoff.'},
+  {usage: 'loop doctor PROFILE [--project DIRECTORY] [--smoke] [--check]', description: 'Preview the source manifest, stage limits and executables, and optionally rehearse a provider-free handoff. With --check, run the check and evidence commands once on the unchanged project.'},
   {usage: 'loop series RUN... [--live] | loop link-outcome RUN GOAL DECISION --config FILE', description: 'Report turn evidence and retries, or associate application events with a signed decision.'},
   {usage: 'doctor CONFIG.json', description: 'Validate reconstruction inputs, locate adapter and check executables, and flag quoted expectations missing from the goal bundle.'},
   {usage: 'abort RUN_DIRECTORY', description: 'Request cancellation of the current run and active process group. Resume after the run records its interruption.'},

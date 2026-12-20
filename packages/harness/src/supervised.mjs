@@ -721,7 +721,8 @@ async function seriesReport(runs, withLive) {
   return {totals,runs:reports};
 }
 
-async function diagnose(path, project, smoke, driver) {
+// Running the check and evidence commands is opt-in: a check can take minutes, and a suite that calls doctor would call itself.
+async function diagnose(path, project, smoke, driver, check) {
   path = realpathSync(path);
   const settings = await loadCritique(path);
   const source = realpathSync(project ?? resolve(dirname(path),settings.config.source ?? '.'));
@@ -767,9 +768,9 @@ async function diagnose(path, project, smoke, driver) {
         driverReason = (existsSync(join(dir,'stderr.log')) ? readFileSync(join(dir,'stderr.log'),'utf8').trim().slice(-1600) : '') || error.message;
       }
     }
-    const evidence = config.evidence.length ? Object.fromEntries((await gatherEvidence(config.evidence,source,join(root,'evidence'),config.verifierEnv)).map(e => [e.id,{ok:e.ok,exitCode:e.exitCode,bytes:e.bytes,...e.error && {error:e.error}}])) : undefined;
+    const evidence = check && config.evidence.length ? Object.fromEntries((await gatherEvidence(config.evidence,source,join(root,'evidence'),config.verifierEnv)).map(e => [e.id,{ok:e.ok,exitCode:e.exitCode,bytes:e.bytes,...e.error && {error:e.error}}])) : undefined;
     let baselineCheck;
-    if (config.loopCheck && checks.verification) {
+    if (check && config.loopCheck && checks.verification) {
       baselineCheck = await checkBaseline({...config,run:root,deadline:Date.now()+config.elapsedMs},snapshot);
       checks.verification = baselineCheck.passed;
     }
@@ -905,7 +906,7 @@ function answerTemplate(path) {
 
 export async function supervisedCommand([action,...args]) {
   const {positionals,values} = parseArgs({args,allowPositionals:true,options:{
-    run:{type:'string'},key:{type:'string'},driver:{type:'string'},usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},live:{type:'boolean'},to:{type:'string'},commit:{type:'string'},'keep-days':{type:'string'},
+    run:{type:'string'},key:{type:'string'},driver:{type:'string'},usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},check:{type:'boolean'},live:{type:'boolean'},to:{type:'string'},commit:{type:'string'},'keep-days':{type:'string'},
   }});
   const [path] = positionals;
   if (values.run !== undefined) {
@@ -936,11 +937,11 @@ export async function supervisedCommand([action,...args]) {
       .map(name=>join(project,name)).find(existsSync);
     if (!profile) throw Error('Supply the profile path to loop '+action);
     if (action === 'next-goal') return nextGoals(profile,project);
-    if (action === 'doctor') return diagnose(profile,project,values.smoke,values.driver);
+    if (action === 'doctor') return diagnose(profile,project,values.smoke,values.driver,values.check);
     if (values.supervised) return startSupervised(profile,{...values,project});
   }
   if (positionals.length !== 1) throw Error('Expected one profile or run directory');
-  if (action === 'doctor') return diagnose(path,values.project,values.smoke,values.driver);
+  if (action === 'doctor') return diagnose(path,values.project,values.smoke,values.driver,values.check);
   if (action === 'next-goal') return nextGoals(path,values.project);
   if (action === 'apply') return applyRun(path,values.to);
   if (action === 'land') return landRun(path,values.commit ?? (() => {throw Error('Expected loop land RUN --commit SHA');})());

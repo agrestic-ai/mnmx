@@ -444,7 +444,8 @@ test('a check that cannot run on the unchanged project blocks the run without sp
   assert.match(result.reason,/check .*outside\/check\.mjs fails on the unchanged project \(exit 1\).*configuration problem/);
   const state = JSON.parse(readFileSync(join(result.run,'state.json')));
   assert.equal(state.baselineCheck.passed,false);
-  const doctor = await supervisedCommand(['doctor',config]);
+  assert.equal((await supervisedCommand(['doctor',config])).checks.verification,true);
+  const doctor = await supervisedCommand(['doctor',config,'--check']);
   assert.equal(doctor.checks.verification,false);
   assert.match(doctor.verificationReason,/fails on the unchanged project/);
 });
@@ -869,7 +870,7 @@ test('evidence commands run in the live project, register as citable artifacts a
   const restored = await supervisedAction(again.run);
   assert.doesNotMatch(readFileSync(JSON.parse(readFileSync(join(again.run,'state.json'))).earlyEdits,'utf8'),/\.evidence/);
   assert.equal(readFileSync(join(restored.workspace,'.evidence/panel.txt'),'utf8'),'score private\n');
-  const doctor = JSON.parse(execFileSync(process.execPath,[cli,'loop','doctor',config]));
+  const doctor = JSON.parse(execFileSync(process.execPath,[cli,'loop','doctor',config,'--check']));
   assert.deepEqual(Object.fromEntries(Object.entries(doctor.evidence).map(([id,e])=>[id,e.ok])),{panel:true,bad:false,big:true});
   writeFileSync(config,JSON.stringify({...JSON.parse(readFileSync(config)),evidence:[evidence[0],evidence[0]]}));
   await assert.rejects(startSupervised(config),/unique/);
