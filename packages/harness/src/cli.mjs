@@ -37,7 +37,7 @@ async function execute([command, ...args]) {
     return {result,exitCode:result.status === 'blocked' ? 1 : 0};
   }
   if (command === 'jobs') return {result:await jobsCommand(args)};
-  if (command === 'loop' && ['start','continue','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor','apply','land','prune','template'].includes(args[0])) {
+  if (command === 'loop' && ['start','continue','next','respond','apply-early','request-data','supply-data','link-outcome','series','doctor','apply','land','prune','template','next-goal'].includes(args[0])) {
     const {supervisedCommand} = await import('./supervised.mjs');
     const result = await supervisedCommand(args);
     return {result,exitCode:result.ok === false || result.status === 'blocked' ? 1 : 0};

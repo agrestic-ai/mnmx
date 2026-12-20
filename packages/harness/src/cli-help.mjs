@@ -12,6 +12,7 @@ export const harnessCommands = [
   {usage: 'review --profile NAME', description: 'Run a recurring review from mnmx/profiles/NAME.json or .mjs.'},
   {usage: 'evidence GOAL#CRITERION [--history DIRECTORY]', description: 'Read the latest criterion finding and its chronological evidence history.'},
   {usage: 'loop start PROFILE --supervised [--key SCHEDULE_SLOT] [--project DIRECTORY] [--goal ID] [--retry RUN]', description: 'Freeze the declared sources and issue a schema-bound review request for the current session.'},
+  {usage: 'loop next-goal [PROFILE] [--project DIRECTORY]', description: 'Print the order a supervised start without --goal takes the goals: never reviewed first, then longest since review, then most open items. Handoffs carry each goal’s open items from earlier runs, and profile evidence commands run at start.'},
   {usage: 'loop next RUN | loop respond RUN --from FILE | loop apply-early RUN', description: 'Inspect a handoff, validate its response, or apply retained inspection edits to a fresh implementation candidate.'},
   {usage: 'loop apply RUN [--to DIRECTORY]', description: 'Copy a finished run’s submitted files into the project, only over the baseline versions. Nothing changes if a project file differs from the baseline.'},
   {usage: 'loop land RUN --commit SHA', description: 'Record whether the commit carries the same file contents as the run’s submitted candidate.'},

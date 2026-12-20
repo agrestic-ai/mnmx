@@ -933,6 +933,22 @@ mnmx loop respond RUN --from answer.json
 
 Use project-relative source paths. Explicitly included files may be Git-ignored. Without a candidate manifest, the harness can reuse an existing review scope with an include list or snapshot the tracked working files in a Git project. For an existing profile in a conventional location such as `review.json` or `mnmx/loop.json`, run `mnmx loop start --supervised` from the project root. Source selection and scratch variables isolate the files supplied to trusted commands. Commands execute with the caller's OS permissions. Configure the application to use the scratch directory and a local provider stub for offline replay. Assertions compare named top-level JSON values by deep equality, including arrays. The harness pins the retained input bytes for both runs. A replay command may use `{baseline}` for a frozen observer script and `{workspace}` for the application version under test. An expectation of zero provider calls requires the application runner to measure and emit that count.
 
+### Run history, goal order and evidence
+
+Each supervised start reads the finished earlier runs of the same project from `PROJECT/.mnmx/supervised/run-*/state.json` (older or malformed runs are skipped). The review and plan handoffs for the goal carry `history: {lastReviewedAt, lastStatus, lastRun, open}`. `open` holds at most 12 items of up to 300 characters from that goal's most recent finished run: criteria it left unverified, acceptance questions it could not check, its blocking reason and planned actions it did not implement. The reviewer checks whether each still holds, and the planner prefers finishing an open item over new work when it addresses the reviewed gap.
+
+Without `--goal` (and without a `goal` in the profile), the goals are taken in this order: never reviewed in a finished supervised run, then longest since review, with ties broken by more open items and then file order. `mnmx loop next-goal [PROFILE] [--project DIR]` prints that ranking as `[{goal, lastReviewedAt, lastStatus, openItems, reason}]` without starting a run.
+
+A profile can declare evidence commands for outcomes the source copy cannot show, such as profit or search accuracy:
+
+```json
+"evidence": [{"id": "panel", "command": ["python3", "checks/score.py"], "maxBytes": 200000, "timeoutMs": 120000}]
+```
+
+At start, each command runs once in the live project directory (it should only read). Its stdout (cut at `maxBytes`) is saved as `RUN/evidence/ID.txt` with a header `ID.json` holding the command, exit code, start time and byte count. It is registered as the artifact `evidence:ID`, with its capture time in `captures`, and copied read-only to `.evidence/ID.txt` in the inspection copy. Evidence never enters the candidate or the patch. A command that fails or times out does not stop the run; it is listed under `missingEvidence` in the review and plan handoffs and is not registered as an artifact. `mnmx loop doctor` runs each command once and reports `evidence.ID.ok`.
+
+If the project has a queue (`mnmx/loop.json`), the first handoff lists its eligible items as `queue: [{id, goal, expects}]`. This is read only: a supervised run does not claim or finish queue items, so choose a goal that matches one and avoid items the scheduled loop is working on.
+
 ### Scheduled continuation
 
 Use the same project, profile and scheduling key for every wake of one admitted job.

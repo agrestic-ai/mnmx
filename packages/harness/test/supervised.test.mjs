@@ -771,3 +771,123 @@ async function build2(config,body) {
   writeFileSync(join(stage.workspace,'src/app.mjs'),fixedApp);
   return respond(stage,done);
 }
+
+function twoGoals(t,extra={}) {
+  const f = fixture(t,extra);
+  writeFileSync(join(f.project,'goals.json'),JSON.stringify(['alpha','beta','gamma'].map(id=>({id,statement:id+' holds',owner:'role:maintainer',nextReview:{on:'change'},critique:'Does '+id+' hold?'}))));
+  return f;
+}
+const fakeRun = (project,name,state) => {
+  const dir = join(project,'.mnmx','supervised',name);
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(join(dir,'state.json'),typeof state === 'string' ? state : JSON.stringify(state));
+  return dir;
+};
+
+test('goal selection ranks never-reviewed goals first, then the longest since review, and a fixed goal still goes first',async t=>{
+  const {config,project} = twoGoals(t);
+  const state = (goalId,startedAt,extra={}) => ({status:'blocked',startedAt,reviews:[{goalId,criteria:{}}],...extra});
+  fakeRun(project,'run-old',state('alpha','2026-01-01T00:00:00Z'));
+  fakeRun(project,'run-new',state('beta','2026-03-01T00:00:00Z'));
+  fakeRun(project,'run-newer-alpha',state('alpha','2026-02-01T00:00:00Z',{status:'no-action'}));
+  fakeRun(project,'run-open',{status:'pending',startedAt:'2026-04-01T00:00:00Z',reviews:[{goalId:'gamma'}]});
+  fakeRun(project,'run-broken','{');
+  fakeRun(project,'run-old-format',{status:'blocked'});
+  const ranking = await supervisedCommand(['next-goal',config]);
+  assert.deepEqual(ranking.map(r=>r.goal),['gamma','alpha','beta']);
+  assert.equal(ranking[0].lastReviewedAt,null);
+  assert.equal(ranking[1].lastStatus,'no-action');
+  assert.equal(ranking[1].lastReviewedAt,'2026-02-01T00:00:00Z');
+  assert.match(ranking[0].reason,/Never reviewed/);
+  const cli_ = JSON.parse(execFileSync(process.execPath,[cli,'loop','next-goal',config]));
+  assert.deepEqual(cli_,ranking);
+  assert.equal((await startSupervised(config)).goal.id,'gamma');
+  assert.equal((await startSupervised(config,{goal:'beta'})).goal.id,'beta');
+  const spec = JSON.parse(readFileSync(config));
+  writeFileSync(config,JSON.stringify({...spec,goal:'beta'}));
+  const fixedRanking = await supervisedCommand(['next-goal',config]);
+  assert.deepEqual([fixedRanking[0].goal,fixedRanking[0].reason],['beta','Profile goal']);
+  assert.equal((await startSupervised(config)).goal.id,'beta');
+});
+
+test('review and plan handoffs carry the open items of the last finished run for the goal, bounded',async t=>{
+  const {config,project} = twoGoals(t);
+  const long = 'x'.repeat(500);
+  fakeRun(project,'run-a',{status:'blocked',reason:'Repair limit reached',startedAt:'2026-01-01T00:00:00Z',
+    reviews:[{goalId:'alpha',criteria:{c1:{unverified:'Is the panel fresh?'},c2:{demonstrated:'ok'},c3:{unverified:long}}},{goalId:'beta',criteria:{}}],
+    plan:{plan:[{action:'Refresh panel',goals:['alpha']},{action:'Other goal work',goals:['beta']}],goalProposals:[]},acceptance:{unverified:['Not run in production']}});
+  for (let i = 0; i < 20; i++) fakeRun(project,'run-n'+i,{status:'blocked',reason:'older '+i,startedAt:'2025-01-01T00:00:00Z',reviews:[{goalId:'alpha',criteria:{}}]});
+  const first = await startSupervised(config,{goal:'alpha'});
+  assert.equal(first.history.lastStatus,'blocked');
+  assert.equal(first.history.lastReviewedAt,'2026-01-01T00:00:00Z');
+  assert.equal(first.history.lastRun,join(realpathSync(project),'.mnmx/supervised/run-a'));
+  assert.deepEqual(first.history.open.map(x=>x.slice(0,12)),['Is the panel','xxxxxxxxxxxx','Not run in p','Repair limit','Refresh pane']);
+  assert.ok(first.history.open[1].length <= 300);
+  assert.match(first.instruction,/history\.open still holds/);
+  assert.equal(first.queue,undefined);
+  const second = await respond(first,{...finding,gap:null,nextStep:null});
+  assert.equal(second.history.lastStatus,'blocked');
+  assert.match(second.instruction,/Prefer finishing an item in history\.open/);
+  const fresh = await startSupervised(config,{goal:'gamma'});
+  assert.equal(fresh.history,undefined);
+  assert.doesNotMatch(fresh.instruction,/history\.open/);
+});
+
+test('evidence commands run in the live project, register as citable artifacts and never enter the candidate',async t=>{
+  const evidence = [{id:'panel',command:['{node}','-e',"console.log('score '+require('fs').readFileSync('live.sqlite','utf8'))"]},
+    {id:'bad',command:['{node}','-e',"console.log('partial');process.exit(3)"]},{id:'big',command:['{node}','-e',"console.log('y'.repeat(100))"],maxBytes:10}];
+  const {config,project} = fixture(t,{evidence});
+  const first = await startSupervised(config);
+  assert.deepEqual(first.missingEvidence.map(m=>m.id),['bad'],JSON.stringify(first.missingEvidence));
+  const panel = first.artifacts.find(a=>a.id === 'evidence:panel');
+  assert.equal(readFileSync(panel.path,'utf8'),'score private\n');
+  assert.equal(panel.sha256,hash(readFileSync(panel.path)));
+  assert.equal(readFileSync(join(first.workspace,'.evidence/panel.txt'),'utf8'),'score private\n');
+  assert.equal(readFileSync(join(first.workspace,'.evidence/big.txt'),'utf8'),'yyyyyyyyyy');
+  const header = JSON.parse(readFileSync(join(first.run,'evidence/panel.json')));
+  assert.deepEqual([header.exitCode,header.bytes],[0,14]);
+  assert.ok(Number.isFinite(Date.parse(first.captures['evidence:panel'].fetchedAt)));
+  assert.equal(JSON.parse(readFileSync(join(first.run,'evidence/big.json'))).truncated,true);
+  assert.equal(JSON.parse(readFileSync(join(first.run,'evidence/bad.json'))).exitCode,3);
+  assert.equal(first.artifacts.some(a=>a.id === 'evidence:bad'),false);
+  assert.match(first.missingEvidence[0].reason,/Process failed: 3/);
+  const next = await respond(first,{...finding,evidence:[{artifactId:'evidence:panel',observation:'Score is recorded'}]});
+  assert.equal(next.stage,'plan');
+  assert.deepEqual(next.missingEvidence.map(m=>m.id),['bad']);
+  const impl = await respond(next,plan);
+  const edit = join(impl.workspace,'src/app.mjs');
+  assert.equal(existsSync(join(impl.workspace,'.evidence')),false);
+  writeFileSync(edit,"import {readFileSync} from 'node:fs';console.log(JSON.stringify({gaps:JSON.parse(readFileSync(process.argv[2])).missing.length}))");
+  const result = await respond(impl,done);
+  assert.equal(result.status,'implemented');
+  assert.doesNotMatch(readFileSync(result.report.implemented.patch,'utf8'),/evidence/);
+  // Early edits to the inspection copy do not carry the evidence files.
+  const again = await startSupervised(config);
+  chmodSync(join(again.workspace,'src/app.mjs'),0o644);
+  writeFileSync(join(again.workspace,'src/app.mjs'),'changed');
+  await assert.rejects(respond(again,finding),/Inspection edits retained/);
+  const restored = await supervisedAction(again.run);
+  assert.doesNotMatch(readFileSync(JSON.parse(readFileSync(join(again.run,'state.json'))).earlyEdits,'utf8'),/\.evidence/);
+  assert.equal(readFileSync(join(restored.workspace,'.evidence/panel.txt'),'utf8'),'score private\n');
+  const doctor = JSON.parse(execFileSync(process.execPath,[cli,'loop','doctor',config]));
+  assert.deepEqual(Object.fromEntries(Object.entries(doctor.evidence).map(([id,e])=>[id,e.ok])),{panel:true,bad:false,big:true});
+  writeFileSync(config,JSON.stringify({...JSON.parse(readFileSync(config)),evidence:[evidence[0],evidence[0]]}));
+  await assert.rejects(startSupervised(config),/unique/);
+});
+
+test('a supervised start lists the eligible queue items without claiming them',async t=>{
+  const root = mkdtempSync(join(tmpdir(),'mnmx-supervised-queue-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const git = (...a)=>execFileSync('git',['-C',root,...a],{encoding:'utf8'});
+  git('init','-q');
+  writeFileSync(join(root,'README.md'),'Promise');
+  git('add','README.md');
+  git('-c','user.name=t','-c','user.email=t@example.invalid','commit','-qm','base');
+  execFileSync(process.execPath,[fileURLToPath(new URL('cli.js',import.meta.resolve('@mnmx/engine'))),'init'],{cwd:root});
+  const loop = join(root,'mnmx/loop.json');
+  const queued = JSON.parse(readFileSync(loop));
+  const goals = JSON.parse(readFileSync(join(root,'mnmx/goals.json')));
+  writeFileSync(loop,JSON.stringify({...queued,items:[{id:'first-item',goal:goals[0].id,expects:'Write the example'}]}));
+  const first = await startSupervised(loop,{project:root});
+  assert.deepEqual(first.queue,[{id:'first-item',goal:goals[0].id,expects:'Write the example'}]);
+});

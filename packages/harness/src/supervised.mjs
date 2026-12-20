@@ -18,6 +18,8 @@ import {argv,execute} from './process.mjs';
 import {correctedWindow,recoverCaptureWindow} from './capture-recovery.mjs';
 import {diagnoseRun,driverAttempts,runningDriver} from './run-doctor.mjs';
 import {cloneTree,hash,lock, manifest, read, save, verify} from './storage.mjs';
+import {gatherEvidence,goalHistory,rankGoals} from './supervised-context.mjs';
+import {projectSettings} from '@mnmx/engine/project';
 
 // The run's clock starts when its first answer is accepted.
 const due = s => s.deadline ?? Infinity;
@@ -60,9 +62,15 @@ function checkedConfig(path, settings, project) {
   const maxRepairs = integer(raw.maxRepairs,2,'maxRepairs',0);
   if (raw.loopCheck) argv(raw.loopCheck, {});
   if (raw.smokeCheck) argv(raw.smokeCheck, {});
+  const evidence = (raw.evidence ?? []).map(e => {
+    if (typeof e?.id !== 'string' || !/^[a-zA-Z0-9][\w-]*$/.test(e.id)) throw Error('Each evidence command needs an ID of letters, digits, - and _');
+    argv(e.command,{});
+    return {id:e.id,command:e.command,maxBytes:integer(e.maxBytes,200000,'evidence maxBytes',1),timeoutMs:integer(e.timeoutMs,120000,'evidence timeoutMs',1)};
+  });
+  if (new Set(evidence.map(e => e.id)).size !== evidence.length) throw Error('Evidence IDs must be unique');
   if (raw.acceptanceReview !== undefined && typeof raw.acceptanceReview !== 'boolean') throw Error('Invalid acceptanceReview');
   const acceptanceReview = raw.acceptanceReview !== false;
-  return {...options, verifierEnv:verifierEnvironment(raw), trackedOnly, bundlePath:raw.bundle && resolve(dirname(path),raw.bundle,'goals.json'), replayCases:raw.replayCases ?? [], loopCheck:raw.loopCheck, smokeCheck:raw.smokeCheck, acceptanceReview,
+  return {...options, verifierEnv:verifierEnvironment(raw), trackedOnly, bundlePath:raw.bundle && resolve(dirname(path),raw.bundle,'goals.json'), replayCases:raw.replayCases ?? [], loopCheck:raw.loopCheck, smokeCheck:raw.smokeCheck, acceptanceReview, evidence,
     ...(isApplicationBinding(raw.outcome) && {outcome:raw.outcome}),
     goalLimit, maxSessions:integer(limits.sessions, goalLimit+3+maxRepairs+(acceptanceReview ? 1+maxRepairs : 0), 'limits.sessions', 0),
     maxRepairs, elapsedMs:integer(limits.elapsedMs, 3600000, 'limits.elapsedMs', 1),
@@ -73,6 +81,12 @@ function makeView(state, from = 'baseline', to = 'inspection', files = state.fil
   const path = join(state.run, to);
   cloneTree(join(state.run,from), path);
   for (const file of Object.keys(files)) chmodSync(join(path,file), 0o444 | (statSync(join(path,file)).mode & 0o111));
+  // Evidence is readable beside the sources but is not a source: it is outside the manifest, the candidate and the patch.
+  if (to === 'inspection') for (const c of Object.values(state.captures ?? {}).filter(c => c.evidence)) {
+    mkdirSync(join(path,'.evidence'),{recursive:true});
+    copyFileSync(c.path,join(path,'.evidence',c.id.slice(9)+'.txt'));
+    chmodSync(join(path,'.evidence',c.id.slice(9)+'.txt'),0o444);
+  }
 }
 
 // The plan action being built: an accepted goal proposal, else the first planned action.
@@ -104,9 +118,12 @@ function handoff(s) {
     acceptance:'Read the change in candidate.patch against every criterion of the goal and the plan action. Confirm the planned action was done. Look for anything the change removed, weakened or broke that the criteria or the plan said to keep. Cite each finding with an exact file in the candidate workspace, using the exact artifactId from artifacts. Report what you could not check in unverified. Set accepted to true only when there are no findings.',
   };
   const correction = s.stage === 'plan' && s.planCorrection;
-  const instruction = instructions[s.stage] + (correction ? ' ' + correction.error + ' Reconsider the rejected plan and return the complete corrected plan.' : '') + (s.rejection ? ' The previous answer was rejected: ' + s.rejection + ' Return a corrected answer.' : '') + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
+  const history = s.stage === 'review' ? s.histories?.[goal.id] : s.stage === 'plan' ? s.histories?.[s.goals[0].id] : undefined;
+  const historyNote = !history?.open.length ? '' : s.stage === 'review' ? ' Check whether each item in history.open still holds and say which do not.' : ' Prefer finishing an item in history.open over starting something new when it addresses the reviewed gap.';
+  const instruction = instructions[s.stage] + historyNote + (correction ? ' ' + correction.error + ' Reconsider the rejected plan and return the complete corrected plan.' : '') + (s.rejection ? ' The previous answer was rejected: ' + s.rejection + ' Return a corrected answer.' : '') + (context.projectGoals ? ' '+balanceInstruction : '') + (context.direction ? ' ' + directionInstruction : '');
   return {run:s.run, status:s.status, instruction, stage:s.stage, token:s.token, workspace:join(s.run,writable ? 'candidate' : reviewing ? 'acceptance' : 'inspection'),
     artifacts:catalog, captures:s.captures, writable, manifest:join(s.run,'manifest.json'), verificationRoot:s.run, environment:s.environment, responseSchema:responseSchema(s), goal, ...context,
+    ...(history && {history}), ...(['review','plan'].includes(s.stage) && s.missingEvidence?.length && {missingEvidence:s.missingEvidence}), ...(s.stage === 'review' && !s.reviews.length && s.queue?.length && {queue:s.queue}),
     reviews:['plan','goal-decision'].includes(s.stage) ? s.reviews : undefined, proposals:s.stage === 'goal-decision' ? s.plan.goalProposals : undefined,
     decision:s.decision, action, ...(correction && {correction}),
     ...(reviewing && {goalCriteria:s.goals.filter(g => ids.includes(g.id)).map(({id,statement,acceptance}) => ({id,statement,acceptance})), candidate:{patch:join(s.run,'candidate.patch'),baseline:join(s.run,'baseline'),
@@ -263,6 +280,36 @@ export async function startSupervised(path, options = {}) {
 
 }
 
+// Eligible goals in review order. A named goal, else the profile's goal, goes first.
+function rankProject(settings, project, goal) {
+  const first = goal ?? settings.config.goal;
+  if (first && !settings.eligible.some(g => g.id === first)) throw Error('Unknown goal: '+first);
+  const history = goalHistory(project);
+  return {history,ranking:rankGoals(settings.eligible,history,first,goal ? 'Requested goal' : 'Profile goal')};
+}
+
+async function nextGoals(path, projectOption, goal) {
+  path = realpathSync(path);
+  const settings = await loadCritique(path);
+  return rankProject(settings,realpathSync(projectOption ?? resolve(dirname(path),settings.config.source ?? '.')),goal).ranking;
+}
+
+// The project queue's eligible items, read only. A supervised run does not claim them.
+function queueItems(project) {
+  try { return existsSync(join(project,'mnmx','loop.json')) ? projectSettings(project).items.map(({id,goal,expects}) => ({id,goal,expects})) : undefined; }
+  catch { return undefined; }
+}
+
+// Evidence output enters the run as an artifact only when its command succeeds; the rest is listed as missing.
+async function registerEvidence(s) {
+  s.captures ??= {};
+  s.missingEvidence = [];
+  for (const e of await gatherEvidence(s.evidence,s.project,join(s.run,'evidence'),s.verifierEnv)) {
+    if (!e.ok) { s.missingEvidence.push({id:e.id,reason:e.error ?? 'Exit '+e.exitCode,header:e.header}); continue; }
+    s.captures['evidence:'+e.id] = {id:'evidence:'+e.id,path:e.path,sha256:e.sha256,request:{id:'evidence-'+e.id,source:'evidence:'+e.id},fetchedAt:e.startedAt,evidence:true};
+  }
+}
+
 async function createRun(path, settings, project, c, root, options, register) {
   const run = realpathSync(mkdtempSync(join(root,'run-')));
   const release = lock(run);
@@ -271,14 +318,17 @@ async function createRun(path, settings, project, c, root, options, register) {
     mkdirSync(baseline);
     const {files, revision} = snapshotProject(project,baseline,root,c.scope);
     inspectCases(c.replayCases,files);
-    const first = options.goal ?? settings.config.goal;
-    if (first && !settings.eligible.some(g => g.id === first)) throw Error('Unknown goal: '+first);
-    const goals = settings.eligible.filter(g => g.id === first).concat(settings.eligible.filter(g => g.id !== first)).slice(0,c.goalLimit);
+    const retried = options.retry && read(join(realpathSync(options.retry),'state.json'));
+    const {ranking,history} = rankProject(settings,project,options.goal ?? retried?.goals?.[0]?.id);
+    const goals = ranking.map(r => settings.eligible.find(g => g.id === r.goal)).slice(0,c.goalLimit);
     const modes = Object.fromEntries(Object.keys(files).map(p => [p,statSync(join(baseline,p)).mode & 0o777]));
     const scratch = join(run,'scratch');
     mkdirSync(scratch);
     const environment = Object.fromEntries(c.scratchEnv.map(key=>[key,scratch]));
-    const s = {...c,run,project,path,goals,files,modes,revision,environment,sessions:0,repairs:0,reviews:[],answers:[]};
+    const s = {...c,run,project,path,goals,files,modes,revision,environment,startedAt:new Date().toISOString(),sessions:0,repairs:0,reviews:[],answers:[]};
+    s.histories = Object.fromEntries(goals.filter(g => history.has(g.id)).map(g => [g.id,history.get(g.id)]));
+    s.queue = queueItems(project);
+    if (c.evidence.length) await registerEvidence(s);
     s.projectContext = directionContext(settings,settings.goalDefinitions.map(g=>g.id));
     s.projectContext.goalCatalog = join(run,'project-goals.json');
     save(s.projectContext.goalCatalog,settings.projectDefinitions);
@@ -288,7 +338,7 @@ async function createRun(path, settings, project, c, root, options, register) {
     s.maintenance = settings.eligible.some(g=>g.id === maintainProjectGoals().id && g.state === 'active');
     if (c.bundlePath && Object.hasOwn(files,relative(project,c.bundlePath))) s.bundleFile = relative(project,c.bundlePath);
     if (options.retry) {
-      const prior = read(join(realpathSync(options.retry),'state.json'));
+      const prior = retried;
       if (prior.status !== 'blocked' || prior.project !== project || prior.path !== path || prior.goals[0]?.id !== goals[0]?.id) throw Error('Retry must refer to a blocked attempt for this project, config and goal');
       s.retryOf = prior.run;
     }
@@ -333,7 +383,10 @@ async function respond(s, answer, by = 'session') {
   if (entry) entry.answeredBy ??= by;
   verify(join(s.run,'baseline'),s.files);
   if (['review','plan','goal-decision'].includes(s.stage)) {
-    if (!isDeepStrictEqual(manifest(join(s.run,'inspection')),s.files)) {
+    const view = manifest(join(s.run,'inspection'));
+    for (const name of Object.keys(view)) if (name.startsWith('.evidence/')) delete view[name];
+    if (!isDeepStrictEqual(view,s.files)) {
+      rmSync(join(s.run,'inspection','.evidence'),{recursive:true,force:true});
       const retained = 'early-' + randomUUID();
       renameSync(join(s.run,'inspection'),join(s.run,retained));
       s.earlyEdits = join(s.run,retained+'.patch');
@@ -694,6 +747,7 @@ async function diagnose(path, project, smoke, driver) {
       api:typeof engineApi.explainCriteria === 'function' && typeof engineApi.applicationOutcome === 'function', supervised:true,goals:settings.eligible.length>0};
     const tools = {verification:config.loopCheck,smoke:config.smokeCheck, reservation:config.reserve,
       ...Object.fromEntries(config.replayCases.map(c => ['replay:'+c.id,c.command]))};
+    for (const e of config.evidence) tools['evidence:'+e.id] = e.command;
     for (const [role,adapter] of Object.entries(settings.config.agents ?? {})) {
       if (['reviewer','builder'].includes(role)) tools[role] = adapter.type === 'command' ? adapter.command : [adapter.executable ?? adapter.type];
     }
@@ -711,6 +765,7 @@ async function diagnose(path, project, smoke, driver) {
         driverReason = (existsSync(join(dir,'stderr.log')) ? readFileSync(join(dir,'stderr.log'),'utf8').trim().slice(-1600) : '') || error.message;
       }
     }
+    const evidence = config.evidence.length ? Object.fromEntries((await gatherEvidence(config.evidence,source,join(root,'evidence'),config.verifierEnv)).map(e => [e.id,{ok:e.ok,exitCode:e.exitCode,bytes:e.bytes,...e.error && {error:e.error}}])) : undefined;
     let baselineCheck;
     if (config.loopCheck && checks.verification) {
       baselineCheck = await checkBaseline({...config,run:root,deadline:Date.now()+config.elapsedMs},snapshot);
@@ -743,7 +798,7 @@ async function diagnose(path, project, smoke, driver) {
     const maximumStages = reviews ? reviews + 2 + goalDecisionStages + config.maxRepairs + Number(!!config.claimPlans) + (config.acceptanceReview ? 1+config.maxRepairs : 0) : 0;
     return {stageEstimate:{minimum:reviews ? 2 : 0,maximum:maximumStages,maximumFitsSessionLimit:maximumStages<=config.maxSessions},
       ok:Object.values(checks).every(Boolean),node:process.version,engine:engine.version,engineRevision,harness:harness.version,requiredEngine:harness.dependencies['@mnmx/engine'],
-      adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,limits:{goals:config.goalLimit,
+      adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,...evidence && {evidence},limits:{goals:config.goalLimit,
         sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck,...baselineCheck?.reason && {verificationReason:baselineCheck.reason},...driverReason && {driverReason}};
   } finally {rmSync(root,{recursive:true,force:true});}
 }
@@ -873,16 +928,18 @@ export async function supervisedCommand([action,...args]) {
       return result;
     } finally {release();}
   }
-  if (['start','doctor'].includes(action) && !positionals.length) {
+  if (['start','doctor','next-goal'].includes(action) && !positionals.length) {
     const project = realpathSync(values.project ?? process.cwd());
     const profile = ['review.json','mnmx/loop.json','critique.config.mjs','critique.json','scripts/critique.config.mjs','mnmx-harness.json']
       .map(name=>join(project,name)).find(existsSync);
     if (!profile) throw Error('Supply the profile path to loop '+action);
+    if (action === 'next-goal') return nextGoals(profile,project);
     if (action === 'doctor') return diagnose(profile,project,values.smoke,values.driver);
     if (values.supervised) return startSupervised(profile,{...values,project});
   }
   if (positionals.length !== 1) throw Error('Expected one profile or run directory');
   if (action === 'doctor') return diagnose(path,values.project,values.smoke,values.driver);
+  if (action === 'next-goal') return nextGoals(path,values.project);
   if (action === 'apply') return applyRun(path,values.to);
   if (action === 'land') return landRun(path,values.commit ?? (() => {throw Error('Expected loop land RUN --commit SHA');})());
   if (action === 'template') return answerTemplate(path);
@@ -950,5 +1007,5 @@ export async function supervisedCommand([action,...args]) {
   }
   if (action === 'next') return supervisedAction(path);
   if (action === 'respond' && values.from) return supervisedAction(path,read(values.from),values.usage && read(values.usage));
-  throw Error('Expected loop start PROFILE --supervised, next RUN, or respond RUN --from FILE');
+  throw Error('Expected loop start PROFILE --supervised, next-goal [PROFILE], next RUN, or respond RUN --from FILE');
 }
