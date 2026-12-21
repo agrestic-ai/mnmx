@@ -892,3 +892,23 @@ test('a supervised start lists the eligible queue items without claiming them',a
   const first = await startSupervised(loop,{project:root});
   assert.deepEqual(first.queue,[{id:'first-item',goal:goals[0].id,expects:'Write the example'}]);
 });
+
+test('supervised review isolates unverified criteria and replays the submitted text', async t => {
+  const {config,project} = fixture(t);
+  const goals = JSON.parse(readFileSync(join(project,'goals.json')));
+  goals[0].acceptance = {first:'First', second:'Second', third:'Third'};
+  writeFileSync(join(project,'goals.json'),JSON.stringify(goals));
+  writeFileSync(join(project,'src/app.mjs'), '/* unique\ntext, same\ntext, same\ttext */\nconsole.log(JSON.stringify({gaps:1}))');
+  const first = await startSupervised(config);
+  const entry = quote => ({demonstrated:'Observed',unverified:null,build:'v1',evidence:[{path:'src/app.mjs',quote}]});
+  const answer = {...finding,criteria:{first:entry('unique text'),second:entry('same text'),third:entry('gaps:1')}};
+  const next = await respond(first,answer);
+  assert.equal((await respond(first,answer)).token,next.token);
+  const review = JSON.parse(readFileSync(join(first.run,'state.json'))).reviews[0];
+  assert.equal(review.criteria.first.evidence[0].quote,'unique\ntext');
+  assert.equal(review.criteria.second.demonstrated,null);
+  assert.equal(review.criteria.second.build,null);
+  assert.equal(review.evidenceFollowUps[0].citation.quote,'same text');
+  assert.deepEqual(review.criteria.third,answer.criteria.third);
+  assert.equal(answer.criteria.first.evidence[0].quote,'unique text');
+});

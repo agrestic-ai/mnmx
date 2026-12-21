@@ -463,3 +463,16 @@ for (const fixed of [true,false]) test('one strict plan correction, valid = '+fi
   assert.deepEqual(original.plan,retry.correction.rejected.plan);
   assert.match(retry.correction.error,/not a registered artifact/);
 });
+
+test('a folded excerpt retains the exact source span without changing the submitted review', async t => {
+  const f = fixture(t);
+  writeFileSync(join(f.project, 'setup.md'), 'Use Ω. Set\r\n  CONFIG before setup.');
+  const result = await critique(f.config, {goal:'a', budget:1});
+  const [citation] = f.records()[0].evidence;
+  assert.equal(citation.quote, 'Set\r\n  CONFIG');
+  assert.equal(citation.recovery.submitted, 'Set CONFIG');
+  assert.equal(citation.recovery.start, 7);
+  assert.equal(citation.recovery.end, 20);
+  assert.match(citation.recovery.sha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(read(join(result.run, '1-review/response.json')).evidence, [{path:'setup.md', quote:'Set CONFIG'}]);
+});

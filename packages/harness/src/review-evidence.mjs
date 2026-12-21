@@ -48,7 +48,9 @@ export function resolveCitations(review, catalog, matchesSnapshot, mismatch = 'C
         Object.assign(citation, {artifactId:artifact.id, path:artifact.path, sha256:artifact.sha256});
       }
       if (matchesSnapshot(citation)) return true;
-      if (citation.quote !== undefined) throw Error(mismatch + ': ' + citation.path);
+      // Keep the finding and acceptance gates strict. Individual criteria and
+      // assessments already have an explicit unknown state for missing evidence.
+      if (owner === review && citation.quote !== undefined) throw Error(mismatch + ': ' + citation.path);
       followUps.push({subject, citation, reason:'Citation does not match the retained evidence'});
       return false;
     });
@@ -85,14 +87,40 @@ export function requiresEvidenceFollowUp(reviews) {
     review.assessments?.some(assessment => assessment.status === 'unknown'));
 }
 
+function recoverExcerpt(citation, source, sha256) {
+  const submitted = citation.quote;
+  const whitespace = /[ \t\r\n]+/g;
+  const needle = submitted.replace(whitespace, ' ');
+  if (!needle.trim()) return false;
+  const folded = source.replace(whitespace, ' ');
+  const index = folded.indexOf(needle);
+  if (index < 0 || folded.indexOf(needle, index + 1) !== -1) return false;
+
+  // Map the unique match back to half-open UTF-16 offsets in the original text.
+  let start = index, end = index + needle.length;
+  for (const run of source.matchAll(whitespace)) {
+    if (run.index >= end) break;
+    if (run.index < start) start += run[0].length - 1;
+    end += run[0].length - 1;
+  }
+  citation.quote = source.slice(start, end);
+  citation.recovery = {submitted, start, end, sha256, reason:'Unique match after folding whitespace'};
+  return true;
+}
+
 export function matchesReviewSnapshot(citation, files, captures, root) {
   const {artifactId, path, quote, sha256} = citation;
   const capture = captures?.[artifactId];
   if (capture && capture.path === path) {
     return existsSync(path) && sha256 === capture.sha256 && hash(readFileSync(path)) === sha256;
   }
-  return Object.hasOwn(files, path) && (sha256 !== undefined ? sha256 === files[path] :
-    readFileSync(join(root, path), 'utf8').includes(quote));
+  if (!Object.hasOwn(files, path)) return false;
+  if (sha256 !== undefined && sha256 !== files[path]) return false;
+  if (quote === undefined) return sha256 !== undefined;
+  const bytes = readFileSync(join(root, path));
+  if (hash(bytes) !== files[path]) return false;
+  const source = bytes.toString('utf8');
+  return source.includes(quote) || recoverExcerpt(citation, source, files[path]);
 }
 
 export function planEvidenceInstruction(catalog, location) {
