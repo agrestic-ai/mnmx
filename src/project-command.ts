@@ -22,6 +22,7 @@ export function pilotGuidance(path: string) {
       return {
         pilot:{goal:'demo', read:'mnmx read demo', check:'mnmx check demo'},
         loop:{command:'mnmx loop', requires:'@mnmx/harness'},
+        ownership:{read:'mnmx read project.queue', note:'A reservation is auditable ownership only; it does not establish execution or approval.'},
       };
     }
   } catch {
