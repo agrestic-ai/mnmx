@@ -149,7 +149,7 @@ function cliPage() {
   const intro = 'mnmx reads goals and submits changes to a project engine. mnmx-harness builds from a goal bundle and runs the checks you supply.';
   const tools = [
     { bin: 'mnmx', pkg: '@mnmx/engine', commands: engineCommands, notes: engineNotes,
-      example: 'mnmx init\nmnmx read demo\nmnmx check demo', intro: 'The starter runs npm test in a clean checkout of HEAD. Commit the test script and any changes you want it to check.' },
+      example: 'mnmx init\nmnmx read demo\nmnmx check demo', intro: 'The starter runs npm test in a clean checkout of HEAD. Commit the test script and any changes you want it to check. In init and project show, pilot.pending.tracked counts edited files outside the test. It excludes untracked files and submodules. A null value means the count is unknown.' },
     { bin: 'mnmx-harness', pkg: '@mnmx/harness', commands: harnessCommands, notes: harnessNotes,
       example: 'mnmx-harness run mnmx-harness.json --output runs/first\nmnmx-harness status runs/first\nmnmx-harness report runs/first', intro: 'Set the goal bundle and checks in mnmx-harness.json. To continue a saved run, use resume with its output directory.' },
   ];

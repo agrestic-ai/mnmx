@@ -14,14 +14,28 @@ export const rootScaffold = `import {fileURLToPath} from 'node:url';
 export default ({localProject}) => localProject(fileURLToPath(new URL('.', import.meta.url)));
 `;
 
+/** Count staged and unstaged edits to tracked files without naming any path. */
+function pendingTracked(directory: string): number | null {
+  try {
+    const status = execFileSync('git', ['--no-optional-locks', '-C', directory, 'status', '--porcelain=v1', '--untracked-files=no', '--ignore-submodules=all'],
+      {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+    return status.split('\n').filter(line => line.length > 0).length;
+  } catch {
+    return null;
+  }
+}
+
 // Only the generated root adapter routes demo to the Git pilot. Never load a user's adapter to give advice.
-export function pilotGuidance(path: string) {
+export function pilotGuidance(path: string, directory: string) {
   if (path !== resolve(adapterFile)) return {};
   try {
     if (readOptional(path) === rootScaffold) {
       return {
         pilot:{goal:'demo', read:'mnmx read demo', check:'mnmx check demo',
-          history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.'},
+          history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.',
+          scope:'A saved decision covers the commit it names. It excludes local edits, untracked files and changes inside submodules.',
+          inspect:'If pending.tracked is null, the count is unknown. Review staged edits with git diff --cached and unstaged edits with git diff.',
+          pending:{tracked: pendingTracked(directory)}},
         loop:{command:'mnmx loop', requires:'@mnmx/harness'},
         ownership:{read:'mnmx read project.queue', note:'A reservation is auditable ownership only; it does not establish execution or approval.'},
       };
@@ -172,7 +186,7 @@ export function projectCommand(args: string[], directory: string): CommandResult
     return {result:{commands}, text:commands.map(entry => `mnmx ${entry.usage}\n  ${entry.description}\n`).join('\n')};
   }
   if (command === 'show' && !rest.length) {
-    return {result:{...describeProject(loadProject(directory)), ...pilotGuidance(join(directory, adapterFile))}};
+    return {result:{...describeProject(loadProject(directory)), ...pilotGuidance(join(directory, adapterFile), directory)}};
   }
   if (command === 'tree' && !rest.length) return {result:projectTree(directory)};
   if (command !== 'create') throw Error('Usage: mnmx project create|show|tree');

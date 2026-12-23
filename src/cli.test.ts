@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync,symlinkSync} from 'node:fs';
+import {utimesSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -204,7 +204,10 @@ test('CLI init works without an installed package, never overwrites and absent e
  assert.equal(guidance.next,'mnmx loop');
  assert.deepEqual(guidance.loop,{command:guidance.next,requires:'@mnmx/harness'});
  assert.deepEqual(guidance.pilot,{goal:'demo',read:'mnmx read demo',check:'mnmx check demo',
-  history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.'});
+  history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.',
+  scope:'A saved decision covers the commit it names. It excludes local edits, untracked files and changes inside submodules.',
+  inspect:'If pending.tracked is null, the count is unknown. Review staged edits with git diff --cached and unstaged edits with git diff.',
+  pending:{tracked:0}});
 assert.deepEqual(guidance.ownership,{read:'mnmx read project.queue',note:'A reservation is auditable ownership only; it does not establish execution or approval.'});
  const config=readFileSync(join(directory,'mnmx.config.mjs'),'utf8');assert.equal(invoke(directory,['init']).status,2);assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
  const repeated=invoke(directory,['init','--goals']);assert.equal(repeated.status,0,repeated.stderr);
@@ -218,6 +221,34 @@ assert.deepEqual(JSON.parse(shown.stdout).ownership,guidance.ownership);
  const read=invoke(directory,['read','demo']);assert.equal(read.status,0,read.stderr);assert.equal(JSON.parse(read.stdout).goal.id,'demo');
  const checked=invoke(directory,['check','demo']);assert.equal(checked.status,1,checked.stderr);assert.equal(JSON.parse(checked.stdout).verdict,'unknown');
  const submitted=invoke(directory,['submit','demo']);assert.equal(submitted.status,1,submitted.stderr);assert.equal(JSON.parse(submitted.stdout).kind,'reject');
+}));
+
+test('the starter reports the count of pending tracked edits and never names them',()=>temporary(directory=>{
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const tracked=()=>JSON.parse(invoke(directory,['project','show']).stdout).pilot.pending.tracked;
+ assert.equal(tracked(),0,'a clean checkout reports no pending edits');
+ writeFileSync(join(directory,'tracked.txt'),'one\n');commit(directory);
+ writeFileSync(join(directory,'tracked.txt'),'two\n');
+ assert.equal(tracked(),1,'an unstaged tracked edit is pending');
+ git(directory,'add','tracked.txt');
+ assert.equal(tracked(),1,'staging does not hide the pending edit');
+ commit(directory);
+ assert.equal(tracked(),0,'a committed edit is no longer pending');
+ const index=join(directory,'.git','index');
+ const before=readFileSync(index);
+ utimesSync(join(directory,'tracked.txt'),1000000000,1000000000);
+ assert.equal(tracked(),0,'a timestamp change alone is not an edit');
+ assert.deepEqual(readFileSync(index),before,'reading guidance leaves the index alone');
+ writeFileSync(join(directory,'tracked.txt'),'three\n');
+ git(directory,'add','tracked.txt');
+ writeFileSync(join(directory,'tracked.txt'),'two\n');
+ assert.equal(tracked(),1,'opposite staged and unstaged edits count once');
+ git(directory,'restore','--staged','tracked.txt');
+ writeFileSync(join(directory,'untracked.txt'),'private\n');
+ assert.equal(tracked(),0,'untracked files are outside the count');
+ const shown=invoke(directory,['project','show']);
+ assert.ok(!shown.stdout.includes('tracked.txt')&&!shown.stdout.includes('untracked.txt'),'the count names no file');
 }));
 
 test('starter requires a first commit and recovers after one is created',()=>temporary(directory=>{

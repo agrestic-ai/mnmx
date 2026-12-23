@@ -322,6 +322,13 @@ Compare its request ID with the full commit you checked out. Reading history
 runs no tests. Both `check demo` and `submit demo` test committed HEAD in a
 clean checkout, even if you have unsaved or uncommitted changes.
 
+`init` and `project show` also report `pilot.pending.tracked`, the count of
+tracked files with staged or unstaged edits. It excludes untracked files and
+submodules. A file with both kinds of edits counts once, even if they cancel
+each other out. If Git cannot report the count, the value is `null`.
+Review staged changes with `git diff --cached` and unstaged changes with
+`git diff`. The starter omits filenames and file contents from this report.
+
 Use `check demo` for a fresh preview. It saves no decision. On submit,
 `"replayed": false` means this call recorded a decision. If the same commit
 and result already have a decision, submit returns that decision with
