@@ -8,7 +8,7 @@ import {promisify} from 'node:util';
 import {execFile,execFileSync,spawnSync} from 'node:child_process';
 
 const cli=fileURLToPath(new URL('./cli.ts',import.meta.url));
-function invoke(directory: string,args: string[]){return spawnSync(process.execPath,[cli,...args],{cwd:directory,encoding:'utf8',timeout:15000});}
+function invoke(directory: string,args: string[],env?: NodeJS.ProcessEnv){return spawnSync(process.execPath,[cli,...args],{cwd:directory,encoding:'utf8',timeout:15000,...(env&&{env})});}
 function temporary(run:(directory:string)=>void){const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));try{run(directory);}finally{rmSync(directory,{recursive:true,force:true});}}
 
 function git(dir: string,...args: string[]) {
@@ -203,7 +203,8 @@ test('CLI init works without an installed package, never overwrites and absent e
  const guidance=JSON.parse(initialized.stdout);
  assert.equal(guidance.next,'mnmx loop');
  assert.deepEqual(guidance.loop,{command:guidance.next,requires:'@mnmx/harness'});
- assert.deepEqual(guidance.pilot,{goal:'demo',read:'mnmx read demo',check:'mnmx check demo'});
+ assert.deepEqual(guidance.pilot,{goal:'demo',read:'mnmx read demo',check:'mnmx check demo',
+  history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.'});
 assert.deepEqual(guidance.ownership,{read:'mnmx read project.queue',note:'A reservation is auditable ownership only; it does not establish execution or approval.'});
  const config=readFileSync(join(directory,'mnmx.config.mjs'),'utf8');assert.equal(invoke(directory,['init']).status,2);assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
  const repeated=invoke(directory,['init','--goals']);assert.equal(repeated.status,0,repeated.stderr);
@@ -270,6 +271,48 @@ test('starter evaluates committed files even with opposite worktree contents and
  for(const [sha,verdict] of [[good,'pass'],[bad,'fail']] as const){
    const replay=invoke(directory,['pilot','replay',copy,join(state,'public.json'),'demo',sha,'local-'+verdict]);
    assert.equal(replay.status,0,replay.stderr);assert.equal(JSON.parse(replay.stdout).verdict,verdict);
+ }
+}));
+
+test('a starter retry at one commit says it replayed the decision, and a check previews without saving',()=>temporary(directory=>{
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node check.cjs'}}));
+ writeFileSync(join(directory,'check.cjs'),"require('fs').appendFileSync(process.env.STEPS,process.env.TEST_EXIT);process.exit(Number(process.env.TEST_EXIT));");
+ const head=commit(directory);
+ const state=join(directory,'.git','mnmx-pilot'),audit=join(state,'audit.git'),steps=join(directory,'steps.txt');
+ const run=(outcome:string)=>({...process.env,TEST_EXIT:outcome,STEPS:steps});
+ const decisions:string[]=[];
+ for(const [outcome,status,kind,replayed] of [['0',0,'land',false],['1',1,'reject',false],['0',0,'land',true]] as const){
+   const submitted=invoke(directory,['submit','demo'],run(outcome));
+   assert.equal(submitted.status,status,submitted.stderr);
+   const decision=JSON.parse(submitted.stdout);
+   assert.equal(decision.kind,kind);
+   decisions.push(decision.decisionIds.demo);
+   assert.equal(decision.replayed,replayed,'the third submit repeats the request id the first one recorded');
+ }
+ assert.ok(decisions[0]);
+ assert.equal(decisions[2],decisions[0]);
+ assert.notEqual(decisions[1],decisions[0]);
+ assert.equal(readFileSync(steps,'utf8'),'010','the committed test ran on every submit');
+ const saved=invoke(directory,['read','demo']);
+ assert.equal(saved.status,0,saved.stderr);
+ assert.equal(JSON.parse(saved.stdout).latest.requestId,head+'/local-fail','the newest saved decision is the rejection, not the retry');
+ const refs=git(directory,'--git-dir',audit,'show-ref');
+ writeFileSync(join(directory,'check.cjs'),'process.exit(1)');
+ const preview=invoke(directory,['check','demo'],run('0'));
+ assert.equal(preview.status,0,preview.stderr);
+ const fresh=JSON.parse(preview.stdout);
+ assert.equal(fresh.verdict,'pass');
+ assert.equal(fresh.candidate,head,'the preview measures the committed HEAD');
+ assert.equal(git(directory,'--git-dir',audit,'show-ref'),refs,'a preview moves no ref');
+ assert.equal(invoke(directory,['read','demo']).stdout,saved.stdout,'a preview records no decision');
+ const mirror=join(directory,'reader.git');
+ git(directory,'clone','--mirror','--no-local',audit,mirror);
+ for(const [id,decision] of [['local-pass','land'],['local-fail','reject']] as const){
+   const replay=invoke(directory,['pilot','replay',mirror,join(state,'public.json'),'demo',head,id]);
+   assert.equal(replay.status,0,replay.stderr);
+   assert.equal(JSON.parse(replay.stdout).decision,decision,'both stored decisions still replay from public keys');
  }
 }));
 
@@ -380,7 +423,10 @@ test('independent CLI processes claim one Git-backed item and replay its complet
  const result=invoke(directory,args);
  assert.equal(result.status,0,result.stderr);
  assert.equal(JSON.parse(result.stdout).records[0].queueItem,'231');
- assert.deepEqual(invoke(directory,args).stdout,result.stdout);
+  const repeat=invoke(directory,args);
+  assert.equal(repeat.status,result.status,repeat.stderr);
+  assert.equal(JSON.parse(repeat.stdout).replayed,true,'the repeat says it answered from the recorded decision');
+  assert.deepEqual({...JSON.parse(repeat.stdout),replayed:false},{...JSON.parse(result.stdout),replayed:false});
  const next=invoke(directory,['claim-next','demo']);
  assert.equal(next.status,1);
  assert.deepEqual(JSON.parse(next.stdout),{status:'empty'});

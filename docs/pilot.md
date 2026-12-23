@@ -15,7 +15,9 @@ npx --no-install mnmx read demo
 
 The local starter uses the root package's committed `npm test` script. Each check and submission gets a fresh detached checkout. A lockfile triggers `npm ci`. Missing tests, dependencies without a lockfile, an unsuccessful install, or an interrupted test produce `unknown`. A completed test command with a nonzero exit produces `fail`. Missing evidence and failures both record a rejection on submit. An execution or storage error exits 2. For this rehearsal use trusted project scripts, since they run as your local user.
 
-In a throwaway project, commit a passing test, submit, and save its SHA. Commit a change that breaks the test, fix it only in your working tree, then submit again. Expect a rejection for the second commit. A subsequent `read demo` shows the latest record. The starter stores its decisions and keys under `$(git rev-parse --path-format=absolute --git-common-dir)/mnmx-pilot`. Only the bare audit repository's pilot branch can advance. The project's branch stays under its existing merge process.
+In a throwaway project, commit a passing test, submit, and save its SHA. Commit a change that breaks the test, fix it only in your working tree, then submit again. Expect a rejection for the second commit. Switch back to the first commit and run `read demo`. The latest saved decision still describes the second commit. Compare the full commit in its request ID with `git rev-parse HEAD`. Certification describes your checkout. The starter stores decisions and keys under `$(git rev-parse --path-format=absolute --git-common-dir)/mnmx-pilot`. Submitting leaves your project branch in place.
+
+If the tests pass, fail and pass again on one commit, the third submit returns the first decision with `"replayed": true`. The rejection is still the newest saved decision. Run `check demo` for a fresh preview of committed HEAD without saving a decision.
 
 ## Recover a decision on a separate checkout
 
@@ -28,6 +30,8 @@ mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$BAD_SHA" local-fail
 ```
 
 Replay verifies the goal's signed record chain, the retained candidate, the evidence address, runner signature and policy lock. It reruns the measure and compares the result with the signed decision. A verified rejection exits 0 and prints its original verdict. A verification error exits 2. `git clone --mirror` matters because the audit history and evidence live under custom refs. To list recorded run IDs, use `git --git-dir=reader.git log refs/records/demo --format=%H` and inspect a commit with `git --git-dir=reader.git show COMMIT:record.json`.
+
+For a specific checkout, compare its full commit with the part of each `requestId` before the slash. Replay every matching run with the trusted public keys. If verification fails, report that failure. If a verified mirror contains no match, report the gap for that mirror only. A decision on a different commit cannot fill it.
 
 ## Observe an existing GitHub Actions workflow
 

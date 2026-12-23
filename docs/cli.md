@@ -317,10 +317,16 @@ audit repository and identities under the common Git directory. Configs
 created by earlier versions are executable project files and continue to use
 their original behavior. Use a fresh config path to try the durable starter.
 
-`read demo` reads signed history. `check demo` previews a decision and
-`submit demo` records it in the audit repository. Both evaluate the committed
-HEAD of the config's repository in a clean checkout. See the [pilot guide](pilot.md)
-for test prerequisites, recovery with public keys and observation-mode CI.
+In the starter, `read demo` shows the newest saved decision in `latest`.
+Compare its request ID with the full commit you checked out. Reading history
+runs no tests. Both `check demo` and `submit demo` test committed HEAD in a
+clean checkout, even if you have unsaved or uncommitted changes.
+
+Use `check demo` for a fresh preview. It saves no decision. On submit,
+`"replayed": false` means this call recorded a decision. If the same commit
+and result already have a decision, submit returns that decision with
+`"replayed": true`. The test ran again, but `latest` stays where it was.
+See the [pilot guide](pilot.md) for an example and public replay instructions.
 
 ## Project configuration
 

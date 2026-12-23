@@ -51,8 +51,8 @@ it("Git persists dependency rejection, completion reload, claim and landing acro
     assert.equal(git("show", "main:pipes.txt"), "installed");
     assert.deepEqual(await store.claimed("plumbing"), []);
     const reopened = open(definitions("active"));
-    assert.deepEqual(await reopened.submit(request), rejected, "replay retains the original rejection");
-    assert.deepEqual(await reopened.submit({ ...request, requestId: "pipes-after-frame", scope: "pipes" }), landed);
+    assert.deepEqual(await reopened.submit(request), { ...rejected, replayed: true }, "replay retains the original rejection");
+    assert.deepEqual(await reopened.submit({ ...request, requestId: "pipes-after-frame", scope: "pipes" }), { ...landed, replayed: true });
     const records = await reopened.records("plumbing");
     assert.deepEqual(records.map((r) => r.kind), ["reject", "claim", "land"]);
     assert.deepEqual(records.map((r) => r.dependencies), [

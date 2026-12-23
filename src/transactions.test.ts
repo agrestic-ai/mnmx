@@ -47,7 +47,9 @@ describe("transactions", () => {
     let concurrent: Awaited<ReturnType<typeof second.submit>> | undefined;
     store.duringCandidate = async () => { concurrent = await second.submit(request); };
     const result = await first.submit(request);
-    assert.deepEqual(result, concurrent);
+    assert.equal(concurrent?.replayed, false, "the concurrent engine recorded it");
+    assert.equal(result.replayed, true);
+    assert.deepEqual({ ...result, replayed: false }, { ...concurrent!, replayed: false }, "the other returned the same decision");
     assert.equal((await first.records("work")).length, 1);
   });
 
@@ -63,7 +65,9 @@ describe("transactions", () => {
     };
     const result = await first.submit(request);
     assert.ok(concurrent);
-    assert.deepEqual(result, concurrent);
+    assert.equal(concurrent.replayed, false, "the concurrent engine recorded it");
+    assert.equal(result.replayed, true);
+    assert.deepEqual({ ...result, replayed: false }, { ...concurrent, replayed: false }, "the other returned the same decision");
     assert.equal(result.records.length, 2);
     assert.equal((await first.records("work")).length, 1);
     assert.equal((await first.records("other")).length, 1);
@@ -85,7 +89,9 @@ describe("transactions", () => {
     let concurrent: Awaited<ReturnType<typeof second.submit>> | undefined;
     store.duringWrite = async () => { concurrent = await second.submit(request); };
     const result = await first.submit(request);
-    assert.deepEqual(result, concurrent);
+    assert.equal(concurrent?.replayed, false, "the concurrent engine recorded it");
+    assert.equal(result.replayed, true);
+    assert.deepEqual({ ...result, replayed: false }, { ...concurrent!, replayed: false }, "the other returned the same rejection");
     assert.equal((await first.records("work")).length, 1);
   });
 
@@ -167,7 +173,7 @@ describe("claim-next", () => {
     const landed = await second.submit({...submission, claimToken: current.token});
     assert.equal(landed.kind, "land");
     assert.equal(landed.records[0]?.queueItem, "231");
-    assert.deepEqual(await second.submit({...submission, claimToken: current.token}), landed);
+    assert.deepEqual(await second.submit({...submission, claimToken: current.token}), {...landed, replayed: true});
     const next = await first.claimNext({...request, items: [{...items[0]!, expects:"Reworded"}, items[1]!]});
     assert.equal(next.status, "claimed");
     assert.equal(next.item.id, "232");

@@ -20,7 +20,8 @@ export function pilotGuidance(path: string) {
   try {
     if (readOptional(path) === rootScaffold) {
       return {
-        pilot:{goal:'demo', read:'mnmx read demo', check:'mnmx check demo'},
+        pilot:{goal:'demo', read:'mnmx read demo', check:'mnmx check demo',
+          history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.'},
         loop:{command:'mnmx loop', requires:'@mnmx/harness'},
         ownership:{read:'mnmx read project.queue', note:'A reservation is auditable ownership only; it does not establish execution or approval.'},
       };

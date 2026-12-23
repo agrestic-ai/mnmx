@@ -81,7 +81,7 @@ it('separates priority hashes from obligation locks and preserves replay [record
   r.engine.reload(next);
   assert.notEqual(r.engine.context('experiment')!.hash, original.hash);
   assert.equal(r.engine.resolve('experiment').lock, lock);
-  assert.deepEqual(await r.engine.submit(request), before);
+  assert.deepEqual(await r.engine.submit(request), { ...before, replayed: true });
   assert.throws(() => { original.groups.length = 0; }, TypeError);
   assert.equal(r.engine.lockfile().goals.experiment!.contextHash, r.engine.context('experiment')!.hash);
 });
@@ -133,8 +133,8 @@ it('persists delegated intent and protected rejection in Git across restart [rec
     const rejected = await engine.submit({ ...request, requestId: 'unsafe', override: { holds: ['safety'], reason: 'profit' } });
     assert.equal(rejected.kind, 'reject');
     const reopened = open(company());
-    assert.deepEqual(await reopened.submit(request), landed);
-    assert.deepEqual(await reopened.submit({ ...request, requestId: 'unsafe' }), rejected);
+    assert.deepEqual(await reopened.submit(request), { ...landed, replayed: true });
+    assert.deepEqual(await reopened.submit({ ...request, requestId: 'unsafe' }), { ...rejected, replayed: true });
     assert.deepEqual((await reopened.records('experiment')).map(r => r.kind), ['land', 'reject']);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

@@ -351,7 +351,8 @@ PATH=\${PATH#*:} exec git "$@"
     const request = { requestId: "same-no-op", goal: "atomic-submit", base, change: base, actor: who.ana, why: "No-op" };
     const first = new Engine(options);
     const outcomes = await Promise.all([first.submit(request), new Engine(options).submit(request)]);
-    assert.deepEqual(outcomes[0], outcomes[1]);
+    assert.deepEqual({ ...outcomes[0]!, replayed: false }, { ...outcomes[1]!, replayed: false }, "one decision, however it was answered");
+    assert.deepEqual(outcomes.map((o) => o.replayed).sort(), [false, true], "one engine recorded it, the other answered from the chain");
     assert.equal((await first.records("atomic-submit")).length, 1);
     assert.equal(await store.head("main"), base);
   });

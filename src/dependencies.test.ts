@@ -152,7 +152,7 @@ it("previews and records dependency rejection, then requires a new request id af
   assert.deepEqual(rejected.records[0]!.dependencies, active);
   assert.equal(await r.store.head("checkout"), r.base);
   r.engine.reload(house("finished"));
-  assert.deepEqual(await r.engine.submit(submit), rejected);
+  assert.deepEqual(await r.engine.submit(submit), { ...rejected, replayed: true });
   const acquired = await r.engine.claim(claim);
   assert.ok(acquired.held);
   assert.deepEqual(acquired.record.dependencies, finished);
@@ -294,7 +294,7 @@ it("records the gated dependency state on a measured rejection across a reload [
   assert.ok(verify(out.records[0]!, r.who.keys.verify));
   assert.equal((await r.engine.read("plumbing")).dependencies.satisfied, false);
   assert.equal(await r.store.head("checkout"), r.base);
-  assert.deepEqual(await r.engine.submit(request), out);
+  assert.deepEqual(await r.engine.submit(request), { ...out, replayed: true });
 });
 
 it("a contended submit retries under its captured definitions and audits them [submit#retry-concurrent]", async () => {

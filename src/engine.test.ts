@@ -177,6 +177,24 @@ describe("submit", () => {
     assert.equal((await engine.records("checkout")).filter((x) => x.kind === "reject").length, 1);
   });
 
+  it("says whether the decision it returned was recorded by this call or replayed [submit#request-id]", async () => {
+    const { who, store, base, engine } = rig();
+    const change = patch("retry");
+    const candidate = await store.candidate("checkout", base, base, change);
+    const s = { requestId: "r4r", goal: "checkout", base, change, actor: who.ana, why: "retry", inputs: evidence(who.runner, candidate, 90) };
+    assert.equal((await engine.submit(s) as Landed).replayed, false, "the first submit records the decision");
+    const again = (await engine.submit(s)) as Landed;
+    assert.equal(again.replayed, true, "the repeat answers from the chain");
+    assert.deepEqual(again.records.map(recordHash), (await engine.records("checkout")).map(recordHash), "and nothing new was written");
+
+    const low = patch("low");
+    const lowCandidate = await store.candidate("checkout", candidate, candidate, low);
+    const r = { requestId: "r5r", goal: "checkout", base: candidate, change: low, actor: who.ana, why: "low", inputs: evidence(who.runner, lowCandidate, 70) };
+    assert.equal((await engine.submit(r) as Rejected).replayed, false, "a fresh rejection records too");
+    assert.equal((await engine.submit(r) as Rejected).replayed, true, "and a repeat of it says so");
+    assert.equal((await engine.records("checkout")).filter((x) => x.kind === "reject").length, 1);
+  });
+
   it("measures each queued submit against the head it lands on [submit#queue]", async () => {
     const { who, store, base, engine } = rig();
     const a = patch("g1");

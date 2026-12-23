@@ -62,7 +62,7 @@ describe("override outcome replay", () => {
     assert.ok("repair" in result && result.repair);
     assert.deepEqual(result.repair.nextReview, { at: "2026-11-04T00:00:00.000Z" });
     time.tick(120);
-    assert.deepEqual(await new Engine(options).submit(single), result);
+    assert.deepEqual(await new Engine(options).submit(single), { ...result, replayed: true });
     assert.equal((await engine.records("checkout")).length, 1);
   });
 
@@ -83,11 +83,11 @@ describe("override outcome replay", () => {
     const changed = chain({ coverageMin: 99 });
     const other = options.goals.find((g) => g.id === "other")!;
     engine.reload([...changed, other]);
-    assert.deepEqual(await engine.submit(request), landed);
+    assert.deepEqual(await engine.submit(request), { ...landed, replayed: true });
     const reopened = new Engine({ ...options, goals: [...changed, other] });
-    assert.deepEqual(await reopened.submit(request), landed);
+    assert.deepEqual(await reopened.submit(request), { ...landed, replayed: true });
     const reversed = await reopened.submit({ ...request, goal: [...request.goal].reverse() });
-    assert.deepEqual(reversed, { ...landed, records: [...landed.records].reverse() });
+    assert.deepEqual(reversed, { ...landed, records: [...landed.records].reverse(), replayed: true });
     assert.equal(await store.head("checkout"), head);
     assert.deepEqual(await store.claimed("checkout"), claims);
     assert.deepEqual(await Promise.all(request.goal.map((id) => reopened.records(id))), before);
@@ -101,7 +101,9 @@ describe("override outcome replay", () => {
     store.duringCandidate = async () => { concurrent = await second.submit(request); };
     const result = await engine.submit(request);
     assert.ok(concurrent);
-    assert.deepEqual(result, concurrent);
+    assert.equal(concurrent.replayed, false, "the concurrent engine recorded it");
+    assert.equal(result.replayed, true);
+    assert.deepEqual({ ...result, replayed: false }, { ...concurrent, replayed: false }, "the other returned the same decision");
     assert.ok("repair" in result && result.repair);
     for (const id of request.goal) assert.equal((await engine.records(id)).length, 1);
   });

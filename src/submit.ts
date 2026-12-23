@@ -73,9 +73,16 @@ export type Preview = {
   frozen: GoalId[];
 };
 
-export type Landed = { kind: "land" | "override"; head: Hash; records: Record[]; repair?: Goal };
-export type Rejected = { kind: "reject"; records: Record[]; reasons: string[] };
+/**
+ * The decision a submit returns, and whether this call wrote it. A repeated
+ * request id answers from the chain and says so; a new one records a decision.
+ * Either way the saved history is the same verified chain.
+ */
+export type Landed = { kind: "land" | "override"; head: Hash; records: Record[]; repair?: Goal; replayed?: boolean };
+export type Rejected = { kind: "reject"; records: Record[]; reasons: string[]; replayed?: boolean };
 export type Outcome = Landed | Rejected;
+/** A decision as the chain holds it, before an outcome says whether this call wrote it. */
+type Decision = Omit<Landed, "replayed"> | Omit<Rejected, "replayed">;
 
 // ------------------------------------------------------------------ check
 
@@ -109,8 +116,11 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
   const goals = targets(ctx, s);
   const ws = workspaceOf(goals);
   const ids = goals.map((g) => g.id);
+  // Whether this call wrote the decision it returns. A retry answers from the
+  // chain, and the saved history it reads is unchanged by answering.
+  let replayed = false;
 
-  return queue.run([...ids, `workspace:${ws}`], async () => {
+  const outcome = await queue.run([...ids, `workspace:${ws}`], async () => {
     for (let attempt = 0; attempt < 3; attempt++) {
       // Capture chain tips before reading any decision state. Even a no-op
       // candidate must lose its CAS when another engine records this request.
@@ -124,6 +134,7 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
           if (prior.records.some(r => r.claimToken !== s.claimToken || (s.claimToken !== undefined && r.scope !== s.scope))) {
             throw new Error("submit request ID already used for a different claim");
           }
+          replayed = true;
           return prior;
         }
         await checkServes(ctx, goals, s);
@@ -188,6 +199,7 @@ export async function submit<C>(ctx: Context<C>, queue: Queue, s: Submission<C>)
     }
     throw new Contention(`${ws} kept moving under submit ${s.requestId}`);
   });
+  return { ...outcome, replayed };
 }
 
 // ---------------------------------------------------------------- observe
@@ -396,7 +408,7 @@ function targets<C>(ctx: Context<C>, s: Submission<C>): Goal[] {
 const workspaceOf = (goals: Goal[]): string => goals[0]!.workspace!;
 
 /** A rejection is recorded too, on every target at once, with the inputs it read. */
-async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[], expectedHeads: Map<GoalId, Hash | null>, dependencies: { [goal: GoalId]: DependencyReadiness }): Promise<Rejected> {
+async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Measured | null, reasons: string[], expectedHeads: Map<GoalId, Hash | null>, dependencies: { [goal: GoalId]: DependencyReadiness }): Promise<Decision> {
   const onBehalfOf = m?.onBehalfOf ?? accountable(s.actor.id, s.onBehalfOf, ctx.trust);
   const entries: Entry[] = goals.map((g) => {
     const p = m?.perGoal.find((x) => x.goal.id === g.id);
@@ -425,7 +437,7 @@ async function reject<C>(ctx: Context<C>, s: Submission<C>, goals: Goal[], m: Me
 }
 
 /** A retried request returns what it already did. */
-async function priorOutcome<C>(ctx: Context<C>, ids: GoalId[], requestId: string): Promise<Outcome | null> {
+async function priorOutcome<C>(ctx: Context<C>, ids: GoalId[], requestId: string): Promise<Decision | null> {
   const records: Record[] = [];
   for (const id of ids) {
     const found = (await ctx.history(id)).outcomes.get(requestId);
@@ -441,9 +453,9 @@ async function priorOutcome<C>(ctx: Context<C>, ids: GoalId[], requestId: string
 }
 
 /** Reconstruct the complete result from signed fields, independent of current policy. */
-function landedOutcome(records: Record[]): Landed {
+function landedOutcome(records: Record[]): Decision {
   const first = records[0]!;
-  const outcome: Landed = { kind: first.kind as "land" | "override", head: first.head!, records };
+  const outcome: Omit<Landed, "replayed"> = { kind: first.kind as "land" | "override", head: first.head!, records };
   if (first.kind === "override") {
     outcome.repair = repairGoal(first.override!, first.actor, first.requestId);
   }
