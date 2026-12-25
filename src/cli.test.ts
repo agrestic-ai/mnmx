@@ -286,6 +286,17 @@ test('starter evaluates committed files even with opposite worktree contents and
  const fail=invoke(directory,['submit','demo']);assert.equal(fail.status,1,fail.stderr);assert.equal(JSON.parse(fail.stdout).kind,'reject');
  assert.equal(git(directory,'rev-parse','HEAD'),bad);assert.equal(readFileSync(setting,'utf8'),'ok');
  const read=invoke(directory,['read','demo']);assert.equal(read.status,0,read.stderr);assert.equal(JSON.parse(read.stdout).latest.kind,'reject');
+ assert.deepEqual(JSON.parse(read.stdout).checkout,{commit:bad,runs:[{run:'local-fail',decision:'reject'}]});
+ writeFileSync(setting,'broken');
+ git(directory,'checkout','-q','--detach',good);
+ const previous=JSON.parse(invoke(directory,['read','demo']).stdout);
+ assert.deepEqual(previous.checkout,{commit:good,runs:[{run:'local-pass',decision:'land'}]});
+ assert.equal(previous.latest.kind,'reject');
+ assert.equal(previous.lastLand.head,good);
+ const unrecorded=commit(directory);
+ const unmatched=JSON.parse(invoke(directory,['read','demo']).stdout);
+ assert.deepEqual(unmatched.checkout,{commit:unrecorded,runs:[]});
+ assert.equal(unmatched.latest.kind,'reject');
  const decisionId = JSON.parse(pass.stdout).decisionIds.demo;
  const adapterPath = join(directory,'outcome.mjs');
  writeFileSync(adapterPath,`export default ({localPilot}) => ({...localPilot(process.cwd()), applicationEvents(id) {
@@ -299,7 +310,16 @@ test('starter evaluates committed files even with opposite worktree contents and
  assert.equal(timeline.terminal,false);
  const state=join(directory,'.git','mnmx-pilot'),copy=join(directory,'reader.git');
  git(directory,'clone','--mirror',join(state,'audit.git'),copy);
+ const before=git(directory,'--git-dir',copy,'show-ref');
+ const runs=(sha:string,keys=join(state,'public.json'))=>invoke(directory,['pilot','runs',copy,keys,'demo',sha]);
+ assert.deepEqual(JSON.parse(runs(unrecorded).stdout).runs,[]);
+ const unrelated=join(directory,'unrelated');
+ assert.equal(invoke(directory,['pilot','init',unrelated]).status,0);
+ assert.equal(runs(unrecorded,join(unrelated,'public.json')).status,2);
+ assert.equal(runs(good.slice(0,8)).status,2);
+ assert.equal(git(directory,'--git-dir',copy,'show-ref'),before);
  for(const [sha,verdict] of [[good,'pass'],[bad,'fail']] as const){
+   assert.equal(JSON.parse(runs(sha).stdout).runs[0].run,'local-'+verdict);
    const replay=invoke(directory,['pilot','replay',copy,join(state,'public.json'),'demo',sha,'local-'+verdict]);
    assert.equal(replay.status,0,replay.stderr);assert.equal(JSON.parse(replay.stdout).verdict,verdict);
  }
@@ -328,6 +348,7 @@ test('a starter retry at one commit says it replayed the decision, and a check p
  assert.equal(readFileSync(steps,'utf8'),'010','the committed test ran on every submit');
  const saved=invoke(directory,['read','demo']);
  assert.equal(saved.status,0,saved.stderr);
+ assert.deepEqual(JSON.parse(saved.stdout).checkout.runs.map((r:{run:string})=>r.run),['local-pass','local-fail']);
  assert.equal(JSON.parse(saved.stdout).latest.requestId,head+'/local-fail','the newest saved decision is the rejection, not the retry');
  const refs=git(directory,'--git-dir',audit,'show-ref');
  writeFileSync(join(directory,'check.cjs'),'process.exit(1)');

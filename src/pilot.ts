@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
-  goal, overall, queueScope, resolve as resolveGoal, verifyChain, type Goal, type Submission, type Verdict,
+  goal, overall, queueScope, resolve as resolveGoal, verifyChain, type Goal, type GoalId, type Record, type Submission, type Verdict,
 } from './index.ts';
 
 const engineId = 'engine:pilot';
@@ -124,9 +124,28 @@ export function queueWriter(project: string, sha: string, goals: Goal[], state: 
   }};
 }
 
+// Only the pilot owns the COMMIT/RUN convention. A rejected request
+// names a commit even though it did not advance the workspace head.
+function checkoutRuns(rows: readonly Record[], commit: string) {
+  return rows.filter(r => r.requestId.startsWith(commit + '/')).map(r => ({
+    run: r.requestId.slice(commit.length + 1), decision: r.kind,
+  }));
+}
+
 function writer(state: string, id: PilotGoal, sha: string) {
   const {directory, store, trust, signer, actor, runner} = identities(state);
-  const engine = new Engine({ store, trust, signer: signer(engineId), goals: policy(id, sha) });
+  class StarterEngine extends Engine {
+    override async read(goal: GoalId) {
+      const view = await super.read(goal);
+      const rows = await this.records(goal);
+      // Ignore any append between the view and the verified history read.
+      const end = view.latest ? rows.findIndex(r => r.signature === view.latest!.signature) : -1;
+      if (view.latest && end < 0) throw Error('Pilot history changed during read');
+      return { ...view, checkout: { commit: sha, runs: checkoutRuns(rows.slice(0, end + 1), sha) } };
+    }
+  }
+  const PilotEngine = id === 'demo' ? StarterEngine : Engine;
+  const engine = new PilotEngine({ store, trust, signer: signer(engineId), goals: policy(id, sha) });
   function submission(run: string, result: Verdict): Submission<string> {
     return {
       requestId: identity(sha, run), goal: id, base: sha, change: sha, actor,
@@ -188,14 +207,19 @@ export function localPilot(directory: string) {
   } };
 }
 
-async function replay(directory: string, publicFile: string, id: PilotGoal, sha: string, run: string) {
-  const requestId = identity(sha, run);
+async function verifiedHistory(directory: string, publicFile: string, id: PilotGoal) {
   const trust = publicTrust(publicFile);
   const store = new GitStore(directory);
   const rows = await store.records(id);
   const chain = verifyChain(rows, trust.verify);
   if (!chain.ok) throw Error('Invalid pilot record chain: ' + chain.reason);
   if (rows.some(row => row.goal !== id || row.actor !== actorId || row.engine !== engineId)) throw Error('Unexpected pilot record identity');
+  return { store, rows, trust };
+}
+
+async function replay(directory: string, publicFile: string, id: PilotGoal, sha: string, run: string) {
+  const requestId = identity(sha, run);
+  const { store, rows, trust } = await verifiedHistory(directory, publicFile, id);
   const record = rows.find(row => row.requestId === requestId);
   if (!record) throw Error('No pilot decision for ' + requestId);
   const resolution = resolveGoal(new GoalGraph(policy(id, sha)), id);
@@ -228,10 +252,18 @@ export async function pilotCommand(args: string[]) {
     if (verdict !== result) throw Error('Run ID already has a different decision or candidate evidence was rejected');
     return { candidate: sha, run, verdict, decision: outcome.kind };
   }
+  if (command === 'runs' && rest.length === 4) {
+    const [audit, keys, id, commit] = rest as [string, string, string, string];
+    if (id !== 'pilot.ci' && id !== 'demo') throw Error('Expected pilot.ci or demo');
+    if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('Expected a full SHA-1 Git commit ID');
+    const { rows } = await verifiedHistory(audit, keys, id);
+    if (!rows.length) throw Error('No signed pilot history to verify for ' + id);
+    return { goal: id, commit, runs: checkoutRuns(rows, commit) };
+  }
   if (command === 'replay' && rest.length === 5) {
     const [audit, keys, id, sha, run] = rest as [string, string, string, string, string];
     if (id !== 'pilot.ci' && id !== 'demo') throw Error('Expected pilot.ci or demo');
     return replay(audit, keys, id, sha, run);
   }
-  throw Error('Usage: mnmx pilot init STATE | record STATE SOURCE COMMIT RUN pass|fail|unknown | replay AUDIT.git PUBLIC.json GOAL COMMIT RUN');
+  throw Error('Usage: mnmx pilot init STATE | record STATE SOURCE COMMIT RUN pass|fail|unknown | runs AUDIT.git PUBLIC.json GOAL COMMIT | replay AUDIT.git PUBLIC.json GOAL COMMIT RUN');
 }

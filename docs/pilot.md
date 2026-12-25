@@ -19,19 +19,22 @@ In a throwaway project, commit a passing test, submit, and save its SHA. Commit 
 
 If the tests pass, fail and pass again on one commit, the third submit returns the first decision with `"replayed": true`. The rejection is still the newest saved decision. Run `check demo` for a fresh preview of committed HEAD without saving a decision.
 
+In the generated starter, `mnmx read demo` shows the full Git commit in `checkout.commit` and all its saved runs in `checkout.runs`, oldest first. The newest decision for the whole goal remains in `latest`. Switching commits does not change that history.
+
 ## Recover a decision on a separate checkout
 
 Use the same packed CLI version as the writer. Give the reader a read-only URL or path to `audit.git` and an independently trusted copy of `public.json`. Keep `private.json` on the writer. Back up the bare repository with **all refs**, the public keys and the exact CLI package used for the pilot. Back up the private keys separately for writer recovery.
 
 ```sh
 git clone --mirror "$AUDIT_URL" reader.git
+mnmx pilot runs reader.git "$PUBLIC_KEYS" demo "$GOOD_SHA"
 mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$GOOD_SHA" local-pass
 mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$BAD_SHA" local-fail
 ```
 
 Replay verifies the goal's signed record chain, the retained candidate, the evidence address, runner signature and policy lock. It reruns the measure and compares the result with the signed decision. A verified rejection exits 0 and prints its original verdict. A verification error exits 2. `git clone --mirror` matters because the audit history and evidence live under custom refs. To list recorded run IDs, use `git --git-dir=reader.git log refs/records/demo --format=%H` and inspect a commit with `git --git-dir=reader.git show COMMIT:record.json`.
 
-For a specific checkout, compare its full commit with the part of each `requestId` before the slash. Replay every matching run with the trusted public keys. If verification fails, report that failure. If a verified mirror contains no match, report the gap for that mirror only. A decision on a different commit cannot fill it.
+Use the full commit ID. The `runs` command verifies the signed goal history and lists matching run IDs. An empty list means the verified mirror has no matching decision. An empty history or invalid trust produces an error. Replay every matching run with the trusted public keys. A replay verifies the evidence for that run separately.
 
 ## Observe an existing GitHub Actions workflow
 
