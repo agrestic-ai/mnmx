@@ -31,6 +31,7 @@ mnmx loop [--workers N] [--turns N] [--goal ID]
 mnmx loop --status
 mnmx pilot init STATE
 mnmx pilot record STATE LOCAL_REPO COMMIT RUN pass|fail|unknown
+mnmx pilot runs AUDIT.git PUBLIC.json GOAL COMMIT
 mnmx pilot replay AUDIT.git PUBLIC.json GOAL COMMIT RUN
 mnmx claim-next GOAL [--config PATH]
 mnmx read GOAL [--config PATH]

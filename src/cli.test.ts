@@ -152,6 +152,11 @@ test('concurrent project creation publishes one complete definition and identica
  assert.equal(JSON.parse(result.stdout).goal.statement,statement);
 });
 
+test('CLI help lists every pilot command',()=>temporary(directory=>{
+ const help=invoke(directory,['--help']);assert.equal(help.status,0);
+ for(const name of ['init','record','runs','replay']) assert.match(help.stdout,new RegExp('mnmx pilot '+name+' '));
+}));
+
 test('CLI help, version and usage do not execute a project config',()=>temporary(directory=>{
  writeFileSync(join(directory,'mnmx.config.mjs'),`throw Error('config executed');`);
  const help=invoke(directory,['--help']);assert.equal(help.status,0);assert.match(help.stdout,/submit GOAL/);

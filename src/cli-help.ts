@@ -26,6 +26,7 @@ export const engineCommands = [
   {usage: 'setup [DIRECTORY] [--dry-run] [--model MODEL] [--codex PATH]', description: `Create or update AGENTS.md using your authenticated Codex CLI. DIRECTORY defaults to the current directory. --dry-run still calls the model and prints the proposed text. --model defaults to ${setupModel}. --codex selects the executable.`},
   {usage: 'pilot init STATE', description: 'Create the CI recorder’s audit repository and keys in a new directory. Readers need the repository and trusted public.json. Keep private.json on the recorder.'},
   {usage: 'pilot record STATE LOCAL_REPO COMMIT RUN pass|fail|unknown', description: 'Record the supplied CI verdict for the full SHA-1 commit ID. Reuse RUN when retrying the same observation. The command exits 0 once it records the verdict, even when CI failed.'},
+  {usage: 'pilot runs AUDIT.git PUBLIC.json GOAL COMMIT', description: 'Verify the signed history and list the saved runs for a full SHA-1 commit ID. GOAL is pilot.ci for CI receipts or demo for the starter. Check each listed run with pilot replay.'},
   {usage: 'pilot replay AUDIT.git PUBLIC.json GOAL COMMIT RUN', description: 'Verify the saved evidence and reproduce the decision using public keys. GOAL is pilot.ci for CI receipts or demo for the starter. A verified rejection exits 0.'},
   {usage: '--help', description: 'Also available as -h or by running mnmx without arguments.'},
   {usage: '--version', description: 'Print the installed engine package version. The short form is -v.'},
