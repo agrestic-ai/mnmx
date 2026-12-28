@@ -68,18 +68,18 @@ npx --no-install mnmx submit demo
 npx --no-install mnmx read demo
 ```
 
-The starter runs the tests in a fresh checkout of the project's committed HEAD. Its signed decision survives the next CLI invocation in a separate bare Git repository. A failing test records a rejection. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. [Pilot guide](docs/pilot.md)
+The starter runs the tests in a fresh checkout of the project's committed HEAD. Its signed decision survives the next CLI invocation in a separate bare Git repository. A failing test records a rejection. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. Some of its steps need a build from source for now, and the guide gives the v0.1.0 way to do each one. [Pilot guide](docs/pilot.md)
 
-## Install
+## Install the engine alone
 
-After publication to npm:
+The packages are not on npm yet. To use the engine without the harness, install it from the public release:
 
 ```sh
-npm install @mnmx/engine
-npx @mnmx/engine --help
+npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz
+npx --no-install mnmx --help
 ```
 
-Once these changes are pushed, you can also install from a pinned Git commit:
+Changes made after v0.1.0 need a build from source for now. You can install the engine from a Git commit:
 
 ```sh
 # Replace COMMIT with the full commit SHA you want to install.
@@ -87,9 +87,9 @@ npm install 'git+https://github.com/agrestic-ai/mnmx.git#COMMIT'
 ```
 
 Git installation builds JavaScript and declarations through `prepare`; npm must
-be allowed to run that build script. Registry installations use the compiled
-package and need no TypeScript build tool. The source repository is [agrestic-ai/mnmx](https://github.com/agrestic-ai/mnmx).
-GitHub hosting does not publish the package to npm.
+be allowed to run that build script. The release package is already compiled
+and needs no TypeScript build tool. The source repository is
+[agrestic-ai/mnmx](https://github.com/agrestic-ai/mnmx).
 
 ## Command line
 
