@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {utimesSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync,symlinkSync} from 'node:fs';
+import {utimesSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync,symlinkSync,cpSync,chmodSync,renameSync,readdirSync,statSync,lstatSync,readlinkSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,basename,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {execFile,execFileSync,spawnSync} from 'node:child_process';
@@ -20,6 +20,12 @@ function commit(dir: string) {
  return git(dir,'rev-parse','HEAD');
 }
 function project(dir: string) {git(dir,'init','-q');return commit(dir);}
+/** Refs, index and every saved-state file (keys, audit history, child state) of a checkout, for checking that a read changed nothing. */
+function checkoutState(checkout: string) {
+ const index=join(checkout,'.git','index'),state=join(checkout,'.git','mnmx-pilot');
+ const files=existsSync(state)?readdirSync(state,{recursive:true,encoding:'utf8'}).sort().filter(name=>statSync(join(state,name)).isFile()).map(name=>[name,readFileSync(join(state,name),'base64')]):null;
+ return {refs:git(checkout,'for-each-ref'),index:existsSync(index)?readFileSync(index,'base64'):null,files};
+}
 
 test('project create, show, read and claim use the child lineage and queue',()=>temporary(directory=>{
  project(directory);
@@ -510,4 +516,753 @@ test('init --goals adopts existing project goals and preserves a custom engine a
  assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),custom);
  assert.equal(readFileSync(join(directory,'goals/goals.json'),'utf8'),JSON.stringify(goals));
  assert.equal(JSON.parse(readFileSync(join(directory,'mnmx/loop.json'),'utf8')).bundle,'../goals');
+}));
+
+test('an ordinary clone explains missing local decisions without writing anything, and a linked worktree still reads',()=>temporary(directory=>{
+ const original=join(directory,'original'),copy=join(directory,'copy'),linked=join(directory,'linked');
+ mkdirSync(original);project(original);
+ const initialized=invoke(original,['init']);assert.equal(initialized.status,0,initialized.stderr);
+ const created=invoke(original,['project','create','packages/search','--outcome','demo','--statement','Users can find indexed content.']);assert.equal(created.status,0,created.stderr);
+ commit(original);
+ git(directory,'clone','-q',original,copy);
+ git(original,'worktree','add','-q','--detach',linked);
+ const index=()=>readFileSync(join(copy,'.git','index'));
+ const refs=git(copy,'for-each-ref'),before=index(),saved=checkoutState(original);
+ for(const [where,goal] of [[copy,'demo'],[join(copy,'packages/search'),'project.queue']] as const){
+  const read=invoke(where,['read',goal]);
+  const output=read.stdout+read.stderr;
+  assert.notEqual(read.status,0);
+  assert.match(output,/This checkout has no saved history here/);
+  assert.match(output,/mnmx init --goals/);
+  assert.match(output,/does not bring back earlier decisions/);
+  assert.equal(realpathSync(advisedDirectory(errorText(read))),realpathSync(where));
+  assert.doesNotMatch(output,/original checkout|pilot (runs|replay)|COMMIT|public\.json|mnmx-pilot|ENOENT/);
+ }
+ assert.equal(git(copy,'for-each-ref'),refs);
+ assert.deepEqual(checkoutState(original),saved);
+ assert.deepEqual(index(),before);
+ assert.equal(existsSync(join(copy,'.git','mnmx-pilot')),false);
+ const worktree=invoke(linked,['read','demo']);assert.equal(worktree.status,0,worktree.stderr);
+ assert.equal(JSON.parse(worktree.stdout).goal.id,'demo');
+}));
+
+test('a child project pulled into the original checkout is not reported as a checkout without state',()=>temporary(directory=>{
+ const original=join(directory,'original'),copy=join(directory,'copy');
+ mkdirSync(original);project(original);
+ assert.equal(invoke(original,['init']).status,0);commit(original);
+ git(directory,'clone','-q',original,copy);
+ const created=invoke(copy,['project','create','packages/search','--outcome','demo','--statement','Users can find indexed content.']);assert.equal(created.status,0,created.stderr);
+ commit(copy);
+ git(original,'pull','-q',copy,'HEAD');
+ const refs=git(original,'for-each-ref'),index=readFileSync(join(original,'.git','index')),saved=checkoutState(original);
+ const read=invoke(join(original,'packages/search'),['read','project.queue']);
+ const output=read.stdout+read.stderr;
+ assert.notEqual(read.status,0);
+ assert.doesNotMatch(output,/original checkout|pilot (runs|replay)/);
+ assert.match(output,/This checkout has no saved history here/);
+ assert.equal(realpathSync(advisedDirectory(errorText(read))),realpathSync(join(original,'packages/search')));
+ assert.equal(git(original,'for-each-ref'),refs);
+ assert.deepEqual(readFileSync(join(original,'.git','index')),index);
+ assert.deepEqual(checkoutState(original),saved);
+ assert.equal(existsSync(join(original,'packages/search/.git')),false);
+ const started=invoke(join(original,'packages/search'),['init','--goals']);assert.equal(started.status,0,started.stderr);
+ const after=invoke(join(original,'packages/search'),['read','project.queue']);assert.equal(after.status,0,after.stderr);
+}));
+
+test('a child project moved with git mv in the original checkout is told its history is missing at this path',()=>temporary(directory=>{
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ assert.equal(invoke(directory,['project','create','packages/search','--outcome','demo','--statement','Users can find indexed content.']).status,0);
+ commit(directory);
+ git(directory,'mv','packages/search','packages/find');commit(directory);
+ const saved=checkoutState(directory);
+ const read=invoke(join(directory,'packages/find'),['read','project.queue']);
+ const output=read.stdout+read.stderr;
+ assert.notEqual(read.status,0);
+ assert.match(output,/This checkout has no saved history here/);
+ assert.match(output,/does not bring back earlier decisions/);
+ assert.equal(realpathSync(advisedDirectory(errorText(read))),realpathSync(join(directory,'packages/find')));
+ assert.doesNotMatch(output,/original checkout|pilot (runs|replay)/);
+ assert.deepEqual(checkoutState(directory),saved);
+ const started=invoke(join(directory,'packages/find'),['init','--goals']);assert.equal(started.status,0,started.stderr);
+ const after=invoke(join(directory,'packages/find'),['read','project.queue']);assert.equal(after.status,0,after.stderr);
+}));
+
+test('an unreadable saved state reports the read error instead of missing-history advice',{skip:process.getuid?.()===0 && 'root can read any directory'},()=>temporary(directory=>{
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ assert.equal(invoke(directory,['project','create','packages/search','--outcome','demo','--statement','Users can find indexed content.']).status,0);
+ commit(directory);
+ const state=join(directory,'.git','mnmx-pilot'),mode=statSync(state).mode&0o777;
+ chmodSync(state,0);
+ try{
+  for(const [where,goal] of [[directory,'demo'],[join(directory,'packages/search'),'project.queue']] as const){
+   const read=invoke(where,['read',goal]);
+   const output=read.stdout+read.stderr;
+   assert.notEqual(read.status,0);
+   assert.match(output,/EACCES|permission denied/i);
+   assert.doesNotMatch(output,/no saved history here|init --goals/);
+  }
+ }finally{chmodSync(state,mode);}
+ assert.equal(invoke(directory,['read','demo']).status,0);
+}));
+
+test('a copy without Git history gets first-commit advice and no saved state',()=>temporary(directory=>{
+ const original=join(directory,'original'),copy=join(directory,'copy');
+ mkdirSync(original);project(original);
+ assert.equal(invoke(original,['init']).status,0);
+ assert.equal(invoke(original,['project','create','packages/search','--outcome','demo','--statement','Users can find indexed content.']).status,0);
+ commit(original);
+ cpSync(original,copy,{recursive:true,filter:source=>basename(source)!=='.git'});
+ git(copy,'init','-q');
+ const saved=checkoutState(copy);
+ for(const [where,goal] of [[copy,'demo'],[join(copy,'packages/search'),'project.queue']] as const){
+  const read=invoke(where,['read',goal]);
+  assert.notEqual(read.status,0);
+  assert.match(read.stdout+read.stderr,/Create your first commit, then/);
+  assert.doesNotMatch(read.stdout+read.stderr,/no saved history here/);
+ }
+ assert.deepEqual(checkoutState(copy),saved);
+ assert.equal(existsSync(join(copy,'.git','mnmx-pilot')),false);
+}));
+
+test('a clone that ran init --goals can read demo',()=>temporary(directory=>{
+ const original=join(directory,'original'),copy=join(directory,'copy');
+ mkdirSync(original);project(original);
+ assert.equal(invoke(original,['init']).status,0);commit(original);
+ git(directory,'clone','-q',original,copy);
+ const started=invoke(copy,['init','--goals']);assert.equal(started.status,0,started.stderr);
+ const saved=checkoutState(copy);
+ const read=invoke(copy,['read','demo']);assert.equal(read.status,0,read.stderr);
+ assert.equal(JSON.parse(read.stdout).goal.id,'demo');
+ assert.deepEqual(checkoutState(copy),saved);
+}));
+
+// Saved history that is missing or unfinished: the printed advice must lead to a working read.
+function cloneWithChild(directory: string) {
+ const original=join(directory,'original'),copy=join(directory,'copy');
+ mkdirSync(original);project(original);
+ assert.equal(invoke(original,['init']).status,0);commit(original);
+ git(directory,'clone','-q',original,copy);
+ const made=invoke(copy,['project','create','packages/new','--outcome','demo','--statement','New work is tracked.']);
+ assert.equal(made.status,0,made.stderr);
+ return {copy,state:join(copy,'.git','mnmx-pilot')};
+}
+function sentences(message: string) {return message.split(/[.!?](?:\s|$)/).filter(Boolean).length;}
+function errorText(result: {stderr: string}) {try{return String(JSON.parse(result.stderr).error);}catch{return result.stderr.trim();}}
+/** The project directory that the no-saved-history advice names; it is the end of the message. */
+function advisedDirectory(message: string) {const directory=/run it in the project directory (.+)$/.exec(message)?.[1];assert.ok(directory,message);return directory;}
+
+test('init after project create in a clone completes the root identity so read demo works',()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ assert.deepEqual(readdirSync(state),['projects']);
+ const before=invoke(copy,['read','demo']);assert.notEqual(before.status,0);
+ assert.match(before.stderr,/mnmx init --goals/);
+ const childFiles=readdirSync(join(state,'projects'),{recursive:true,encoding:'utf8'}).sort();
+ const started=invoke(copy,['init','--goals']);assert.equal(started.status,0,started.stderr);
+ assert.equal(JSON.parse(started.stdout).identity,'created');
+ const read=invoke(copy,['read','demo']);assert.equal(read.status,0,read.stderr);
+ assert.deepEqual(readdirSync(join(state,'projects'),{recursive:true,encoding:'utf8'}).sort(),childFiles);
+ const again=invoke(copy,['init','--goals']);assert.equal(JSON.parse(again.stdout).identity,'found');
+}));
+
+test('init fills an empty state folder and reports it created the identity',()=>temporary(directory=>{
+ const copy=join(directory,'copy');mkdirSync(copy);project(copy);
+ assert.equal(invoke(copy,['init']).status,0);
+ rmSync(join(copy,'.git','mnmx-pilot'),{recursive:true});mkdirSync(join(copy,'.git','mnmx-pilot'));
+ const before=invoke(copy,['read','demo']);assert.notEqual(before.status,0);
+ assert.match(before.stderr,/mnmx init --goals/);
+ const started=invoke(copy,['init','--goals']);assert.equal(started.status,0,started.stderr);
+ assert.equal(JSON.parse(started.stdout).identity,'created');
+ assert.equal(invoke(copy,['read','demo']).status,0);
+}));
+
+test('a state folder with only audit.git history is refused by read and init without a new key',()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ assert.equal(invoke(copy,['init','--goals']).status,0);
+ const audit=join(state,'audit.git');
+ // Give the history a ref so it counts as saved audit history.
+ const commitId=git(copy,'rev-parse','HEAD');
+ git(audit,'fetch','--no-tags','-q',join(copy,'.git'),commitId+':refs/pilot/candidates/'+commitId);
+ const publicJson=readFileSync(join(state,'public.json'));
+ const privateJson=readFileSync(join(state,'private.json'));
+ rmSync(join(state,'public.json'));rmSync(join(state,'private.json'));
+ const snapshot=()=>readdirSync(audit,{recursive:true,encoding:'utf8'}).sort().filter(n=>statSync(join(audit,n)).isFile()).map(n=>[n,readFileSync(join(audit,n),'base64')]);
+ const saved=snapshot();
+ for(const args of [['read','demo'],['init','--goals']]){
+  const result=invoke(copy,args);assert.notEqual(result.status,0);
+  assert.match(errorText(result),/public\.json is missing/);
+  assert.match(errorText(result),/Saved decisions may still be there/);
+  assert.doesNotMatch(errorText(result),/pilot (runs|replay)|COMMIT/);
+  assert.ok(sentences(errorText(result))<=3,errorText(result));
+  assert.equal(existsSync(join(state,'private.json')),false);
+  assert.equal(existsSync(join(state,'public.json')),false);
+  assert.deepEqual(snapshot(),saved);
+ }
+ // Restoring the public key file makes the read work again.
+ writeFileSync(join(state,'public.json'),publicJson);writeFileSync(join(state,'private.json'),privateJson);
+ assert.equal(invoke(copy,['read','demo']).status,0);
+}));
+
+test('a state folder with public.json removed but history present is refused, and restoring it fixes read',()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ assert.equal(invoke(copy,['init','--goals']).status,0);
+ const sha=git(copy,'rev-parse','HEAD');
+ git(join(state,'audit.git'),'fetch','--no-tags','-q',join(copy,'.git'),sha+':refs/pilot/candidates/'+sha);
+ const saved=readFileSync(join(state,'public.json'));
+ rmSync(join(state,'public.json'));
+ const refused=invoke(copy,['init','--goals']);assert.notEqual(refused.status,0);
+ assert.match(errorText(refused),/public\.json is missing/);
+ assert.equal(existsSync(join(state,'public.json')),false);
+ writeFileSync(join(state,'public.json'),saved);
+ assert.equal(invoke(copy,['read','demo']).status,0);
+}));
+
+test('init rebuilds public.json from a restored private key without replacing it',()=>temporary(directory=>{
+ const copy=join(directory,'copy');mkdirSync(copy);project(copy);
+ assert.equal(invoke(copy,['init']).status,0);
+ const state=join(copy,'.git','mnmx-pilot');
+ const privateKey=readFileSync(join(state,'private.json')),publicKey=readFileSync(join(state,'public.json'));
+ rmSync(join(state,'public.json'));
+ assert.notEqual(invoke(copy,['read','demo']).status,0);
+ const started=invoke(copy,['init','--goals']);assert.equal(started.status,0,started.stderr);
+ assert.deepEqual(readFileSync(join(state,'private.json')),privateKey);
+ assert.deepEqual(readFileSync(join(state,'public.json')),publicKey);
+ assert.equal(invoke(copy,['read','demo']).status,0);
+}));
+
+test('two init --goals commands at once leave one identity and both succeed',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const {copy,state}=cloneWithChild(directory);
+  const run=()=>new Promise<number|null>(done=>execFile(process.execPath,[cli,'init','--goals'],{cwd:copy,timeout:30000},error=>done(error?(error as {code?:number}).code??1:0)));
+  const codes=await Promise.all([run(),run(),run()]);
+  assert.deepEqual(codes,[0,0,0]);
+  const keys=JSON.parse(readFileSync(join(state,'private.json'),'utf8'));
+  const trusted=JSON.parse(readFileSync(join(state,'public.json'),'utf8'));
+  assert.deepEqual(Object.keys(keys).sort(),Object.keys(trusted).sort());
+  assert.deepEqual(readdirSync(state).sort(),['audit.git','private.json','projects','public.json']);
+  assert.equal(invoke(copy,['read','demo']).status,0);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('init finishes an interrupted run that left only an empty audit.git',()=>temporary(directory=>{
+ const copy=join(directory,'copy');mkdirSync(copy);project(copy);
+ const state=join(copy,'.git','mnmx-pilot');
+ mkdirSync(join(state,'audit.git'),{recursive:true});
+ assert.notEqual(invoke(copy,['read','demo']).status,0);
+ const started=invoke(copy,['init','--goals']);assert.equal(started.status,0,started.stderr);
+ assert.equal(JSON.parse(started.stdout).identity,'created');
+ assert.equal(invoke(copy,['read','demo']).status,0);
+ // A bare repository without refs, as left by an init that stopped before writing keys.
+ const second=join(directory,'second');mkdirSync(second);project(second);
+ git(join(second,'.git'),'init','--bare','-q','mnmx-pilot/audit.git');
+ assert.equal(invoke(second,['init','--goals']).status,0);
+ assert.equal(invoke(second,['read','demo']).status,0);
+}));
+
+test('missing saved history errors keep code ENOENT and the original cause, and stay within three sentences',async()=>{
+ const {localPilot}=await import('./pilot.ts');
+ const {projectQueue}=await import('./project.ts');
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const {copy}=cloneWithChild(directory);
+  const fallbacks=[()=>localPilot(copy),()=>projectQueue(copy)].map(call=>{
+   try{call();return 'adapter';}
+   catch(error){
+    const e=error as NodeJS.ErrnoException;
+    assert.equal(e.code,'ENOENT');
+    assert.equal((e.cause as NodeJS.ErrnoException).code,'ENOENT');
+    assert.ok(sentences(e.message)<=3,e.message);
+    assert.match(e.message,/mnmx init --goals/);
+    return e.message;
+   }
+  });
+  assert.ok(fallbacks.every(message=>message!=='adapter'));
+  assert.doesNotMatch(fallbacks[1]!,/loop --status/);
+  assert.match(fallbacks[1]!,/project directory \S+\/copy$/);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('audit history with only an imported candidate is refused as damaged, not reported as signed decisions',()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ assert.equal(invoke(copy,['init','--goals']).status,0);
+ const sha=git(copy,'rev-parse','HEAD'),audit=join(state,'audit.git'),keys=join(state,'public.json');
+ // A submission that stopped after importing its candidate leaves this ref and no decision.
+ git(audit,'fetch','--no-tags','-q',join(copy,'.git'),sha+':refs/pilot/candidates/'+sha);
+ const saved=readFileSync(keys);rmSync(keys);
+ for(const args of [['read','demo'],['init','--goals']]){
+  const result=invoke(copy,args);assert.notEqual(result.status,0);
+  assert.match(errorText(result),/public\.json is missing/);
+  assert.match(errorText(result),/Saved decisions may still be there/);
+  assert.doesNotMatch(errorText(result),/[Ss]igned decisions/);
+  assert.ok(sentences(errorText(result))<=3,errorText(result));
+ }
+ // Following the advice with the trusted keys shows there is no signed decision to verify.
+ writeFileSync(keys,saved);
+ const runs=invoke(copy,['pilot','runs',audit,keys,'demo',sha]);
+ assert.notEqual(runs.status,0);
+ assert.match(errorText(runs),/No signed pilot history/);
+ assert.equal(invoke(copy,['read','demo']).status,0);
+}));
+
+test('audit history without public.json is not reported as missing through localPilot and projectQueue',async()=>{
+ const {localPilot}=await import('./pilot.ts');
+ const {projectQueue}=await import('./project.ts');
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const {copy,state}=cloneWithChild(directory);
+  assert.equal(invoke(copy,['init','--goals']).status,0);
+  const sha=git(copy,'rev-parse','HEAD');
+  git(join(state,'audit.git'),'fetch','--no-tags','-q',join(copy,'.git'),sha+':refs/pilot/candidates/'+sha);
+  rmSync(join(state,'public.json'));
+  for(const call of [()=>localPilot(copy),()=>projectQueue(copy)]){
+   // An adapter that supplies a fallback for a missing file must not hide this history.
+   const adapter=()=>{try{call();return 'opened';}catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return 'fallback';throw error;}};
+   assert.throws(adapter,(error:NodeJS.ErrnoException)=>{
+    assert.notEqual(error.code,'ENOENT');
+    assert.equal(error.cause,undefined);
+    assert.match(error.message,/public\.json is missing/);
+    return true;
+   });
+  }
+  assert.equal(existsSync(join(state,'public.json')),false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('init commands at once over an empty audit.git left by an interrupted run all succeed with one identity',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  for(let round=0;round<4;round++){
+   const copy=join(directory,'copy'+round);mkdirSync(copy);project(copy);
+   const state=join(copy,'.git','mnmx-pilot');
+   mkdirSync(join(state,'audit.git'),{recursive:true});
+   const run=()=>new Promise<string>(done=>execFile(process.execPath,[cli,'init','--goals'],{cwd:copy,timeout:30000},(error,stdout,stderr)=>done(error?'failed: '+stderr:'ok')));
+   assert.deepEqual(await Promise.all([run(),run(),run()]),['ok','ok','ok']);
+   assert.deepEqual(readdirSync(state).sort(),['audit.git','private.json','public.json']);
+   assert.ok(existsSync(join(state,'audit.git','HEAD')));
+   assert.equal(invoke(copy,['read','demo']).status,0);
+  }
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('a child project without history gets advice naming its own directory',()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ assert.equal(invoke(copy,['init','--goals']).status,0);
+ rmSync(join(state,'projects'),{recursive:true,force:true});
+ const child=join(copy,'packages','new');
+ const read=invoke(child,['read','project.queue']);assert.notEqual(read.status,0);
+ assert.match(errorText(read),/This checkout has no saved history here/);
+ assert.equal(realpathSync(advisedDirectory(errorText(read))),realpathSync(child));
+ assert.doesNotMatch(errorText(read),/loop --status|pilot (runs|replay)/);
+ assert.ok(sentences(errorText(read))<=3,errorText(read));
+}));
+
+function childState(state: string) {
+ const [name]=readdirSync(join(state,'projects'));
+ return join(state,'projects',name!);
+}
+function addRef(copy: string, audit: string) {
+ const sha=git(copy,'rev-parse','HEAD');
+ git(audit,'fetch','--no-tags','-q',join(copy,'.git'),sha+':refs/pilot/candidates/'+sha);
+ return sha;
+}
+
+test('the refusal for audit history without public.json names the folder, and restoring the file fixes read, at the root and for a child',()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ assert.equal(invoke(copy,['init','--goals']).status,0);
+ const folder=childState(state),child=join(copy,'packages','new');
+ for(const [where,dir,goal] of [[state,copy,'demo'],[folder,child,'project.queue']] as const){
+  addRef(copy,join(where,'audit.git'));
+  const saved=readFileSync(join(where,'public.json'));rmSync(join(where,'public.json'));
+  const before=readFileSync(join(where,'private.json'));
+  for(const args of [['read',goal],['init','--goals']]){
+   const result=invoke(dir,args);assert.notEqual(result.status,0);
+   const text=errorText(result);
+   assert.ok(sentences(text)<=3,text);
+   assert.ok(text.includes(where),text);
+   assert.match(text,/public\.json is missing/);
+   assert.doesNotMatch(text,/pilot (runs|replay)|COMMIT|remov|replac/);
+   assert.equal(existsSync(join(where,'public.json')),false);
+   assert.deepEqual(readFileSync(join(where,'private.json')),before);
+  }
+  writeFileSync(join(where,'public.json'),saved);
+  assert.equal(invoke(dir,['read',goal]).status,0);
+ }
+}));
+
+test('init refuses a non-empty audit.git that is not a repository, names its folder and creates nothing, at the root and for a child',()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ const child=join(copy,'packages','new'),folder=childState(state);
+ const listing=(path: string)=>readdirSync(path,{recursive:true,encoding:'utf8'}).sort();
+ rmSync(join(folder,'public.json'));rmSync(join(folder,'private.json'));
+ rmSync(join(folder,'audit.git'),{recursive:true});
+ for(const [dir,where] of [[copy,state],[child,folder]] as const){
+  rmSync(join(state,'audit.git'),{recursive:true,force:true});
+  rmSync(join(where,'audit.git'),{recursive:true,force:true});
+  mkdirSync(join(where,'audit.git','objects'),{recursive:true});writeFileSync(join(where,'audit.git','objects','x'),'x');
+  const before=listing(where),parent=listing(dirname(where));
+  const result=invoke(dir,['init','--goals']);assert.notEqual(result.status,0);
+  const text=errorText(result);
+  assert.ok(sentences(text)<=3,text);
+  assert.ok(text.includes(where),text);
+  assert.match(text,/audit\.git is not valid/);
+  assert.ok(existsSync(join(where,'audit.git','objects','x')));
+  assert.deepEqual(listing(where),before);
+  assert.deepEqual(listing(dirname(where)),parent);
+  assert.equal(existsSync(join(where,'private.json')),false);
+ }
+}));
+
+// One table of folder states. Every row is run in a clone, a linked worktree, a child and a path with a space and an apostrophe,
+// and the printed advice is followed exactly.
+type StateRow={name:string,kind:'absent'|'completable'|'complete'|'damaged',problem?:RegExp,damage:(folder:string,source:string)=>void,fix?:(folder:string)=>void,blocksChildren?:boolean};
+const rootUser=process.getuid?.()===0;
+const emptyAudit=(folder: string)=>{rmSync(join(folder,'audit.git'),{recursive:true,force:true});git(folder,'init','--bare','-q','audit.git');};
+const stateRows:StateRow[]=[
+ {name:'absent',kind:'absent',damage:folder=>rmSync(folder,{recursive:true,force:true})},
+ {name:'empty folder created by a child',kind:'absent',damage:folder=>{for(const name of readdirSync(folder))if(name!=='projects')rmSync(join(folder,name),{recursive:true});}},
+ {name:'complete',kind:'complete',damage:()=>{}},
+ {name:'interrupted init',kind:'completable',damage:folder=>{rmSync(join(folder,'public.json'));}},
+ {name:'private.json missing an identity',kind:'damaged',problem:/private\.json is not valid/,damage:folder=>{
+  const keys=JSON.parse(readFileSync(join(folder,'private.json'),'utf8'));delete keys['runner:pilot-ci'];writeFileSync(join(folder,'private.json'),JSON.stringify(keys));}},
+ {name:'empty audit.git with public.json missing',kind:'completable',damage:folder=>{rmSync(join(folder,'public.json'));rmSync(join(folder,'private.json'));emptyAudit(folder);}},
+ {name:'invalid audit.git',kind:'damaged',problem:/audit\.git is not valid/,damage:folder=>{
+  rmSync(join(folder,'audit.git'),{recursive:true});mkdirSync(join(folder,'audit.git','objects'),{recursive:true});writeFileSync(join(folder,'audit.git','objects','x'),'x');}},
+ {name:'audit.git with refs but no public.json',kind:'damaged',problem:/public\.json is missing/,damage:(folder,source)=>{
+  const sha=git(source,'rev-parse','HEAD');git(join(folder,'audit.git'),'fetch','--no-tags','-q',source,sha+':refs/pilot/candidates/'+sha);rmSync(join(folder,'public.json'));}},
+ {name:'dangling public.json link',kind:'damaged',problem:/public\.json is a link to something that does not exist/,damage:folder=>{
+  rmSync(join(folder,'public.json'));symlinkSync('nowhere.json',join(folder,'public.json'));}},
+ {name:'unreadable public.json',kind:'damaged',problem:/public\.json cannot be read \(EACCES\)/,damage:folder=>chmodSync(join(folder,'public.json'),0),fix:folder=>chmodSync(join(folder,'public.json'),0o600)},
+ {name:'unreadable private.json',kind:'damaged',problem:/private\.json cannot be read \(EACCES\)/,damage:folder=>chmodSync(join(folder,'private.json'),0),fix:folder=>chmodSync(join(folder,'private.json'),0o600)},
+ {name:'broken refs in an empty-looking audit.git',kind:'damaged',problem:/audit\.git is not valid/,damage:folder=>{
+  emptyAudit(folder);writeFileSync(join(folder,'audit.git','refs','heads','broken'),'not a ref\n');}},
+ {name:'unreadable HEAD in audit.git',kind:'damaged',problem:/audit\.git cannot be read \(EACCES[^)]*HEAD/,damage:folder=>chmodSync(join(folder,'audit.git','HEAD'),0),fix:folder=>chmodSync(join(folder,'audit.git','HEAD'),0o600)},
+ {name:'live link as mnmx-pilot',kind:'complete',damage:folder=>{
+  rmSync(folder+'-real',{recursive:true,force:true});renameSync(folder,folder+'-real');symlinkSync(folder+'-real',folder);}},
+ {name:'dangling link as mnmx-pilot',kind:'damaged',problem:/is a link to something that does not exist/,blocksChildren:true,damage:folder=>{
+  rmSync(folder,{recursive:true});symlinkSync(folder+'-nowhere',folder);}},
+ {name:'empty key in private.json',kind:'damaged',problem:/private\.json is not valid/,damage:folder=>{
+  const keys=JSON.parse(readFileSync(join(folder,'private.json'),'utf8'));keys['runner:pilot-ci']='';writeFileSync(join(folder,'private.json'),JSON.stringify(keys));}},
+ {name:'keys that do not match',kind:'damaged',problem:/public\.json does not match private\.json/,damage:folder=>{
+  const other=mkdtempSync(join(tmpdir(),'mnmx-keys-'));try{execFileSync(process.execPath,[cli,'pilot','init',join(other,'state')]);cpSync(join(other,'state','public.json'),join(folder,'public.json'));}finally{rmSync(other,{recursive:true,force:true});}}},
+];
+
+/** Every file, link and folder under a path, with contents, so a refusal can be shown to change nothing. */
+function snapshot(path: string): unknown {
+ const entry=lstatSync(path,{throwIfNoEntry:false});
+ if(!entry)return null;
+ if(entry.isSymbolicLink())return ['link',readlinkSync(path)];
+ if(entry.isDirectory())return readdirSync(path).sort().map(name=>[name,snapshot(join(path,name))]);
+ try{return readFileSync(path,'base64');}catch{return 'unreadable';}
+}
+
+interface StateEnvironment{name:string,home:string,source:string,folder:string,child:boolean,parent:string,createArgs:()=>string[]}
+function stateEnvironments(directory: string): StateEnvironment[] {
+ const build=(root: string,linked: boolean)=>{
+  mkdirSync(root);project(root);
+  assert.equal(invoke(root,['init']).status,0);commit(root);
+  const copy=join(root,'..','copy');
+  git(root,'clone','-q',root,copy);
+  const made=invoke(copy,['project','create','packages/new','--outcome','demo','--statement','New work is tracked.']);assert.equal(made.status,0,made.stderr);
+  commit(copy);
+  let home=copy;
+  if(linked){git(copy,'worktree','add','-q','--detach',join(root,'..','linked'));home=join(root,'..','linked');}
+  assert.equal(invoke(home,['init','--goals']).status,0);
+  return {home,folder:join(copy,'.git','mnmx-pilot')};
+ };
+ let counter=0;
+ const kid=()=>{counter++;return ['project','create','packages/kid'+counter,'--outcome','kid'+counter,'--statement','Kid '+counter+' is tracked.'];};
+ const mk=(name: string)=>{const dir=join(directory,name);mkdirSync(dir);return join(dir,'original');};
+ const clone=build(mk('clone'),false);
+ const worktree=build(mk('worktree'),true);
+ const odd=build(mk("a path with a space and it's apostrophe"),false);
+ const base=build(mk('child'),false);
+ const childHome=join(base.home,'packages','new');
+ return [
+  {name:'clone',home:clone.home,source:clone.home,folder:clone.folder,child:false,parent:clone.home,createArgs:kid},
+  {name:'linked worktree',home:worktree.home,source:worktree.home,folder:worktree.folder,child:false,parent:worktree.home,createArgs:kid},
+  {name:'path with a space and an apostrophe',home:odd.home,source:odd.home,folder:odd.folder,child:false,parent:odd.home,createArgs:kid},
+  {name:'child',home:childHome,source:base.home,folder:childState(base.folder),child:true,parent:base.home,
+   createArgs:()=>['project','create','packages/new','--outcome','demo','--statement','New work is tracked.']},
+ ];
+}
+
+test('every folder state gives the expected answer for read, claim-next, init and a child, in every kind of checkout',{skip:rootUser&&'root can read any file'},()=>temporary(directory=>{
+ for(const env of stateEnvironments(directory)){
+  const pristine=join(directory,'pristine-'+basename(dirname(dirname(env.folder)))+(env.child?'-child':''));
+  cpSync(env.folder,pristine,{recursive:true});
+  const readArgs=env.child?['read','project.queue']:['read','demo'];
+  const fresh=(row: StateRow)=>{rmSync(env.folder,{recursive:true,force:true});cpSync(pristine,env.folder,{recursive:true});row.damage(env.folder,env.source);};
+  for(const row of stateRows){
+   const label=env.name+' / '+row.name;
+   const watched=()=>({folder:snapshot(env.folder),around:readdirSync(dirname(env.folder)).sort(),refs:git(env.home,'for-each-ref'),files:git(env.home,'status','--porcelain','-uall')});
+   const refused=(result: ReturnType<typeof invoke>,expected: 'absent'|'damaged')=>{
+    assert.notEqual(result.status,0,label+': '+result.stdout);
+    const text=errorText(result);
+    assert.ok(sentences(text)<=3,label+': '+text);
+    assert.doesNotMatch(text,/remov|replac|delete|pilot (runs|replay)|COMMIT|<|>/i,label+': '+text);
+    if(expected==='absent'){
+     assert.match(text,/This checkout has no saved history here/,label);
+     assert.match(text,/mnmx init --goals/,label);
+    }else{
+     assert.ok(text.includes(env.folder),label+': '+text);
+     assert.match(text,row.problem!,label+': '+text);
+     assert.match(text,/Saved decisions may still be there/,label);
+     assert.match(text,/Restore those files from a backup or fix their permissions/,label);
+     assert.doesNotMatch(text,/ENOENT|init/,label+': '+text);
+    }
+    return text;
+   };
+   // Read and claim-next: only a complete folder answers. A refusal changes nothing.
+   for(const args of [readArgs,['claim-next','project.queue']]){
+    fresh(row);const before=watched();
+    const result=invoke(env.home,args);
+    if(row.kind==='complete'){assert.equal(result.stderr,'',label+': '+result.stderr);assert.ok(JSON.parse(result.stdout),label);continue;}
+    const text=refused(result,row.kind==='damaged'?'damaged':'absent');
+    assert.deepEqual(watched(),before,label+' '+args.join(' '));
+    if(args===readArgs){
+     // Follow the printed advice exactly.
+     if(row.kind==='damaged'){rmSync(env.folder,{recursive:true,force:true});cpSync(pristine,env.folder,{recursive:true});row.fix?.(env.folder);}
+     else{const dir=advisedDirectory(text);assert.equal(realpathSync(dir),realpathSync(env.home),label);const started=invoke(dir,['init','--goals']);assert.equal(started.status,0,label+': '+started.stderr);}
+     const again=invoke(env.home,args);assert.equal(again.status,0,label+': '+again.stderr);
+    }
+   }
+   // Init finishes absent and unfinished folders and leaves complete ones alone. A damaged one is refused before anything is written.
+   fresh(row);const beforeInit=watched();const privateBefore=row.name==='interrupted init'?readFileSync(join(env.folder,'private.json')):null;
+   const started=invoke(env.home,['init','--goals']);
+   if(row.kind==='damaged'){refused(started,'damaged');assert.deepEqual(watched(),beforeInit,label+' init');}
+   else{
+    assert.equal(started.status,0,label+': '+started.stderr);
+    if(!env.child)assert.equal(JSON.parse(started.stdout).identity,row.kind==='complete'?'found':'created',label);
+    if(row.name==='interrupted init')assert.deepEqual(readFileSync(join(env.folder,'private.json')),privateBefore,label+': existing keys are kept');
+    assert.equal(invoke(env.home,readArgs).status,0,label);
+   }
+   // A child: damage in the root folder never stops a new child, and damage in the child's own folder stops the same project create.
+   fresh(row);const beforeCreate=watched();
+   const args=env.createArgs();
+   const created=invoke(env.parent,args);
+   if((env.child||row.blocksChildren)&&row.kind==='damaged'){refused(created,'damaged');assert.deepEqual(watched(),beforeCreate,label+' project create');
+    rmSync(env.folder,{recursive:true,force:true});cpSync(pristine,env.folder,{recursive:true});row.fix?.(env.folder);
+    const again=invoke(env.parent,args);assert.equal(again.status,0,label+': '+again.stderr);}
+   else{
+    assert.equal(created.status,0,label+': '+created.stderr);
+    assert.equal('warning' in JSON.parse(created.stdout),!env.child&&row.kind==='damaged',label);
+    if(!env.child&&row.kind==='damaged')assert.match(JSON.parse(created.stdout).warning,row.problem!,label);
+   }
+  }
+ }
+}));
+
+test('pilot record writes only into complete saved history and otherwise names the folder and changes nothing',()=>temporary(directory=>{
+ const sha=project(directory),state=join(directory,'pilot');
+ assert.equal(invoke(directory,['pilot','init',state]).status,0);
+ const empty=join(directory,'empty');mkdirSync(empty);
+ rmSync(join(state,'public.json'));
+ for(const folder of [empty,state,join(directory,'never made')]){
+  const before={folder:snapshot(folder),refs:git(directory,'for-each-ref')};
+  const result=invoke(directory,['pilot','record',folder,directory,sha,'run-pass','pass']);
+  assert.equal(result.status,2,result.stdout);
+  const text=errorText(result);
+  assert.ok(text.startsWith('There is no complete saved history in '+folder+', so nothing was written.'),text);
+  assert.doesNotMatch(text,/ENOENT|remov|replac/i,text);
+  assert.deepEqual({folder:snapshot(folder),refs:git(directory,'for-each-ref')},before,folder);
+ }
+}));
+
+test('a damaged folder lists each problem with the file or repository, what is wrong and the error',{skip:rootUser&&'root can read any file'},async()=>{
+ const {classifyState}=await import('./pilot.ts');
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const state=join(directory,'state');
+  assert.equal(invoke(directory,['pilot','init',state]).status,0);
+  rmSync(join(state,'audit.git'),{recursive:true});mkdirSync(join(state,'audit.git'));writeFileSync(join(state,'audit.git','x'),'x');
+  chmodSync(join(state,'private.json'),0);
+  rmSync(join(state,'public.json'));
+  const found=classifyState(state);
+  assert.equal(found.kind,'damaged');
+  if(found.kind!=='damaged')return;
+  assert.deepEqual(found.problems.map(p=>[p.name,p.what,p.error]),[
+   ['audit.git','invalid','not a git repository'],['private.json','unreadable','EACCES'],['public.json','missing','ENOENT']]);
+  assert.match(found.message,/audit\.git is not valid \(not a git repository\); private\.json cannot be read \(EACCES\); public\.json is missing\./);
+  chmodSync(join(state,'private.json'),0o600);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('init in a child carries on past a damaged root folder, and stops before writing when the child folder is damaged',{skip:rootUser&&'root can read any file'},()=>temporary(directory=>{
+ const {copy,state}=cloneWithChild(directory);
+ const child=join(copy,'packages','new'),folder=childState(state);
+ // The root folder holds no identity yet, so make it damaged and leave the child with nothing.
+ writeFileSync(join(state,'private.json'),'{}');
+ const rootFiles=snapshot(state);
+ rmSync(folder,{recursive:true});
+ const started=invoke(child,['init','--goals']);assert.equal(started.status,0,started.stderr);
+ const result=JSON.parse(started.stdout);
+ assert.equal(result.identity,'damaged');
+ assert.match(result.warning,/private\.json is not valid/);
+ assert.equal(invoke(child,['read','project.queue']).status,0);
+ assert.deepEqual((snapshot(state) as [string,unknown][]).filter(([name])=>name!=='projects'),(rootFiles as [string,unknown][]).filter(([name])=>name!=='projects'));
+ // Now the child's own folder is damaged and the root is absent: nothing is written anywhere.
+ rmSync(state,{recursive:true});
+ mkdirSync(join(state,'projects'),{recursive:true});
+ mkdirSync(folder,{recursive:true});writeFileSync(join(folder,'private.json'),'not json');
+ const before=snapshot(state);
+ const refused=invoke(child,['init','--goals']);assert.notEqual(refused.status,0);
+ assert.match(errorText(refused),/private\.json is not valid/);
+ assert.deepEqual(snapshot(state),before);
+}));
+
+test('claims land in the saved history, not in the project, when a hook sets GIT_DIR in a linked worktree',()=>temporary(directory=>{
+ const root=join(directory,'original');mkdirSync(root);project(root);
+ assert.equal(invoke(root,['init']).status,0);commit(root);
+ const linked=join(directory,'linked');git(root,'worktree','add','-q','--detach',linked);
+ assert.equal(invoke(linked,['init','--goals']).status,0);
+ const refs=()=>git(root,'for-each-ref')+git(linked,'for-each-ref');
+ const before=refs();
+ const env={...process.env,GIT_DIR:git(linked,'rev-parse','--absolute-git-dir')};
+ const first=invoke(linked,['claim-next','project.queue'],env);assert.equal(first.status,0,first.stderr);
+ assert.equal(refs(),before);
+ const second=invoke(linked,['claim-next','project.queue'],env);
+ assert.ok(second.status!==0||JSON.parse(second.stdout).item.id!==JSON.parse(first.stdout).item.id,'the same work was claimed twice');
+ assert.equal(refs(),before);
+}));
+
+test('replay and record accept an ordinary clone as the project',()=>temporary(directory=>{
+ const origin=join(directory,'origin');mkdirSync(origin);const sha=project(origin);
+ const clone=join(directory,'clone');git(directory,'clone','-q',origin,clone);
+ const state=join(directory,'pilot'),audit=join(state,'audit.git');
+ assert.equal(invoke(directory,['pilot','init',state]).status,0);
+ const recorded=invoke(directory,['pilot','record',state,clone,sha,'run-1','pass']);assert.equal(recorded.status,0,recorded.stderr);
+ const replay=invoke(directory,['pilot','replay',audit,join(state,'public.json'),'pilot.ci',sha,'run-1']);assert.equal(replay.status,0,replay.stderr);
+ assert.equal(JSON.parse(replay.stdout).verdict,'pass');
+}));
+
+test('a second init between two reads does not make healthy history look damaged',async()=>{
+ const {classifyState,refuseDamaged}=await import('./pilot.ts');
+ const {ensurePilot}=await import('./pilot.ts');
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const state=join(directory,'state');
+  assert.equal(classifyState(state).kind,'absent');
+  let once=false;
+  // The second init runs after audit.git was read and before the key files are read.
+  const between=(name:string)=>{if(name==='audit.git'&&!once){once=true;ensurePilot(state);}};
+  assert.equal(classifyState(state,between).kind,'damaged'); // One reading alone looks damaged.
+  rmSync(state,{recursive:true});once=false;
+  const found=(()=>{try{return refuseDamaged(state,between);}catch(error){return error;}})();
+  assert.ok(once,'the second init ran during the first reading');
+  assert.equal((found as {kind:string}).kind,'complete',String(found));
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+/** What the project's own repository holds: every ref, every HEAD and whether it is marked bare. */
+function projectRepository(root: string,linked: string){
+ const bare=spawnSync('git',['-C',root,'config','--local','--get','core.bare'],{encoding:'utf8'}).stdout.trim();
+ return {refs:git(root,'for-each-ref'),head:git(root,'rev-parse','HEAD'),linkedHead:git(linked,'rev-parse','HEAD'),bare};
+}
+
+test('claim-next, submit and pilot record under GIT_DIR from a linked worktree leave the project repository unchanged',()=>temporary(directory=>{
+ const root=join(directory,'original');mkdirSync(root);project(root);
+ assert.equal(invoke(root,['init']).status,0);
+ writeFileSync(join(root,'package.json'),JSON.stringify({scripts:{test:'node -e 0'}}));const sha=commit(root);
+ const linked=join(directory,'linked');git(root,'worktree','add','-q','--detach',linked);
+ assert.equal(invoke(linked,['init','--goals']).status,0);
+ const env={...process.env,GIT_DIR:git(linked,'rev-parse','--absolute-git-dir')};
+ const state=join(directory,'pilot');assert.equal(invoke(directory,['pilot','init',state]).status,0);
+ const before=projectRepository(root,linked);
+ const claim=invoke(linked,['claim-next','project.queue'],env);assert.equal(claim.status,0,claim.stderr);
+ const submit=invoke(linked,['submit','demo'],env);assert.equal(submit.status,0,submit.stderr);
+ const record=invoke(linked,['pilot','record',state,linked,sha,'run-1','pass'],env);assert.equal(record.status,0,record.stderr);
+ assert.deepEqual(projectRepository(root,linked),before);
+}));
+
+test('replay and record accept an ordinary clone as the audit repository',()=>temporary(directory=>{
+ const origin=join(directory,'origin');mkdirSync(origin);const sha=project(origin);
+ const state=join(directory,'pilot'),audit=join(state,'audit.git');
+ assert.equal(invoke(directory,['pilot','init',state]).status,0);
+ const copy=join(directory,'audit-copy');git(directory,'clone','-q',audit,copy);
+ rmSync(audit,{recursive:true});renameSync(copy,audit);
+ const recorded=invoke(directory,['pilot','record',state,origin,sha,'run-1','pass']);assert.equal(recorded.status,0,recorded.stderr);
+ const replay=invoke(directory,['pilot','replay',audit,join(state,'public.json'),'pilot.ci',sha,'run-1']);assert.equal(replay.status,0,replay.stderr);
+ assert.equal(JSON.parse(replay.stdout).verdict,'pass');
+}));
+
+test('objects without refs are an empty history when private.json exists and are refused when it is missing',async()=>{
+ const {classifyState}=await import('./pilot.ts');
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const origin=join(directory,'origin');mkdirSync(origin);const sha=project(origin);
+  const state=join(directory,'pilot'),audit=join(state,'audit.git');
+  assert.equal(invoke(directory,['pilot','init',state]).status,0);
+  git(audit,'fetch','--no-tags','-q',origin,sha+':refs/pilot/candidates/'+sha);
+  git(audit,'update-ref','-d','refs/pilot/candidates/'+sha);
+  assert.equal(git(audit,'for-each-ref'),'');
+  assert.equal(classifyState(state).kind,'complete');
+  rmSync(join(state,'public.json'));
+  assert.equal(classifyState(state).kind,'completable');
+  rmSync(join(state,'private.json'));
+  const answer=classifyState(state);
+  assert.equal(answer.kind,'damaged');
+  assert.match((answer as {message:string}).message,/audit\.git has objects but no refs/);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('one broken ref among good ones makes the saved history damaged',async()=>{
+ const {classifyState}=await import('./pilot.ts');
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const origin=join(directory,'origin');mkdirSync(origin);const sha=project(origin);
+  const state=join(directory,'pilot'),audit=join(state,'audit.git');
+  assert.equal(invoke(directory,['pilot','init',state]).status,0);
+  git(audit,'fetch','--no-tags','-q',origin,sha+':refs/pilot/candidates/'+sha);
+  assert.equal(classifyState(state).kind,'complete');
+  mkdirSync(join(audit,'refs','zzz'));writeFileSync(join(audit,'refs','zzz','broken'),'not a hash\n');
+  const answer=classifyState(state);
+  assert.equal(answer.kind,'damaged');
+  assert.match((answer as {message:string}).message,/audit\.git is not valid \(.*broken ref/);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('GIT_TRACE output does not make a first init look damaged',()=>temporary(directory=>{
+ project(directory);
+ const first=invoke(directory,['init'],{...process.env,GIT_TRACE:'1'});assert.equal(first.status,0,first.stderr);
+ const again=invoke(directory,['read','demo'],{...process.env,GIT_TRACE:'1'});assert.equal(again.status,0,again.stderr);
+}));
+
+test('a failed test copy names Git\'s own reason when the project is a depth-1 clone',()=>temporary(directory=>{
+ const original=join(directory,'original'),shallow=join(directory,'shallow');
+ mkdirSync(original);project(original);
+ assert.equal(invoke(original,['init']).status,0);commit(original);
+ git(directory,'clone','-q','--depth','1','file://'+original,shallow);
+ assert.equal(invoke(shallow,['init','--goals']).status,0);
+ for(const command of ['check','submit']){
+  const result=invoke(shallow,[command,'demo']);
+  assert.notEqual(result.status,0,result.stdout);
+  assert.match(errorText(result),/Failed to traverse parents|bad pack header/,command+': '+result.stderr);
+ }
+}));
+
+test('saved history behind a .git file, as in a linked or separate Git folder, is accepted',()=>temporary(directory=>{
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const audit=join(directory,'.git','mnmx-pilot','audit.git'),real=join(directory,'real-history.git');
+ renameSync(audit,real);mkdirSync(audit);
+ writeFileSync(join(audit,'.git'),'gitdir: '+real+'\n');
+ const read=invoke(directory,['read','demo']);
+ assert.equal(read.status,0,read.stderr);
+ assert.doesNotMatch(read.stderr,/ENOTDIR/);
+}));
+
+test('claims go into the saved history even when GIT_REFERENCE_BACKEND names the project',(t)=>temporary(directory=>{
+ const root=join(directory,'original');mkdirSync(root);project(root);
+ assert.equal(invoke(root,['init']).status,0);
+ commit(root);
+ const env={...process.env,GIT_REFERENCE_BACKEND:'files://'+join(root,'.git')};
+ // A Git that knows the variable refuses a backend it cannot name; one that ignores it lists refs as usual.
+ if(spawnSync('git',['-C',root,'for-each-ref'],{env:{...process.env,GIT_REFERENCE_BACKEND:'no-such-backend'}}).status===0) return t.skip('this Git does not know GIT_REFERENCE_BACKEND');
+ assert.equal(spawnSync('git',['-C',root,'for-each-ref'],{env}).status,0,'this Git accepts the project as a reference backend');
+ const before=git(root,'for-each-ref');
+ const claim=invoke(root,['claim-next','project.queue'],env);assert.equal(claim.status,0,claim.stderr);
+ assert.equal(git(root,'for-each-ref'),before,'the project refs are untouched');
+ assert.match(git(join(root,'.git','mnmx-pilot','audit.git'),'for-each-ref'),/claim/);
 }));

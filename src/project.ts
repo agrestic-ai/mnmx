@@ -6,7 +6,7 @@ import {hashOf} from "./hash.ts";
 import {queueScope, type QueueItem} from "./claim.ts";
 import {goal, type GoalSpec} from "./goal.ts";
 import {dependencyReadiness} from "./dependencies.ts";
-import {firstCommit, ensurePilot, localPilotState, queueWriter} from "./pilot.ts";
+import {classifyState, firstCommit, ensurePilot, localPilotState, queueWriter, refuseDamaged, requireState} from "./pilot.ts";
 import {composeProjectGoals} from "./project-hierarchy.ts";
 
 export {composeProjectGoals, type ProjectGoalLayer, type ProjectLineageEntry} from "./project-hierarchy.ts";
@@ -163,8 +163,8 @@ export function projectSettings(directory: string) {
   return {config, configPath, goalsPath, items, mode, configText, goalsText, worktree, controls, ...composed};
 }
 
-export function queueState(project: string, state = localPilotState(project)) {
-  const prefix = execFileSync("git", ["-C",project,"rev-parse","--show-prefix"], {encoding:"utf8"}).trimEnd();
+export function queueState(project: string, state = localPilotState(project), below = "") { // below: a child directory not created yet
+  const prefix = execFileSync("git", ["-C",project,"rev-parse","--show-prefix"], {encoding:"utf8"}).trimEnd() + below;
   return prefix ? join(state,"projects",hashOf(prefix)) : state;
 }
 
@@ -212,6 +212,12 @@ export function defaultCheck(project: string) {
 export function initializeGoals(directory: string) {
   const project = realpathSync(directory);
   firstCommit(project, "rerun mnmx init");
+  const root = localPilotState(project), state = queueState(project, root);
+  refuseDamaged(state); // Nothing is written for a project whose own folder is damaged.
+  const found = state === root ? undefined : classifyState(root); // Root damage is reported and a child carries on.
+  const damage = found?.kind === "damaged" ? found.message : undefined;
+  if (found?.kind === "damaged" && !found.problems.length) throw Error(found.message); // A link to nothing: no child folder can be made under it.
+  const identity = damage ? "damaged" : ensurePilot(root);
   const configPath = join(project, loopConfig);
   if (!existsSync(configPath)) {
     const bundle = existsSync(join(project, "goals/goals.json")) ? "goals" : "mnmx";
@@ -223,14 +229,14 @@ export function initializeGoals(directory: string) {
     createStarterFile(configPath, JSON.stringify({version:1, bundle:bundle === "goals" ? "../goals" : ".", queueMode:"parallel", ...defaultCheck(project)}, null, 2) + "\n");
   }
   const {goalsPath, items} = projectSettings(project);
-  const state = queueState(project);
   ensurePilot(state);
-  return {goalsPath, configPath, eligible:items.map(item => item.id)};
+  return {state:root, identity, ...(damage && {warning:damage}), goalsPath, configPath, eligible:items.map(item => item.id)};
 }
 
 export function projectQueue(directory: string, revision = firstCommit(directory, "start a project loop")) {
   const settings = projectSettings(directory);
   const state = queueState(directory);
+  requireState(state, directory);
   const writer = queueWriter(settings.worktree ?? directory, revision, settings.goals, state);
   return {...writer, state, settings, queue(id: string) {
     if (id !== queueGoal) throw Error("The initialized queue goal is project.queue");

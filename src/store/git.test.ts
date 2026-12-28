@@ -371,3 +371,51 @@ PATH=\${PATH#*:} exec git "$@"
     assert.ok(locks.find((lock) => lock.body.scope === "atomic")!.body.nonce);
   });
 });
+
+describe("GitStore finds its repository", () => {
+  const people = actors();
+  const body = (goal: string): Unsigned => ({ prev: null, kind: "observe", head: "h", requestId: "a", goal, lock: "l", actor: "op:ana", onBehalfOf: "op:ana", engine: "engine:test", serves: [], why: "", inputs: [], results: [], at: "2026-11-01T00:00:00.000Z" });
+  const append = (goal: string) => [{ op: "append" as const, goal, record: sign(body(goal), people.ana, people.engine) }];
+
+  it("works on a subfolder of a repository, as Git does", async () => {
+    await mkdir(join(dir, "sub", "deeper"), { recursive: true });
+    const store = new GitStore(join(dir, "sub", "deeper"));
+    await store.write(append("from-subfolder"));
+    assert.equal(git("cat-file", "-t", "refs/records/from-subfolder"), "commit");
+  });
+
+  it("keeps Git settings given in GIT_CONFIG_COUNT", async () => {
+    const hooks = await mkdtemp(join(tmpdir(), "mnmx-hooks-"));
+    const marker = join(hooks, "ran");
+    await writeFile(join(hooks, "reference-transaction"), `#!/bin/sh\necho ran >> '${marker}'\n`, { mode: 0o755 });
+    const saved = { count: process.env.GIT_CONFIG_COUNT, key: process.env.GIT_CONFIG_KEY_0, value: process.env.GIT_CONFIG_VALUE_0 };
+    Object.assign(process.env, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: hooks });
+    try {
+      for (const exact of [false, true]) {
+        await rm(marker, { force: true });
+        await new GitStore(dir, { exactRepository: exact }).write(append(`settings-${exact}`));
+        assert.equal(readdirSync(hooks).includes("ran"), true, `exactRepository ${exact}`);
+      }
+    } finally {
+      for (const [name, value] of [["GIT_CONFIG_COUNT", saved.count], ["GIT_CONFIG_KEY_0", saved.key], ["GIT_CONFIG_VALUE_0", saved.value]] as const) {
+        if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      }
+      await rm(hooks, { recursive: true, force: true });
+    }
+  });
+
+  it("acts only on the named repository when GIT_DIR points elsewhere", async () => {
+    const other = await mkdtemp(join(tmpdir(), "mnmx-other-"));
+    execFileSync("git", ["init", "-q", "--bare", other]);
+    const saved = process.env.GIT_DIR;
+    process.env.GIT_DIR = other;
+    try {
+      await new GitStore(dir, { exactRepository: true }).write(append("named"));
+    } finally {
+      if (saved === undefined) delete process.env.GIT_DIR; else process.env.GIT_DIR = saved;
+    }
+    assert.equal(git("cat-file", "-t", "refs/records/named"), "commit");
+    assert.equal(execFileSync("git", ["-C", other, "for-each-ref"], { encoding: "utf8" }), "");
+    await rm(other, { recursive: true, force: true });
+  });
+});

@@ -11,7 +11,7 @@ import {basename,dirname,resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import * as mnmx from './index.ts';
 import type {ClaimNextRequest,ClaimNextResult,Submission,Preview,Outcome} from './index.ts';
-import {firstCommit,ensurePilot,localPilot,localPilotState,pilotCommand} from './pilot.ts';
+import {firstCommit,localPilot,pilotCommand} from './pilot.ts';
 import {align} from './align.ts';
 import {setup} from './setup.ts';
 import {reading} from './reading.ts';
@@ -112,13 +112,11 @@ async function execute(args: string[]): Promise<CommandResult> {
     const path=resolve(config);
     if(existsSync(path) && !goalsOnly) throw Error('Config already exists: '+path);
     firstCommit(dirname(path),'rerun mnmx init');
-    const state=localPilotState(dirname(path));
-    ensurePilot(state);
     const project=initializeGoals(dirname(path));
     const created=createStarterFile(path,rootScaffold);
     if(!created && !goalsOnly) throw Error('Config already exists: '+path);
     if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,rootScaffold);
-    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',state,...project,next:'mnmx loop',...pilotGuidance(path, dirname(path))}};
+    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,next:'mnmx loop',...pilotGuidance(path, dirname(path))}};
   }
   const inspect = command==='explain' || command==='outcome';
   if (inspect && positional.length!==3 && !(command==='explain' && positional.length===2)) throw Error('Usage: mnmx '+command+' GOAL '+(command==='explain'?'JOB.json':'DECISION_HASH')+' [--config PATH]');

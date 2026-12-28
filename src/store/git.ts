@@ -14,6 +14,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { finished } from "node:stream/promises";
+import { repositoryEnv } from "./gitenv.ts";
 import { hashOf, short, type Hash } from "../hash.ts";
 import type { GoalId } from "../goal.ts";
 import { attestationId, type Attestation } from "../inputs.ts";
@@ -29,6 +30,8 @@ export class GitError extends Error {
 export type GitStoreOptions = {
   /** Identity on the commits the engine writes. */
   committer?: { name: string; email: string };
+  /** Name `dir` to Git as the exact repository (its `.git` or itself) instead of letting Git search. */
+  exactRepository?: boolean;
 };
 
 export class GitStore implements Store<Hash> {
@@ -39,7 +42,7 @@ export class GitStore implements Store<Hash> {
     this.dir = dir;
     const who = options.committer ?? { name: "mnmx", email: "engine@mnmx.invalid" };
     this.#env = {
-      ...process.env,
+      ...(options.exactRepository ? repositoryEnv(dir) : process.env),
       GIT_AUTHOR_NAME: who.name,
       GIT_AUTHOR_EMAIL: who.email,
       GIT_COMMITTER_NAME: who.name,

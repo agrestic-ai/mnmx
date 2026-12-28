@@ -1,8 +1,10 @@
 /** A single-policy pilot. Project and audit repositories have separate refs. */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { repositoryEnv } from './store/gitenv.ts';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
   goal, overall, queueScope, resolve as resolveGoal, verifyChain, type Goal, type GoalId, type Record, type Submission, type Verdict,
@@ -17,6 +19,15 @@ type PilotGoal = 'demo' | 'pilot.ci';
 function git(dir: string, ...args: string[]) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
+
+// Every Git command on audit.git names that exact repository, whatever repository-choosing variables were inherited.
+const auditSpawn = (audit: string, args: string[]) =>
+  spawnSync('git', args, { cwd: audit, env: { ...repositoryEnv(audit), LC_ALL: 'C' }, encoding: 'utf8', maxBuffer: 1 << 30 });
+const auditGit = (audit: string, ...args: string[]) => {
+  const run = auditSpawn(audit, args);
+  if (run.status !== 0) throw Object.assign(Error(`git ${args[0]} failed: ${run.error?.message ?? run.stderr.trim()}`), {stderr: run.stderr});
+  return run.stdout.trim();
+};
 
 export function firstCommit(directory: string, retry: string) {
   try { return git(directory, 'rev-parse', '--verify', 'HEAD^{commit}'); }
@@ -37,7 +48,7 @@ export function initPilot(directory: string) {
   const state = resolve(directory);
   mkdirSync(state, { mode: 0o700 }); // Exclusive: a retry cannot rotate an existing identity.
   try {
-    git(state, 'init', '--bare', 'audit.git');
+    auditGit(state, 'init', '--bare', 'audit.git');
     const keys = [engineId, actorId, runnerId].map(id => [id, ed25519Signer(id)] as const);
     for (const field of ['privateKey', 'publicKey'] as const) {
       const pems = Object.fromEntries(keys.map(([id, key]) => [id, key[field]]));
@@ -51,17 +62,147 @@ export function initPilot(directory: string) {
   return { state, audit: join(state, 'audit.git'), trust: join(state, 'public.json') };
 }
 
-/** Publish all identities and the audit repo together when several initializers race. */
-export function ensurePilot(directory: string) {
-  if (existsSync(directory)) return;
+const pilotIds = [engineId, actorId, runnerId];
+const codeOf = (error: unknown) => (error as NodeJS.ErrnoException).code;
+
+/** A private key that ed25519Signer can use as it is. An empty or foreign key would make it create a new one. */
+function usablePrivateKey(id: string, key: string) {
+  if (!key.trim() || createPrivateKey(key).asymmetricKeyType !== 'ed25519') throw Error('not a usable key');
+  return ed25519Signer(id, key);
+}
+
+function readKeys(path: string, check: (id: string, key: string) => unknown) {
+  const text = readFileSync(path, 'utf8');
+  try {
+    const keys = JSON.parse(text);
+    for (const id of pilotIds) { if (typeof keys?.[id] !== 'string') throw Error(); check(id, keys[id]); }
+    return keys as {[id: string]: string};
+  } catch { throw Error('not valid'); }
+}
+
+/** 'refs': history is there. 'objects': objects but no refs (a stopped first write, a shallow clone, a first fetch). 'empty': nothing. */
+function openAudit(audit: string) {
+  if (!readdirSync(audit).length) return undefined; // An empty folder holds nothing.
+  const repo = repositoryEnv(audit).GIT_DIR!;
+  // A file Git needs that the system refuses is reported with its error and path, not as "not a repository".
+  if (statSync(repo).isDirectory()) for (const [name, read] of [['HEAD', (p: string) => readFileSync(p)], ['refs', (p: string) => readdirSync(p, {recursive: true})], ['objects', (p: string) => readdirSync(p)]] as const)
+    try { read(join(repo, name)); } catch (error) { if (codeOf(error) && codeOf(error) !== 'ENOENT') throw error; }
+  // Every ref is checked. Only a Git failure or a broken ref is damage; other error-stream text (such as GIT_TRACE) is not.
+  const run = (args: string[]) => {
+    const found = auditSpawn(audit, args), line = found.stderr.split('\n').find(l => /ignoring broken ref|^fatal: /.test(l));
+    if (found.status !== 0 || found.stderr.includes('ignoring broken ref')) throw Object.assign(Error('not a repository'), {gitError: line?.replace(/^(warning|fatal): /, '').replace(/ \(or any.*$|: '.*'$/, '')});
+    return found.stdout;
+  };
+  if (run(['for-each-ref']).trim()) return 'refs';
+  return [...run(['count-objects', '-v']).matchAll(/^(?:count|in-pack): (\d+)$/gm)].some(m => Number(m[1])) ? 'objects' : 'empty';
+}
+
+/** One problem in a damaged state folder: which file or repository, what is wrong, and the system or Git error where there is one. */
+export type StateProblem = {name: 'audit.git' | 'private.json' | 'public.json', what: 'missing' | 'unreadable' | 'invalid', error?: string, detail?: string};
+export type StateAnswer = {kind: 'absent' | 'complete' | 'completable'} | {kind: 'damaged', problems: StateProblem[], message: string};
+
+const describe = (p: StateProblem) => p.detail ? `${p.name} ${p.detail}`
+  : p.what === 'missing' ? `${p.name} is missing` : p.what === 'unreadable' ? `${p.name} cannot be read (${p.error})`
+  : `${p.name} is not valid` + (p.error ? ` (${p.error})` : '');
+
+const damagedTail = ' Saved decisions may still be there. Restore those files from a backup or fix their permissions before trying the same command again.';
+
+/** The folder itself, or the folder a link points to. A link to nothing is damaged. */
+function followLink(state: string): string | StateAnswer {
+  if (!lstatSync(state, {throwIfNoEntry: false})?.isSymbolicLink()) return state;
+  try { return realpathSync(state); }
+  catch (error) {
+    if (codeOf(error) !== 'ENOENT') throw error;
+    return {kind: 'damaged', problems: [], message: `The saved history in ${state} cannot be used: it is a link to something that does not exist.` + damagedTail};
+  }
+}
+
+/**
+ * Classify a state folder once; every caller acts on this answer. absent: none of the three files exists. complete: both key files
+ * hold the three identities and match, and audit.git is a Git repository. completable: only public.json is missing and no history
+ * is at risk. damaged: anything else, each problem named with its system error. A denied read is never absent.
+ */
+export function classifyState(state: string, between?: (name: string) => void): StateAnswer {
+  const linked = followLink(state);
+  if (typeof linked !== 'string') return linked;
+  state = linked;
+  const problems: StateProblem[] = [], missing: StateProblem[] = [];
+  const look = <T>(name: StateProblem['name'], open: (path: string) => T) => {
+    try { const found = open(join(state, name)); if (found === undefined) missing.push({name, what: 'missing'}); return found; }
+    catch (error) {
+      const code = codeOf(error);
+      if (code === 'ENOENT' && !lstatSync(join(state, name), {throwIfNoEntry: false})) missing.push({name, what: 'missing', error: code});
+      else if (code === 'ENOENT') problems.push({name, what: 'invalid', error: code, detail: 'is a link to something that does not exist'});
+      else if (code) problems.push({name, what: 'unreadable', error: name === 'audit.git' ? (error as Error).message : code});
+      else problems.push({name, what: 'invalid', ...((error as {gitError?: string}).gitError && {error: (error as {gitError: string}).gitError})});
+    }
+  };
+  const audit = look('audit.git', openAudit); between?.('audit.git');
+  const priv = look('private.json', path => readKeys(path, usablePrivateKey)); between?.('private.json');
+  const pub = look('public.json', path => readKeys(path, (id, key) => new KeyRing().add(id, key)));
+  if (audit === 'objects' && missing.some(p => p.name === 'private.json')) problems.push({name: 'audit.git', what: 'invalid', detail: 'has objects but no refs'}); // Else they are an empty history; a new key would sit beside them.
+  if (!problems.length && missing.some(p => p.name === 'public.json') && audit !== 'refs') return {kind: missing.length === 3 ? 'absent' : 'completable'};
+  problems.push(...missing);
+  const trust = new KeyRing();
+  if (priv && pub && !pilotIds.every(id => { trust.add(id, pub[id]!); return trust.verify(id, id, ed25519Signer(id, priv[id]).signer.sign(id)); })) {
+    problems.push({name: 'public.json', what: 'invalid', detail: 'does not match private.json'});
+  }
+  if (!problems.length) return {kind: 'complete'};
+  return {kind: 'damaged', problems, message: `The saved history in ${state} cannot be used: ${problems.map(describe).join('; ')}. Saved decisions may still be there. ` +
+    'Restore those files from a backup or fix their permissions before trying the same command again.'};
+}
+
+/** Stop before anything is written when the folder is damaged. */
+export function refuseDamaged(state: string, between?: (name: string) => void) {
+  let found = classifyState(state, between);
+  // The files are read one after another, so a first init running at the same time can look damaged. Look again before refusing.
+  for (let again = 0; found.kind === 'damaged' && again < 4; again++) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    found = classifyState(state);
+  }
+  if (found.kind === 'damaged') throw Error(found.message);
+  return found;
+}
+
+/** An error with code ENOENT, so an adapter that falls back on a missing file still works. */
+const notSaved = (message: string) => Object.assign(Error(message, {cause: Object.assign(Error('public.json does not exist'), {code: 'ENOENT'})}), {code: 'ENOENT'});
+
+/** Reads need a complete folder. An absent or unfinished one is refused with init advice for the project directory. */
+export function requireState(state: string, project: string) {
+  if (refuseDamaged(state).kind === 'complete') return;
+  throw notSaved('This checkout has no saved history here. Running mnmx init --goals starts new history and does not bring back earlier decisions; ' +
+    'run it in the project directory ' + resolve(project));
+}
+
+// Lose a race quietly: another init already put that piece in place.
+const ignoreTaken = (action: () => unknown) => { try { return action(); } catch (error) { if (!['EEXIST', 'ENOTEMPTY'].includes(codeOf(error) ?? '')) throw error; } };
+
+/**
+ * Make sure the identity exists: 'created' when this call completed it, 'found' when it was complete. A damaged folder is refused.
+ * A completable one is filled piece by piece, public.json last, so concurrent initializers converge and existing keys are kept.
+ * Follow-ups: .mnmx-init folders left by a stopped init are not cleaned up, file systems without hard links cannot complete a folder,
+ * and listing many loose refs has no measured cost yet.
+ */
+export function ensurePilot(directory: string, between?: (name: string) => void): 'created' | 'found' {
+  if (refuseDamaged(directory, between).kind === 'complete') return 'found';
+  const target = followLink(directory); // A live link is worked on through its target.
+  if (typeof target === 'string') directory = target;
   mkdirSync(dirname(directory), {recursive:true});
   const staging = mkdtempSync(join(dirname(directory), '.mnmx-init-'));
   try {
     const ready = join(staging,'ready');
     initPilot(ready);
-    try { renameSync(ready,directory); }
+    if (ignoreTaken(() => { renameSync(ready,directory); return true; })) return 'created';
+    ignoreTaken(() => renameSync(join(ready, 'audit.git'), join(directory, 'audit.git')));
+    const privateFile = join(directory, 'private.json');
+    ignoreTaken(() => linkSync(join(ready, 'private.json'), privateFile));
+    const keys = readKeys(privateFile, usablePrivateKey);
+    const next = join(ready, 'public.next');
+    writeFileSync(next, JSON.stringify(Object.fromEntries(pilotIds.map(id => [id, ed25519Signer(id, keys[id]).publicKey])), null, 2) + '\n', {flag:'wx', mode:0o600});
+    try { linkSync(next, join(directory, 'public.json')); return 'created'; }
     catch (error) {
-      if (!['EEXIST','ENOTEMPTY'].includes((error as NodeJS.ErrnoException).code ?? '') || !existsSync(join(directory,'public.json'))) throw error;
+      if (codeOf(error) === 'EEXIST') return 'found';
+      throw error;
     }
   } finally { rmSync(staging,{recursive:true,force:true}); }
 }
@@ -91,8 +232,11 @@ function identity(sha: string, run: string) {
 }
 
 function identities(state: string) {
+  // A writer runs only over a complete folder, so a claim or decision can never land anywhere else.
+  if (refuseDamaged(state).kind !== 'complete') throw notSaved(`There is no complete saved history in ${state}, so nothing was written. ` +
+    'Record into a folder made by mnmx pilot init.');
   const directory = join(state, 'audit.git');
-  const store = new GitStore(directory);
+  const store = new GitStore(directory, { exactRepository: true });
   const trust = publicTrust(join(state, 'public.json'));
   const keys = JSON.parse(readFileSync(join(state, 'private.json'), 'utf8'));
   const signer = (id: string) => {
@@ -159,8 +303,8 @@ function writer(state: string, id: PilotGoal, sha: string) {
 }
 
 function importCommit(directory: string, source: string, sha: string) {
-  git(directory, 'fetch', '--no-tags', '--no-write-fetch-head', '--', source, sha + ':refs/pilot/candidates/' + sha);
-  if (git(directory, 'cat-file', '-t', sha) !== 'commit') throw Error('Pilot subject must be a commit');
+  auditGit(directory, 'fetch', '--no-tags', '--no-write-fetch-head', '--', source, sha + ':refs/pilot/candidates/' + sha);
+  if (auditGit(directory, 'cat-file', '-t', sha) !== 'commit') throw Error('Pilot subject must be a commit');
 }
 
 export function localPilotState(directory: string) {
@@ -170,6 +314,7 @@ export function localPilotState(directory: string) {
 // Local rehearsal trusts the project's code. The CI recorder never invokes this runner.
 function testCommit(source: string, sha: string): Verdict {
   const work = mkdtempSync(join(tmpdir(), 'mnmx-candidate-'));
+  const env = repositoryEnv(), git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] }); // A hook's GIT_DIR must not reach init, fetch, checkout or the project's tests.
   try {
     git(work, 'init', '--quiet');
     git(work, 'fetch', '--no-tags', '--', source, sha);
@@ -180,7 +325,7 @@ function testCommit(source: string, sha: string): Verdict {
     if (!pkg.scripts?.test) return 'unknown';
     const npm = (args: string[]) => {
       const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
-        cwd: work, stdio: ['ignore', 2, 2], timeout: 300000,
+        cwd: work, env, stdio: ['ignore', 2, 2], timeout: 300000,
       });
       if (result.error || result.signal) return null;
       return result.status;
@@ -196,8 +341,9 @@ function testCommit(source: string, sha: string): Verdict {
 }
 
 export function localPilot(directory: string) {
-  const state = localPilotState(directory);
   const sha = firstCommit(directory, 'retry your starter command');
+  const state = localPilotState(directory);
+  requireState(state, directory);
   const pilot = writer(state, 'demo', sha);
   return { engine: pilot.engine, actor: pilot.actor, submission(id: string) {
     if (id !== 'demo') throw Error('The starter supplies goal demo');
@@ -209,7 +355,7 @@ export function localPilot(directory: string) {
 
 async function verifiedHistory(directory: string, publicFile: string, id: PilotGoal) {
   const trust = publicTrust(publicFile);
-  const store = new GitStore(directory);
+  const store = new GitStore(directory, { exactRepository: true });
   const rows = await store.records(id);
   const chain = verifyChain(rows, trust.verify);
   if (!chain.ok) throw Error('Invalid pilot record chain: ' + chain.reason);
@@ -224,7 +370,7 @@ async function replay(directory: string, publicFile: string, id: PilotGoal, sha:
   if (!record) throw Error('No pilot decision for ' + requestId);
   const resolution = resolveGoal(new GoalGraph(policy(id, sha)), id);
   if (record.lock !== resolution.lock) throw Error('Install the pilot policy version that produced this decision');
-  if (git(directory, 'rev-parse', '--verify', 'refs/pilot/candidates/' + sha + '^{commit}') !== sha) throw Error('Candidate ref mismatch');
+  if (auditGit(directory, 'rev-parse', '--verify', 'refs/pilot/candidates/' + sha + '^{commit}') !== sha) throw Error('Candidate ref mismatch');
   const evidence = await Promise.all(record.inputs.map(async ref => {
     const input = await store.input(ref);
     if (!input || input.attestedBy !== runnerId) throw Error('Missing or invalid pilot evidence ' + ref);

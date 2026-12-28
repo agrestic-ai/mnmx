@@ -6,7 +6,7 @@ import {engineCommands} from './cli-help.ts';
 import type {CommandResult} from './cli-json.ts';
 import {queueScope} from './claim.ts';
 import {goal} from './goal.ts';
-import {ensurePilot, firstCommit} from './pilot.ts';
+import {classifyState, ensurePilot, firstCommit, localPilotState, refuseDamaged} from './pilot.ts';
 import {createStarterFile, defaultCheck, loopConfig, projectSettings, queueGoal, queueState, validateHierarchyControls} from './project.ts';
 import {projectTree} from './project-tree.ts';
 
@@ -144,6 +144,10 @@ function createProject(directory: string, input: string, outcome: string, statem
   }
   firstCommit(parent, 'rerun mnmx project create');
   const path = childPath(parent, input);
+  const root = localPilotState(parent), found = classifyState(root); // Root damage is reported and a child carries on.
+  refuseDamaged(queueState(parent, root, relative(parent, path).split(sep).join('/') + '/'));
+  if (found.kind === 'damaged' && !found.problems.length) throw Error(found.message); // A link to nothing: no child folder can be made under it.
+  const warning = found.kind === 'damaged' ? {warning:found.message} : {};
   const controls = join(path, 'mnmx');
   const controlEntry = stat(controls);
   if (controlEntry && !controlEntry.isDirectory()) throw Error('Expected a project controls directory at ' + controls);
@@ -159,7 +163,7 @@ function createProject(directory: string, input: string, outcome: string, statem
     }
     if (readOptional(adapter) === undefined) publish(adapter, scaffold);
     ensurePilot(queueState(path));
-    return {...described, created:false};
+    return {...described, ...warning, created:false};
   }
 
   const goalsText = JSON.stringify([spec], null, 2) + '\n';
@@ -176,7 +180,7 @@ function createProject(directory: string, input: string, outcome: string, statem
   publish(adapter, scaffold);
   // A project becomes initialized only after all of its supporting files are ready.
   const created = publish(config, configText);
-  return {...describeProject(projectSettings(path)), created};
+  return {...describeProject(projectSettings(path)), ...warning, created};
 }
 
 export function projectCommand(args: string[], directory: string): CommandResult {
