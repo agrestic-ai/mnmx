@@ -1229,7 +1229,7 @@ test('GIT_TRACE output does not make a first init look damaged',()=>temporary(di
  const again=invoke(directory,['read','demo'],{...process.env,GIT_TRACE:'1'});assert.equal(again.status,0,again.stderr);
 }));
 
-test('a failed test copy names Git\'s own reason when the project is a depth-1 clone',()=>temporary(directory=>{
+test('a failed test copy gives the plain advice for check and submit when the project is a depth-1 clone',()=>temporary(directory=>{
  const original=join(directory,'original'),shallow=join(directory,'shallow');
  mkdirSync(original);project(original);
  assert.equal(invoke(original,['init']).status,0);commit(original);
@@ -1238,7 +1238,7 @@ test('a failed test copy names Git\'s own reason when the project is a depth-1 c
  for(const command of ['check','submit']){
   const result=invoke(shallow,[command,'demo']);
   assert.notEqual(result.status,0,result.stdout);
-  assert.match(errorText(result),/Failed to traverse parents|bad pack header/,command+': '+result.stderr);
+  assert.match(errorText(result),/only part of its history/,command+': '+result.stderr);
  }
 }));
 
@@ -1265,4 +1265,208 @@ test('claims go into the saved history even when GIT_REFERENCE_BACKEND names the
  const claim=invoke(root,['claim-next','project.queue'],env);assert.equal(claim.status,0,claim.stderr);
  assert.equal(git(root,'for-each-ref'),before,'the project refs are untouched');
  assert.match(git(join(root,'.git','mnmx-pilot','audit.git'),'for-each-ref'),/claim/);
+}));
+
+// A clone from a plain path copies files and hides the fault, so these use file:// the way a CI checkout does.
+function shallowSetup(directory: string){
+ const origin=join(directory,'origin');mkdirSync(origin);
+ const first=project(origin);writeFileSync(join(origin,'a.txt'),'a');const second=commit(origin);writeFileSync(join(origin,'b.txt'),'b');const third=commit(origin);
+ const state=join(directory,'pilot'),audit=join(state,'audit.git');
+ assert.equal(invoke(directory,['pilot','init',state]).status,0);
+ const earlier=invoke(directory,['pilot','record',state,origin,first,'run-1','pass']);assert.equal(earlier.status,0,earlier.stderr);
+ const clone=(depth:number)=>{const to=join(directory,'clone'+depth);git(directory,'clone','-q','--depth',String(depth),'file://'+origin,to);return to;};
+ const intact=(name:string)=>{
+  const mirror=join(directory,name+'.git');
+  git(directory,'clone','-q','--mirror','file://'+audit,mirror);
+  const replay=invoke(directory,['pilot','replay',mirror,join(state,'public.json'),'pilot.ci',first,'run-1']);
+  assert.equal(replay.status,0,replay.stderr);
+ };
+ return {origin,first,second,third,state,audit,clone,intact};
+}
+
+test('recording from a shallow clone is refused, saves nothing and keeps earlier decisions copyable',()=>temporary(directory=>{
+ const s=shallowSetup(directory);
+ const before=git(s.audit,'for-each-ref');
+ for(const depth of [1,2]){
+  const clone=s.clone(depth);
+  const result=invoke(directory,['pilot','record',s.state,clone,s.third,'run-shallow','pass']);
+  assert.notEqual(result.status,0,result.stdout);
+  assert.match(result.stderr,/only part of its history[\s\S]*nothing was recorded[\s\S]*git fetch --unshallow[\s\S]*fetch-depth: 0/);
+  assert.equal(git(s.audit,'for-each-ref'),before);
+  s.intact('mirror'+depth);
+ }
+ git(join(directory,'clone1'),'fetch','-q','--unshallow');
+ const fixed=invoke(directory,['pilot','record',s.state,join(directory,'clone1'),s.third,'run-shallow','pass']);
+ assert.equal(fixed.status,0,fixed.stderr);
+ s.intact('after');
+}));
+
+test('recording from a complete copy repairs a history an earlier version left without parents',()=>temporary(directory=>{
+ const s=shallowSetup(directory);
+ const shallow=s.clone(1);
+ const fourth=(()=>{writeFileSync(join(s.origin,'c.txt'),'c');return commit(s.origin);})();
+ for(const [name,target] of [['same',s.third],['later',fourth]] as const){
+  const state=join(directory,'pilot-'+name),audit=join(state,'audit.git');
+  assert.equal(invoke(directory,['pilot','init',state]).status,0);
+  // The old way: Git exits 0 and makes no ref, but leaves the commit object without its parents.
+  git(audit,'fetch','-q','--no-tags','file://'+shallow,s.third+':refs/pilot/candidates/'+s.third);
+  git(audit,'update-ref','refs/pilot/candidates/'+s.third,s.third);
+  assert.notEqual(spawnSync('git',['-C',audit,'rev-list','--quiet',s.third]).status,0,'the damage exists');
+  const result=invoke(directory,['pilot','record',state,s.origin,target,'run-fix','pass']);
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(spawnSync('git',['-C',audit,'rev-list','--quiet',target]).status,0);
+  git(directory,'clone','-q','--mirror','file://'+audit,join(directory,'fixed-'+name+'.git'));
+ }
+}));
+
+test('finishing a queue item in a shallow clone is refused, keeps the claim and works after unshallow',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  const s=shallowSetup(directory);
+  const {queueWriter}=await import('./pilot.ts');
+  const {queueScope}=await import('./index.ts');
+  const clone=s.clone(1);
+  const writer=queueWriter(clone,s.third,[],s.state);
+  const claim=await writer.engine.claimNext({goal:'project.queue',actor:writer.actor,why:'Review',items:[{id:'7',expects:'done'}]});
+  assert.equal(claim.status,'claimed');
+  const token=(claim as {token:string}).token;
+  const report=join(directory,'report.json');
+  writeFileSync(report,JSON.stringify({candidate:s.third,status:'implemented',item:{id:'7'}}));
+  assert.equal(queueScope('7'),(claim as {scope:string}).scope);
+  const evidence={report,status:'implemented',revision:s.third};
+  await assert.rejects(writer.finish(queueScope('7'),token,evidence),/only part of its history[\s\S]*git fetch --unshallow/);
+  git(clone,'fetch','-q','--unshallow');
+  const done=await writer.finish(queueScope('7'),token,evidence);
+  assert.equal(done.kind,'land');
+  s.intact('queue');
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('submit from a complete project repairs a saved history damaged with plain Git commands',()=>temporary(directory=>{
+ const origin=join(directory,'origin');mkdirSync(origin);project(origin);
+ assert.equal(invoke(origin,['init']).status,0);
+ writeFileSync(join(origin,'a.txt'),'a');const second=commit(origin);writeFileSync(join(origin,'package.json'),JSON.stringify({scripts:{test:'node -e 0'}}));const third=commit(origin);
+ const shallow=join(directory,'shallow');git(directory,'clone','-q','--depth','1','file://'+origin,shallow);
+ const audit=join(origin,'.git','mnmx-pilot','audit.git');
+ git(audit,'fetch','-q','--no-tags','file://'+shallow,third+':refs/pilot/candidates/'+third);
+ git(audit,'update-ref','refs/pilot/candidates/'+third,third);
+ assert.notEqual(spawnSync('git',['-C',audit,'rev-list','--quiet',third]).status,0,'the damage exists');
+ assert.ok(second);
+ const result=invoke(origin,['submit','demo']);assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.equal(spawnSync('git',['-C',audit,'rev-list','--quiet',third]).status,0);
+ git(directory,'clone','-q','--mirror','file://'+audit,join(directory,'mirror.git'));
+}));
+
+test('recording a merge of a branch that started at the missing parent repairs the saved history',()=>temporary(directory=>{
+ const s=shallowSetup(directory);
+ const shallow=s.clone(1);
+ const audit=s.audit;
+ git(audit,'fetch','-q','--no-tags','file://'+shallow,s.third+':refs/pilot/candidates/'+s.third);
+ git(audit,'update-ref','refs/pilot/candidates/'+s.third,s.third);
+ assert.notEqual(spawnSync('git',['-C',audit,'rev-list','--quiet',s.third]).status,0,'the damage exists');
+ const main=git(s.origin,'rev-parse','--abbrev-ref','HEAD');
+ git(s.origin,'checkout','-q','-b','side',s.second);
+ writeFileSync(join(s.origin,'side.txt'),'s');const side=commit(s.origin);
+ git(s.origin,'checkout','-q',main);
+ git(s.origin,'-c','user.name=Pilot test','-c','user.email=test@example.invalid','merge','-q','--no-ff','-m','merge side','side');
+ const merge=git(s.origin,'rev-parse','HEAD');
+ assert.ok(side);
+ const result=invoke(directory,['pilot','record',s.state,s.origin,merge,'run-merge','pass']);
+ assert.equal(result.status,0,result.stderr);
+ assert.equal(spawnSync('git',['-C',audit,'rev-list','--quiet',merge]).status,0);
+ git(directory,'clone','-q','--mirror','file://'+audit,join(directory,'merged.git'));
+}));
+
+test('submit from a complete project of a merge of a branch that started at the missing parent repairs the saved history',()=>temporary(directory=>{
+ const origin=join(directory,'origin');mkdirSync(origin);project(origin);
+ assert.equal(invoke(origin,['init']).status,0);
+ writeFileSync(join(origin,'a.txt'),'a');const second=commit(origin);writeFileSync(join(origin,'package.json'),JSON.stringify({scripts:{test:'node -e 0'}}));const third=commit(origin);
+ const shallow=join(directory,'shallow');git(directory,'clone','-q','--depth','1','file://'+origin,shallow);
+ const audit=join(origin,'.git','mnmx-pilot','audit.git');
+ git(audit,'fetch','-q','--no-tags','file://'+shallow,third+':refs/pilot/candidates/'+third);
+ git(audit,'update-ref','refs/pilot/candidates/'+third,third);
+ assert.notEqual(spawnSync('git',['-C',audit,'rev-list','--quiet',third]).status,0,'the damage exists');
+ const main=git(origin,'rev-parse','--abbrev-ref','HEAD');
+ git(origin,'checkout','-q','-b','side',second);
+ writeFileSync(join(origin,'side.txt'),'s');commit(origin);
+ git(origin,'checkout','-q',main);
+ git(origin,'-c','user.name=Pilot test','-c','user.email=test@example.invalid','merge','-q','--no-ff','-m','merge side','side');
+ const merge=git(origin,'rev-parse','HEAD');
+ const result=invoke(origin,['submit','demo']);assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.equal(spawnSync('git',['-C',audit,'rev-list','--quiet',merge]).status,0);
+ git(directory,'clone','-q','--mirror','file://'+audit,join(directory,'mirror.git'));
+}));
+
+test('a missing source still gives Git\'s own error and leaves the saved history unchanged',()=>temporary(directory=>{
+ const s=shallowSetup(directory);
+ const before=git(s.audit,'for-each-ref');
+ const result=invoke(directory,['pilot','record',s.state,join(directory,'missing'),s.third,'run-x','pass']);
+ assert.notEqual(result.status,0);
+ assert.match(errorText(result),/^git fetch failed: [\s\S]*does not appear to be a git repository/);
+ assert.equal(git(s.audit,'for-each-ref'),before);
+}));
+
+/** A linked worktree whose pre-commit hook runs the command in `folder`; returns what the hook printed and its exit code. */
+function hookRun(root: string,linked: string,folder: string,args: string[]){
+ const out=join(root,'..','hook-out.txt');
+ const script='#!/bin/sh\ncd "$HOOK_FOLDER" || exit 1\n"$HOOK_NODE" "$HOOK_CLI" "$@" >"$HOOK_OUT" 2>&1\necho "exit $?" >>"$HOOK_OUT"\n';
+ const hook=join(git(root,'rev-parse','--path-format=absolute','--git-common-dir'),'hooks','pre-commit');
+ mkdirSync(dirname(hook),{recursive:true});writeFileSync(hook,script.replace('"$@"',args.join(' ')),{mode:0o755});
+ execFileSync('git',['-C',linked,'-c','user.name=Hook test','-c','user.email=test@example.invalid','commit','--allow-empty','-qm','hooked'],{env:{...process.env,HOOK_FOLDER:folder,HOOK_NODE:process.execPath,HOOK_CLI:cli,HOOK_OUT:out}});
+ return readFileSync(out,'utf8');
+}
+function linkedChild(directory: string){
+ const root=join(directory,'original');mkdirSync(root);project(root);
+ assert.equal(invoke(root,['init']).status,0);commit(root);
+ const linked=join(directory,'linked');git(root,'worktree','add','-q','--detach',linked);
+ assert.equal(invoke(linked,['init','--goals']).status,0);
+ const created=invoke(linked,['project','create','kid','--outcome','kid','--statement','Kid works.']);assert.equal(created.status,0,created.stderr);
+ return {root,linked,child:join(linked,'kid')};
+}
+
+test('a pre-commit hook in a linked worktree claims in the child project, not the root project',()=>temporary(directory=>{
+ const {root,linked,child}=linkedChild(directory);
+ const first=invoke(child,['claim-next','project.queue']);assert.equal(first.status,0,first.stderr);
+ assert.equal(JSON.parse(first.stdout).status,'claimed');
+ const plain=invoke(child,['claim-next','project.queue']);
+ const rootBefore=git(join(root,'.git','mnmx-pilot','audit.git'),'for-each-ref');
+ const hooked=hookRun(root,linked,child,['claim-next','project.queue']);
+ assert.equal(hooked,plain.stdout+'exit '+plain.status+'\n');
+ assert.equal(git(join(root,'.git','mnmx-pilot','audit.git'),'for-each-ref'),rootBefore);
+ assert.doesNotMatch(rootBefore,/claim/);
+}));
+
+test('a child made with project create works in a pre-commit hook of a linked worktree',()=>temporary(directory=>{
+ const {root,linked,child}=linkedChild(directory);
+ const hooked=hookRun(root,linked,child,['project','show']);
+ assert.doesNotMatch(hooked,/strict ancestor/);
+ assert.match(hooked,/exit 0\n$/);
+}));
+
+test('a submodule\'s pre-commit hook that runs in the host folder keeps the submodule\'s own history',()=>temporary(directory=>{
+ const lib=join(directory,'lib');mkdirSync(lib);project(lib);
+ const host=join(directory,'host');mkdirSync(host);project(host);
+ execFileSync('git',['-C',host,'-c','protocol.file.allow=always','submodule','add','-q',lib,'lib']);
+ commit(host);assert.equal(invoke(host,['init']).status,0);
+ const sub=join(host,'lib'),subGit=git(sub,'rev-parse','--absolute-git-dir');
+ assert.equal(invoke(sub,['init']).status,0);commit(sub);
+ const hostAudit=join(host,'.git','mnmx-pilot','audit.git'),hostBefore=git(hostAudit,'for-each-ref');
+ const out=join(directory,'hook-out.txt');
+ writeFileSync(join(subGit,'hooks','pre-commit'),'#!/bin/sh\ncd "$HOOK_FOLDER" || exit 1\n"$HOOK_NODE" "$HOOK_CLI" claim-next project.queue >"$HOOK_OUT" 2>&1\necho "exit $?" >>"$HOOK_OUT"\n',{mode:0o755});
+ execFileSync('git',['-C',sub,'-c','user.name=Hook test','-c','user.email=test@example.invalid','commit','--allow-empty','-qm','hooked'],{env:{...process.env,HOOK_FOLDER:host,HOOK_NODE:process.execPath,HOOK_CLI:cli,HOOK_OUT:out}});
+ const hooked=readFileSync(out,'utf8');
+ assert.match(hooked,/"status": ?"claimed"[\s\S]*exit 0\n$/,hooked);
+ assert.match(git(join(subGit,'mnmx-pilot','audit.git'),'for-each-ref'),/claim/);
+ assert.equal(git(hostAudit,'for-each-ref'),hostBefore);
+}));
+
+test('GIT_DIR with GIT_WORK_TREE is used as before',()=>temporary(directory=>{
+ const home=join(directory,'home'),bare=join(directory,'dots.git');mkdirSync(home);
+ git(directory,'init','-q','--bare',bare);
+ const env={...process.env,GIT_DIR:bare,GIT_WORK_TREE:home};
+ execFileSync('git',['add','--all'],{env,cwd:home});
+ writeFileSync(join(home,'x'),'x');execFileSync('git',['add','x'],{env,cwd:home});
+ execFileSync('git',['-c','user.name=a','-c','user.email=a@b.invalid','commit','-qm','c'],{env,cwd:home});
+ const result=invoke(home,['init'],env);assert.equal(result.status,0,result.stderr);
+ assert.ok(existsSync(join(bare,'mnmx-pilot')),'saved history is in the named Git folder');
 }));

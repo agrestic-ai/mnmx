@@ -303,8 +303,27 @@ function writer(state: string, id: PilotGoal, sha: string) {
 }
 
 function importCommit(directory: string, source: string, sha: string) {
-  auditGit(directory, 'fetch', '--no-tags', '--no-write-fetch-head', '--', source, sha + ':refs/pilot/candidates/' + sha);
+  const ref = 'refs/pilot/candidates/' + sha;
+  const fetch = (...extra: string[]) => {
+    const run = auditSpawn(directory, ['fetch', '--no-tags', '--no-write-fetch-head', ...extra, '--', source, sha + ':' + ref]);
+    if (run.status !== 0) throw Object.assign(Error(`git fetch failed: ${run.error?.message ?? run.stderr.trim()}`), {stderr: run.stderr});
+    return run.stderr.trim();
+  };
+  const present = () => auditSpawn(directory, ['rev-parse', '--verify', '--quiet', ref]).stdout.trim() === sha;
+  // A history holding a commit without its parents makes the source leave those parents out, so the plain fetch can fail.
+  let reason: string;
+  try { reason = fetch(); } catch (first) { try { reason = fetch('--refetch'); } catch { throw first; } }
+  // Git exits 0 but saves nothing when the source is a shallow clone.
+  if (!present()) throw Error(/shallow/.test(reason)
+    ? 'This copy of the project has only part of its history, so nothing was recorded. Run git fetch --unshallow there, or in GitHub Actions set fetch-depth: 0 on the checkout step, then try again.'
+    : `Git did not bring in commit ${sha}, so nothing was recorded: ${reason}`);
   if (auditGit(directory, 'cat-file', '-t', sha) !== 'commit') throw Error('Pilot subject must be a commit');
+  // An earlier version could keep a commit whose parents are missing; fetch again to repair it.
+  const complete = () => auditSpawn(directory, ['rev-list', '--quiet', sha]).status === 0;
+  if (!complete()) {
+    fetch('--refetch');
+    if (!present() || !complete()) throw Error(`The saved history is missing parents of commit ${sha}, so nothing was recorded. Record it from a copy of the project with its full history.`);
+  }
 }
 
 export function localPilotState(directory: string) {
