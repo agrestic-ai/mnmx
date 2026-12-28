@@ -47,6 +47,10 @@ The [testbed registry](../testbed/registry.json) selects the built-in projects a
 
 Changes to the registry, goal bundles or eval data on main trigger a rebuild. Once the selection includes external sources, the publishing workflow also refreshes them every four hours. If a fetch or validation fails, the build stops before publishing and visitors keep the last successful catalog. Open explorer tabs check the published snapshot every five minutes while visible.
 
+Use a keyboard to check a release on a phone-sized screen and a desktop. Search for `static-route`, follow the `regexparam-parse` result and save its address. Back should return focus to that result with the filter intact. Reopen the saved address, append `&eval=regexparam-C01` and reload. The evaluation should be visible and focused. Use Shift+Tab to reach Skip to content. Activating it should preserve the address and open goal. The next Tab should reach All projects.
+
+When a catalog refresh replaces a focused result, goal or evaluation, keep focus on the same item if it still exists. If an item has disappeared, check that the reader can continue from the search box, the remaining goal or All projects.
+
 ## Cloudflare Pages
 
 The production project is `mnmx`, on the `main` branch. Its public deployment is [mnmx.pages.dev](https://mnmx.pages.dev). The custom hostnames `mnmx.ai` and `www.mnmx.ai` both target `mnmx.pages.dev` through proxied Cloudflare DNS records. Activation requires delegating the domain to Cloudflare at the registrar.

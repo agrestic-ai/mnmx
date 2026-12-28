@@ -8,11 +8,14 @@ function el(tag, text, cls) {
   if (cls) node.className = cls;
   return node;
 }
-function link(text, project, goal) {
-  const a = el("a", text);
+function routeHash(project, goal) {
   const route = new URLSearchParams({ project });
   if (goal) route.set("goal", goal);
-  a.href = "#" + route;
+  return "#" + route;
+}
+function link(text, project, goal) {
+  const a = el("a", text);
+  a.href = routeHash(project, goal);
   return a;
 }
 function projectSummary(project) {
@@ -184,17 +187,45 @@ function renderDetail(p, target, preserve) {
   article.append(el("p", stats.join(" · "), "evidence"));
 }
 
+function goalBox(id) {
+  return [...byId("project").querySelectorAll(".goal")].find(box => box.dataset.goal === id);
+}
+function evaluation(box, id) {
+  return id && [...box.querySelectorAll("[data-eval]")].find(item => item.dataset.eval === id);
+}
+function matchingLink(root, hash) {
+  return [...root.querySelectorAll("a")].find(a => a.hash === hash);
+}
 function focusGoal(id, evalId) {
-  const box = [...byId("project").querySelectorAll(".goal")].find(box => box.dataset.goal === id);
-  if (box) {
-    box.open = true;
-    const check = evalId && [...box.querySelectorAll("[data-eval]")].find(item => item.dataset.eval === evalId);
-    (check || box.querySelector("summary")).focus({ preventScroll: true });
-    (check || box).scrollIntoView({ block: "start" });
+  const box = goalBox(id);
+  if (!box) return false;
+  box.open = true;
+  const check = evaluation(box, evalId);
+  (check || box.querySelector("summary")).focus({ preventScroll: true });
+  (check || box).scrollIntoView({ block: "start" });
+  return true;
+}
+
+function restoreFocus(previous, key) {
+  const from = previous?.get("project"), goal = previous?.get("goal");
+  if (!key && from) {
+    // The index was rebuilt with the existing filter. A goal search can
+    // have several links to one project, so prefer the exact result.
+    const result = matchingLink(byId("projects"), routeHash(from, goal))
+      ?? matchingLink(byId("projects"), routeHash(from));
+    (result ?? byId("search")).focus();
+  } else if (key) {
+    const menu = byId("goal-menu");
+    const jump = from === key && goal && menu.open
+      ? matchingLink(menu, routeHash(key, goal))
+      : null;
+    (jump ?? document.querySelector(".back-link")).focus();
+  } else {
+    window.scrollTo(0, 0);
   }
 }
 
-function render(navigate = false, preserve = false) {
+function render({ navigate = false, preserve = false, previous } = {}) {
   const route = new URLSearchParams(location.hash.slice(1));
   const key = route.get("project"), target = route.get("goal");
   const p = bundled().find(p => p.key === key);
@@ -210,12 +241,31 @@ function render(navigate = false, preserve = false) {
     if (byId("project").dataset.project !== key) byId("goal-menu").open = !matchMedia("(max-width: 760px)").matches;
     renderDetail(p, target, preserve);
   }
-  if (navigate && target && p) focusGoal(target, route.get("eval"));
-  else if (navigate) window.scrollTo(0, 0);
+  if (!navigate) return;
+  if (target && p && focusGoal(target, route.get("eval"))) return;
+  restoreFocus(previous, key);
 }
 
 // The site publishes a complete curated snapshot. Refresh open tabs without
 // disturbing a reader's search or expanded goals when the snapshot changes.
+function refreshView() {
+  const active = document.activeElement;
+  const area = active.closest("#projects, #goal-nav, #project");
+  const goal = active.closest(".goal")?.dataset.goal;
+  const bounds = active.getBoundingClientRect();
+  render({ preserve: true });
+  if (!area || active.isConnected) return;
+
+  // Rebuilds replace the focused node. Match the same link or evaluation
+  // within its original goal even when the catalog has reordered the list.
+  const box = goal && goalBox(goal);
+  const scope = goal ? box : area;
+  const item = scope && (active.hash ? matchingLink(scope, active.hash) : evaluation(scope, active.dataset.eval));
+  const fallback = area.id === "projects" ? byId("search") : document.querySelector(".back-link");
+  const next = item || box?.querySelector("summary") || fallback;
+  next.focus({ preventScroll: bounds.bottom <= 0 || bounds.top >= innerHeight });
+}
+
 let refreshing = false;
 let lastCheck = Date.now();
 function refreshCatalog() {
@@ -228,13 +278,26 @@ function refreshCatalog() {
   script.onload = () => {
     script.remove();
     refreshing = false;
-    if (JSON.stringify(bundled()) !== before) render(false, true);
+    if (JSON.stringify(bundled()) !== before) refreshView();
   };
   script.onerror = () => { script.remove(); refreshing = false; };
   document.head.append(script);
 }
 byId("search").oninput = () => render();
-window.addEventListener("hashchange", () => render(true));
+// Restoring a scroll offset from a different set of open goals can put a
+// saved evaluation above the viewport. Use the selected item as the anchor.
+history.scrollRestoration = "manual";
+// The fragment already identifies the selected project, goal and evaluation.
+// Keep it and the current history entry when skipping the site navigation.
+document.querySelector(".skip").addEventListener("click", event => {
+  event.preventDefault();
+  byId("main").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
+window.addEventListener("hashchange", event => {
+  const previous = new URLSearchParams(new URL(event.oldURL).hash.slice(1));
+  render({ navigate: true, previous });
+});
 byId("detail-screen").addEventListener("click", event => {
   const anchor = event.target.closest("a");
   if (anchor && anchor.hash === location.hash) {
@@ -242,6 +305,6 @@ byId("detail-screen").addEventListener("click", event => {
     focusGoal(route.get("goal"), route.get("eval"));
   }
 });
-render(Boolean(new URLSearchParams(location.hash.slice(1)).get("goal")));
+render({ navigate: Boolean(new URLSearchParams(location.hash.slice(1)).get("goal")) });
 setInterval(refreshCatalog, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", refreshCatalog);
