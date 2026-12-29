@@ -54,7 +54,10 @@ function supervised(run, s, receipt) {
     return {...result,owner:'scheduler',action:'Continue this run at eligibility.',args:['loop','continue',run]};
   }
   if (s.status === 'blocked') {
-    if (s.candidateDigest && s.verification?.results?.length) return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:['recheck',run]};
+    const rejected = s.acceptance?.ran && s.acceptance.accepted === false;
+    if (s.candidateDigest && s.verification?.results?.length && !rejected) return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:['recheck',run]};
+    if (rejected) return {...result,owner:'scheduler',findings:s.acceptance.findings.map(f => f.problem),action:'The acceptance review rejected the candidate; recheck would repeat only the checks. Read the findings and link a retry within the original limits.',
+      args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};
     return {...result,owner:'scheduler',action:'Inspect the blocking reason and link a retry within the original limits.',
       args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};
   }

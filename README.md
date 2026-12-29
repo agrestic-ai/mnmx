@@ -109,7 +109,7 @@ Run `mnmx setup [DIRECTORY]` to have Astra inspect a project and create or revis
 its `AGENTS.md` for goal-driven development and harness use, preserving existing
 project conventions. It requires an authenticated Codex CLI; `--dry-run` previews
 the revision, and `--model` overrides the default `gpt-6.3-astra`.
-`init` creates a Git-backed local starter. `pilot init`, `pilot record` and
+`init` creates a Git-backed local starter. `pilot init`, `pilot record`, `pilot runs` and
 `pilot replay` operate the separate CI audit repository. See the [pilot guide](docs/pilot.md)
 and [CLI configuration](docs/cli.md).
 

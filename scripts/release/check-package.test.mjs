@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {caretAccepts, releaseVersionErrors} from './release-versions.mjs';
+import {caretAccepts, newestSection, releaseVersionErrors} from './release-versions.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const base = {engine: '0.2.0', harness: '0.6.0', harnessEngineRange: '^0.2.0'};
@@ -46,4 +46,23 @@ test('the real README, homepage and harness guide match the package versions', (
       'packages/harness/README.md': read('packages/harness/README.md')},
   });
   assert.deepEqual(errors, []);
+});
+
+test('only the newest changelog section is checked, since older sections name older files', () => {
+  const changelog = '# Changelog\n\n## v0.2.0\n\nFiles: mnmx-engine-0.2.0.tgz\n\n## v0.1.0\n\nFiles: mnmx-engine-0.1.0.tgz, releases/download/v0.1.0/x\n';
+  const section = newestSection(changelog);
+  assert.match(section, /0\.2\.0/);
+  assert.doesNotMatch(section, /0\.1\.0/);
+  assert.deepEqual(releaseVersionErrors({...base, texts: {changelog: section}}), []);
+  assert.equal(releaseVersionErrors({...base, texts: {changelog: newestSection(changelog.replace('## v0.2.0\n\nFiles: mnmx-engine-0.2.0', '## v0.2.0\n\nFiles: mnmx-engine-0.1.0'))}}).length, 1);
+  assert.equal(newestSection('no headings'), '');
+});
+
+test('the real changelog names the current files in its newest section', () => {
+  const section = newestSection(read('CHANGELOG.md'));
+  const engine = JSON.parse(read('package.json')).version;
+  assert.ok(section.includes(engine), `the newest changelog section names ${engine}`);
+  const harnessPackage = JSON.parse(read('packages/harness/package.json'));
+  assert.deepEqual(releaseVersionErrors({engine, harness: harnessPackage.version,
+    harnessEngineRange: harnessPackage.dependencies['@mnmx/engine'], texts: {'CHANGELOG.md': section}}), []);
 });

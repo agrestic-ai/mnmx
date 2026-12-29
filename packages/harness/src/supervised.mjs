@@ -11,7 +11,7 @@ import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {balanceInstruction, directionContext, directionInstruction, loadCritique} from './critique.mjs';
-import {acceptance, captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate} from './critique-contracts.mjs';
+import {acceptance, captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate, withPlanChecks} from './critique-contracts.mjs';
 import {ignoringRepository,snapshotProject} from './critique-project.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
 import {argv,execute} from './process.mjs';
@@ -94,7 +94,7 @@ function makeView(state, from = 'baseline', to = 'inspection', files = state.fil
 // The plan action being built: an accepted goal proposal, else the first planned action.
 const actionOf = s => s.decision?.proposalIndex != null ? s.plan.goalProposals[s.decision.proposalIndex] : s.plan.plan[0];
 
-const checkInstruction = 'An action may carry a check: {command:[argv...], expectBefore:"fail" (default) or "pass"}. The harness runs it in a fresh copy of the unchanged project and of the candidate, using only the placeholders {node}, {workspace} and {scratch}. It should fail before the change and pass after it; use expectBefore "pass" for a guard that must keep passing.';
+const checkInstruction = 'An action may carry a check: {command:[argv...], expectBefore:"fail" (default) or "pass"}. Send check: null for none; a null expectBefore means "fail". The harness runs it in a fresh copy of the unchanged project and of the candidate, using only the placeholders {node}, {workspace} and {scratch}. It should fail before the change and pass after it; use expectBefore "pass" for a guard that must keep passing.';
 
 function responseSchema(s) {
   const fields = s.stage === 'review' ? criterionFields(s.goals[s.reviews.length].acceptance,s.claimPlans)
@@ -197,7 +197,7 @@ function finish(s, status, reason) {
     baselineReplay:s.baselineReplay?.directory, checks:s.verification?.directory, acceptance, planChecks,
     observedLive:[], unresolved:[...s.reviews.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c => c.unverified ? [c.unverified] : [])),
       ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
-      ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
+      ...s.acceptance?.accepted === false ? s.acceptance.findings.map(f => f.problem) : [], ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
       ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
       ...(reason ? [reason] : []), ...(answered.length && !separate ? ['Review and build may have been answered by the same agent.'] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
   s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(acceptance && {acceptance}), ...(planChecks && {planChecks}), ...(s.landed && {landed:s.landed}),
@@ -380,7 +380,7 @@ async function respond(s, answer, by = 'session') {
   if (s.answers.includes(digest)) return ['ready','waiting','pending'].includes(s.status) ? admit(s) : handoff(s);
   if (s.status !== 'pending') throw Error('No open response for this run');
   if (Date.now() >= due(s)) return finish(s,'blocked','Elapsed time limit reached');
-  validate(responseSchema(s),answer);
+  validate(responseSchema(s),s.stage === 'plan' ? withPlanChecks(answer) : answer);
   const entry = s.stageUsage?.find(u => u.token === s.token);
   if (entry) entry.answeredBy ??= by;
   verify(join(s.run,'baseline'),s.files);
@@ -553,8 +553,12 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
     s.verdicts.push({candidateDigest:identity.digest,passed:check.passed,directory:check.directory,stage:'recheck',at:new Date().toISOString()});
     const patch = join(run,'candidate.patch');
     const changed = patchBetween(run,'baseline',basename(s.submitted),patch);
+    if (s.acceptanceReview && s.acceptance?.ran && s.acceptance.accepted === false) {
+      return finish(s,'blocked','The acceptance review rejected this candidate. Recheck repeats only the checks, not the review, so it cannot clear that rejection.');
+    }
     if (changed && check.passed && s.builderResponse?.verified) {
       s.patch = patch;
+      if (s.acceptanceReview && !s.acceptance) s.acceptance = {ran:false,reason:'No review of the candidate against the goal was run.'};
       return finish(s,'implemented');
     }
     return finish(s,check.passed ? 'verified' : 'blocked',check.passed ? 'Independent checks passed; implementation readiness or an edit is still missing' : 'Independent verification failed');

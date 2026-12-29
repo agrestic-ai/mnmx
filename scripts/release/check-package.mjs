@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {releaseVersionErrors} from './release-versions.mjs';
+import {newestSection, releaseVersionErrors} from './release-versions.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const harnessPackage = JSON.parse(read('packages/harness/package.json'));
@@ -10,7 +10,10 @@ const versionErrors = releaseVersionErrors({
   engine: JSON.parse(read('package.json')).version,
   harness: harnessPackage.version,
   harnessEngineRange: harnessPackage.dependencies['@mnmx/engine'],
-  texts: Object.fromEntries(['README.md', 'website/index.html', 'packages/harness/README.md'].map(path => [path, read(path)])),
+  texts: {
+    ...Object.fromEntries(['README.md', 'website/index.html', 'packages/harness/README.md'].map(path => [path, read(path)])),
+    'CHANGELOG.md (newest section)': newestSection(read('CHANGELOG.md')),
+  },
 });
 assert.deepEqual(versionErrors, [], `Release versions disagree:\n${versionErrors.join('\n')}`);
 

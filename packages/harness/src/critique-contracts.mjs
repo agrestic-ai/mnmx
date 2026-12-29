@@ -57,8 +57,19 @@ export function validateCapture(request) {
 }
 export function synthesis(ids, evidencePlan = false, acquire = false, planChecks = false) {
   const actions = list(object({action: text, goals: list({type: 'string', enum: ids}, 1),
-    rationale: text, verify: text, tradeoff: nullable, ...(planChecks && {check:object({command:list(text,1),expectBefore:{type:'string',enum:['fail','pass']}},['expectBefore'])}), ...(evidencePlan && {contract:text,claim:text,evidenceIds:list(text,1)})}, planChecks ? ['check'] : []));
+    rationale: text, verify: text, tradeoff: nullable, ...(planChecks && {check:{anyOf:[{type:'null'},object({command:list(text,1),expectBefore:{type:['string','null'],enum:['fail','pass',null]}})]}}), ...(evidencePlan && {contract:text,claim:text,evidenceIds:list(text,1)})}));
   return {summary: text, plan: actions, goalProposals: actions, ...(acquire && {acquire:{anyOf:[{type:'null'},captureRequest,missingWindow],description:captureInstruction}})};
+}
+
+// A plan answer may leave out an action's check or its expectBefore; null and absent both mean not given.
+// Returns a copy with the missing fields set to null, for validation against the handed-out schema.
+export function withPlanChecks(answer) {
+  const fill = action => {
+    if (!action || typeof action !== 'object' || Array.isArray(action)) return action;
+    const check = action.check;
+    return {...action, check: check && typeof check === 'object' && !Array.isArray(check) ? {...check, expectBefore: check.expectBefore ?? null} : check ?? null};
+  };
+  return {...answer, ...Array.isArray(answer.plan) && {plan: answer.plan.map(fill)}, ...Array.isArray(answer.goalProposals) && {goalProposals: answer.goalProposals.map(fill)}};
 }
 
 export function responseContract(requestHash, fields) {
@@ -67,6 +78,9 @@ export function responseContract(requestHash, fields) {
 
 export function validate(schema, value, at = 'response') {
   if (schema.anyOf) {
+    // An optional object keeps its own error message.
+    const others = schema.anyOf.filter(candidate => candidate.type !== 'null');
+    if (value !== null && others.length === 1 && others.length < schema.anyOf.length) return validate(others[0], value, at);
     for (const candidate of schema.anyOf) {
       try { validate(candidate, value, at); return; } catch { /* Try the next citation form. */ }
     }

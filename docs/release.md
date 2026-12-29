@@ -65,8 +65,9 @@ explicit builder and is separate from routine credential-free validation.
 
 ## Publish a GitHub release
 
-The README, the website and the harness guide link to the two release files, so
-the files must exist before `main` names them.
+The README, the website and the changelog link to the two release files, and
+the harness guide names them, so the files must exist before `main` names them.
+A published file is never replaced, because lockfiles hold its hash.
 
 1. From one commit, run `npm run build`, then `npm pack --ignore-scripts` and
    `npm pack ./packages/harness --ignore-scripts`. Both packages must come from
@@ -75,5 +76,6 @@ the files must exist before `main` names them.
    `mnmx-engine-X.Y.Z.tgz` and the harness tarball in the same step.
 3. Only then move `main` to the commit that names those files.
 
-`package:check` fails when an install link names a version other than the
+`package:check` reads the README, the website, the harness guide and the newest
+changelog section (older sections name older files). It fails when an install link names a version other than the
 package versions, or when the harness does not accept the engine version.

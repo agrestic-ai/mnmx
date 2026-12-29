@@ -912,3 +912,85 @@ test('supervised review isolates unverified criteria and replays the submitted t
   assert.deepEqual(review.criteria.third,answer.criteria.third);
   assert.equal(answer.criteria.first.evidence[0].quote,'unique text');
 });
+
+test('recheck keeps a rejected acceptance review blocked, and doctor does not advise it',async t=>{
+  const {config,project} = fixture(t,{acceptanceReview:true,maxRepairs:0});
+  const {review} = await toAcceptance(config);
+  const blocked = await respond(review,complaint);
+  assert.equal(blocked.status,'blocked');
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.notEqual(doctor.args?.[0],'recheck');
+  assert.match(JSON.stringify(doctor),/The output lost its label/);
+  const rechecked = await recheckSupervised(blocked.run);
+  assert.equal(rechecked.status,'blocked');
+  assert.match(rechecked.reason,/repeats only the checks, not the review/);
+  assert.ok(rechecked.report.unresolved.includes('The output lost its label'));
+  assert.equal(rechecked.report.implemented,null);
+  assert.equal(rechecked.report.apply,undefined);
+  await assert.rejects(supervisedCommand(['apply',blocked.run]),/Expected a finished run/);
+  assert.match(readFileSync(join(project,'src/app.mjs'),'utf8'),/gaps:1/);
+});
+
+test('a run that hit its session limit before the review becomes implemented on recheck and says no review ran',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,limits:{sessions:3}});
+  const stopped = await build(config,fixedApp);
+  assert.equal(stopped.status,'blocked');
+  assert.equal(state(stopped.run).acceptance,undefined);
+  const doctor = await supervisedCommand(['doctor','--run',stopped.run]);
+  assert.equal(doctor.args?.[0],'recheck');
+  const rechecked = await recheckSupervised(stopped.run);
+  assert.equal(rechecked.status,'implemented');
+  assert.equal(rechecked.report.acceptance.ran,false);
+  assert.ok(rechecked.report.unresolved.includes('No review of the candidate against the goal was run.'));
+});
+
+test('a profile without the acceptance review rechecks to implemented as before',async t=>{
+  const {config} = fixture(t);
+  const result = await build(config,fixedApp);
+  const rechecked = await recheckSupervised(result.run);
+  assert.equal(rechecked.status,'implemented');
+  assert.equal(rechecked.report.acceptance.reason,'The profile sets acceptanceReview to false.');
+});
+
+// Strict structured output refuses a schema with an optional property, so list every property missing from required.
+const optional = (schema,at = 'schema') => [
+  ...(schema.anyOf ?? []).flatMap((branch,i) => optional(branch,at+'|'+i)),
+  ...Object.entries(schema.properties ?? {}).flatMap(([key,field]) => [
+    ...(schema.required?.includes(key) ? [] : [at+'.'+key]), ...optional(field,at+'.'+key)]),
+  ...(schema.items ? optional(schema.items,at+'[]') : [])];
+const walk = response => assert.deepEqual(optional(response.responseSchema),[],response.stage);
+
+test('the handed-out goal decision schema has every property required',async t => {
+  const {config,project} = fixture(t,{goal:'goals.maintain',replayCases:[],candidate:{include:['src','goals.json','retained.json']}});
+  const defs = JSON.parse(readFileSync(join(project,'goals.json')));
+  defs.push({...defs[0],id:'goals.maintain',statement:'Keep goals current'});
+  writeFileSync(join(project,'goals.json'),JSON.stringify(defs));
+  const next = await respond(await startSupervised(config),finding);
+  const decision = await respond(next,{summary:'Revise',plan:[],goalProposals:[{...plan.plan[0],goals:['goals.maintain']}],acquire:null});
+  assert.equal(decision.stage,'goal-decision');
+  walk(decision);
+  assert.deepEqual(optional({type:'object',properties:{a:{type:'string'}},required:[]}),['schema.a'],'the walk finds an optional property');
+});
+
+test('every property of every handed-out stage schema is required, and a plan answer may leave its check out',async t => {
+  const goals = JSON.parse(readFileSync(join(fixture(t).project,'goals.json')));
+  const {config,project} = fixture(t,{acceptanceReview:true,maxRepairs:1,claimPlans:true});
+  writeFileSync(join(project,'goals.json'),JSON.stringify([{...goals[0],acceptance:{works:'It works'}}]));
+  const first = await startSupervised(config);
+  walk(first);
+  const criteria = {works:{demonstrated:null,unverified:'Unchecked',build:null,evidence:[]}};
+  const planning = await respond(first,{...finding,criteria,assessments:[]});
+  walk(planning);
+  const withoutCheck = await respond(planning,plan);
+  walk(withoutCheck);
+  assert.equal(withoutCheck.stage,'implementation');
+  writeFileSync(join(withoutCheck.workspace,'src/app.mjs'),fixedApp);
+  const reviewing = await respond(withoutCheck,done);
+  walk(reviewing);
+  const repairing = await respond(reviewing,complaint);
+  walk(repairing);
+  const answer = {...plan,plan:[{...plan.plan[0],check:{command:['{node}','-e','0']}}]};
+  assert.equal((await respond(await respond(await startSupervised(config),{...finding,criteria,assessments:[]}),answer)).stage,'implementation');
+  const nulled = {...plan,plan:[{...plan.plan[0],check:null}]};
+  assert.equal((await respond(await respond(await startSupervised(config),{...finding,criteria,assessments:[]}),nulled)).stage,'implementation');
+});

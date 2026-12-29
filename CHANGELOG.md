@@ -11,8 +11,8 @@ Engine 0.2.0 and harness 0.6.0.
 - `mnmx submit demo` says whether it recorded a decision (`"replayed": false`) or returned an earlier one (`"replayed": true`).
 - `mnmx init` and `mnmx project show` count tracked files with uncommitted edits in `pilot.pending.tracked`.
 - Saved history stays separate from your project when MNMX runs in a Git hook, a linked worktree or a clone. A check from a hook in a linked worktree no longer moves you off your branch.
-- Damaged history is never written to or replaced. The message names the problem.
-- A history that v0.1.0 damaged by recording from a shallow clone is repaired the next time you record a commit that follows it from a complete copy.
+- If key files or `audit.git` are missing or invalid, nothing is written. The message names the problem.
+- v0.1.0 could record from a shallow clone without saving the commit's history. Recording a later commit from a complete copy restores the missing parents. To replay the old decision itself, record the same commit and run again from a complete copy.
 
 ### Parallel loops
 
@@ -26,15 +26,21 @@ Engine 0.2.0 and harness 0.6.0.
 - `loop next-goal` shows which goal comes next. Each run carries forward what earlier runs left open.
 - A profile can name evidence commands, whose dated output reviewers can cite.
 - A driver that cannot launch, or whose answer is rejected, gets another attempt.
+- `limits.clock` can be `first-answer`, which starts the time limit when the first answer is accepted.
+- A quote that differs from its source only in spacing is accepted when its match is unique.
+- The harness exports `reviewRetries`, the function behind the advice on failed work.
 - `loop template` prints a blank answer for the open stage. `loop doctor` can test the driver (`--driver`) and run your checks (`--check`). `loop prune` deletes the large copies of old runs.
 
 ### Changed behavior
 
 - In a shallow clone, `pilot record`, `submit` and new `mnmx loop` work stop before saving anything or asking an agent. Run `git fetch --unshallow`, or set `fetch-depth: 0` on the GitHub Actions checkout step.
-- The review after the checks uses at least one more model session per supervised run. Set `"acceptanceReview": false` in the profile to leave it out.
+- The review after the checks uses at least one more model session per supervised run. If your profile sets `limits.sessions`, raise it by 1 + `maxRepairs`, or a run can end `blocked` before the review.
+- A handler used with `loop continue --driver`, or a script that answers stages, must answer the new `acceptance` stage with `requestHash`, `accepted`, `findings` and `unverified`. If yours does not, set `"acceptanceReview": false` in the profile. That leaves the review out.
+- A supervised run started on v0.1.0 finishes under its old rules, without the review.
 - If the profile's check also fails on the unchanged project, a supervised run ends `blocked` and names the command. It no longer spends repairs on it.
 - A supervised run without any check ends `implemented-unverified`. It used to end `implemented`.
 - Without a named goal, a supervised run takes the goal that has waited longest for a review.
+- Every result of `engine.submit` has the field `replayed`.
 
 ### Upgrade from v0.1.0
 
@@ -44,7 +50,7 @@ Install both files in one command, because harness 0.6.0 needs engine 0.2:
 npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-engine-0.2.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-harness-0.6.0.tgz
 ```
 
-Saved decisions, keys and queues from v0.1.0 keep working.
+If you use only the engine, install only the first file. Saved decisions, keys and queues from v0.1.0 keep working.
 
 ## v0.1.0
 

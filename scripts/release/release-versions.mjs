@@ -37,3 +37,10 @@ export function releaseVersionErrors({engine, harness, harnessEngineRange, texts
   }
   return errors;
 }
+
+/** The newest section of a changelog: from the first "## " heading to the next one. Older sections name older files. */
+export function newestSection(changelog) {
+  const headings = [...changelog.matchAll(/^## .*$/gm)];
+  if (!headings.length) return '';
+  return changelog.slice(headings[0].index, headings[1]?.index ?? changelog.length);
+}

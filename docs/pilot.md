@@ -25,6 +25,8 @@ In the generated starter, `mnmx read demo` keeps the newest decision for the who
 
 ## Recover a decision on a separate checkout
 
+From here the steps use plain `mnmx`. It must be on your `PATH`, or run each command as `npx --no-install mnmx`.
+
 Use the same packed CLI version as the writer. Give the reader a read-only URL or path to `audit.git` and an independently trusted copy of `public.json`. Keep `private.json` on the writer. Back up the bare repository with **all refs**, the public keys and the exact CLI package used for the pilot. Back up the private keys separately for writer recovery.
 
 ```sh
