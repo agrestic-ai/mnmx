@@ -1621,3 +1621,78 @@ test('doctor treats a v0.2.0 check that the run time limit stopped as no result,
     if (!blamed) assert.deepEqual(doctor.args,['recheck',blocked.run]);
   }
 });
+
+// Passes only on a changed app, as a check for a missing feature does.
+const wantsChange = nodeCheck("process.exit(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:1')?1:0)");
+
+test('a failed replay case goes to repair when the project check passed on the candidate',async t=>{
+  const {config} = fixture(t,{maxRepairs:1,loopCheck:wantsChange});
+  const repair = await buildAs(config,'console.log(JSON.stringify({gaps:2}))',done);
+  assert.equal(repair.stage,'repair');
+  assert.equal(state(repair.run).baselineCheck,undefined);
+});
+
+test('doctor does not blame a project check that passed on the candidate in a run saved by v0.2.0',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,loopCheck:wantsChange});
+  const blocked = await buildAs(config,'console.log(JSON.stringify({gaps:2}))',done);
+  const saved = state(blocked.run);
+  assert.deepEqual(saved.verification.results.map(r => r.passed),[true,false]);
+  saved.baselineCheck = {passed:false,reason:'The check fails on the unchanged project (exit 1), so it cannot judge a candidate. Evidence: '+blocked.run};
+  writeFileSync(join(blocked.run,'state.json'),JSON.stringify(saved));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.doesNotMatch(doctor.action,/also fails on the unchanged project/);
+  assert.deepEqual(doctor.args,['recheck',blocked.run]);
+});
+
+test('an interrupted project check starts no replay case, and doctor names the interruption and the missing review',async t=>{
+  const marker = stoppedMarker(t), log = marker+'.log';
+  const record = body => nodeCheck(`const fs=require('fs');const up=fs.existsSync(${JSON.stringify(marker)});${body}`);
+  const {config} = fixture(t,{maxRepairs:1,acceptanceReview:true,
+    loopCheck:record("if(!up){process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)}"),
+    replayCases:[{id:'gaps',input:'retained.json',command:record(`fs.appendFileSync(${JSON.stringify(log)},'case ');console.log(JSON.stringify({gaps:4}))`),assert:{gaps:4}}]});
+  const first = await startSupervised(config);
+  const stage = await respond(await respond(first,finding),plan);
+  writeFileSync(join(stage.workspace,'src/app.mjs'),fixedApp);
+  rmSync(log,{force:true});
+  const blocked = await respond(stage,done);
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.reason,'The check on the candidate was interrupted.');
+  assert.equal(existsSync(log),false,'no replay case ran');
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.match(doctor.action,/interrupted/);
+  assert.doesNotMatch(doctor.action,/failed/);
+  assert.match(doctor.action,/without an acceptance review/);
+  // The recheck itself can be interrupted too, and says so.
+  const again = await recheckSupervised(blocked.run);
+  assert.equal(again.status,'blocked');
+  assert.equal(again.reason,'The check on the candidate was interrupted.');
+  writeFileSync(marker,'');
+  const finished = await recheckSupervised(blocked.run);
+  assert.equal(finished.status,'implemented');
+  assert.equal(state(blocked.run).acceptance.ran,false);
+});
+
+test('doctor reads two more v0.2.0 results as no result: a check that never started and an interrupted plan check',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:nodeCheck('process.exit(1)')});
+  const blocked = await buildAs(config,fixedApp,done);
+  const saved = state(blocked.run), advice = async () => (await supervisedCommand(['doctor','--run',blocked.run])).action;
+  assert.match(await advice(),/also fails on the unchanged project/);
+  const evidence = /Evidence: (.+)$/.exec(saved.baselineCheck.reason)[1], result = join(evidence,'..','result.json');
+  saved.baselineCheck.reason = saved.baselineCheck.reason.replace('(exit 1)','(exit unknown)');
+  writeFileSync(join(blocked.run,'state.json'),JSON.stringify(saved));
+  assert.match(await advice(),/also fails on the unchanged project/);
+  rmSync(join(evidence,'exit.json'));
+  const row = JSON.parse(readFileSync(result));
+  row.results[0].error = 'Elapsed time limit reached';
+  chmodSync(result,0o644);
+  writeFileSync(result,JSON.stringify(row));
+  assert.doesNotMatch(await advice(),/also fails on the unchanged project/);
+
+  const planned = await build2(fixture(t,{maxRepairs:0}).config,planWith(nodeCheck('process.exit(1)')));
+  const old = state(planned.run), doctor = async () => (await supervisedCommand(['doctor','--run',planned.run]));
+  assert.match((await doctor()).action,/plan check failed/);
+  old.planChecks[0].after.exit = 'interrupted';
+  writeFileSync(join(planned.run,'state.json'),JSON.stringify(old));
+  assert.match((await doctor()).action,/plan check was interrupted/);
+  assert.deepEqual((await doctor()).args,['recheck',planned.run]);
+});

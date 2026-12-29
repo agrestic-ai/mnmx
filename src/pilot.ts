@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join, resolve, sep } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
 import { repositoryEnv } from './store/gitenv.ts';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
@@ -366,28 +366,38 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     if (!existsSync(manifest)) return 'unknown';
     const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
     if (!pkg.scripts?.test) return 'unknown';
-    // A shell started through npm or npx puts that project's node_modules/.bin on PATH, and
-    // NODE_PATH can name packages from there. Drop every such folder, by its written or real path.
-    const isToolFolder = (dir: string) => [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
-    const removed = (env.PATH ?? '').split(delimiter).filter(dir => dir && isToolFolder(dir));
-    if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !isToolFolder(dir)).join(delimiter);
-    // npx -p node@24 puts that Node in a node_modules/.bin. Keep the Node that runs mnmx when such a folder held one.
-    // A Node from the calling project's own node_modules is not kept, because the commit may not declare it.
+    // A shell started through npm or npx puts that project's node_modules/.bin on PATH, and NODE_PATH can name packages from there.
+    // Drop every such folder, by its written or real path. The project's own node_modules can link to a folder with any name.
     const own = new Set([process.cwd(), project].flatMap(dir => [...packageBins(toolDirectory(dir))].map(toolDirectory)));
+    const isToolFolder = (dir: string) => own.has(toolDirectory(dir)) || [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
+    const dropped = (env.PATH ?? '').split(delimiter).filter(dir => dir && isToolFolder(dir));
+    if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !isToolFolder(dir)).join(delimiter);
+    // npx -p node@24 puts that Node in a node_modules/.bin. Keep the chosen Node: the one that runs mnmx, or the first one on PATH
+    // from another folder when the project's own Node runs mnmx. The project's own Node is not kept, because the commit may not declare it.
     const nodeFile = process.platform === 'win32' ? 'node.exe' : 'node';
-    const foreignNode = removed.some(dir => existsSync(join(dir, nodeFile)) && !own.has(toolDirectory(dir)));
-    const running = dirname(toolDirectory(process.execPath)), ownNode = [...own].some(bin => running.startsWith(dirname(bin) + sep));
-    if (foreignNode && !ownNode && !isToolFolder(running)) env.PATH = [running, env.PATH].filter(Boolean).join(delimiter);
-    delete env.NODE_PATH;
+    const foreign = dropped.find(dir => existsSync(join(dir, nodeFile)) && !own.has(toolDirectory(dir)));
+    const ownFolder = (dir: string) => [...own].some(bin => dir.startsWith(dirname(bin) + sep));
+    const running = dirname(toolDirectory(process.execPath));
+    const chosen = foreign && (ownFolder(running) ? dirname(toolDirectory(join(foreign, nodeFile))) : running);
+    if (chosen && !ownFolder(chosen) && !isToolFolder(chosen)) env.PATH = [chosen, env.PATH].filter(Boolean).join(delimiter);
+    const removed = [...new Set(dropped)].filter(dir => existsSync(dir));
+    // A relative NODE_PATH entry inside the checkout is part of the commit.
+    const nodePath = (env.NODE_PATH ?? '').split(delimiter).filter(Boolean);
+    const inside = nodePath.filter(dir => !isAbsolute(dir) && normalize(dir).split(sep)[0] !== '..'), outside = nodePath.filter(dir => !inside.includes(dir));
+    if (inside.length) env.NODE_PATH = inside.join(delimiter);
+    else delete env.NODE_PATH;
+    const leftOut = [removed.length && `PATH (${removed.join(', ')})`, outside.length && `NODE_PATH (${outside.join(', ')})`].filter(Boolean).join(' and ');
     const limit = 300000;
     const npm = (args: string[]) => {
       // npm adds ancestor bins after reading PATH, even for a fresh checkout.
       // Node also loads packages from any parent node_modules, with or without a .bin in it.
       for (let dir = dirname(realpathSync(work)); ; dir = dirname(dir)) {
         const found = join(dir, 'node_modules');
-        if (existsSync(found)) {
+        // A folder that holds only a cache such as .cache cannot change the test.
+        if (existsSync(found) && readdirSync(found).some(name => name === '.bin' || !name.startsWith('.'))) {
           const setting = process.platform === 'win32' ? 'TEMP' : 'TMPDIR', bin = join(found, '.bin');
-          throw Error(`npm could use tools or packages from outside the temporary checkout (found ${existsSync(bin) ? bin : found}). Set ${setting} to a folder outside npm projects and try again.`);
+          throw Error(`npm could use tools or packages from outside the temporary checkout (found ${existsSync(bin) ? bin : found}). ${dir === dirname(dir)
+            ? 'It lies above every temporary folder. Move it, or run this where it does not exist.' : `Set ${setting} to a folder outside npm projects and try again.`}`);
         }
         if (dir === dirname(dir)) break;
       }
@@ -398,7 +408,7 @@ function testCommit(source: string, sha: string, project: string): Verdict {
       if ((result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') console.error(`npm ${args[0]} was stopped after ${limit / 1000} seconds.`);
       else if (result.error) console.error(`npm could not be started: ${result.error.message}.${removed.length ? ` The tool folders removed from PATH (${removed.join(', ')}) may have held npm.` : ''}`);
       if (result.error || result.signal) return null;
-      if (result.status && removed.length) console.error(`npm ${args[0]} failed. These folders were removed from PATH (${removed.join(', ')}). If the test needs a tool from one of them, add that tool to the project's devDependencies.`);
+      if (result.status && leftOut) console.error(`npm ${args[0]} failed. These folders were removed from ${leftOut}. If the test needs a tool or package from one of them, add it to the project's devDependencies.`);
       return result.status;
     };
     if (existsSync(join(work, 'package-lock.json')) || existsSync(join(work, 'npm-shrinkwrap.json'))) {

@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {hostname} from 'node:os';
 import {captureWindowPlan,planDirectory} from './capture-recovery.mjs';
+import {interruptedBy} from './candidate.mjs';
 import {alive, read} from './storage.mjs';
 
 function optional(path) {
@@ -30,6 +31,9 @@ export function driverAttempts(stages, token) {
 function noResult(s) {
   const reason = s.baselineCheck.reason ?? '';
   if (/\(exit (interrupted|aborted)\)/.test(reason)) return true;
+  // v0.2.0 also saved a check that the deadline kept from starting. Its folder has no exit.json.
+  const unstarted = /\(exit unknown\)[^]*Evidence: (.+)$/.exec(reason)?.[1];
+  if (unstarted && !existsSync(join(unstarted,'exit.json')) && optional(join(unstarted,'..','result.json'))?.results?.[0]?.error === 'Elapsed time limit reached') return true;
   const evidence = /\(exit timeout\)[^]*Evidence: (.+)$/.exec(reason)?.[1];
   const finished = evidence && optional(join(evidence,'exit.json'))?.finished;
   return Boolean(finished) && s.deadline != null && Date.parse(finished) >= s.deadline;
@@ -76,9 +80,11 @@ function supervised(run, s, receipt) {
     const recheck = ['recheck',run];
     const envRecheck = {action:'Recheck with changed settings.',args:['recheck',run,'--env','<env-file>']};
     if (!rejected && s.verification?.passed && s.planChecks?.some(c => ['failed','cut-off'].includes(c.status))) {
-      const failed = s.planChecks.some(c => c.status === 'failed');
+      // v0.2.0 saved an interrupted plan check as failed.
+      const stoppedAfter = c => c.after?.interrupted || ['interrupted','aborted'].includes(c.after?.exit);
+      const failed = s.planChecks.some(c => c.status === 'failed' && !stoppedAfter(c));
       const canRecheck = s.verification.results?.length > 0;
-      const interrupted = s.planChecks.some(c => c.after?.interrupted || c.before?.interrupted);
+      const interrupted = s.planChecks.some(c => stoppedAfter(c) || c.before?.interrupted);
       const what = failed ? 'The plan check failed on the candidate' : interrupted ? 'The plan check was interrupted, so it gave no result' : 'The plan check was stopped by the time limit';
       if (!canFinish) return {...result,owner:'scheduler',action:what+', but '+why,args:retry};
       const noReview = s.acceptanceReview && !s.acceptance?.ran ? ' The run then finishes without an acceptance review.' : '';
@@ -96,9 +102,15 @@ function supervised(run, s, receipt) {
       return {...result,owner:'scheduler',action:'The checks passed, but '+why,args:retry};
     }
     if (s.candidateDigest && s.verification?.results?.length && !rejected) {
-      if (s.baselineCheck?.passed === false && !noResult(s)) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};
-      if (!canFinish) return {...result,owner:'scheduler',action:'Inspect the failed checks. Also '+why,args:retry};
-      return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:recheck,alternatives:[linked]};
+      // The profile is to blame only when the project's own check gave a real failure on the candidate too.
+      const own = s.verification.results.find(row => row.id === 'verification');
+      const ownFailed = own && !own.passed && !interruptedBy(own.error) && own.error !== 'Elapsed time limit reached';
+      const stopped = s.verification.results.some(row => interruptedBy(row.error)) || s.reason === 'The check on the unchanged project was interrupted.' || /\(exit (interrupted|aborted)\)/.test(s.baselineCheck?.reason ?? '');
+      const what = stopped ? 'A check was interrupted, so it gave no result.' : 'Inspect the failed checks';
+      const noReview = s.acceptanceReview && !s.acceptance?.ran ? ' If the checks pass, the run finishes without an acceptance review.' : '';
+      if (ownFailed && s.baselineCheck?.passed === false && !noResult(s)) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};
+      if (!canFinish) return {...result,owner:'scheduler',action:what+(stopped ? ' ' : '. ')+'Also '+why,args:retry};
+      return {...result,owner:'project verifier',action:what+(stopped ? ' A recheck runs the checks again.' : ' before rechecking the sealed candidate.')+noReview,args:recheck,alternatives:[linked]};
     }
     if (rejected) return {...result,owner:'scheduler',findings:s.acceptance.findings.map(f => f.problem),action:'The acceptance review rejected the candidate; recheck would repeat only the checks. Read the findings and link a retry within the original limits.',
       args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};

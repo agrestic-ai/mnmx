@@ -9,27 +9,41 @@ Engine 0.2.1 and harness 0.6.1.
 `mnmx check demo` and `mnmx submit demo` run a commit's own `npm test`. These cases gave a wrong or unclear result:
 
 - A bad commit could pass with a tool or package that it does not have, from another project's `node_modules/.bin` on `PATH`, from `NODE_PATH`, or from a `node_modules` folder above the temporary folder. The first two are now left out of the test. The third stops the check, and the message names the folder.
-- When a test fails after tool folders were left out, the message names them. If the test needs one of those tools, add it to the project's `devDependencies`.
+- When a test fails after folders were left out, the message names them. If the test needs something from one of them, add it to the project's `devDependencies`. A relative `NODE_PATH` entry inside the project, such as `src`, still works.
 - When npm cannot start, or a test reaches the five-minute limit, the message says so.
 
-If you choose Node with `npx -p node@24`, the commit is still tested with that Node.
+If you choose Node with `npx -p node@24`, the commit is still tested with that Node. An npm chosen that way is not used.
 
 ### Interrupted checks in supervised loops
 
-- If you interrupt a check, the run ends `blocked` and keeps the change as it was. It starts no repair and no review. An interrupted plan check used to count as a result, and could even be recorded as `confirmed`.
+- If you interrupt a check, the run ends `blocked` and keeps the change as it was. It starts no other check, no repair and no review. An interrupted plan check used to count as a result, and could even be recorded as `confirmed`.
 - A check on the unchanged project that ran out of the run's time is no longer saved as a failure of your profile.
-- `loop doctor --check` reports a check that did not finish as not ready.
+- When a check does not finish, `loop doctor --check` says so. It used to call it a problem in your profile.
+
+### Failed replay cases
+
+- When a replay case failed and the project's own check passed, a run could stop and blame that check, because it failed on the unchanged project. The builder now gets the failed case to repair.
 
 ### Advice from `loop doctor`
 
-- It suggests a recheck only when a recheck can finish the run. Otherwise it gives the command for a linked retry.
+- It no longer suggests a recheck when the builder did not confirm the change or nothing changed. When a check failed, it also gives the command for a linked retry.
+- It says when a recheck would finish the run without an acceptance review.
 - While another process works on the run, it says to wait and suggests nothing else.
-- A recheck with other `--env` or `--scratch-env` settings no longer repeats a result from the old settings.
 
 ### Parallel loops
 
 - A turn that changes more than a megabyte of file paths no longer ends `blocked` with `E2BIG`.
 - A loop started from a Git hook also stops when a relative `GIT_DIR` with an absolute `GIT_WORK_TREE` redirects Git, and ignores the hook's pathspec settings.
+
+### Upgrade
+
+Install both files in one command:
+
+```sh
+npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-engine-0.2.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-harness-0.6.1.tgz
+```
+
+If you use only the engine, install only the first file. Saved decisions, keys, queues and runs from v0.2.0 keep working.
 
 ## v0.2.0
 

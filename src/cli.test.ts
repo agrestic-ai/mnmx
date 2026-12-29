@@ -483,6 +483,53 @@ test('starter says which folders it removed from the path when the test fails, a
  });
 }));
 
+test('starter drops the project tool folder when node_modules links to a folder with another name',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'.gitignore'),'node_modules\n');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'mnmx-shared-check'}}));
+ commit(directory);
+ temporary(shared=>{
+  const bin=join(shared,'packages','.bin');
+  mkdirSync(bin,{recursive:true});
+  writeFileSync(join(bin,'mnmx-shared-check'),'#!/bin/sh\nexit 0\n',{mode:0o755});
+  symlinkSync(join(shared,'packages'),join(directory,'node_modules'));
+  assert.equal(invoke(directory,['init']).status,0);
+  const check=invoke(directory,['check','demo'],{...process.env,PATH:[realpathSync(bin),process.env.PATH].join(delimiter)});
+  assert.equal(JSON.parse(check.stdout).verdict,'fail',check.stderr);
+ });
+}));
+
+test('starter keeps a NODE_PATH entry inside the project and names one outside it',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ mkdirSync(join(directory,'src'));
+ writeFileSync(join(directory,'src','mnmx-local.js'),'module.exports=1');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "require(\'mnmx-local\')"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const inside=invoke(directory,['check','demo'],{...process.env,NODE_PATH:'src'});
+ assert.equal(JSON.parse(inside.stdout).verdict,'pass',inside.stderr);
+ for(const outside of [join(directory,'src'),join('..',basename(directory),'src')]){
+  const check=invoke(directory,['check','demo'],{...process.env,NODE_PATH:outside});
+  assert.equal(JSON.parse(check.stdout).verdict,'fail',check.stderr);
+  assert.ok(check.stderr.includes(`NODE_PATH (${outside})`),check.stderr);
+ }
+}));
+
+test('starter runs below a parent folder whose node_modules holds only a cache',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const temp=join(other,'scratch');
+  mkdirSync(join(other,'node_modules','.cache'),{recursive:true});
+  mkdirSync(temp);
+  const check=invoke(directory,['check','demo'],{...process.env,TMPDIR:temp,TEMP:temp});
+  assert.equal(check.status,0,check.stderr);
+  assert.equal(JSON.parse(check.stdout).verdict,'pass');
+ });
+}));
+
 test('starter refuses a temporary checkout that would restore an old test tool',()=>temporary(directory=>{
  git(directory,'init','-q');
  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'mnmx-temp-check'}}));

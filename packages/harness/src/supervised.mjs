@@ -13,7 +13,7 @@ import {fileURLToPath} from 'node:url';
 import {balanceInstruction, directionContext, directionInstruction, loadCritique} from './critique.mjs';
 import {acceptance, captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate, withPlanChecks} from './critique-contracts.mjs';
 import {ignoringRepository,snapshotProject} from './critique-project.mjs';
-import {candidateOptions, inspectCases, patchBetween, verifyCopy} from './candidate.mjs';
+import {candidateOptions, inspectCases, patchBetween, verifyCopy,interruptedBy} from './candidate.mjs';
 import {argv,execute} from './process.mjs';
 import {correctedWindow,recoverCaptureWindow} from './capture-recovery.mjs';
 import {diagnoseRun,driverAttempts,runningDriver} from './run-doctor.mjs';
@@ -145,9 +145,6 @@ function applyCommand(project, patch) {
   const argv = ['git',...args];
   return {argv, command:argv.map(a => /^[\w@%+=:,.\/-]+$/.test(a) ? a : "'"+a.replace(/'/g,"'\\''")+"'").join(' ')};
 }
-
-// An interruption (SIGINT, SIGTERM or an abort request) says nothing about a check, so it is no result.
-const interruptedBy = error => error === 'Run aborted' || /^Process failed: (interrupted|aborted);/.test(error);
 
 // Run the project check on the unchanged baseline once per run, so a check that cannot run is not blamed on the candidate.
 // An interrupted check, or one the run's time limit stopped, is no result: nothing is saved.
@@ -547,7 +544,7 @@ async function respond(s, answer, by = 'session') {
   s.planChecks = changed && s.verification.passed ? await runPlanCheck(s,submitted) : [];
   const planFailed = s.planChecks.filter(c => c.status === 'failed');
   // An interruption says nothing about the candidate, so it is not repaired and the candidate is kept.
-  if (s.verification.results.some(row => interruptedBy(row.error ?? ''))) return finish(s,'blocked','The check on the candidate was interrupted.');
+  if (s.verification.results.some(row => interruptedBy(row.error))) return finish(s,'blocked','The check on the candidate was interrupted.');
   if (s.planChecks.some(c => c.status === 'cut-off')) return finish(s,'blocked',cutOffReason(s.planChecks));
   if (changed && answer.verified && s.verification.passed && !planFailed.length && Date.now() < due(s)) {
     if (s.acceptanceReview) {
@@ -558,7 +555,8 @@ async function respond(s, answer, by = 'session') {
     s.patch = patch;
     return finish(s,s.verification.results.length ? 'implemented' : 'implemented-unverified');
   }
-  if (!s.verification.passed && Date.now() < due(s)) {
+  // Only the project's own check is compared with the unchanged project. When a replay case failed, that check may rightly fail there.
+  if (s.verification.results.some(row => row.id === 'verification' && !row.passed) && Date.now() < due(s)) {
     const unchanged = await checkBaseline(s);
     if (unchanged?.interrupted) return finish(s,'blocked','The check on the unchanged project was interrupted.');
     if (unchanged && !unchanged.passed) return finish(s,'blocked',unchanged.reason);
@@ -619,6 +617,7 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
       if (s.acceptanceReview && !s.acceptance) s.acceptance = {ran:false,reason:'No review of the candidate against the goal was run.'};
       return finish(s,'implemented');
     }
+    if (check.results.some(row => interruptedBy(row.error))) return finish(s,'blocked','The check on the candidate was interrupted.');
     return finish(s,check.passed ? 'verified' : 'blocked',check.passed ? 'Independent checks passed; implementation readiness or an edit is still missing' : 'Independent verification failed');
   } finally { release(); }
 }

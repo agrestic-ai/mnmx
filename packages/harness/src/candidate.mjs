@@ -37,6 +37,9 @@ export function patchBetween(run, before, after, path) {
 }
 
 // baseline true: replay cases only. baseline 'loop': the project check only, on an unchanged copy.
+// An interruption (SIGINT, SIGTERM or an abort request) says nothing about a check, so it is no result.
+export const interruptedBy = error => error === 'Run aborted' || /^Process failed: (interrupted|aborted);/.test(error ?? '');
+
 export async function verifyCopy(config, source, parent, baseline, deadline) {
   const dir = mkdtempSync(join(parent, baseline ? 'baseline-check-' : 'candidate-check-'));
   const identity = candidateIdentity(source);
@@ -85,7 +88,10 @@ export async function verifyCopy(config, source, parent, baseline, deadline) {
     results.push(row);
   }
   if ((!baseline || baseline === 'loop') && config.loopCheck) await check('verification', config.loopCheck);
-  for (const spec of baseline === 'loop' ? [] : config.replayCases) await check('case-' + spec.id, spec.command, spec);
+  for (const spec of baseline === 'loop' ? [] : config.replayCases) {
+    if (results.some(row => interruptedBy(row.error))) break;
+    await check('case-' + spec.id, spec.command, spec);
+  }
   const result = {directory:dir, files:identity.files, candidateDigest:identity.digest, passed:results.every(r => r.passed), results};
   save(join(dir, 'result.json'), result);
   return result;
