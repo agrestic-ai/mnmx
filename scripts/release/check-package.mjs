@@ -1,6 +1,18 @@
 /** Verify the actual npm publication boundary, including stale build output. */
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {releaseVersionErrors} from './release-versions.mjs';
+
+const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+const harnessPackage = JSON.parse(read('packages/harness/package.json'));
+const versionErrors = releaseVersionErrors({
+  engine: JSON.parse(read('package.json')).version,
+  harness: harnessPackage.version,
+  harnessEngineRange: harnessPackage.dependencies['@mnmx/engine'],
+  texts: Object.fromEntries(['README.md', 'website/index.html', 'packages/harness/README.md'].map(path => [path, read(path)])),
+});
+assert.deepEqual(versionErrors, [], `Release versions disagree:\n${versionErrors.join('\n')}`);
 
 const output = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
   ['pack', '--dry-run', '--json', '--ignore-scripts'], {encoding: 'utf8'});

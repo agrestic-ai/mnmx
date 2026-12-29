@@ -29,10 +29,10 @@ production `GitStore` requires `git`.
 
 ## Install the engine and improvement harness together
 
-In your application, install both packages from the [public release](https://github.com/agrestic-ai/mnmx/releases/tag/v0.1.0) in one command so the harness resolves the same engine as the CLI.
+In your application, install both packages from the [public release](https://github.com/agrestic-ai/mnmx/releases/tag/v0.2.0) in one command so the harness resolves the same engine as the CLI.
 
 ```sh
-npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-harness-0.5.1.tgz
+npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-engine-0.2.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-harness-0.6.0.tgz
 ```
 
 To build from source instead, run `npm ci`, `npm run build`, `npm pack --ignore-scripts` and `npm pack ./packages/harness --ignore-scripts` in a checkout, then install the two tarballs together.
@@ -61,35 +61,35 @@ Git repository. Once you have a supervised profile, rehearse its handoff with
 
 Choose a trusted Git project with a committed `npm test` script in its root package. For a project with dependencies, choose a commit that includes an npm lockfile so the starter can run `npm ci`.
 
-Use a separate full clone outside other npm workspaces. Run the commands below from its root, even if `init` suggests a different command. With v0.1.0, `npx` can let a test use an old tool after the commit removes that dependency. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests.
+Use a separate full clone outside other npm workspaces, and run the commands below from its root. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests, so the check stops if it finds any there.
 
 ```sh
-npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz
+npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-engine-0.2.0.tgz
 ./node_modules/.bin/mnmx init
 ./node_modules/.bin/mnmx check demo
 ```
 
-After `init`, the v0.1.0 download suggests `mnmx loop`. That command needs the harness. For this pilot, `check demo` uses just the engine. It tests committed HEAD in a fresh checkout without saving a decision. Look for `"verdict": "pass"`. A `fail` means the test command failed. For `unknown`, check the committed script, lockfile and install output.
+`check demo` uses just the engine. It tests committed HEAD in a fresh checkout without saving a decision. Look for `"verdict": "pass"`. A `fail` means the test command failed. For `unknown`, check the committed script, lockfile and install output.
 
-To save a local decision, use `submit demo`. It runs the check again. Both `fail` and `unknown` return a rejection. Repeating the same commit and result can return an earlier decision without changing `latest`.
+To save a local decision, use `submit demo`. It runs the check again. Both `fail` and `unknown` return a rejection. Repeating the same commit and result can return an earlier decision without changing `latest`. The answer then says `"replayed": true`.
 
 ```sh
 ./node_modules/.bin/mnmx submit demo
 ./node_modules/.bin/mnmx read demo
 ```
 
-`read demo` shows the latest signed decision from a separate local Git repository. Check the commit in `latest.requestId` against `git rev-parse HEAD`. Submitting leaves your branch in place. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. Some of its steps need a build from source for now, and the guide gives the v0.1.0 way to do each one. [Pilot guide](docs/pilot.md)
+`read demo` shows the latest signed decision from a separate local Git repository. Check the commit in `latest.requestId` against `git rev-parse HEAD`. Submitting leaves your branch in place. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. [Pilot guide](docs/pilot.md)
 
 ## Install the engine alone
 
 The packages are not on npm yet. To use the engine without the harness, install it from the public release:
 
 ```sh
-npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz
+npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-engine-0.2.0.tgz
 npx --no-install mnmx --help
 ```
 
-Changes made after v0.1.0 need a build from source for now. You can install the engine from a Git commit:
+Changes made after the newest release need a build from source. You can install the engine from a Git commit:
 
 ```sh
 # Replace COMMIT with the full commit SHA you want to install.

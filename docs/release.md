@@ -62,3 +62,18 @@ The maintained `testbed/` tree separates goals, generated source, independent
 validators, and provenance. Commit intended generated source changes and their
 provenance; leave temporary execution output ignored. Regeneration requires an
 explicit builder and is separate from routine credential-free validation.
+
+## Publish a GitHub release
+
+The README, the website and the harness guide link to the two release files, so
+the files must exist before `main` names them.
+
+1. From one commit, run `npm run build`, then `npm pack --ignore-scripts` and
+   `npm pack ./packages/harness --ignore-scripts`. Both packages must come from
+   that same commit, and `npm run package:check` must pass on it.
+2. Create the tag `vX.Y.Z` and the GitHub release, attaching
+   `mnmx-engine-X.Y.Z.tgz` and the harness tarball in the same step.
+3. Only then move `main` to the commit that names those files.
+
+`package:check` fails when an install link names a version other than the
+package versions, or when the harness does not accept the engine version.

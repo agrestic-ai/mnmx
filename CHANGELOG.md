@@ -1,0 +1,51 @@
+# Changelog
+
+## v0.2.0
+
+Engine 0.2.0 and harness 0.6.0.
+
+### Saved decisions
+
+- `mnmx pilot runs AUDIT.git PUBLIC.json GOAL COMMIT` checks the signed history in a mirror and lists the saved runs for one commit.
+- In the starter, `mnmx read demo` also shows the commit you checked out and its saved runs in `checkout`.
+- `mnmx submit demo` says whether it recorded a decision (`"replayed": false`) or returned an earlier one (`"replayed": true`).
+- `mnmx init` and `mnmx project show` count tracked files with uncommitted edits in `pilot.pending.tracked`.
+- Saved history stays separate from your project when MNMX runs in a Git hook, a linked worktree or a clone. A check from a hook in a linked worktree no longer moves you off your branch.
+- Damaged history is never written to or replaced. The message names the problem.
+- A history that v0.1.0 damaged by recording from a shallow clone is repaired the next time you record a commit that follows it from a complete copy.
+
+### Parallel loops
+
+- `mnmx loop --status` includes advice on work that failed before. With several items available, a loop prefers others while a repeated failure cools down.
+
+### Supervised loops
+
+- After the checks pass, a reviewer reads the change against the goal and the plan. Problems go back to the builder as a repair.
+- A plan can name a check. It runs on the unchanged project and on the change, so the receipt shows whether the check tells them apart.
+- `loop apply` copies a finished change into the project if its files have not changed since. `loop land` records whether a commit matches it.
+- `loop next-goal` shows which goal comes next. Each run carries forward what earlier runs left open.
+- A profile can name evidence commands, whose dated output reviewers can cite.
+- A driver that cannot launch, or whose answer is rejected, gets another attempt.
+- `loop template` prints a blank answer for the open stage. `loop doctor` can test the driver (`--driver`) and run your checks (`--check`). `loop prune` deletes the large copies of old runs.
+
+### Changed behavior
+
+- In a shallow clone, `pilot record`, `submit` and new `mnmx loop` work stop before saving anything or asking an agent. Run `git fetch --unshallow`, or set `fetch-depth: 0` on the GitHub Actions checkout step.
+- The review after the checks uses at least one more model session per supervised run. Set `"acceptanceReview": false` in the profile to leave it out.
+- If the profile's check also fails on the unchanged project, a supervised run ends `blocked` and names the command. It no longer spends repairs on it.
+- A supervised run without any check ends `implemented-unverified`. It used to end `implemented`.
+- Without a named goal, a supervised run takes the goal that has waited longest for a review.
+
+### Upgrade from v0.1.0
+
+Install both files in one command, because harness 0.6.0 needs engine 0.2:
+
+```sh
+npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-engine-0.2.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.2.0/mnmx-harness-0.6.0.tgz
+```
+
+Saved decisions, keys and queues from v0.1.0 keep working.
+
+## v0.1.0
+
+First public packages: engine 0.1.0 and harness 0.5.1.
