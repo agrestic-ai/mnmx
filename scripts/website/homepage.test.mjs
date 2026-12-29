@@ -175,3 +175,13 @@ test('the three local project commands can wrap without changing the command som
     'npx --no-install mnmx project show',
   ]);
 });
+
+test('the settings file and source install can be read in a narrow pane', () => {
+  const blocks = [...harnessSection().matchAll(/<pre([^>]*)><code>([\s\S]*?)<\/code><\/pre>/g)];
+  assert.ok(blocks.some(block => block[2].includes('reviewer')));
+  assert.ok(blocks.some(block => block[2].startsWith('npm ci')));
+  for (const [, attrs] of blocks) {
+    assert.match(attrs, /class="run-command wrap"/);
+    assert.match(attrs, /tabindex="0"/);
+  }
+});
