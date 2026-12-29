@@ -43,6 +43,9 @@ test('loop history matches exact queue items across commits, without private pat
   const rows=loopRetries(runs,Date.parse(asOf))
   assert.equal(rows[0].defer,true)
   assert.doesNotMatch(JSON.stringify(rows),/secret|private/)
+  const worktree=import.meta.dirname
+  Object.assign(runs[1].turns[0],{retained:{tracked:1,untracked:0},worktree})
+  assert.equal(loopRetries(runs,Date.parse(asOf))[0].worktree,worktree)
   runs.push({run:'run-done',started:asOf,turns:[{item:{id:'same'},status:'implemented'}]})
   assert.deepEqual(loopRetries(runs,Date.parse(asOf)),[])
 })

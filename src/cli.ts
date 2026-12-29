@@ -73,7 +73,9 @@ async function execute(args: string[]): Promise<CommandResult> {
         return {result:await harness.projectLoopStatus(process.cwd())};
       }
       const result=await (harness.watchProjectLoops ?? harness.projectLoops)(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,focus:values.focus,hostCheck:values['host-check'],workers:Number(values.workers ?? 1)});
-      return {result, exitCode:result.status==='blocked' ? 2 : ['held','pending'].includes(result.status) ? 1 : 0};
+      // In a terminal the harness prints a summary that names the full report.
+      const summaryOnly=harness.watchProjectLoops && process.stdout.isTTY && process.stderr.isTTY;
+      return {result, exitCode:result.status==='blocked' ? 2 : ['held','pending'].includes(result.status) ? 1 : 0,...(summaryOnly && {text:''})};
     }
     if(typeof harness.reviewProfile!=='function') throw Error('Update @mnmx/harness to a version that supports review profiles.');
     return {result: await harness.reviewProfile(args[2])};

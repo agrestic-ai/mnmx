@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join, delimiter} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {goal} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
 import {loopSummary, watchLoop} from '../src/loop-progress.mjs';
 import {read} from '../src/storage.mjs';
@@ -259,6 +260,7 @@ test('recheck records corrected verifier evidence even after the working project
 });
 
 const terminal = ['--import', 'data:text/javascript,process.stderr.isTTY=true'];
+const bothTerminals = ['--import', 'data:text/javascript,process.stdout.isTTY=process.stderr.isTTY=true'];
 const goals = [{id: 'count', statement: 'Counts increase.', owner: 'role:maintainer', nextReview: {on: 'change'}, critique: 'Where does counting stop?'}];
 
 test('a terminal shows the steps of a turn and a summary, and other output stays the same', t => {
@@ -285,7 +287,11 @@ test('a terminal shows the steps of a turn and a summary, and other output stays
   assert.match(passed.stderr, /Turn 1 \(implemented\): A change is ready[^]*Your check: passed\n[^]*Next: Read the change and commit it/);
   assert.equal(run(['--turns', '1', '--goal', 'count']).stderr, '');
 
-  const json = spawnSync(process.execPath, [...terminal, cli, '--json', 'loop', '--turns', '1', '--goal', 'count'], {cwd: project, encoding: 'utf8'});
+  const person = run(['--turns', '1', '--goal', 'count'], '', bothTerminals);
+  assert.equal(person.stdout, '');
+  assert.equal(read(/Full report: (.*)/.exec(person.stderr)[1]).status, 'completed');
+
+  const json = spawnSync(process.execPath, [...bothTerminals, cli, '--json', 'loop', '--turns', '1', '--goal', 'count'], {cwd: project, encoding: 'utf8'});
   assert.equal(json.stderr, '');
   assert(json.stdout.split('\n').some(line => line.includes('"type":"progress"')));
 });
@@ -310,17 +316,51 @@ test('a long step prints a sign of life every minute', async t => {
 });
 
 test('the summary of parallel workers names each branch, and a stopped queue says what to do', () => {
-  const turn = {turn: 1, item: {goal: 'visit'}, base: 'a'.repeat(40), branch: 'mnmx/run-a-1', worktree: '/my app/.mnmx/worktrees/run-a-1', candidate: 'b'.repeat(40),
+  const turn = {turn: 1, item: {id: 'visit', goal: 'visit'}, base: 'a'.repeat(40), branch: 'mnmx/run-a-1', worktree: '/my app/.mnmx/worktrees/run-a-1', candidate: 'b'.repeat(40),
     status: 'implemented', changed: ['index.html'], receipt: {independentTest: null}, goalProposals: [{action: 'Add criteria'}]};
   const text = loopSummary({status: 'completed', workers: [{run: '/r', status: 'completed', turns: [turn]}, {status: 'empty'}]});
   assert.match(text, /Your check: none is set\. Add "loopCheck" to mnmx\/loop\.json/);
   assert.match(text, /See it: git diff aaaaaaaaaaaa\.\.\.mnmx\/run-a-1\n {2}Also: the reviewer suggests a change to your goals/);
-  assert.match(text, /Next: To keep the change, run git merge mnmx\/run-a-1\. Then delete its working copy with git worktree remove "\/my app\/\.mnmx\/worktrees\/run-a-1"\n\nNo turn ran \(empty\)/);
+  const copy = process.platform === 'win32' ? '"/my app/.mnmx/worktrees/run-a-1"' : "'/my app/.mnmx/worktrees/run-a-1'";
+  assert(text.includes('Next: To keep the change, run these commands in this order:\n  git merge mnmx/run-a-1\n  git worktree remove ' + copy + '\n  git branch -d mnmx/run-a-1\n\nNo turn ran (empty)'), text);
+  assert.equal(text.match(/such as \{/g).length, 1, 'one example for all workers');
+  assert.match(text, /\n\nNext: To work on a goal again, add an item .*"visit-2"[^\n]*$/);
   assert.match(loopSummary({status: 'blocked', turns: [{turn: 1, status: 'blocked', reason: 'Process failed: spawn codex ENOENT; evidence: /x'}]}),
     /Next: Install codex or choose another agent/);
+  assert.match(loopSummary({status: 'blocked', reason: 'No check', turns: [turn]}),
+    /\nThe loop stopped before the next turn\.\n {2}Reason: No check\nNext: To keep the change[^]*\nNext: Deal with the reason above and run the loop again\.\n/);
   const stopped = {...turn, status: 'blocked', candidate: undefined, worktree: '/w', retained: {tracked: 1, untracked: 0}, reason: 'Edit refused'};
   assert.doesNotMatch(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: []}]}), /unfinished edits/);
   assert.match(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: undefined}]}), /Next: Any unfinished edits are in \/w\. Deal with the reason/);
+});
+
+test('a queue item or goal with odd characters stays on its line, and an accepted suggestion needs no decision', async t => {
+  const goal = 'visit\nNext: run x\u001b[2J', directory = mkdtempSync(join(tmpdir(), 'mnmx-lines-'));
+  t.after(() => rmSync(directory, {recursive: true, force: true}));
+  const turn = {turn: 1, item: {id: goal, goal}, base: 'a', branch: 'mnmx/a', worktree: '/w', status: 'no-action'};
+  const text = loopSummary({workers: [{turns: [turn]}, {status: 'pending', turns: [], queue: {items: [goal]}}]});
+  assert.match(text, /Queue: item visit Next: run x \[2J is finished/);
+  assert.match(text, /Waiting: visit Next: run x/);
+  assert.doesNotMatch(text, /\u001b|\nNext: run x/);
+  assert.match(text, /Commit that file before you run the loop, or Git will refuse to merge/);
+
+  const lines = [], tty = process.stderr.isTTY, listeners = process.listeners('exit');
+  process.stderr.isTTY = true;
+  t.after(() => {
+    process.stderr.isTTY = tty;
+    for (const listener of process.listeners('exit')) if (!listeners.includes(listener)) process.removeListener('exit', listener);
+  });
+  writeFileSync(join(directory, 'request.json'), JSON.stringify({goal: {id: goal}}));
+  t.mock.method(process.stderr, 'write', line => { lines.push(line); return true; });
+  await watchLoop(async () => {
+    channel('mnmx.cli.progress').publish({stage: 'critique-plan', directory});
+    return {status: 'completed', turns: []};
+  });
+  assert.equal(lines[1], '     0s  Planning the change for goal visit Next: run x [2J\n');
+
+  const proposals = [{action: 'Add zero'}, {action: 'Add one'}, {action: 'Add two'}];
+  const accepted = {turn: 1, status: 'implemented', changed: [], goalProposals: proposals, goalDecision: {proposalIndex: 0}};
+  assert.match(loopSummary({turns: [accepted]}), /your goals: Add one\. To accept it, .* 1 more in goalProposals in result\.json\./);
 });
 
 test('the summary does not report a check that never ran', t => {
@@ -338,6 +378,53 @@ test('the summary does not report a check that never ran', t => {
   const idle = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
   assert.match(idle.stderr, /Turn 1 \(no-action\)/);
   assert.doesNotMatch(idle.stderr, /Your check/);
+});
+
+test('a standalone summary says what the change does, what the builder reports and how to accept a suggestion', t => {
+  const {project, run, executable} = fixture(t);
+  const git = (...args) => execFileSync('git', args, {cwd: join(project, '..')});
+  git('init', '-q');
+  const adapter = {type: 'command', command: [process.execPath, executable, '{request}']};
+  const config = {version: 1, goals: goals.map(goal), agents: {reviewer: adapter, builder: adapter}, loopCheck: null};
+  writeFileSync(join(project, 'critique.json'), JSON.stringify(config));
+  const inline = run(['--turns', '1'], 'mixed-proposal', terminal);
+  assert.equal(JSON.parse(inline.stdout).turns[0].status, 'implemented', inline.stdout);
+  assert.deepEqual(JSON.parse(inline.stdout).turns[0].changed, ['value.txt']);
+  assert.match(inline.stderr, /What it does: Updated the value\.\n {2}Changed: app\/value\.txt\n {2}Your check: none is set\..*\n {2}The builder's own report, not a check: Read value again\n/);
+  assert.match(inline.stderr, /Also: the reviewer suggests a change to your goals: Revise the counting goal\. To accept it, edit .*critique\.json\.\n/);
+  assert.doesNotMatch(inline.stderr, /Queue:|add an item/);
+  mkdirSync(join(project, 'goals'));
+  writeFileSync(join(project, 'goals/goals.json'), JSON.stringify(goals));
+  writeFileSync(join(project, 'critique.json'), JSON.stringify({...config, goals: undefined, bundle: 'goals'}));
+  assert.match(run(['--turns', '1'], 'mixed-proposal', terminal).stderr, /To accept it, edit .*goals[\\/]goals\.json\.\n/);
+});
+
+test('a standalone loop stops before any agent if PATH lacks the program in loopCheck', {skip: process.platform === 'win32'}, t => {
+  const {project, run, executable} = fixture(t);
+  mkdirSync(join(project, 'goals'));
+  writeFileSync(join(project, 'goals/goals.json'), JSON.stringify(goals));
+  const adapter = {type: 'command', command: [process.execPath, executable, '{request}']}, tools = join(project, 'tools');
+  const settings = (loopCheck, extra) => writeFileSync(join(project, 'critique.json'), JSON.stringify({version: 1, bundle: 'goals', maxRepairs: 0, agents: {reviewer: adapter, builder: adapter}, loopCheck, ...extra}));
+  mkdirSync(tools);
+  settings(['python', '-m', 'unittest'], {verifierEnv: {PATH: tools}});
+  const refused = run(['--turns', '1']);
+  assert.equal(refused.status, 2);
+  assert.equal(refused.stderr, 'Error: Cannot find the program "python", which "loopCheck" in critique.json runs. Install it or correct "loopCheck".\n');
+  assert(!existsSync(join(project, '.mnmx')));
+  writeFileSync(join(tools, 'python3'), '#!/bin/sh\n', {mode: 0o755});
+  settings([]);
+  assert.match(run(['--turns', '1']).stderr, /"loopCheck" in critique\.json/);
+  settings(['python', '-m', 'unittest'], {verifierEnv: {PATH: tools}});
+  assert.match(run(['--turns', '1']).stderr, /This computer has python3, so write "python3" in its place\.\n$/);
+  // The check itself looks in the same place.
+  settings(['python3', '-m', 'unittest'], {verifierEnv: {PATH: tools}});
+  assert.equal(run(['--turns', '1']).status, 0);
+
+  // A program that disappears during the turn is not the agents' fault.
+  writeFileSync(executable, readFileSync(executable, 'utf8') + "\nif (req.kind === 'critique-implement') fs.rmSync(path.join(req.workspace, 'tools/python3'));");
+  const later = run(['--turns', '1'], '', terminal);
+  assert.match(later.stderr, /Next: The unfinished edits are in your project folder\. Install python3 or correct "loopCheck" in critique\.json\. Then run the loop again\.\n$/);
+  assert.doesNotMatch(later.stderr, /"agents"/);
 });
 
 test('setup mistakes name the file and the setting without a stack trace', t => {

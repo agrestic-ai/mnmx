@@ -3,6 +3,7 @@ import {channel} from 'node:diagnostics_channel';
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
+import {fileName, firstSentence, oneLine, ownFile, printable, shellWord, shorten} from './plain-text.mjs';
 import {projectLoops} from './project-loop.mjs';
 import {read} from './storage.mjs';
 
@@ -29,12 +30,15 @@ function elapsed(started) {
   return (seconds < 60 ? seconds+'s' : Math.floor(seconds/60)+'m '+String(seconds%60).padStart(2,'0')+'s').padStart(7);
 }
 
-/** Run a loop. In a terminal, list its steps on standard error, and print a summary there after the report. */
+/** Whether a person reads all output, so that the summary takes the place of the JSON report. */
+export const summaryOnly = () => Boolean(process.stdout.isTTY && process.stderr.isTTY);
+
+/** Run a loop. In a terminal, list its steps on standard error, and print a summary there after any report. */
 export async function watchLoop(work) {
   // With --json these events already have a subscriber, which prints them on standard output.
   if (!process.stderr.isTTY || agents.hasSubscribers) return work();
   const started = Date.now();
-  const say = text => process.stderr.write(elapsed(started)+'  '+text+'\n');
+  const say = text => process.stderr.write(elapsed(started)+'  '+printable(text)+'\n');
   let last;
   const show = event => {
     if (!last) say('Started. A turn usually takes 2 to 20 minutes.');
@@ -71,68 +75,122 @@ const outcomes = {
 };
 
 function short(text) {
-  const line = String(text).replace(/\s+/g,' ').trim();
+  const line = oneLine(text);
   return line.length > 400 ? line.slice(0,400)+'...' : line;
 }
 
-function checkLine({receipt, evidence}, settings) {
+// Undefined when no check is set.
+function checkResult({receipt, evidence}) {
   const test = receipt?.independentTest;
   if (test?.command) return test.exitCode === 0 ? 'passed' : test.exitCode == null ? 'stopped before it finished' : 'failed with exit code '+test.exitCode;
   if (evidence?.checks?.length) return evidence.checks.filter(c => c.status === 'passed').length+' of '+evidence.checks.length+' registered checks passed';
   // 'unknown' is the review's receipt: the turn stopped before the time to run a check.
-  return receipt?.command || test === 'unknown' ? 'was not run' : 'none is set. Add "loopCheck" to '+settings+' to run one after each change.';
+  if (receipt?.command || test === 'unknown') return 'was not run';
 }
 
-const quoted = path => /^[\w./\\:-]+$/.test(path) ? path : '"'+path+'"';
+const listed = names => names.slice(0,10).map(fileName).join(', ')+(names.length > 10 ? ' and '+(names.length-10)+' more' : '');
 
-const newItem = 'add an item with a new ID under "items" in mnmx/loop.json, such as {"id": "new-id", "goal": "goal-id", "expects": "What should be true"}. With "items" set, the loop works only on the items in that list';
+function acceptAdvice(goalsFile, inProject) {
+  if (!goalsFile) return 'write your goals in goals/goals.json';
+  return 'edit '+ownFile(goalsFile)+(inProject ? ' and commit it' : '');
+}
 
-function nextStep(entry, inProject) {
-  const {status, changed = [], branch, worktree, retained, reason} = entry;
-  const missing = /Process failed: spawn (\S+) ENOENT/.exec(reason)?.[1];
-  if (missing) return 'Install '+missing+' or choose another agent under "agents" in the settings file. Then run the loop again.';
-  if (status === 'implemented') return inProject ? 'To keep the change, run git merge '+branch+'. Then delete its working copy with git worktree remove '+quoted(worktree)
-    : 'Read the change and commit it if you want to keep it. Then run the loop again for the next one.';
-  if (status === 'pending') return 'Deal with the reason above and run the loop again. It continues from the saved result.';
-  if (status === 'proposed') return 'Read goalProposals in result.json. If you agree, edit your goals file'+(inProject ? ' and '+newItem+'. Then' : ' and')+' run the loop again.';
-  if (status === 'no-action') return inProject ? 'Run the loop again for the next open item. To review this goal again, '+newItem+'.'
-    : 'To review a particular goal, run the loop again with --goal ID.';
-  if (status !== 'blocked') return 'Read what is needed in result.json. "loop supply-data" in mnmx-harness --help hands it over.';
+/** How to give the loop more work after an item is finished. Items are undefined where a queue was empty. */
+function moreWork(items) {
+  const item = items.find(Boolean);
+  const example = item ? {id:item.id+'-2', goal:item.goal} : {id:'new-id', goal:'goal-id'};
+  return (item ? 'To work on a goal again, ' : 'Add a goal, or ')+'add an item with a new ID under "items" in mnmx/loop.json, such as '+
+    JSON.stringify({...example, expects:'What should be true'})+'. Commit that file before you run the loop, or Git will refuse to merge the next branch. With "items" set, the loop works only on the items in that list.';
+}
+
+function unfinishedEdits({changed, worktree, retained, branch}, inProject) {
+  if (!inProject) return changed?.length ? 'The unfinished edits are in your project folder. ' : '';
   // An interrupted turn has no list of changes, and its worktree may hold some.
-  const edits = inProject ? retained && entry.changed?.length !== 0 && 'Any unfinished edits are in '+worktree+'. ' : changed.length && 'The unfinished edits are in your project folder. ';
-  return (edits || '')+'Deal with the reason above and run the loop again.';
+  if (!retained || (changed?.length === 0 && !retained.patch && !retained.unsaved)) return '';
+  const place = 'Any unfinished edits are in '+fileName(worktree)+'. ';
+  const lost = 'Git deletes that folder without asking if you remove this checkout';
+  if (retained.patch) {
+    const nested = retained.nested ? ' The copy does not have the files of '+listed(retained.nested)+', because Git keeps each nested repository apart. Move what you need out of it first.' : '';
+    // Another checkout may not have the commit that the turn started from. Git may still count the turn's own branch as in use.
+    return place+lost+', so a copy is saved.'+nested+' To bring the edits back, run git switch -c '+branch+'-edits '+retained.base.slice(0,12)+' and then git apply '+shellWord(retained.patch)+' at the top of a checkout. ';
+  }
+  return place+(retained.unsaved ? lost+', and a copy could not be saved ('+short(retained.unsaved)+'). Move what you need out of it first. ' : '');
 }
 
-function summarizeRun({run, project, status, reason, turns = [], queue}) {
-  const lines = [], next = new Set();
+// The first line of the advice, then any commands.
+function nextStep(entry, inProject, goalsFile, settings) {
+  const {status, branch, worktree, reason} = entry;
+  if (status === 'implemented') return inProject ? ['To keep the change, run these commands in this order:','git merge '+branch,'git worktree remove '+shellWord(worktree),'git branch -d '+branch]
+    : ['Read the change and commit it if you want to keep it. Then run the loop again for the next one.'];
+  if (status === 'pending') return ['Deal with the reason above and run the loop again. It continues from the saved result.'];
+  if (status === 'proposed') return ['If you agree with the suggestion, '+acceptAdvice(goalsFile,inProject)+'.'+(inProject ? '' : ' Then run the loop again.')];
+  if (status === 'no-action') return [inProject ? 'Run the loop again for the next open item.' : 'To review a particular goal, run the loop again with --goal ID.'];
+  if (status !== 'blocked') return ['Read what is needed in result.json. "loop supply-data" in mnmx-harness --help hands it over.'];
+  const [, missing, evidence] = /^Process failed: spawn (.+?) ENOENT; evidence: (.*)/.exec(reason) ?? [];
+  const cause = !missing ? 'Deal with the reason above and run'
+    : (/[\\/]check$/.test(evidence) ? 'Install '+missing+' or correct "loopCheck" in '+settings : 'Install '+missing+' or choose another agent under "agents" in '+settings)+'. Then run';
+  return [unfinishedEdits(entry,inProject)+cause+' the loop again.'];
+}
+
+function summarizeRun({run, project, status, reason, goalsFile, settingsFile, turns = [], queue}, finished) {
+  const lines = [], next = new Map();
+  const advise = step => next.set(step.join('\n'),step);
   for (const entry of turns) {
-    const {changed = [], reviewedGoals, item, branch, base, candidate, receipt, goalProposals} = entry;
+    const {changed = [], reviewedGoals, item, branch, base, candidate, receipt} = entry;
     const inProject = Boolean(branch);
+    const settings = inProject ? 'mnmx/loop.json' : settingsFile ? ownFile(settingsFile) : 'the settings file';
     const goals = item ? [item.goal] : reviewedGoals ?? [];
+    // A suggestion that the turn itself accepted needs no decision.
+    const [suggestion, ...others] = (entry.goalProposals ?? []).filter((_, i) => i !== entry.goalDecision?.proposalIndex);
+    const prefix = project && changed.length ? spawnSync('git',['-C',project,'rev-parse','--show-prefix'],{encoding:'utf8'}) : {};
+    // From the top of the repository, as Git prints them.
+    const files = changed.map(file => (prefix.status === 0 ? prefix.stdout.replace(/\r?\n$/,'') : '')+file);
     lines.push('Turn '+entry.turn+' ('+entry.status+'): '+(outcomes[entry.status] ?? ''));
     if (goals.length) lines.push('  Goal: '+goals.join(', '));
     if (entry.reason) lines.push('  Reason: '+short(entry.reason));
-    if (changed.length) lines.push('  Changed: '+changed.slice(0,10).join(', ')+(changed.length > 10 ? ' and '+(changed.length-10)+' more' : ''));
-    if (changed.length || receipt?.independentTest?.command || entry.evidence?.checks?.length) lines.push('  Your check: '+checkLine(entry,inProject ? 'mnmx/loop.json' : 'the settings file, such as mnmx-harness.json,'));
+    if (entry.summary && entry.status !== 'blocked') lines.push('  What it does: '+shorten(entry.summary,300));
+    if (changed.length) lines.push('  Changed: '+listed(files));
+    if (changed.length || receipt?.independentTest?.command || entry.evidence?.checks?.length) {
+      const check = checkResult(entry);
+      lines.push('  Your check: '+(check ?? 'none is set. Add "loopCheck" to '+settings+(inProject || settingsFile ? '' : ', such as mnmx-harness.json,')+' to run one after each change.'));
+      if (!check && entry.verification && !entry.reason) lines.push('  The builder\'s own report, not a check: '+shorten(entry.verification,300));
+    }
     if (candidate && ['implemented','pending'].includes(entry.status)) lines.push('  See it: git diff '+base.slice(0,12)+'...'+branch);
     else if (changed.length && !inProject) {
-      const git = spawnSync('git',['-C',project,'rev-parse','--is-inside-work-tree']).status === 0;
-      lines.push('  See it: '+(git ? 'run git status and git diff. The edits are in your project folder, not committed.' : 'the edits are in your project folder.'));
+      lines.push('  See it: '+(prefix.status === 0 ? 'run git status and git diff. The edits are in your project folder, not committed.' : 'the edits are in your project folder.'));
     }
-    if (goalProposals?.length && entry.status !== 'proposed') lines.push('  Also: the reviewer suggests a change to your goals. See goalProposals in result.json.');
-    next.add(nextStep(entry,inProject));
+    if (suggestion) {
+      const text = shorten(firstSentence(suggestion.action),300);
+      lines.push((entry.status === 'proposed' ? '  Suggestion: ' : '  Also: the reviewer suggests a change to your goals: ')+text+(/[.!?]$/.test(text) ? '' : '.')+
+        (entry.status === 'proposed' ? '' : ' To accept it, '+acceptAdvice(goalsFile,inProject)+'.')+
+        (others.length ? ' '+others.length+' more in goalProposals in result.json.' : ''));
+    }
+    if (inProject && ['implemented','no-action','proposed'].includes(entry.status)) {
+      lines.push('  Queue: item '+(item?.id ?? '')+' is finished and will not run again, even if its goal needs more work.');
+      finished.push(item);
+    }
+    advise(nextStep(entry,inProject,goalsFile,settings));
+  }
+  if (turns.length && reason) {
+    lines.push('The loop stopped before the next turn.','  Reason: '+short(reason));
+    // A pending turn already gives this advice.
+    if (turns.at(-1).status !== 'pending') advise(['Deal with the reason above and run the loop again.']);
   }
   if (!turns.length) {
     lines.push('No turn ran ('+status+'): '+(status === 'pending' ? 'A saved result still waits for evidence.' : outcomes[status] ?? ''));
     if (reason) lines.push('  Reason: '+short(reason));
     if (queue?.items) lines.push('  Waiting: '+queue.items.join(', '));
-    next.add(status === 'empty' ? 'Add a goal, or '+newItem+'.'
-      : status === 'blocked' ? 'Deal with the reason above and run the loop again.' : 'Run npx --no-install mnmx loop --status to see what it waits for.');
+    if (status === 'empty') finished.push(undefined);
+    else advise([status === 'blocked' ? 'Deal with the reason above and run the loop again.' : 'Run npx --no-install mnmx loop --status to see what it waits for.']);
   }
   if (run) lines.push('Full report: '+join(run,'result.json'));
-  return [...lines,...[...next].map(text => 'Next: '+text)].join('\n');
+  for (const [first, ...commands] of next.values()) lines.push('Next: '+first,...commands.map(command => '  '+command));
+  // No name or answer can add a line of its own.
+  return lines.map(printable).join('\n');
 }
 
 export function loopSummary(report) {
-  return (report.workers ?? [report]).map(summarizeRun).join('\n\n');
+  const finished = [];
+  const text = (report.workers ?? [report]).map(worker => summarizeRun(worker,finished)).join('\n\n');
+  return text+(finished.length ? '\n'+(report.workers ? '\n' : '')+'Next: '+printable(moreWork(finished)) : '');
 }

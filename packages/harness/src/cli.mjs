@@ -3,7 +3,7 @@ import {harnessCommands, harnessNotes, help} from './cli-help.mjs';
 import {run, resume, report, compare, exportScope, critique, critiqueLoop,recheckCommand,jobsCommand} from './harness.mjs';
 import {criterionHistory, reviewProfile} from './critique.mjs';
 import {doctor, summary} from './operator.mjs';
-import {watchLoop} from './loop-progress.mjs';
+import {summaryOnly, watchLoop} from './loop-progress.mjs';
 import {liveStatus, requestAbort} from './run-control.mjs';
 import {parseArgs} from 'node:util';
 import {attachDiagnostics, withDiagnostics} from './diagnostics.mjs';
@@ -55,7 +55,7 @@ async function execute([command, ...args]) {
       const {'max-repairs': repairs, ...options} = values;
       const loop = await watchLoop(() => critiqueLoop(positionals[0], {...options, turns: Number(values.turns),
         ...(repairs !== undefined && {maxRepairs: repairs.trim() ? Number(repairs) : NaN})}));
-      return {result: loop, exitCode: loop.status === 'completed' ? 0 : 1};
+      return {result: loop, exitCode: loop.status === 'completed' ? 0 : 1, ...(summaryOnly() && {text: ''})};
     }
     if (positionals.length !== 1) throw Error('Expected one critique config. See npx --no-install mnmx-harness --help.');
     const {'plan-input-token-limit': limit, ...options} = values;
@@ -126,7 +126,7 @@ try {
     process.exitCode = await runJson(args.slice(1), execute);
   } else {
     const {result, text, exitCode = 0} = await execute(args);
-    console.log(text ?? JSON.stringify(result, null, args[0] === 'scope-revise' ? undefined : 2));
+    if (text !== '') console.log(text ?? JSON.stringify(result, null, args[0] === 'scope-revise' ? undefined : 2));
     process.exitCode = exitCode;
   }
 } catch (error) {

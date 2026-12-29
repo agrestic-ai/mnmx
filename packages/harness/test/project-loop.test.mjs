@@ -71,7 +71,11 @@ writeFileSync(request.responsePath,JSON.stringify(response));
 }
 
 test('parallel Codex selection compares all goals and can choose the second item before claiming',async t=>{
-  const {root,invoke,configPath}=fixture(t);
+  const {root,project,invoke,configPath}=fixture(t);
+  const earlier=join(project,'.git/mnmx-pilot/loops/run-earlier');
+  mkdirSync(earlier,{recursive:true});
+  writeFileSync(join(earlier,'owner.json'),JSON.stringify({started:new Date(Date.now()-10000).toISOString()}));
+  writeFileSync(join(earlier,'result.json'),JSON.stringify({status:'blocked',turns:[{turn:1,item:{id:'project.behavior',goal:'project.behavior'},status:'blocked',retained:{tracked:1,untracked:0},worktree:project}]}));
   const executable=join(root,'selector.mjs');
   writeFileSync(executable,`#!/usr/bin/env node
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -99,6 +103,7 @@ if(r.kind==='critique-select'){
   writeFileSync(configPath,JSON.stringify(config));
   const {turns:[turn]}=JSON.parse((await invoke('loop')).stdout);
   assert.equal(turn.selection.source,'model');
+  assert.equal(read(join(turn.selection.dir,'request.json')).recovery[0].worktree,basename(project),'the selector gets no path');
   assert.equal(turn.item.goal,'project.verification');
   assert.equal(turn.item.projectTradeoff,undefined);
   assert.equal(read(join(turn.critique,'plan','request.json')).projectTradeoff.regressionCheck,'Retest existing behavior');
@@ -299,6 +304,7 @@ console.log('MNMX '+JSON.stringify({scope:mode,name:'check '+item,pass:true}));
   const resumed=JSON.parse((await invoke('loop','--workers','2')).stdout);
   assert.equal(resumed.status,'completed');
   assert.ok(resumed.workers.every(w=>pending.some(p=>p.candidate===w.turns[0].resumedFrom)));
+  assert.ok(resumed.workers.every(w=>w.turns[0].summary==='Wrote example'));
   assert.deepEqual(JSON.parse((await invoke('loop','--status')).stdout).pending,[]);
   assert.equal(readFileSync(log,'utf8').match(/^editor /gm).length,1);
 });
@@ -615,6 +621,8 @@ test('failed implementation leaves discoverable unstaged work without publishing
   assert.equal(turn.status,'blocked');
   assert.ok(turn.retained.untracked>0);
   assert.equal(status.recovery[0].action,'inspect worktree');
+  assert.equal(status.recovery[0].worktree,turn.worktree);
+  assert.equal(turn.retained.patch,undefined,'Git asks before it removes this one');
   assert.equal(existsSync(join(turn.worktree,'project.behavior.txt')),true);
   assert.equal(turn.candidate,undefined);
 });
@@ -1075,6 +1083,91 @@ test('a loop in a linked worktree, and one inside a loop worktree, keep theirs i
   assert.equal(execFileSync('git',['-C',outer.worktree,'status','--porcelain'],{encoding:'utf8'}),'');
   assert.equal(existsSync(join(project,'.mnmx')),false);
   assert.ok(existsSync(join(root,'linked')));
+});
+
+test('unfinished edits outlive the linked checkout that holds their worktree',async t=>{
+  const {root,project,git}=fixture(t);
+  writeFileSync(join(project,'.gitignore'),'node_modules\n*.secret\n');
+  writeFileSync(join(project,'old.txt'),'old');
+  commitAll(git,'project');
+  const file=join(root,'worker.mjs'),worker=readFileSync(file,'utf8');
+  const stop=change=>writeFileSync(file,worker.replace("Object.assign(response,{summary:'Wrote example'",change+"; throw Error('interrupted'); Object.assign(response,{summary:'Wrote example'"));
+  stop(`const {rmSync}=await import('node:fs'); const at=name=>join(request.workspace,name);
+    writeFileSync(at('README.md'),'Edited'); writeFileSync(at('new file.bin'),Buffer.from([0,255,10,13,0])); writeFileSync(at('key.secret'),'hidden'); rmSync(at('old.txt'))`);
+  const linked=join(root,'linked');
+  const checkout=()=>{ git('worktree','add','-q','--detach',linked); symlinkSync(join(project,'node_modules'),join(linked,'node_modules'),'dir'); };
+  checkout();
+  const blocked=async()=>{
+    // The copy has to be right whatever the person's settings for git diff are.
+    const env={...process.env,GIT_CONFIG_COUNT:'2',GIT_CONFIG_KEY_0:'diff.noprefix',GIT_CONFIG_VALUE_0:'true',GIT_CONFIG_KEY_1:'color.ui',GIT_CONFIG_VALUE_1:'always'};
+    const {stdout,stderr}=await run(process.execPath,['--import','data:text/javascript,process.stderr.isTTY=true',cli,'loop','--goal','project.behavior'],{cwd:linked,env}).catch(error=>error);
+    return {turn:JSON.parse(stdout).turns[0],stderr};
+  };
+  const {turn,stderr}=await blocked();
+  const {patch}=turn.retained;
+  assert.match(turn.reason,/interrupted/);
+  assert.ok(patch.startsWith(realpathSync(join(project,'.git'))),patch);
+  assert.ok(stderr.includes('Next: Any unfinished edits are in '+turn.worktree+'. '),stderr);
+  const bringBack=text=>{
+    const commands=/To bring the edits back, run (git switch .*) and then (git apply .*) at the top of a checkout\./.exec(text);
+    assert.ok(commands,text);
+    for (const command of commands.slice(1)) execFileSync(command,{cwd:project,shell:true,stdio:'pipe'});
+  };
+  const inside=(...args)=>execFileSync('git',['-C',turn.worktree,...args],{encoding:'utf8'});
+  assert.equal(inside('diff','--cached','--name-only'),'');
+  assert.match(inside('status','--porcelain'),/^ M README\.md\n D old\.txt\n\?\? "new file\.bin"\n/);
+  assert.deepEqual(readdirSync(join(patch,'..')).filter(name=>name.includes('.index')),[]);
+
+  git('worktree','remove',linked);
+  assert.equal(existsSync(turn.worktree),false);
+  bringBack(stderr);
+  assert.equal(readFileSync(join(project,'README.md'),'utf8'),'Edited');
+  assert.deepEqual([...readFileSync(join(project,'new file.bin'))],[0,255,10,13,0]);
+  assert.deepEqual([existsSync(join(project,'old.txt')),existsSync(join(project,'key.secret'))],[false,false]);
+
+  // A copy has only a reference to a nested repository, or nothing if just its files changed.
+  git('checkout','-q','.'); git('clean','-qfd');
+  const repository=path=>{
+    execFileSync('git',['init','-q',path]);
+    writeFileSync(join(path,'file.txt'),'text');
+    execFileSync('git',['-C',path,'add','.']);
+    execFileSync('git',['-C',path,'-c','user.name=t','-c','user.email=t@example.invalid','commit','-qm','nested']);
+  };
+  repository(join(project,'sub'));
+  commitAll(git,'submodule');
+  checkout();
+  stop(`const {execFileSync}=await import('node:child_process'); const repository=${repository};
+    writeFileSync(join(request.workspace,'kept.txt'),'kept'); repository(join(request.workspace,'inner'));
+    execFileSync('git',['clone','-q',${JSON.stringify(join(project,'sub'))},join(request.workspace,'sub')]); writeFileSync(join(request.workspace,'sub/lost.txt'),'lost')`);
+  const nested=await blocked();
+  assert.match(nested.turn.reason,/interrupted/);
+  assert.deepEqual(nested.turn.retained.nested,['inner','sub']);
+  assert.match(readFileSync(nested.turn.retained.patch,'utf8'),/kept\.txt/);
+  assert.match(nested.stderr,/so a copy is saved\. The copy does not have the files of inner, sub, .* Move what you need out of it first\. To bring the edits back, run git switch /);
+  git('worktree','remove','--force','--force',linked);
+
+  // Git cannot add a repository without a commit, so there is no copy. The reason of the stop stays.
+  checkout();
+  stop("(await import('node:child_process')).execFileSync('git',['init','-q',join(request.workspace,'inner')])");
+  const failed=await blocked();
+  assert.match(failed.turn.reason,/interrupted/);
+  assert.equal(failed.turn.retained.patch,undefined);
+  assert.match(failed.turn.retained.unsaved,/inner/);
+  assert.match(failed.stderr,/Reason: Process failed: 1[^]*Next: Any unfinished edits are in .* a copy could not be saved \(error: 'inner\/' .*\)\. Move what you need out of it first\. /);
+  git('worktree','remove','--force',linked);
+
+  // A turn that continued from a saved result has edits that apply only on top of that result.
+  checkout();
+  const settings=join(linked,'mnmx/loop.json'), {items,...config}=JSON.parse(readFileSync(settings));
+  writeFileSync(file,worker.replace("Object.assign(response,{summary:'Wrote example'",`writeFileSync(join(request.workspace,'result.txt'),'one\\n');
+    writeFileSync(${JSON.stringify(settings)},${JSON.stringify(JSON.stringify({...config,items:[{id:'project.behavior',goal:'project.behavior',expects:'Another result'}]}))}); Object.assign(response,{summary:'Wrote example'`));
+  assert.equal((await blocked()).turn.status,'pending');
+  stop("writeFileSync(join(request.workspace,'result.txt'),'one\\ntwo\\n')");
+  const resumed=await blocked();
+  assert.match(resumed.turn.reason,/interrupted/);
+  git('worktree','remove','--force',linked);
+  bringBack(resumed.stderr);
+  assert.equal(readFileSync(join(project,'result.txt'),'utf8'),'one\ntwo\n');
 });
 
 test('the loop does not follow a linked .mnmx folder and releases its claim',async t=>{

@@ -1,8 +1,8 @@
 import {paced, remainingTime, workload} from './pacing.mjs';
 import {channel} from 'node:diagnostics_channel';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync} from 'node:fs';
+import {accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {delimiter, join, resolve} from 'node:path';
 import {goal} from '@mnmx/engine';
 import {refusedTools, runAgent} from './agents.mjs';
 import {existing, normalizeAgent} from './contracts.mjs';
@@ -10,18 +10,26 @@ import {implementation, responseContract, validate} from './critique-contracts.m
 import {candidateIdentity,recordedUsage,usageSummary,verifierReceipt,verifierEnvironment,loopReceipt} from './review-evidence.mjs';
 import {snapshotProject,changesSinceReview} from './critique-project.mjs';
 import {balanceInstruction, directionContext, directionInstruction, loadCritique, runCritique} from './critique.mjs';
+import {ownFile} from './plain-text.mjs';
 import {argv, execute} from './process.mjs';
 import {hash, ignoreFolder, lock, read, save} from './storage.mjs';
 
 const checks = channel('mnmx.loop.check');
 
-function loadProjectSettings(configFile, directory) {
+// The files that a person edits. Without a bundle the settings file holds the goals.
+function withFiles(settings, path) {
+  const {bundle} = settings.config;
+  return {...settings, settingsFile: path, goalsFile: bundle ? resolve(settings.base, bundle, 'goals.json') : path};
+}
+
+async function loadProjectSettings(configFile, directory) {
   if (configFile) {
-    return loadCritique(existing(configFile, 'settings file'));
+    const path = existing(configFile, 'settings file');
+    return withFiles(await loadCritique(path), path);
   }
   for (const name of ['critique.config.mjs', 'critique.json', 'scripts/critique.config.mjs', 'mnmx-harness.json']) {
     const path = join(directory, name);
-    if (existsSync(path)) return loadCritique(path);
+    if (existsSync(path)) return withFiles(await loadCritique(path), path);
   }
   const defaults = {version: 1, source: '.'};
   if (existsSync(join(directory, 'goals', 'goals.json'))) defaults.bundle = 'goals';
@@ -30,7 +38,23 @@ function loadProjectSettings(configFile, directory) {
     owner: 'role:maintainer', nextReview: {on: 'next loop turn'},
     critique: 'Trace a documented use case through its implementation and tests. Which concrete gap matters most to a user, and how could a small change be verified?',
   })];
-  return loadCritique(join(directory, 'critique.json'), defaults);
+  return withFiles(await loadCritique(join(directory, 'critique.json'), defaults));
+}
+
+/** Stop before any agent starts if PATH does not have the check's program. A path or a placeholder is not looked up. */
+export function requireCheckProgram(config, project, settings) {
+  const program = config.loopCheck?.[0];
+  if (!program || /[\\/{}]/.test(program)) return;
+  const windows = process.platform === 'win32';
+  const env = {...process.env, ...verifierEnvironment(config)};
+  const paths = Object.keys(env).filter(name => name === 'PATH' || windows && /^path$/i.test(name)).map(name => env[name]);
+  const folders = (paths.length ? paths.join(delimiter) : '/usr/bin:/bin').split(delimiter);
+  const installed = name => (windows ? [project, ...folders] : folders).some(folder => (windows ? ['', '.com', '.exe'] : ['']).some(ending => {
+    const file = resolve(project, folder, name + ending);
+    try { accessSync(file, constants.X_OK); return statSync(file).isFile(); } catch { return false; }
+  }));
+  if (!installed(program)) throw Error('Cannot find the program ' + JSON.stringify(program) + ', which "loopCheck" in ' + settings + ' runs. Install it or correct "loopCheck".' +
+    (program === 'python' && installed('python3') ? ' This computer has python3, so write "python3" in its place.' : ''));
 }
 
 export async function checkProject(command, project, dir, timeoutMs, env = {}) {
@@ -178,13 +202,14 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
   const maxRepairs = repairOption ?? config.maxRepairs ?? 2;
   if (!Number.isSafeInteger(maxRepairs) || maxRepairs < 0) throw Error('maxRepairs must be a nonnegative integer');
   const builder = normalizeAgent(structuredClone(config.agents?.builder ?? {type: 'codex'}), 'builder');
+  requireCheckProgram(config, project, ownFile(settings.settingsFile));
   const root = join(project, '.mnmx', 'loops');
   mkdirSync(root, {recursive: true});
   ignoreFolder(root);
   const release = lock(root);
   try {
     const run = mkdtempSync(join(root, 'run-'));
-    const report = {run, project, requestedTurns: turns, maxRepairs, turns: [], status: 'completed'};
+    const report = {run, project, goalsFile: settings.goalsFile, settingsFile: settings.settingsFile, requestedTurns: turns, maxRepairs, turns: [], status: 'completed'};
     return await paced(config.limits, async () => {
       for (let turn = 1; turn <= turns; turn++) {
         const entry = {turn};
