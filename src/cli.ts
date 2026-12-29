@@ -16,7 +16,7 @@ import {align} from './align.ts';
 import {setup} from './setup.ts';
 import {reading} from './reading.ts';
 import {repairHookGitEnv} from './store/gitenv.ts';
-import {commitNote, movedSettings, projectCommand, rootScaffold, pilotGuidance} from './project-command.ts';
+import {commitNote, movedSettings, printable, projectCommand, rootScaffold, pilotGuidance, terminalText} from './project-command.ts';
 
 export interface CliAdapter {
   engine: {
@@ -132,7 +132,7 @@ async function execute(args: string[]): Promise<CommandResult> {
       ...movedSettings(realpathSync(dirname(path)),settings),
       ...commitNote(process.cwd(),settings,path),
     ];
-    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,eligible,...guidance,...(notes.length && {notes}),next}};
+    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,eligible,...guidance,...(notes.length && {notes}),next}, ...terminalText({...project,notes},next)};
   }
   const inspect = command==='explain' || command==='outcome';
   if (inspect && positional.length!==3 && !(command==='explain' && positional.length===2)) throw Error('Usage: mnmx '+command+' GOAL '+(command==='explain'?'JOB.json':'DECISION_HASH')+' [--config PATH]');
@@ -212,6 +212,7 @@ export async function main(args: string[]): Promise<number> {
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
   repairHookGitEnv();
   main(process.argv.slice(2)).then(code=>{process.exitCode=code;}).catch((error: unknown)=>{
-    process.stderr.write(JSON.stringify({error:error instanceof Error?error.message:String(error)})+'\n');process.exitCode=2;
+    const message=error instanceof Error?error.message:String(error);
+    process.stderr.write(process.stderr.isTTY ? 'Error: '+printable(message)+'\n' : JSON.stringify({error:message})+'\n');process.exitCode=2;
   });
 }

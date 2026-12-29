@@ -2,6 +2,8 @@
 export const setupModel = 'gpt-6.3-astra';
 /** The command to type after an install in the project, where the shell does not find mnmx by itself. */
 export const mnmxCommand = 'npx --no-install mnmx';
+/** Shown above the commands, because the reference gives each one without npx. */
+export const shellAdvice = (bin: string) => `If your shell does not find ${bin}, type npx --no-install ${bin} in its place.`;
 export const engineCommands = [
   {usage: 'reading FILE --intent FILE [--revise | --playback | --audio-model NAME] [--audio-url URL] [--mute] [--from RUN] [--title TITLE] [--ffmpeg PATH] [--model MODEL] [--codex PATH]', description: `Screen text, images, sampled video or a playback packet. Use --audio-model with a local audio/vision server to listen to the decoded soundtrack. Use --revise for text or --from to assess a newly rendered media revision. The default Codex model is ${setupModel}.`},
   {usage: 'reading --compare RUN', description: 'Retry the local audio-model comparison using its saved blind reading and delivery evidence.'},
@@ -38,6 +40,7 @@ export const engineNotes = [
   'The default config, ./mnmx.config.mjs, runs as JavaScript. Load only a config you trust.',
   'Export an adapter with an engine, or a factory that takes the mnmx API and returns the adapter. The factory can be async. For check and submit, supply adapter.submission(goal) to build the request.',
   'Results from read, check, and submit are JSON. Success exits 0. A usage, configuration, or execution error exits 2.',
+  'In a terminal, init and project create print only their notes and the next command, and errors are plain text. Sent to a file or another program, all of it is JSON.',
 ];
 
-export const help = ['Usage: mnmx <command> [arguments]', `If your shell does not find mnmx, type ${mnmxCommand} in its place.`, '', ...engineCommands.map(c => `  mnmx ${c.usage}\n    ${c.description}`), '', ...engineNotes, ''].join('\n');
+export const help = ['Usage: mnmx <command> [arguments]', shellAdvice('mnmx'), '', ...engineCommands.map(c => `  mnmx ${c.usage}\n    ${c.description}`), '', ...engineNotes, ''].join('\n');

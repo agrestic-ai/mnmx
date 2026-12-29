@@ -2,6 +2,7 @@ import {readFileSync,existsSync,realpathSync} from 'node:fs';
 import {resolve,join,relative,isAbsolute} from 'node:path';
 import {goal,GoalGraph,Engine,MemoryStore,KeyRing,ed25519Signer,attest,acceptanceInput} from '@mnmx/engine';
 import {read,hash,manifest} from './storage.mjs';
+import {misnamedGoals} from '@mnmx/engine/project';
 import {argv} from './process.mjs';
 import {emptyScope,validateScope,assertScopeGates} from './scope.mjs';
 // Files and folders a person names or writes. Say what is wrong and what to do instead of passing on a raw read error.
@@ -9,21 +10,48 @@ export function existing(path,what){
  try{return realpathSync(path);}
  catch(error){if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;throw Error('Cannot find the '+what+' '+resolve(path)+'. Check the path and run the command again.');}
 }
-export function readSetup(path,advice){
+export function readSetup(path,advice,example=''){
  let text;
  try{text=readFileSync(path,'utf8');}
  catch(error){
-  if(error.code==='EISDIR')throw Error(path+' is a folder, not a file. '+advice);
+  if(error.code==='EISDIR')throw Error(path+' is a folder, not a file. '+advice+example);
   if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;
-  throw Error('Cannot find '+path+'. '+advice);
+  throw Error('Cannot find '+path+'. '+advice+example);
  }
- if(!text.trim())throw Error(path+' is empty. '+advice);
+ if(!text.trim())throw Error(path+' is empty. '+advice+example);
  try{return JSON.parse(text);}
  catch(error){throw Error(path+' is not valid JSON ('+error.message+'). '+advice);}
 }
+// Every top-level setting that a loop or a review reads from its settings file, and those that only mnmx-harness run reads. Add new ones here, so that a name close to them is caught.
+const settingNames=['version','source','bundle','goals','goal','agents','loopCheck','maxRepairs','agentTimeoutMs','limits','budget','history','scope','outcome',
+ 'parent','items','queueMode','capturePolicy','verification',
+ 'engine','direction','localGoalIds','job','planInputTokenLimit','coverageEvery','claimPlans','dailyAttemptLimit','measurements','trackFindings','findingDecisions',
+ 'candidate','replayCases','smokeCheck','acceptanceReview','evidence','verifierEnv','verifierEnvKeys'];
+const runNames=['checks','checkTimeoutMs','repairStrategy','repairNetworkAccess','repairChecks','reviewDispositions','reviewerProbes','scopeLedger'];
+const plain=name=>name.toLowerCase().replace(/[-_]/g,'');
+function oneLetterApart(a,b){
+ let i=0;while(i<a.length&&a[i]===b[i])i++;
+ return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);
+}
+// A misspelled setting would do nothing, so stop. Any other unknown name can be a person's note.
+export function checkSettings(config,path,forRun=false){
+ if(!config||typeof config!=='object')return config;
+ const all=[...settingNames,...runNames],used=forRun?all:settingNames;
+ for(const name of Object.keys(config).filter(name=>!all.includes(name))){
+  // The loop does not use "checks", so a person who writes "check" there means "loopCheck".
+  const near=!forRun&&plain(name)==='check'?['loopCheck']:[(a,b)=>a===b,oneLetterApart].flatMap(same=>used.filter(known=>same(plain(name),plain(known))));
+  const meant=near.find(known=>config[known]===undefined);
+  if(meant)throw Error(JSON.stringify(name)+' in '+path+' is not a setting. Did you mean '+JSON.stringify(meant)+'?');
+ }
+ if(config.loopCheck!=null)argv(config.loopCheck,{},'"loopCheck" in '+path);
+ return config;
+}
+export function readSettings(path){
+ return checkSettings(readSetup(path,'It holds the loop settings.',' A short one that works:\n{"version": 1, "source": ".", "bundle": "goals"}'),path);
+}
 const exampleGoals='[{"id": "errors.helpful", "statement": "Error messages say what to do next.", "owner": "role:maintainer", "nextReview": {"on": "change"}, "critique": "Which mistake leaves a person stuck?"}]';
 export function readGoals(path,settingsPath){
- const advice='The "bundle" setting in '+settingsPath+' names the folder that holds goals.json. A short goals.json that works:\n'+exampleGoals;
+ const advice=misnamedGoals(path)+'The "bundle" setting in '+settingsPath+' names the folder that holds goals.json. A short goals.json that works:\n'+exampleGoals;
  const specs=readSetup(path,advice);
  if(!Array.isArray(specs)||specs.some(spec=>!spec||typeof spec!=='object'))throw Error(path+' must hold a list of goals in square brackets, with each goal in curly braces. '+advice);
  if(!specs.length)throw Error(path+' has no goals. '+advice);

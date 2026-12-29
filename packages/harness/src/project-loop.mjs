@@ -10,7 +10,7 @@ import {basename, dirname, isAbsolute, join, relative, resolve, sep} from 'node:
 import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {projectQueue, projectSettings, queueGoal, repairHookGitEnv} from '@mnmx/engine/project';
-import {normalizeAgent} from './contracts.mjs';
+import {checkSettings,normalizeAgent} from './contracts.mjs';
 import {balanceInstruction, critiqueSettings, runCritique} from './critique.mjs';
 import {runAgent} from './agents.mjs';
 import {responseContract,validate} from './critique-contracts.mjs';
@@ -324,7 +324,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
   const root = join(coordinator.state,'loops');
   const prefix = git(project,'rev-parse','--show-prefix');
   const initial = coordinator.settings;
-  if (initial.config.loopCheck !== undefined) argv(initial.config.loopCheck,{},'"loopCheck" in mnmx/loop.json');
+  checkSettings(initial.config,'mnmx/loop.json');
   if (goal && initial.mode === 'ordered') throw Error('An ordered project queue chooses its own next item');
   if (goal && !initial.items.some(item => item.goal === goal)) throw Error('No eligible queue item for goal '+goal);
   mkdirSync(root,{recursive:true});

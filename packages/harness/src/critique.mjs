@@ -7,7 +7,7 @@ import * as engine from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
 import {runAgent} from './agents.mjs';
-import {existing, normalizeAgent, readGoals, readSetup} from './contracts.mjs';
+import {existing, normalizeAgent, readGoals, readSettings} from './contracts.mjs';
 import {captureInstruction, criterionFields, goalDecision, responseContract, selection, synthesis, validate} from './critique-contracts.mjs';
 import {projectManifest, reviewScope, snapshotProject} from './critique-project.mjs';
 import {measureSnapshot, previousFindings, profileOptions, reserveDailyAttempt} from './review-profile.mjs';
@@ -25,7 +25,7 @@ export async function loadCritique(configPath, defaults) {
       worker.once('exit', code => reject(Error('Critique config exited before returning settings: ' + code)));
     });
   }
-  return critiqueSettings(configPath, defaults ?? readSetup(configPath, 'It holds the loop settings. A short one that works:\n{"version": 1, "source": ".", "bundle": "goals"}'));
+  return critiqueSettings(configPath, defaults ?? readSettings(configPath));
 }
 
 export function configuredGoals(configPath, config) {
@@ -294,7 +294,7 @@ export async function reviewProfile(name, directory = process.cwd(), job = proce
   try {
     return (await runCritique(settings, {project: settings.config.source ? undefined : directory})).output;
   } catch (error) {
-    if (error.message.startsWith('Process failed:')) error.message += '\nRetry with mnmx-harness review --profile ' + name;
+    if (error.message.startsWith('Process failed:')) error.message += '\nRetry with npx --no-install mnmx-harness review --profile ' + name;
     throw error;
   }
 }

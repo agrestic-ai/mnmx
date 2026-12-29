@@ -6,7 +6,10 @@ import {save} from './storage.mjs';
 import {abortRequested, activeInvocation} from './run-control.mjs';
 
 export function argv(template, values, name = 'A command') {
-  if (!Array.isArray(template) || !template.length || template.some(x => typeof x !== 'string' || !x)) throw Error(name + ' must be a list of words, for example ["npm", "test"]');
+  // Show a person's own text as a list, unless only a shell can say where its words end.
+  const words = typeof template === 'string' && !/["'`\\&|;<>$*?~()]|^\s*\w+=/.test(template) ? template.split(/\s+/).filter(Boolean) : [];
+  if (!Array.isArray(template) || !template.length || template.some(x => typeof x !== 'string' || !x)) throw Error(name + ' must be a list of words' +
+    (words.length ? '. Write it as [' + words.map(word => JSON.stringify(word)).join(', ') + '].' : ', for example ["npm", "test"]'));
   return template.map(x => Object.entries(values).reduce((s, [k, v]) => s.replaceAll('{'+k+'}', v), x));
 }
 

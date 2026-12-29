@@ -421,7 +421,7 @@ test('abort interrupts the active invocation and resume uses a new execution',as
  const adapter=join(f.root,'adapter.mjs');
  const original=readFileSync(adapter,'utf8');
  writeFileSync(adapter,'console.error("waiting for operator");setInterval(()=>{},1000)');
- const running=assert.rejects(run(f.configPath,f.output),/aborted[\s\S]*mnmx-harness resume/);
+ const running=assert.rejects(run(f.configPath,f.output),/aborted[\s\S]*with npx --no-install mnmx-harness resume/);
  const deadline=Date.now()+5000;
  while(Date.now()<deadline && (!existsSync(join(f.output,'status.json')) || !liveStatus(f.output).activity?.stderrBytes))await new Promise(r=>setTimeout(r,25));
  assert.ok(liveStatus(f.output).activity.stderrBytes);

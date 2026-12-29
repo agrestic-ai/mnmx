@@ -15,7 +15,7 @@ export {critiqueLoop} from './critique-loop.mjs';
 export {watchProjectLoops} from './loop-progress.mjs';
 import {delegationEvidence} from './delegation-evidence.mjs';
 import {runWorkerLoop} from './delegation.mjs';
-import {loadGoals,normalize,responseSchema,validateResponse,validateResults,measure} from './contracts.mjs';
+import {checkSettings,loadGoals,normalize,responseSchema,validateResponse,validateResults,measure} from './contracts.mjs';
 import {compareReports} from './comparison.mjs';
 import {withDiagnostics} from './diagnostics.mjs';
 import {acceptedProbes,validateProposals,runCorpus,validationRounds,quarantinedFindings,probeSource} from './probes.mjs';
@@ -279,13 +279,13 @@ export async function resume(output){
   const retry='mnmx-harness resume '+ "'"+root.replaceAll("'", "'\\''")+"'";
   statusWrite(root,{status:error.code==='EVIDENCE_INCOMPLETE'?'evidence-incomplete':'interrupted',
    error:error.message,...(error.code?{code:error.code}:{}),resume:retry});
-  if(error.message.startsWith('Process failed:')||error.message==='Run aborted')error.message+='\nRetry the interrupted stage with '+retry;
+  if(error.message.startsWith('Process failed:')||error.message==='Run aborted')error.message+='\nRetry the interrupted stage with npx --no-install '+retry;
   throw error;
  }finally{unlock();}
  });
 }
 export async function run(configPath,output){
- configPath=realpathSync(resolve(configPath));const c=normalize(read(configPath),dirname(configPath));let root=resolve(output);let ancestor=root;while(!exists(ancestor))ancestor=dirname(ancestor);root=resolve(realpathSync(ancestor),relative(ancestor,root));
+ configPath=realpathSync(resolve(configPath));const c=normalize(checkSettings(read(configPath),configPath,true),dirname(configPath));let root=resolve(output);let ancestor=root;while(!exists(ancestor))ancestor=dirname(ancestor);root=resolve(realpathSync(ancestor),relative(ancestor,root));
  if(exists(root))throw Error('Output exists; use resume or a new directory');
  for(const input of [c.bundle,c.checks.root,c.source,c.reviewerProbes?.original].filter(Boolean)){assertPlainDirectory(input);if(inside(root,input)||inside(input,root))throw Error('Run output must be separate from inputs');}
  const warnings=literalWarnings(c);

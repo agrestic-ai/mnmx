@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { libraryPages } from './build-library.mjs';
 import { fields } from './goal-fields.ts';
-import { engineCommands, engineNotes } from '../../src/cli-help.ts';
+import { engineCommands, engineNotes, shellAdvice } from '../../src/cli-help.ts';
 import { harnessCommands, harnessNotes } from '../../packages/harness/src/cli-help.mjs';
 import { goal, GoalGraph, resolve, evaluateAll, Inputs, KeyRing, attest, ed25519Signer } from '../../src/index.ts';
 
@@ -162,7 +162,7 @@ function cliPage() {
           return { name, id: bin + '-' + slug(name.replace(/^--/, '')), usage, description };
         });
         return `<section class="reference-group" id="${bin}"><div class="entry-head"><h2>${bin}</h2><span>${pkg} · Node 22.18+</span></div>
-          <p>${intro}</p>${code(example)}
+          <p>${intro}</p><p>${shellAdvice(bin)}</p>${code(example)}
           <details><summary>${bin === 'mnmx' ? 'Configuration and exit codes' : 'Agent sessions and exit codes'}</summary>${notes.map(n => `<p>${escape(n)}</p>`).join('')}</details>
           <nav class="jump" aria-label="${bin} commands">${rows.map(r => `<a href="#${r.id}"><code>${r.name}</code></a>`).join('')}</nav>
           ${rows.map(r => `<article class="entry command" id="${r.id}"><h3><a href="#${r.id}"><code>${r.name}</code></a></h3>${code(bin + ' ' + r.usage)}<p>${escape(r.description)}</p></article>`).join('\n')}

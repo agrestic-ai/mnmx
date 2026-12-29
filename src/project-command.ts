@@ -191,6 +191,14 @@ async function describeProject(settings: Settings) {
 
 const agentNames: {[type: string]: string} = {claude:'Claude Code', codex:'Codex', pi:'Pi', command:'your own command'};
 
+/** Text for a terminal: file names and quoted input keep no codes that could change what the screen shows. */
+export const printable = (text: string) => text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' ');
+
+/** In a terminal, print what a person needs from a long result. Pipes and --json get the whole result. */
+export function terminalText({warning, notes = []}: {warning?: string, notes?: string[]}, next: string) {
+  return process.stdout.isTTY ? {text:printable([...(warning ? [warning] : []), ...notes, 'Next: ' + next].join('\n\n')) + '\n'} : {};
+}
+
 /** What a person needs to know before the first loop in a subproject. */
 function childNotes(parent: string, settings: Settings, parentCheck?: unknown) {
   const {project} = settings.lineage.at(-1)!, name = relative(parent, project), config = relative(parent, settings.configPath);
@@ -204,6 +212,7 @@ function childNotes(parent: string, settings: Settings, parentCheck?: unknown) {
     (Array.isArray(loopCheck) ? `After each change, the loop runs ${loopCheck.join(' ')} in ${name}.` : `The loop has no check that it can run in ${name}. ` +
       `To add one, set "loopCheck" in ${config} to a list with a command that works in that folder, for example ["npm", "test"].`) +
       (parentCheck ? ` The parent's check (${[parentCheck].flat().join(' ')}) was not copied, because it was written for the parent's folder.` : ''),
+    `The reviewer sees only the files in ${name}, so put what it must know there.`,
     ...commitNote(parent, settings, join(project, adapterFile), ` Then run the loop from ${name}: ${mnmxCommand} loop`),
   ];
 }
@@ -286,5 +295,7 @@ export async function projectCommand(args: string[], directory: string): Promise
   const {outcome, statement} = values;
   if (positionals.length !== 1 || !path?.trim() || !outcome || !statement?.trim() ||
       tokens.filter(token => token.kind === 'option').length !== 2) throw Error(createUsage);
-  return {result:await createProject(directory, path, outcome, statement)};
+  const result = await createProject(directory, path, outcome, statement);
+  const name = relative(result.parent!, result.project), quoted = /^[\w@%+=:,./-]+$/.test(name) ? name : process.platform === 'win32' ? `"${name}"` : `'${name.replaceAll("'", "'\\''")}'`;
+  return {result, ...terminalText(result, `cd ${quoted} && ${mnmxCommand} loop`)};
 }

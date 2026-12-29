@@ -236,6 +236,43 @@ test('init suggests the loop when the project can resolve the harness without lo
  });
 }));
 
+const terminal=(directory: string,...args: string[])=>spawnSync(process.execPath,['--import','data:text/javascript,process.stdout.isTTY=process.stderr.isTTY=true',cli,...args],{cwd:directory,encoding:'utf8'});
+
+test('in a terminal, init and project create print the notes and the next command, and an error is plain text',()=>temporary(directory=>{
+ project(directory);
+ const init=terminal(directory,'init');
+ assert.equal(init.status,0,init.stderr);
+ assert.match(init.stdout,/^The starter check .+\n\nCommit these files .+\n\nNext: npx --no-install mnmx check demo\n$/);
+ const args=['project','create',"it's here",'--outcome','demo','--statement','Users can find indexed content.'];
+ const created=terminal(directory,...args);
+ assert.equal(created.status,0,created.stderr);
+ const paragraphs=created.stdout.trimEnd().split('\n\n'),notes:string[]=JSON.parse(invoke(directory,args).stdout).notes;
+ assert.deepEqual(paragraphs,[...notes,"Next: cd 'it'\\''s here' && npx --no-install mnmx loop"]);
+ assert.ok(notes.includes("The reviewer sees only the files in it's here, so put what it must know there."));
+ assert.equal(JSON.parse(terminal(directory,'--json',...args).stdout.trimEnd().split('\n').at(-1)!).type,'result');
+
+ const mistake=['read','demo','--config','no "such"\u001b[2J.mjs'];
+ assert.equal(terminal(directory,...mistake).stderr,'Error: Cannot find the config "no "such" [2J.mjs". Check the path passed to --config.\n');
+ assert.equal(JSON.parse(invoke(directory,mistake).stderr).error,'Cannot find the config "no "such"\u001b[2J.mjs". Check the path passed to --config.');
+}));
+
+test('a missing goals file and damaged loop settings say what to do',()=>temporary(directory=>{
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const error=()=>JSON.parse(invoke(directory,['project','show']).stderr).error;
+ const goals=join(directory,'mnmx','goals.json');
+ renameSync(goals,join(directory,'mnmx','goal.json'));
+ assert.match(error(),/^Cannot find .*goals\.json\. Found goal\.json there\. Rename it to goals\.json if it holds your goals\. The "bundle" setting/);
+ renameSync(join(directory,'mnmx','goal.json'),join(directory,'mnmx','aims.json'));
+ assert.match(error(),/Found aims\.json there/);
+ writeFileSync(join(directory,'mnmx','aims.json'),'{}');
+ assert.doesNotMatch(error(),/Found/);
+ writeFileSync(join(directory,'mnmx','loop.json'),JSON.stringify({version:1,bundle:'aims.json'}));
+ assert.match(error(),/^Cannot find .*aims\.json\/goals\.json\. The "bundle" setting/);
+ writeFileSync(join(directory,'mnmx','loop.json'),'{');
+ assert.match(error(),/If you have none, run npx --no-install mnmx init --goals in the project folder\.$/);
+}));
+
 test('init and project create name the project files that are not committed yet',()=>temporary(directory=>{
  project(directory);
  const notes=(result: ReturnType<typeof invoke>)=>{assert.equal(result.status,0,result.stderr);return (JSON.parse(result.stdout).notes??[]).join('\n') as string;};
@@ -471,6 +508,20 @@ test('starter requires a first commit and recovers after one is created',()=>tem
  commit(directory);
  const read=invoke(directory,['read','demo']);assert.equal(read.status,0,read.stderr);
  assert.equal(JSON.parse(read.stdout).goal.id,'demo');
+}));
+
+test('starter does not let Git work in the background in the temporary checkout',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const trace=join(directory,'trace');
+ const check=invoke(directory,['check','demo'],{...process.env,GIT_TRACE:trace});
+ assert.equal(check.status,0,check.stderr);
+ // The saved history is fetched first and may be tidied. The checkout is fetched next.
+ const [,checkout]=readFileSync(trace,'utf8').split('built-in: git fetch --no-tags -- ');
+ assert.ok(checkout);
+ assert.doesNotMatch(checkout,/run_command: git maintenance run/);
 }));
 
 test('starter ignores a stale test tool on the path inherited from npx',()=>temporary(directory=>{
@@ -819,6 +870,12 @@ fs.rmSync('.git',{recursive:true});
    assert.equal(JSON.parse(check.stdout).verdict,'pass',check.stderr);
   }
   assert.deepEqual(readdirSync(temp),[]);
+  // Behind a script from elsewhere that adds packages, the chosen Node itself is used.
+  writeFileSync(join(other,'adds'),`#!/bin/sh\nexport NODE_PATH='${other}'\nexec '${join(real,'node')}' "$@"\n`,{mode:0o755});
+  rmSync(join(bin,'node'));
+  symlinkSync(join(other,'adds'),join(bin,'node'));
+  const behind=invoke(directory,['check','demo'],env);
+  assert.equal(JSON.parse(behind.stdout).verdict,'pass',behind.stderr);
   const colon=join(other,'a:b');
   mkdirSync(colon);
   const refused=invoke(directory,['check','demo'],{...env,TMPDIR:colon});
@@ -850,6 +907,84 @@ test('starter leaves out the packages that a pnpm-style node script adds',{skip:
   writeFileSync(app,`#!/bin/sh\n[ "$AS_NODE" = 1 ] || { echo window; exit 0; }\n[ "$1" = -p ] && { echo 'mnmx-node=${app}=mnmx-node'; exit 0; }\nexec '${process.execPath}' "$@"\n`,{mode:0o755});
   writeFileSync(join(bin,'node'),`#!/bin/sh\nAS_NODE=1 exec '${app}' "$@"\n`,{mode:0o755});
   assert.equal(verdict(),'fail');
+ });
+}));
+
+test('starter never runs a node script that it cannot confirm, and tests with the Node that runs mnmx instead',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ const test=(text:string)=>{writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:text}}));commit(directory);};
+ writeFileSync(join(directory,'.gitignore'),'node_modules\n');
+ test(`node -e "if(process.execPath!=='${realpathSync(process.execPath)}')throw Error(process.execPath)"`);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const packages=join(other,'node_modules'),bin=join(packages,'.bin'),tools=join(other,'tools'),system=join(other,'system');
+  for(const dir of [bin,tools,system,join(packages,'mnmx-undeclared'),join(packages,'app')])mkdirSync(dir,{recursive:true});
+  writeFileSync(join(packages,'mnmx-undeclared','index.js'),'');
+  const script=(path:string,text:string)=>writeFileSync(path,'#!/bin/sh\n'+text,{mode:0o755});
+  // PATH holds no dirname here, so the scripts take the folder from $0 themselves.
+  // Like Electron: a Node only with a variable, which says that it is itself the Node.
+  const app=join(packages,'app','app'),self=join(packages,'app','self.cjs'),node=`exec '${process.execPath}' --require '${self}' "$@"\n`;
+  writeFileSync(self,`Object.defineProperty(process,'execPath',{value:'${app}'})`);
+  const load=join(other,'load.cjs'),again=join(other,'again'),outside=join(other,'outside'),run=`exec '${process.execPath}' "$@"\n`;
+  writeFileSync(load,`const m=require('node:module'),paths=m._nodeModulePaths;m._nodeModulePaths=from=>[...paths(from),'${packages}']`);
+  symlinkSync(bin,again);
+  mkdirSync(join(other,'more'));
+  symlinkSync(process.execPath,join(packages,'real-node'));
+  for(const dir of [bin,other])symlinkSync(process.execPath,join(dir,'beside-node'));
+  for(const dir of [bin,join(other,'more')])script(join(dir,'mnmx-undeclared-tool'),'exit 0\n');
+  const undeclared=join(directory,'node_modules','node','bin','node');
+  mkdirSync(join(directory,'node_modules','node','bin'),{recursive:true});
+  cpSync(realpathSync(process.execPath),undeclared);
+  const forms:{[name: string]: () => void}={
+   'a program that needs a variable':()=>{script(app,'[ "$AS_NODE" = 1 ] || exit 1\n'+node);script(join(bin,'node'),`export NODE_PATH="\${0%/*}/.."\nAS_NODE=1 exec "\${0%/*}/../app/app" "$@"\n`);},
+   'a program that adds packages itself':()=>{script(app,`export NODE_PATH='${packages}'\n`+node);script(join(bin,'node'),`exec '${app}' "$@"\n`);},
+   'a script with no answer':()=>script(join(bin,'node'),`[ "$1" = -p ] && exit 1\nexport NODE_PATH='${packages}'\nexec '${process.execPath}' "$@"\n`),
+   'a link to a script elsewhere':()=>{script(outside,`export NODE_PATH='${packages}'\nexec '${process.execPath}' "$@"\n`);rmSync(join(bin,'node'));symlinkSync(outside,join(bin,'node'));},
+   'a link to a script elsewhere that adds a tool folder':()=>script(outside,`export PATH="$PATH:${join(packages,'app','node_modules','.bin')}"\n`+run),
+   'one that puts back the tool folder it came from':()=>script(outside,`export PATH="${bin}:$PATH"\n`+run),
+   'one that puts it back under another name':()=>script(outside,`export PATH="${again}:$PATH"\n`+run),
+   'one that adds a folder with an ordinary name':()=>script(outside,`export PATH="${join(other,'more')}:$PATH"\n`+run),
+   'one that sets NODE_OPTIONS':()=>script(outside,`export NODE_OPTIONS='--require ${load}'\n`+run),
+   'one that sets the options through npm':()=>script(outside,`export npm_config_node_options='--require ${load}'\n`+run),
+   'one that gives Node an option':()=>script(outside,`exec '${process.execPath}' --require '${load}' "$@"\n`),
+   'one that finds its Node above its own name':()=>script(outside,`exec "\${0%/*}/../real-node" "$@"\n`),
+   'one that finds its Node beside its own name':()=>script(outside,`exec "\${0%/*}/beside-node" "$@"\n`),
+   "one that runs the project's own Node":()=>script(outside,`exec '${undeclared}' "$@"\n`),
+  };
+  mkdirSync(join(packages,'app','node_modules','.bin'),{recursive:true});
+  script(join(packages,'app','node_modules','.bin','mnmx-undeclared-tool'),'exit 0\n');
+  const verdict=(folders=[bin])=>{const check=checkWithPath(directory,folders,tools);return JSON.parse(check.stdout).verdict;};
+  const good=readFileSync(join(directory,'package.json'),'utf8');
+  for(const [name,make] of Object.entries(forms)){
+   make();
+   writeFileSync(join(directory,'package.json'),good);commit(directory);
+   assert.equal(verdict(),'pass',name);
+   test('node -e "require(\'mnmx-undeclared\')"');
+   assert.equal(verdict(),'fail',name);
+   test('node -e "require(\'child_process\').execFileSync(\'mnmx-undeclared-tool\')"');
+   assert.equal(verdict(),'fail',name);
+  }
+  // Another Node that comes first still runs the test.
+  test('node -e "process.exit(1)"');
+  script(join(bin,'node'),'exit 1\n');
+  script(join(system,'node'),`case "$*" in *npm*) exec '${process.execPath}' "$@";; esac\nexit 0\n`);
+  assert.equal(verdict([system,bin]),'pass');
+  assert.equal(verdict([bin,system]),'fail');
+  const next=join(other,'next');
+  mkdirSync(next);
+  script(join(next,'node'),`IFS=:\nfor dir in $PATH; do [ "$dir" != '${next}' ] && [ -x "$dir/node" ] && exec "$dir/node" "$@"; done\nexit 1\n`);
+  assert.equal(verdict([next,bin,system]),'pass','a script that runs the next Node on the path');
+  // Without any other Node, one below the project's own packages is replaced too.
+  const nested=join(directory,'node_modules','other','node_modules','.bin');
+  mkdirSync(nested,{recursive:true});
+  symlinkSync(process.execPath,join(nested,'node'));
+  writeFileSync(join(directory,'package.json'),good);commit(directory);
+  assert.equal(verdict([nested]),'pass');
+  // The project's own Node stays out even when it runs mnmx.
+  test('node -e "process.exit(0)"');
+  const own=spawnSync(undeclared,[cli,'check','demo'],{cwd:directory,encoding:'utf8',env:{...process.env,PATH:[bin,tools].join(delimiter)}});
+  assert.equal(own.status,1,own.stderr+own.signal+own.error);
+  assert.equal(JSON.parse(own.stdout).verdict,'fail',own.stderr);
  });
 }));
 

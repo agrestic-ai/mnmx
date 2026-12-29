@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -91,7 +91,13 @@ test('a damaged goals or settings file is named in an initialized project', t =>
   };
   const settings = readFileSync(config, 'utf8');
   writeFileSync(config, JSON.stringify({...JSON.parse(settings), loopCheck: 'npm test'}));
-  says(/"loopCheck" in mnmx\/loop\.json must be a list of words, for example \["npm", "test"\]/);
+  says(/"loopCheck" in mnmx\/loop\.json must be a list of words\. Write it as \["npm", "test"\]\./);
+  const {agents, ...others} = JSON.parse(settings);
+  writeFileSync(config, JSON.stringify({...others, agent: agents}));
+  says(/"agent" in mnmx\/loop\.json is not a setting\. Did you mean "agents"\?/);
+  assert(!existsSync(join(project, '.git/mnmx-pilot/loops')), 'no turn started');
+  const doctor = spawnSync(process.execPath, [mnmx, 'loop', 'doctor'], {cwd: project, encoding: 'utf8'});
+  assert.match(JSON.parse(doctor.stderr).error, /"agent" in .*mnmx\/loop\.json is not a setting\. Did you mean "agents"\?/);
   writeFileSync(config, settings);
   for (const [text, pattern] of [['{', /mnmx\/goals\.json is not valid JSON .*The "bundle" setting in .*mnmx\/loop\.json/], ['[null]', /mnmx\/goals\.json must hold a list with at least one goal/]]) {
     writeFileSync(goals, text);

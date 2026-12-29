@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {channel} from 'node:diagnostics_channel';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, delimiter} from 'node:path';
 import {test} from 'node:test';
@@ -367,19 +367,72 @@ test('setup mistakes name the file and the setting without a stack trace', t => 
   says(['doctor', 'other.json'], /Cannot find the settings file .*other\.json/);
   says(['doctor', '--project', 'nowhere'], /Cannot find the project folder .*nowhere/);
   writeFileSync(config, '{');
-  says(['--turns', '1'], /mnmx-harness\.json is not valid JSON/);
+  assert.doesNotMatch(says(['--turns', '1'], /mnmx-harness\.json is not valid JSON \(.+\)\. It holds the loop settings\.\n$/), /works/);
+  writeFileSync(config, '');
+  says(['--turns', '1'], /mnmx-harness\.json is empty\. It holds the loop settings\. A short one that works:/);
   for (const bundle of [undefined, 3]) {
     writeFileSync(config, JSON.stringify({version: 1, bundle}));
     says(['--turns', '1'], /Add "bundle": "goals" to .*mnmx-harness\.json/);
   }
   writeFileSync(config, JSON.stringify({version: 1, bundle: 'goals', loopCheck: 'npm test'}));
-  says(['--turns', '1'], /"loopCheck" in the settings file must be a list of words, for example \["npm", "test"\]/);
+  says(['--turns', '1'], /"loopCheck" in .*app\/mnmx-harness\.json must be a list of words\. Write it as \["npm", "test"\]\.\n$/);
+  for (const text of ['npm test -- "a b"', 'npm run lint && npm test', 'CI=1 npm test', ' ']) {
+    writeFileSync(config, JSON.stringify({version: 1, bundle: 'goals', loopCheck: text}));
+    says(['--turns', '1'], /mnmx-harness\.json must be a list of words, for example \["npm", "test"\]\n$/);
+  }
+  writeFileSync(config, JSON.stringify({version: 1, bundle: 'goals'}));
   says(['doctor'], /not in a Git repository\. Run git init and commit your files, or list the files under candidate\.include in .*mnmx-harness\.json/);
-  rmSync(file);
+  renameSync(file, join(project, 'goals/goal.json'));
+  says(['--turns', '1'], /Cannot find .*goals\/goals\.json\. Found goal\.json there\. Rename it to goals\.json if it holds your goals\. The "bundle" setting/);
   mkdirSync(file);
   says(['--turns', '1'], /goals\.json is a folder, not a file\. The "bundle" setting/);
   writeFileSync(join(project, 'critique.config.mjs'), 'export default {');
   says(['--turns', '1'], /Cannot load .*critique\.config\.mjs \(Unexpected end of input\)\. To see where it fails, run node /);
+});
+
+test('a misspelled setting stops the loop and the doctors before an agent starts, and other unknown names are allowed', t => {
+  const {project, run} = fixture(t);
+  const config = join(project, 'mnmx-harness.json'), module = join(project, 'critique.config.mjs');
+  const settings = {version: 1, source: '.', bundle: 'goals'};
+  mkdirSync(join(project, 'goals'));
+  writeFileSync(join(project, 'goals/goals.json'), JSON.stringify(goals));
+  const refused = (name, meant, file, ...commands) => {
+    for (const args of commands) {
+      const result = spawnSync(process.execPath, [cli, ...args], {cwd: project, encoding: 'utf8', env: {...process.env, PATH: ''}});
+      assert.equal(result.status, 2, name);
+      assert.equal(result.stderr, `Error: "${name}" in ${realpathSync(file)} is not a setting. Did you mean "${meant}"?\n`);
+    }
+    assert(!existsSync(join(project, '.mnmx')), 'no turn started');
+  };
+  for (const [name, meant] of [['loopcheck', 'loopCheck'], ['agent', 'agents'], ['maxrepairs', 'maxRepairs'], ['limit', 'limits'], ['max_repairs', 'maxRepairs'], ['loop-chek', 'loopCheck'], ['Goal', 'goal'], ['budgat', 'budget'], ['scoope', 'scope'], ['check', 'loopCheck']]) {
+    writeFileSync(config, JSON.stringify({...settings, [name]: []}));
+    refused(name, meant, config, ['loop', '--turns', '1'], ['loop', 'doctor', config]);
+    writeFileSync(module, 'export default ' + JSON.stringify({...settings, [name]: []}));
+    refused(name, meant, module, ['loop', '--turns', '1'], ['loop', 'doctor']);
+    rmSync(module);
+  }
+  writeFileSync(config, JSON.stringify({version: 1, check: {}}));
+  refused('check', 'checks', config, ['doctor', realpathSync(config)], ['run', config, '--output', 'out']);
+  refused('check', 'loopCheck', config, ['feedback', 'triage', realpathSync(config), '--version', '1']);
+  // A name is a note when it is not close to a setting that the command reads, or when that setting is there too.
+  writeFileSync(config, JSON.stringify({...settings, loopCheck: ['{node}', '-e', '0'], loopcheck: 'was npm test', note: 'x', repairCheck: 'x', description: 'x', owner: 'x', $schema: 'x'}));
+  const noted = run(['--turns', '1']);
+  assert.equal(noted.status, 0, noted.stderr);
+});
+
+test('every setting that the code reads is a known one', () => {
+  const source = name => readFileSync(new URL('../src/' + name + '.mjs', import.meta.url), 'utf8');
+  const known = [...source('contracts').matchAll(/const (?:setting|run)Names=\[([^\]]*)\]/g)].flatMap(list => list[1].match(/\w+/g));
+  const names = (text, pattern) => [...text.matchAll(pattern)].map(match => match[1]);
+  const read = [
+    ...names(source('critique').split('export function directionContext')[0], /\bconfig\??\.(\w+)/g),
+    ...names(source('supervised').split('function checkedConfig')[1].split('\n}')[0], /\braw\.(\w+)/g),
+    ...names(source('project-loop'), /settings\.config\.(\w+)/g), ...names(source('project-verification'), /\bconfig\.(\w+)/g),
+    ...names(source('contracts').split('export function normalize(')[1].split('\n}')[0], /\bc\??\.(\w+)/g),
+    ...names(readFileSync(fileURLToPath(import.meta.resolve('@mnmx/engine/project')), 'utf8'), /\bconfig\??\.(\w+)/g),
+  ].filter(name => !['mjs', 'json', 'id', 'goalId', 'entryId'].includes(name));
+  assert(read.length > 60, String(read.length));
+  assert.deepEqual([...new Set(read)].filter(name => !known.includes(name)), []);
 });
 
 test('doctor and loop doctor say which command fits an improvement loop', t => {

@@ -824,6 +824,7 @@ async function diagnose(path, project, smoke, driver, check) {
       const [exe] = argv(cmd,{node:process.execPath,workspace:snapshot,scratch:root});
       checks[role] = resolveExecutable(exe,snapshot);
     }
+    const missingCheck = checks.verification === false && 'The program '+JSON.stringify(argv(config.loopCheck,{node:process.execPath,workspace:snapshot,scratch:root})[0])+' in "loopCheck" was not found or cannot run. Install it, or correct "loopCheck" in '+path+'.';
     let driverReason;
     if (driver) {
       const dir = mkdtempSync(join(root,'driver-'));
@@ -869,7 +870,7 @@ async function diagnose(path, project, smoke, driver, check) {
     return {stageEstimate:{minimum:reviews ? 2 : 0,maximum:maximumStages,maximumFitsSessionLimit:maximumStages<=config.maxSessions},
       ok:Object.values(checks).every(Boolean),node:process.version,engine:engine.version,engineRevision,harness:harness.version,requiredEngine:harness.dependencies['@mnmx/engine'],
       adapter:'current session',checks,goals:settings.eligible.map(g=>g.id),revision,files,verificationScratch:config.scratchEnv,...evidence && {evidence},limits:{goals:config.goalLimit,
-        sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck,...baselineCheck?.reason && {verificationReason:baselineCheck.reason},...driverReason && {driverReason}};
+        sessions:config.maxSessions,repairs:config.maxRepairs,elapsedMs:config.elapsedMs},smoke:smokeResult?.status,smokeCheck,...(missingCheck || baselineCheck?.reason) && {verificationReason:missingCheck || baselineCheck.reason},...driverReason && {driverReason}};
   } finally {rmSync(root,{recursive:true,force:true});}
 }
 

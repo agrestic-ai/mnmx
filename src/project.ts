@@ -61,9 +61,22 @@ function readControl(project: string, path: string, advice: string) {
   catch (cause) { throw Error(path + " is not valid JSON (" + (cause as Error).message + "). " + advice, {cause}); }
 }
 
+/** When goals.json is missing, name another file in its folder that can hold the goals. */
+export function misnamedGoals(file: string) {
+  const folder = dirname(file);
+  let names: string[];
+  try { names = existsSync(file) ? [] : readdirSync(folder); }
+  catch { return ""; } // No such folder, or not a folder: the error that follows names the path.
+  const found = names.filter(name => name.endsWith(".json")).find(name => {
+    try { return /goal/i.test(name) || readFileSync(join(folder, name), "utf8").trimStart().startsWith("["); }
+    catch { return false; }
+  });
+  return found ? `Found ${found} there. Rename it to goals.json if it holds your goals. ` : "";
+}
+
 export function readProjectConfig(directory: string) {
   const project = realpathSync(directory);
-  const {path:configPath, text:configText, value:config} = readControl(project, join(project, loopConfig), "It holds the loop settings. If you have none, run mnmx init --goals in the project folder.");
+  const {path:configPath, text:configText, value:config} = readControl(project, join(project, loopConfig), `It holds the loop settings. If you have none, run ${mnmxCommand} init --goals in the project folder.`);
   if (config?.version !== 1 || typeof config.bundle !== "string" || !config.bundle) throw Error("Expected version 1 and a goal bundle in mnmx/loop.json");
   if (config.parent !== undefined && (typeof config.parent !== "string" || !config.parent.trim() || isAbsolute(config.parent))) {
     throw Error("Project parent must be a relative path to an initialized ancestor project");
@@ -83,7 +96,7 @@ export function readProjectDefinition(source: string | ReturnType<typeof readPro
   const definition = typeof source === 'string' ? readProjectConfig(source) : source;
   const {project, config, configPath} = definition;
   const file = resolve(dirname(configPath), config.bundle, "goals.json");
-  const advice = 'The "bundle" setting in ' + configPath + " names the folder that holds goals.json. A short goals.json that works:\n" + JSON.stringify([starter[0]]);
+  const advice = misnamedGoals(file) + 'The "bundle" setting in ' + configPath + " names the folder that holds goals.json. A short goals.json that works:\n" + JSON.stringify([starter[0]]);
   const {path:goalsPath, text:goalsText, value} = readControl(project, file, advice);
   if (!Array.isArray(value) || !value.length || value.some(spec => !spec || typeof spec !== "object")) throw Error(file + " must hold a list with at least one goal. " + advice);
   const specs: GoalSpec[] = value;

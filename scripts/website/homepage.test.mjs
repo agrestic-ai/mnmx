@@ -18,6 +18,12 @@ test('the homepage shows the release install above the loop command', () => {
   assert.ok(loopAt > installAt, 'install comes before the loop command');
 });
 
+test('the command reference says what to type when the shell does not find a command', () => {
+  const sections = read('website/docs/cli.html').split('<section ').slice(1);
+  for (const [i, bin] of ['mnmx', 'mnmx-harness'].entries())
+    assert.ok(sections[i].split('<nav')[0].includes(`<p>If your shell does not find ${bin}, type npx --no-install ${bin} in its place.</p>`), bin);
+});
+
 test('the recorded CLI check has a stable link into an open block', () => {
   const page = read('website/index.html');
   assert.equal(page.split('id="cli-check"').length, 2, 'one #cli-check target');
