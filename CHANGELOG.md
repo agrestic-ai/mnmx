@@ -16,7 +16,7 @@ Engine 0.3.0 and harness 0.7.0. Install both together.
 - In a terminal, `mnmx loop` and `mnmx-harness loop` list each step as it starts, with its goal and the elapsed time. Every minute they say that they are still working.
 - At the end they print a short summary: what changed and what it does, whether your check passed and what to do next. The summary replaces the JSON report in a terminal and names the file that holds it. When you pipe the output, you get the JSON as before.
 - To keep a change, copy the three commands in the summary: `git merge`, `git worktree remove` and `git branch -d`.
-- After `mnmx init`, a finished turn closes its queue item, even if the goal needs more work. The summary says so and shows the item to add.
+- After `mnmx init`, a finished turn closes its queue item, even if the goal needs more work. The summary says so and shows the item to add. The full report says what the builder left open.
 - If you have not set `loopCheck`, the summary shows what the builder says it verified, marked as the builder's own report.
 - When the reviewer suggests a change to your goals, the summary shows it and names the file to edit.
 - The commit on a finished branch says what changed. The queue item and the goal are in its body.
@@ -38,10 +38,12 @@ Engine 0.3.0 and harness 0.7.0. Install both together.
 
 - A missing, empty or invalid `goals.json` or settings file gives a short message that names the file and the setting. Other common setup mistakes no longer print a stack trace.
 - If `loopCheck` is not a list of words, the message names the file and shows your command in the correct form, such as `["python3", "-m", "unittest"]`.
-- A name that is almost the name of a setting stops the command before an agent starts, for example: `"loopcheck" in mnmx/loop.json is not a setting. Did you mean "loopCheck"?` Other unknown names are allowed, so you can keep notes there.
+- A name that is almost the name of a setting, also under `agents`, stops the command before an agent starts, for example: `"loopcheck" in mnmx/loop.json is not a setting. Did you mean "loopCheck"?` Other unknown names are allowed, so you can keep notes there. The loop checks the file again before every turn.
 - If the program in `loopCheck` is not installed, the loop stops before an agent starts and names the program. `loop doctor` names it too.
 - If `goals.json` is missing and the folder holds another file that looks like your goals, the message names it.
 - In a terminal, `mnmx` prints errors as plain text. When you pipe the output, they are still JSON.
+- When the queue is empty and `mnmx/loop.json` lists its items, the loop names goals that have no item yet.
+- `mnmx-harness report` and `resume` say when a run was made with another version of the harness.
 - `mnmx-harness doctor` and `loop doctor` say what they are for, and which command to run for an ordinary loop.
 
 ### Commit tests in the starter
