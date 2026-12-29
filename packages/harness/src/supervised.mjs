@@ -146,12 +146,19 @@ function applyCommand(project, patch) {
   return {argv, command:argv.map(a => /^[\w@%+=:,.\/-]+$/.test(a) ? a : "'"+a.replace(/'/g,"'\\''")+"'").join(' ')};
 }
 
+// An interruption (SIGINT, SIGTERM or an abort request) says nothing about a check, so it is no result.
+const interruptedBy = error => error === 'Run aborted' || /^Process failed: (interrupted|aborted);/.test(error);
+
 // Run the project check on the unchanged baseline once per run, so a check that cannot run is not blamed on the candidate.
+// An interrupted check, or one the run's time limit stopped, is no result: nothing is saved.
 async function checkBaseline(s, source = join(s.run,'baseline')) {
   if (!s.loopCheck) return null;
   if (!s.baselineCheck) {
+    const limited = due(s) - Date.now() <= s.commandTimeoutMs;
     const result = await verifyCopy({...s,replayCases:[]},source,s.run,'loop',due(s));
     const row = result.results[0];
+    const error = row.error ?? '';
+    if (!result.passed && (interruptedBy(error) || error === 'Elapsed time limit reached' || limited && /^Process failed: timeout;/.test(error))) return null;
     s.baselineCheck = {passed:result.passed,directory:result.directory,...!result.passed && {reason:'The check '+s.loopCheck.join(' ')+' fails on the unchanged project (exit '+(/Process failed: ([^;\n]+)/.exec(row.error ?? '')?.[1] ?? 'unknown')+'), so it cannot judge a candidate. This is a configuration problem: the check may refer to files outside the project copy, which holds only the declared source paths. Evidence: '+row.directory}};
   }
   return s.baselineCheck;
@@ -168,8 +175,7 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
     const result = await verifyCopy(config,from,s.run,'loop',limit);
     const error = result.results[0].error ?? '';
     const timedOut = !result.passed && /^Process failed: timeout;/.test(error);
-    // An interruption (SIGINT, SIGTERM or an abort request) says nothing about the check, so it is no result.
-    const interrupted = !result.passed && (error === 'Run aborted' || /^Process failed: (interrupted|aborted);/.test(error));
+    const interrupted = !result.passed && interruptedBy(error);
     const cutOff = !result.passed && (error === 'Elapsed time limit reached' || limited && timedOut);
     if (interrupted) return {passed:false,exit:'interrupted',directory:result.results[0].directory,interrupted:true};
     return {passed:result.passed,exit:result.passed ? 0 : cutOff ? 'cut off' : /Process failed: ([^;\n]+)/.exec(error)?.[1] ?? 'unknown',directory:result.results[0].directory,...cutOff ? {cutOff} : timedOut && {stoppedByTimeLimit:true}};
@@ -582,6 +588,8 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
     const config = {...s,verifierEnv:{...s.verifierEnv,...checkedEnvironment(env)},scratchEnv:[...new Set([...s.scratchEnv,...scratchEnv])]};
     const check = await verifyCopy(config,s.submitted,run,false,Date.now()+s.elapsedMs);
     s.verification = check;
+    // The saved result for the unchanged project belongs to the settings it ran under.
+    if (!isDeepStrictEqual(s.verifierEnv,config.verifierEnv) || !isDeepStrictEqual(s.scratchEnv,config.scratchEnv)) delete s.baselineCheck;
     s.verifierEnv = config.verifierEnv;
     s.scratchEnv = config.scratchEnv;
     s.verdicts.push({candidateDigest:identity.digest,passed:check.passed,directory:check.directory,stage:'recheck',at:new Date().toISOString()});
@@ -819,7 +827,7 @@ async function diagnose(path, project, smoke, driver, check) {
     let baselineCheck;
     if (check && config.loopCheck && checks.verification) {
       baselineCheck = await checkBaseline({...config,run:root,deadline:Date.now()+config.elapsedMs},snapshot);
-      checks.verification = baselineCheck.passed;
+      if (baselineCheck) checks.verification = baselineCheck.passed;
     }
     let smokeResult, smokeCheck;
     if (smoke) {

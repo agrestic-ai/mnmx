@@ -337,6 +337,79 @@ test('starter ignores a stale test tool on the path inherited from npx',()=>temp
  });
 }));
 
+test('starter ignores a test tool from another project on the path and a package from NODE_PATH',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:"mnmx-other-check && node -e \"require('mnmx-other-package')\""}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin'),packages=join(other,'packages');
+  mkdirSync(bin,{recursive:true});
+  mkdirSync(join(packages,'mnmx-other-package'),{recursive:true});
+  writeFileSync(join(bin,'mnmx-other-check'),'#!/bin/sh\nexit 0\n',{mode:0o755});
+  writeFileSync(join(packages,'mnmx-other-package','index.js'),'module.exports=1');
+  const withTool={...process.env,PATH:[bin,process.env.PATH].join(delimiter)};
+  const tool=invoke(directory,['check','demo'],withTool);
+  assert.equal(tool.status,1,tool.stderr);
+  assert.equal(JSON.parse(tool.stdout).verdict,'fail');
+  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:"node -e \"require('mnmx-other-package')\""}}));
+  commit(directory);
+  const withPackage=invoke(directory,['check','demo'],{...process.env,NODE_PATH:packages});
+  assert.equal(withPackage.status,1,withPackage.stderr);
+  assert.equal(JSON.parse(withPackage.stdout).verdict,'fail');
+ });
+}));
+
+test('starter still passes a good commit when another project tool folder and NODE_PATH are set',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin');
+  mkdirSync(bin,{recursive:true});
+  const pass=invoke(directory,['check','demo'],{...process.env,PATH:[bin,process.env.PATH].join(delimiter),NODE_PATH:other});
+  assert.equal(pass.status,0,pass.stderr);
+  assert.equal(JSON.parse(pass.stdout).verdict,'pass');
+ });
+}));
+
+test('starter names the removed tool folders and stays unknown when npm cannot be started',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const gitPath=(process.env.PATH??'').split(delimiter).map(dir=>join(dir,'git')).find(path=>existsSync(path));
+ assert.ok(gitPath,'git is on the path');
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin'),tools=join(other,'tools');
+  mkdirSync(bin,{recursive:true});
+  mkdirSync(tools);
+  writeFileSync(join(bin,'npm'),'#!/bin/sh\nexit 0\n',{mode:0o755});
+  writeFileSync(join(tools,'git'),`#!/bin/sh\nexec '${gitPath}' "$@"\n`,{mode:0o755});
+  const check=invoke(directory,['check','demo'],{...process.env,PATH:[bin,tools].join(delimiter)});
+  assert.equal(check.status,1,check.stderr);
+  assert.equal(JSON.parse(check.stdout).verdict,'unknown');
+  assert.match(check.stderr,/npm could not be started/);
+  assert.ok(check.stderr.includes(`removed from PATH (${bin})`),check.stderr);
+ });
+}));
+
+test('starter names the tool folder it found above the temporary checkout',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin'),temp=join(other,'scratch');
+  mkdirSync(bin,{recursive:true});
+  mkdirSync(temp);
+  const blocked=invoke(directory,['check','demo'],{...process.env,TMPDIR:temp,TEMP:temp});
+  assert.equal(blocked.status,2,blocked.stderr);
+  assert.ok(JSON.parse(blocked.stderr).error.includes(`(found ${realpathSync(bin)})`),blocked.stderr);
+ });
+}));
+
 test('starter refuses a temporary checkout that would restore an old test tool',()=>temporary(directory=>{
  git(directory,'init','-q');
  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'mnmx-temp-check'}}));

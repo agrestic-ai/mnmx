@@ -366,23 +366,28 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     if (!existsSync(manifest)) return 'unknown';
     const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
     if (!pkg.scripts?.test) return 'unknown';
-    // npx adds package tools from the caller and its parents. Compare physical
-    // paths so a symlink (including /var on macOS) cannot restore an old tool.
-    // A --config from a separate folder can point at a different project.
-    const callerBins = new Set([process.cwd(), realpathSync(project)].flatMap(dir => [...packageBins(dir)]).map(toolDirectory));
-    if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !callerBins.has(toolDirectory(dir))).join(delimiter);
+    // A shell started through npm or npx puts that project's node_modules/.bin on PATH, and
+    // NODE_PATH can name packages from there. Drop every such folder, by its written or real path.
+    const isToolFolder = (dir: string) => [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
+    const removed = (env.PATH ?? '').split(delimiter).filter(dir => dir && isToolFolder(dir));
+    if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !isToolFolder(dir)).join(delimiter);
+    delete env.NODE_PATH;
     const npm = (args: string[]) => {
       // npm adds ancestor bins after reading PATH, even for a fresh checkout.
       for (const bin of packageBins(dirname(realpathSync(work)))) {
         if (existsSync(bin)) {
           const setting = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
-          throw Error(`npm could use tools from outside the temporary checkout. Set ${setting} to a folder outside npm projects and try again.`);
+          throw Error(`npm could use tools from outside the temporary checkout (found ${bin}). Set ${setting} to a folder outside npm projects and try again.`);
         }
       }
       const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
         cwd: work, env, stdio: ['ignore', 2, 2], timeout: 300000,
       });
-      if (result.error || result.signal) return null;
+      if (result.error) {
+        console.error(`npm could not be started: ${result.error.message}. The tool folders removed from PATH (${removed.join(', ') || 'none'}) may have held npm.`);
+        return null;
+      }
+      if (result.signal) return null;
       return result.status;
     };
     if (existsSync(join(work, 'package-lock.json')) || existsSync(join(work, 'npm-shrinkwrap.json'))) {

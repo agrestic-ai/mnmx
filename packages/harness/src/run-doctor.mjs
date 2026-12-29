@@ -2,6 +2,7 @@
 // expired run, so it is an operator action rather than a diagnostic read.
 import {existsSync, readdirSync, realpathSync, statSync} from 'node:fs';
 import {join} from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
 import {hostname} from 'node:os';
 import {captureWindowPlan,planDirectory} from './capture-recovery.mjs';
 import {alive, read} from './storage.mjs';
@@ -58,7 +59,7 @@ function supervised(run, s, receipt) {
     const retry = ['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run];
     // A recheck finishes only a confirmed change, and candidate.patch is empty when Git sees no change.
     const patch = join(run,'candidate.patch');
-    const changed = !existsSync(patch) || statSync(patch).size > 0;
+    const changed = existsSync(patch) ? statSync(patch).size > 0 : !isDeepStrictEqual(s.files,s.verification?.files);
     const canFinish = changed && s.builderResponse?.verified === true;
     const why = (changed ? 'the builder did not confirm the change' : 'the candidate changed nothing')+', so a recheck would not finish the run. Link a retry within the original limits.';
     const linked = {action:'Link a retry within the original limits.',args:retry};
@@ -85,7 +86,7 @@ function supervised(run, s, receipt) {
       return {...result,owner:'scheduler',action:'The checks passed, but '+why,args:retry};
     }
     if (s.candidateDigest && s.verification?.results?.length && !rejected) {
-      if (s.baselineCheck?.passed === false) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};
+      if (s.baselineCheck?.passed === false && !/\(exit (interrupted|aborted)\)/.test(s.baselineCheck.reason ?? '')) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};
       if (!canFinish) return {...result,owner:'scheduler',action:'Inspect the failed checks. Also '+why,args:retry};
       return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:recheck,alternatives:[linked]};
     }

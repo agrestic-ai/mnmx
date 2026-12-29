@@ -8,7 +8,8 @@ Changes after engine 0.2.0 and harness 0.6.0. The versions stay the same until t
 - A plan check that was interrupted counts as no result. On the unchanged project it is not kept and never confirmed. On the candidate it is `cut-off`, and doctor names the interruption.
 - A loop turn that changes more than a megabyte of file paths no longer ends blocked with `E2BIG`. The loop passes paths to Git on standard input.
 - Only the harness's own error at the start of a check's output means timeout or interruption. An interrupted result on the unchanged project is run again.
-- The loop commits its control files once, also in a project subfolder with a decomposed accent on macOS, and compares Git's stored path after resolving it.
+- A check on the unchanged project that was interrupted, or that the run's time limit stopped, is no result and is not saved, so `loop doctor` no longer sends the person to correct the profile. A recheck with other `--env` or `--scratch-env` settings clears the saved result for the unchanged project. When `candidate.patch` is missing, doctor compares the file lists.
+- The starter's commit test no longer takes tools from any `node_modules/.bin` on `PATH` or packages from `NODE_PATH`. When npm cannot start, it prints why and the verdict stays unknown.
 - The loop's guard also stops when a relative `GIT_DIR` with an absolute `GIT_WORK_TREE` redirects Git, and cleans up its branch and worktree. It ignores `GIT_GLOB_PATHSPECS`, `GIT_NOGLOB_PATHSPECS` and `GIT_ICASE_PATHSPECS` from a hook.
 - The README says a Git hook runs at the top of the checkout, so MNMX must be installed there.
 

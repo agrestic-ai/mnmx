@@ -1477,3 +1477,64 @@ test('a check whose own error output has a line about an interruption is a failu
   assert.equal(check.status,'failed');
   assert.notEqual(check.after?.interrupted,true);
 });
+
+// The check on the unchanged project is saved only when it gave a real result.
+const baselineStopped = (marker,onBaseline) => nodeCheck(`const fs=require('fs');if(fs.readFileSync('src/app.mjs','utf8').includes('gaps:1')){${onBaseline}}else process.exit(fs.existsSync(${JSON.stringify(marker)})?0:1)`);
+const stoppedMarker = t => {
+  const dir = mkdtempSync(join(tmpdir(),'mnmx-marker-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  return join(dir,'ready');
+};
+
+for (const [name,onBaseline,limits] of [
+  ['interrupted',"process.kill(process.ppid,'SIGINT');setTimeout(()=>{},30000)",{}],
+  ['stopped by the time limit of the run',"setTimeout(()=>{},30000)",{limits:{clock:'first-answer',elapsedMs:8000}}],
+]) {
+  test(`a check on the unchanged project that was ${name} is not saved, and doctor's advice finishes the run`,async t=>{
+    const marker = stoppedMarker(t);
+    const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:baselineStopped(marker,onBaseline),...limits});
+    const blocked = await buildAs(config,fixedApp,done);
+    assert.equal(blocked.status,'blocked');
+    assert.equal(state(blocked.run).baselineCheck,undefined);
+    const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+    assert.doesNotMatch(doctor.action,/also fails on the unchanged project/);
+    assert.deepEqual(doctor.args,['recheck',blocked.run]);
+    assert.ok(doctor.alternatives.some(a => a.args.includes('--retry')));
+    writeFileSync(marker,'');
+    assert.equal((await recheckSupervised(...doctor.args.slice(1))).status,'implemented');
+  });
+}
+
+test('doctor does not blame the profile for a v0.2.0 run whose saved reason says exit interrupted',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:nodeCheck('process.exit(1)')});
+  const blocked = await buildAs(config,fixedApp,done);
+  assert.match(state(blocked.run).baselineCheck.reason,/\(exit 1\)/);
+  assert.match((await supervisedCommand(['doctor','--run',blocked.run])).action,/also fails on the unchanged project/);
+  for (const exit of ['interrupted','aborted']) {
+    const saved = state(blocked.run);
+    saved.baselineCheck.reason = saved.baselineCheck.reason.replace(/\(exit [^)]*\)/,`(exit ${exit})`);
+    writeFileSync(join(blocked.run,'state.json'),JSON.stringify(saved));
+    const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+    assert.doesNotMatch(doctor.action,/also fails on the unchanged project/);
+    assert.deepEqual(doctor.args,['recheck',blocked.run]);
+  }
+});
+
+test('a recheck with other settings drops the saved result for the unchanged project',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:nodeCheck('process.exit(1)')});
+  const blocked = await buildAs(config,fixedApp,done);
+  assert.equal(state(blocked.run).baselineCheck.passed,false);
+  await recheckSupervised(blocked.run,{OTHER:'1'});
+  assert.equal(state(blocked.run).baselineCheck,undefined);
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.doesNotMatch(doctor.action,/also fails on the unchanged project/);
+});
+
+test('doctor compares the file lists when candidate.patch is missing',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:['{node}','-e','process.exit(0)']});
+  const blocked = await buildAs(config,unchangedApp,done);
+  rmSync(join(blocked.run,'candidate.patch'));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.match(doctor.action,/checks passed, but the candidate changed nothing/);
+  noRecheck(doctor);
+});
