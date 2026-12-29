@@ -1152,3 +1152,51 @@ test('a plan check may use only the node, workspace and scratch placeholders',as
   assert.equal(state(next.run).status,'pending');
   assert.equal((await respond(next,planWith(['{node}','{workspace}','{scratch}']))).stage,'implementation');
 });
+
+test('a recheck with another scratch variable runs the unchanged project again',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:needsValue});
+  const first = await build2(config,planWith(nodeCheck("process.exit(process.env.EXTRA ? 0 : 1)")));
+  assert.equal(first.status,'blocked');
+  const rechecked = await recheckSupervised(first.run,{NEED_VALUE:'1'});
+  const keys = Object.keys(state(first.run).planBaselines);
+  await recheckSupervised(first.run,{},['EXTRA']);
+  assert.equal(Object.keys(state(first.run).planBaselines).length,keys.length+1);
+  assert.equal(rechecked.status,'blocked');
+});
+
+test('doctor names the linked retry after a failed plan check',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const blocked = await build2(config,planWith(nodeCheck('process.exit(1)')));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  const named = [doctor.args,...(doctor.alternatives ?? []).map(a => a.args)];
+  assert.ok(named.some(a => a?.[0] === 'recheck'));
+  assert.ok(named.some(a => a?.includes('--retry')));
+});
+
+test('a plan check refuses only reserved or lone unknown placeholders',async t=>{
+  const {config} = fixture(t);
+  const next = await respond(await startSupervised(config),finding);
+  for (const bad of ['{foo}','a{baseline}b','{input}']) {
+    await assert.rejects(respond(next,planWith(['{node}','-e',bad])),new RegExp('refused: '+bad.replace(/[{}]/g,'\\$&')));
+  }
+  assert.equal((await respond(next,planWith(['{node}','-e','"${F}" s{2}ing const {argv}=process']))).stage,'implementation');
+});
+
+test('a plan check that hangs only on the unchanged project is still judged',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,timeoutMs:6000,limits:{clock:'first-answer',elapsedMs:6000}});
+  const hang = nodeCheck("if(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);setTimeout(()=>{},30000)");
+  const result = await build2(config,planWith(hang));
+  const [row] = state(result.run).planChecks;
+  assert.equal(row.status,'confirmed');
+  assert.equal(row.before.passed,false);
+  assert.equal(row.before.stoppedByTimeLimit,true);
+});
+
+test('a plan check with ordinary braces runs as written',async t=>{
+  for (const command of [['/bin/sh','-c','F=src/app.mjs; grep -q "gaps:4" "${F}"'],['grep','-qE','gap{1}s:4','src/app.mjs'],nodeCheck("const {argv}=process;process.exit(argv.length && require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4') ? 0 : 1)")]) {
+    const {config} = fixture(t);
+    const result = await build2(config,planWith(command));
+    assert.equal(result.status,'implemented');
+    assert.equal(state(result.run).planChecks[0].status,'confirmed',command.join(' '));
+  }
+});

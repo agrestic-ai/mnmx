@@ -159,21 +159,25 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
   const check = actionOf(s)?.check;
   if (!check) return [];
   const config = {...settings,loopCheck:check.command,replayCases:[]};
-  const attempt = async from => {
-    const limited = deadline - Date.now() <= config.commandTimeoutMs;
-    const result = await verifyCopy(config,from,s.run,'loop',deadline);
+  const attempt = async (from, limit) => {
+    const limited = limit - Date.now() <= config.commandTimeoutMs;
+    const result = await verifyCopy(config,from,s.run,'loop',limit);
     const error = result.results[0].error ?? '';
     const cutOff = !result.passed && (error === 'Elapsed time limit reached' || limited && /^Process failed: timeout;/m.test(error));
     return {passed:result.passed,exit:result.passed ? 0 : cutOff ? 'cut off' : /Process failed: ([^;\n]+)/.exec(error)?.[1] ?? 'unknown',directory:result.results[0].directory,...cutOff && {cutOff}};
   };
-  const key = hashOf(check.command), expectBefore = check.expectBefore ?? 'fail';
+  // The saved result belongs to the command and the settings it ran under.
+  const sorted = o => Object.fromEntries(Object.entries(o ?? {}).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
+  const key = hashOf({command:check.command,env:sorted(settings.verifierEnv),scratch:[...new Set(settings.scratchEnv ?? [])].sort()}), expectBefore = check.expectBefore ?? 'fail';
   s.planBaselines ??= {};
   let before = s.planBaselines[key];
   if (!before || before.cutOff) {
-    before = await attempt(join(s.run,'baseline'));
+    // The unchanged project gets at most half of the time left, so a hang there cannot keep the change from being judged.
+    before = await attempt(join(s.run,'baseline'),Date.now()+(deadline-Date.now())/2);
     if (!before.cutOff) s.planBaselines[key] = before;
   }
-  const after = await attempt(source), cutOff = before.cutOff || after.cutOff;
+  const after = await attempt(source,deadline), cutOff = after.cutOff;
+  if (before.cutOff && !cutOff) before = {...before,cutOff:undefined,passed:false,exit:'stopped by the time limit',stoppedByTimeLimit:true};
   return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.passed === (expectBefore === 'pass') ? 'confirmed' : 'not-distinguishing'}];
 }
 
@@ -423,7 +427,8 @@ async function respond(s, answer, by = 'session') {
     const steps = [...answer.plan,...answer.goalProposals];
     for (const {check} of steps) if (check) {
       argv(check.command,{});
-      if (check.command.some(x => [...x.matchAll(/\{(\w+)\}/g)].some(m => !['node','workspace','scratch'].includes(m[1])))) throw Error('A plan check may use only the placeholders {node}, {workspace} and {scratch}');
+      const refused = check.command.find(x => /\{(baseline|input)\}/.test(x) || /^\{\w+\}$/.test(x) && !['{node}','{workspace}','{scratch}'].includes(x));
+      if (refused !== undefined) throw Error('A plan check may use only the placeholders {node}, {workspace} and {scratch}; refused: '+refused);
     }
     const deferredCapture = answer.acquire && !gaps.size && requiresEvidenceFollowUp(s.reviews);
     if (answer.acquire && !deferredCapture) {
