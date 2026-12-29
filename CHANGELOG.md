@@ -21,13 +21,14 @@ Engine 0.2.0 and harness 0.6.0.
 ### Supervised loops
 
 - After the checks pass, a reviewer reads the change against the goal and the plan. Problems go back to the builder as a repair.
+- A supervised run started on v0.1.0 finishes without the review. The other changes below apply to it.
 - A plan can name a check. It runs on the unchanged project and on the change, so the receipt shows whether the check tells them apart.
 - `loop apply` copies a finished change into the project if its files have not changed since. `loop land` records whether a commit matches it.
 - `loop next-goal` shows which goal comes next. Each run carries forward what earlier runs left open.
 - A profile can name evidence commands, whose dated output reviewers can cite.
 - A driver that cannot launch, or whose answer is rejected, gets another attempt.
 - `limits.clock` can be `first-answer`, which starts the time limit when the first answer is accepted.
-- A quote that differs from its source only in spacing is accepted when its match is unique.
+- A quote whose spaces or line breaks differ in length from its source is accepted when its match is unique.
 - The harness exports `reviewRetries`, the function behind the advice on failed work.
 - `loop template` prints a blank answer for the open stage. `loop doctor` can test the driver (`--driver`) and run your checks (`--check`). `loop prune` deletes the large copies of old runs.
 
@@ -36,7 +37,6 @@ Engine 0.2.0 and harness 0.6.0.
 - In a shallow clone, `pilot record`, `submit` and new `mnmx loop` work stop before saving anything or asking an agent. Run `git fetch --unshallow`, or set `fetch-depth: 0` on the GitHub Actions checkout step.
 - The review after the checks uses at least one more model session per supervised run. If your profile sets `limits.sessions`, raise it by 1 + `maxRepairs`, or a run can end `blocked` before the review.
 - A handler used with `loop continue --driver`, or a script that answers stages, must answer the new `acceptance` stage with `requestHash`, `accepted`, `findings` and `unverified`. If yours does not, set `"acceptanceReview": false` in the profile. That leaves the review out.
-- A supervised run started on v0.1.0 finishes under its old rules, without the review.
 - If the profile's check also fails on the unchanged project, a supervised run ends `blocked` and names the command. It no longer spends repairs on it.
 - A supervised run without any check ends `implemented-unverified`. It used to end `implemented`.
 - Without a named goal, a supervised run takes the goal that has waited longest for a review.

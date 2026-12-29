@@ -994,3 +994,161 @@ test('every property of every handed-out stage schema is required, and a plan an
   const nulled = {...plan,plan:[{...plan.plan[0],check:null}]};
   assert.equal((await respond(await respond(await startSupervised(config),{...finding,criteria,assessments:[]}),nulled)).stage,'implementation');
 });
+
+// Recheck repeats the checks and the plan's check, and never clears a review rejection.
+const nodeCheck = body => ['{node}','-e',body];
+const wantsFixed = nodeCheck("process.exit(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4') ? 0 : 1)");
+const planWith = check => ({...plan,plan:[{...plan.plan[0],check:{command:check}}]});
+const needsValue = nodeCheck("process.exit(process.env.NEED_VALUE === '1' ? 0 : 1)");
+
+test('recheck keeps a run blocked when its saved plan check failed on the candidate',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const blocked = await build2(config,planWith(nodeCheck('process.exit(1)')));
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.reason,'A plan check failed on the candidate; repair limit reached');
+  const rechecked = await recheckSupervised(blocked.run);
+  assert.equal(rechecked.status,'blocked');
+  assert.equal(state(blocked.run).planChecks[0].status,'failed');
+  assert.ok(rechecked.report.unresolved.some(u => u.includes('process.exit(1)')));
+  assert.equal(rechecked.report.apply,undefined);
+  await assert.rejects(supervisedCommand(['apply',blocked.run]),/Expected a finished run/);
+});
+
+test('recheck runs a plan check that never ran because the main check needed an environment value',async t=>{
+  const settings = {maxRepairs:0,replayCases:[],loopCheck:needsValue};
+  const passing = fixture(t,settings);
+  const first = await build2(passing.config,planWith(wantsFixed));
+  assert.equal(first.status,'blocked');
+  assert.deepEqual(state(first.run).planChecks,[]);
+  const rechecked = await recheckSupervised(first.run,{NEED_VALUE:'1'});
+  assert.equal(rechecked.status,'implemented');
+  assert.equal(rechecked.report.receipt.planChecks[0].status,'confirmed');
+
+  const failing = fixture(t,settings);
+  const second = await build2(failing.config,planWith(nodeCheck('process.exit(1)')));
+  assert.equal(second.status,'blocked');
+  const blocked = await recheckSupervised(second.run,{NEED_VALUE:'1'});
+  assert.equal(blocked.status,'blocked');
+  assert.equal(state(second.run).planChecks[0].status,'failed');
+  assert.ok(blocked.report.unresolved.some(u => u.includes('process.exit(1)')));
+  await assert.rejects(supervisedCommand(['apply',second.run]),/Expected a finished run/);
+});
+
+test('the same rejected files sent again stay blocked on recheck, while the review is open and at the session limit',async t=>{
+  const open = fixture(t,{acceptanceReview:true,maxRepairs:1});
+  const {review} = await toAcceptance(open.config);
+  const repair = await respond(review,complaint);
+  const again = await respond(repair,done);
+  assert.equal(again.stage,'acceptance');
+  assert.equal(state(again.run).acceptance.accepted,false);
+  await assert.rejects(recheckSupervised(again.run),/open acceptance stage/);
+  const blocked = await respond(again,complaint);
+  assert.equal(blocked.status,'blocked');
+  const rechecked = await recheckSupervised(blocked.run);
+  assert.equal(rechecked.status,'blocked');
+  assert.ok(rechecked.report.unresolved.includes('The output lost its label'));
+  assert.equal(rechecked.report.unresolved.includes('No review of the candidate against the goal was run.'),false);
+  await assert.rejects(supervisedCommand(['apply',blocked.run]),/Expected a finished run/);
+
+  const limited = fixture(t,{acceptanceReview:true,maxRepairs:1,limits:{sessions:5}});
+  const second = await toAcceptance(limited.config);
+  const stopped = await respond(await respond(second.review,complaint),done);
+  assert.equal(stopped.status,'blocked');
+  assert.match(stopped.reason,/Session limit/);
+  const doctor = await supervisedCommand(['doctor','--run',stopped.run]);
+  assert.notEqual(doctor.args?.[0],'recheck');
+  const again2 = await recheckSupervised(stopped.run);
+  assert.equal(again2.status,'blocked');
+  assert.ok(again2.report.unresolved.includes('The output lost its label'));
+  assert.equal(again2.report.unresolved.includes('No review of the candidate against the goal was run.'),false);
+  await assert.rejects(supervisedCommand(['apply',stopped.run]),/Expected a finished run/);
+});
+
+test('a different candidate that recheck accepts lists the findings of the earlier rejected one',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,maxRepairs:1,limits:{sessions:5}});
+  const {review} = await toAcceptance(config);
+  const repair = await respond(review,complaint);
+  writeFileSync(join(repair.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:4,label:1}))");
+  const stopped = await respond(repair,done);
+  assert.equal(stopped.status,'blocked');
+  const rechecked = await recheckSupervised(stopped.run);
+  assert.equal(rechecked.status,'implemented');
+  assert.equal(rechecked.report.acceptance.ran,false);
+  assert.ok(rechecked.report.unresolved.includes('Found in an earlier candidate and not reviewed since: The output lost its label'));
+});
+
+test('recheck is refused while a review or a repair is open, and the open stage still takes its answer',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,maxRepairs:1});
+  const {review} = await toAcceptance(config);
+  const before = readFileSync(join(review.run,'state.json'),'utf8');
+  await assert.rejects(recheckSupervised(review.run),/open acceptance stage.*Answer the open stage or continue the run/);
+  assert.equal(readFileSync(join(review.run,'state.json'),'utf8'),before);
+  const repair = await respond(review,complaint);
+  const during = readFileSync(join(repair.run,'state.json'),'utf8');
+  await assert.rejects(recheckSupervised(repair.run),/open repair stage/);
+  assert.equal(readFileSync(join(repair.run,'state.json'),'utf8'),during);
+  writeFileSync(join(repair.workspace,'src/app.mjs'),"console.log(JSON.stringify({gaps:4,label:1}))");
+  const again = await respond(repair,done);
+  assert.equal(again.stage,'acceptance');
+  assert.equal((await respond(again,accepted)).status,'implemented');
+});
+
+test('an accepted run with a passing plan check stays implemented after two rechecks',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true});
+  const {review} = await toAcceptance(config,fixedApp,planWith(wantsFixed));
+  const result = await respond(review,accepted);
+  assert.equal(result.status,'implemented');
+  for (let i = 0; i < 2; i++) {
+    const rechecked = await recheckSupervised(result.run);
+    assert.equal(rechecked.status,'implemented');
+    assert.equal(rechecked.report.receipt.planChecks[0].status,'confirmed');
+    assert.equal(rechecked.report.acceptance.accepted,true);
+  }
+});
+
+test('a plan check that the time limit stops reports the limit and is not recorded as failed',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,limits:{clock:'first-answer',elapsedMs:8000}});
+  const blocked = await build2(config,planWith(nodeCheck('setTimeout(()=>{},30000)')));
+  assert.equal(blocked.status,'blocked');
+  assert.equal(blocked.reason,'Elapsed time limit reached');
+  const [row] = state(blocked.run).planChecks;
+  assert.notEqual(row.status,'failed');
+  assert.equal(row.status,'cut-off');
+  assert.deepEqual(state(blocked.run).planBaselines ?? {},{});
+});
+
+test('a plan check that fails near the time limit stays failed when its own output mentions a timeout',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,limits:{clock:'first-answer',elapsedMs:20000}});
+  const blocked = await build2(config,planWith(nodeCheck("console.error('request timeout');process.exit(1)")));
+  assert.equal(blocked.reason,'A plan check failed on the candidate; repair limit reached');
+  assert.equal(state(blocked.run).planChecks[0].status,'failed');
+});
+
+test('the template prints the fields of a plan check that may be null',async t=>{
+  const {config} = fixture(t);
+  const next = await respond(await startSupervised(config),finding);
+  const hints = [];
+  t.mock.method(console,'error',text=>hints.push(text));
+  await supervisedCommand(['template',next.run]);
+  const text = hints.join('\n');
+  for (const name of ['plan.check','plan.check.command','plan.check.expectBefore','goalProposals.check','goalProposals.check.command','goalProposals.check.expectBefore']) {
+    assert.match(text,new RegExp('^'+name.replaceAll('.','\\.')+': ','m'));
+  }
+  assert.doesNotMatch(text,/^plan\.check: one of several forms/m);
+});
+
+test('a plan answer that is only null gives the ordinary invalid response message and the stage stays open',async t=>{
+  const {config} = fixture(t);
+  const next = await respond(await startSupervised(config),finding);
+  await assert.rejects(supervisedAction(next.run,null),error => error.constructor !== TypeError && /Invalid/.test(error.message));
+  assert.equal(state(next.run).status,'pending');
+  assert.equal((await respond(next,plan)).stage,'implementation');
+});
+
+test('a plan check may use only the node, workspace and scratch placeholders',async t=>{
+  const {config} = fixture(t);
+  const next = await respond(await startSupervised(config),finding);
+  await assert.rejects(respond(next,planWith(['{node}','{other}'])),/may use only the placeholders/);
+  assert.equal(state(next.run).status,'pending');
+  assert.equal((await respond(next,planWith(['{node}','{workspace}','{scratch}']))).stage,'implementation');
+});

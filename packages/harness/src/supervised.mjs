@@ -154,18 +154,27 @@ async function checkBaseline(s, source = join(s.run,'baseline')) {
 }
 
 // Run the action's own check on the unchanged project (once per run) and on the candidate.
-async function runPlanCheck(s, source) {
+// An attempt the time limit stopped is marked cutOff. It is not a verdict, and a cut-off baseline is not kept.
+async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
   const check = actionOf(s)?.check;
   if (!check) return [];
-  const config = {...s,loopCheck:check.command,replayCases:[]};
+  const config = {...settings,loopCheck:check.command,replayCases:[]};
   const attempt = async from => {
-    const result = await verifyCopy(config,from,s.run,'loop',due(s));
-    return {passed:result.passed,exit:result.passed ? 0 : /Process failed: ([^;\n]+)/.exec(result.results[0].error ?? '')?.[1] ?? 'unknown',directory:result.results[0].directory};
+    const limited = deadline - Date.now() <= config.commandTimeoutMs;
+    const result = await verifyCopy(config,from,s.run,'loop',deadline);
+    const error = result.results[0].error ?? '';
+    const cutOff = !result.passed && (error === 'Elapsed time limit reached' || limited && /^Process failed: timeout;/m.test(error));
+    return {passed:result.passed,exit:result.passed ? 0 : cutOff ? 'cut off' : /Process failed: ([^;\n]+)/.exec(error)?.[1] ?? 'unknown',directory:result.results[0].directory,...cutOff && {cutOff}};
   };
   const key = hashOf(check.command), expectBefore = check.expectBefore ?? 'fail';
   s.planBaselines ??= {};
-  const before = s.planBaselines[key] ??= await attempt(join(s.run,'baseline')), after = await attempt(source);
-  return [{command:check.command,expectBefore,before,after,status:!after.passed ? 'failed' : before.passed === (expectBefore === 'pass') ? 'confirmed' : 'not-distinguishing'}];
+  let before = s.planBaselines[key];
+  if (!before || before.cutOff) {
+    before = await attempt(join(s.run,'baseline'));
+    if (!before.cutOff) s.planBaselines[key] = before;
+  }
+  const after = await attempt(source), cutOff = before.cutOff || after.cutOff;
+  return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.passed === (expectBefore === 'pass') ? 'confirmed' : 'not-distinguishing'}];
 }
 
 function repairOrBlock(s, failure, reason) {
@@ -197,7 +206,8 @@ function finish(s, status, reason) {
     baselineReplay:s.baselineReplay?.directory, checks:s.verification?.directory, acceptance, planChecks,
     observedLive:[], unresolved:[...s.reviews.flatMap(r => Object.values(r.criteria ?? {}).flatMap(c => c.unverified ? [c.unverified] : [])),
       ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
-      ...s.acceptance?.accepted === false ? s.acceptance.findings.map(f => f.problem) : [], ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
+      ...s.acceptance?.accepted === false ? s.acceptance.findings.map(f => f.problem) : [],
+      ...done && s.acceptance?.accepted !== true ? (s.rejectedCandidates ?? []).filter(r => !r.cleared && r.candidateDigest !== s.candidateDigest).flatMap(r => r.findings.map(f => 'Found in an earlier candidate and not reviewed since: '+f.problem)) : [], ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
       ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
       ...(reason ? [reason] : []), ...(answered.length && !separate ? ['Review and build may have been answered by the same agent.'] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
   s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(acceptance && {acceptance}), ...(planChecks && {planChecks}), ...(s.landed && {landed:s.landed}),
@@ -413,7 +423,7 @@ async function respond(s, answer, by = 'session') {
     const steps = [...answer.plan,...answer.goalProposals];
     for (const {check} of steps) if (check) {
       argv(check.command,{});
-      if (check.command.some(x => /\{(baseline|input)\}/.test(x))) throw Error('A plan check may use only the placeholders {node}, {workspace} and {scratch}');
+      if (check.command.some(x => [...x.matchAll(/\{(\w+)\}/g)].some(m => !['node','workspace','scratch'].includes(m[1])))) throw Error('A plan check may use only the placeholders {node}, {workspace} and {scratch}');
     }
     const deferredCapture = answer.acquire && !gaps.size && requiresEvidenceFollowUp(s.reviews);
     if (answer.acquire && !deferredCapture) {
@@ -466,6 +476,8 @@ async function respond(s, answer, by = 'session') {
     }
     recordAnswer(s,answer);
     s.acceptance = {ran:true,accepted:resolved.accepted,findings:resolved.findings,unverified:resolved.unverified};
+    s.rejectedCandidates = (s.rejectedCandidates ?? []).filter(r => r.candidateDigest !== s.candidateDigest);
+    s.rejectedCandidates.push({candidateDigest:s.candidateDigest,findings:resolved.findings,unverified:resolved.unverified,cleared:resolved.accepted});
     s.answers.push(digest);
     if (resolved.accepted) {
       s.patch = join(s.run,'candidate.patch');
@@ -493,7 +505,10 @@ async function respond(s, answer, by = 'session') {
   s.candidateDigest = candidateIdentity(submitted).digest;
   s.builderResponse = answer;
   s.candidateFiles = candidateFiles;
-  delete s.acceptance;
+  // The same files that a review rejected stay rejected until a review accepts them.
+  const rejected = s.rejectedCandidates?.find(r => r.candidateDigest === s.candidateDigest && !r.cleared);
+  if (rejected) s.acceptance = {ran:true,accepted:false,findings:rejected.findings,unverified:rejected.unverified};
+  else delete s.acceptance;
   s.verification = await verifyCopy(s,submitted,s.run,false,due(s));
   const patch = join(s.run,'candidate.patch');
   verify(join(s.run,'baseline'),s.files);
@@ -504,6 +519,7 @@ async function respond(s, answer, by = 'session') {
   s.answers.push(digest);
   s.planChecks = changed && s.verification.passed ? await runPlanCheck(s,submitted) : [];
   const planFailed = s.planChecks.filter(c => c.status === 'failed');
+  if (s.planChecks.some(c => c.status === 'cut-off')) return finish(s,'blocked','Elapsed time limit reached');
   if (changed && answer.verified && s.verification.passed && !planFailed.length && Date.now() < due(s)) {
     if (s.acceptanceReview) {
       rmSync(join(s.run,'acceptance'),{recursive:true,force:true});
@@ -531,6 +547,7 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
   const release = lock(run);
   try {
     const s = read(join(run,'state.json'));
+    if (['pending','waiting'].includes(s.status) && ['acceptance','repair'].includes(s.stage)) throw Error('This run has an open '+s.stage+' stage, and a recheck would close it. Answer the open stage or continue the run with loop continue.');
     if (s.run !== run || !s.verification?.results?.length || !['blocked','implemented','verified','pending','waiting'].includes(s.status)) throw Error('No completed independent candidate verification for this run');
     const expectedDigest = s.candidateDigest ?? s.verification.candidateDigest;
     if (!expectedDigest) throw Error('This older run lacks a sealed candidate digest; exact recheck unavailable');
@@ -553,8 +570,16 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
     s.verdicts.push({candidateDigest:identity.digest,passed:check.passed,directory:check.directory,stage:'recheck',at:new Date().toISOString()});
     const patch = join(run,'candidate.patch');
     const changed = patchBetween(run,'baseline',basename(s.submitted),patch);
+    const rejected = s.rejectedCandidates?.find(r => r.candidateDigest === identity.digest && !r.cleared);
+    if (rejected) s.acceptance = {ran:true,accepted:false,findings:rejected.findings,unverified:rejected.unverified};
     if (s.acceptanceReview && s.acceptance?.ran && s.acceptance.accepted === false) {
       return finish(s,'blocked','The acceptance review rejected this candidate. Recheck repeats only the checks, not the review, so it cannot clear that rejection.');
+    }
+    if (changed && check.passed) {
+      s.planChecks = await runPlanCheck(s,s.submitted,config,Date.now()+s.elapsedMs);
+      const cut = s.planChecks.find(c => c.status === 'cut-off'), failed = s.planChecks.find(c => c.status === 'failed');
+      if (cut) return finish(s,'blocked','Elapsed time limit reached');
+      if (failed) return finish(s,'blocked','The plan check '+failed.command.join(' ')+' failed on the candidate.');
     }
     if (changed && check.passed && s.builderResponse?.verified) {
       s.patch = patch;
@@ -898,8 +923,10 @@ function answerTemplate(path) {
     : f.type === 'array' ? [] : f.type === 'boolean' ? false : f.type === 'string' ? '' : null;
   const walk = (f, at) => {
     for (const [key,field] of Object.entries(f.properties ?? f.items?.properties ?? {})) {
-      const name = at ? at+'.'+key : key, kind = [field.type].flat().filter(Boolean).join(' or ') || 'one of several forms';
+      const objects = (field.anyOf ?? []).filter(form => form.properties);
+      const name = at ? at+'.'+key : key, kind = objects.length ? [...new Set(field.anyOf.flatMap(form => [form.type].flat().filter(Boolean)))].join(' or ') : [field.type].flat().filter(Boolean).join(' or ') || 'one of several forms';
       lines.push(name+': '+(field.description ?? kind+(field.enum ? ' ('+field.enum.join(', ')+')' : '')+(field.minItems ? ', at least '+field.minItems : '')));
+      for (const form of objects) walk(form, name);
       walk(field.type === 'array' ? field.items : field, name);
     }
   };

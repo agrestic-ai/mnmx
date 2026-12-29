@@ -64,6 +64,7 @@ export function synthesis(ids, evidencePlan = false, acquire = false, planChecks
 // A plan answer may leave out an action's check or its expectBefore; null and absent both mean not given.
 // Returns a copy with the missing fields set to null, for validation against the handed-out schema.
 export function withPlanChecks(answer) {
+  if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return answer;
   const fill = action => {
     if (!action || typeof action !== 'object' || Array.isArray(action)) return action;
     const check = action.check;

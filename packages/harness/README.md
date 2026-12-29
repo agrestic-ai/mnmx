@@ -1056,7 +1056,7 @@ The engine CLI returns `decisionIds` keyed by goal on submit. A project adapter 
 
 ### Recheck a retained candidate
 
-A recheck repeats the checks, not the acceptance review. A run whose latest review rejected the candidate stays blocked after a recheck, with the findings in `unresolved`. A run that stopped before its review (session or time limit) becomes `implemented` when its checks pass, and `unresolved` then says that no review of the candidate against the goal was run.
+A recheck repeats the checks and the plan's own check, not the acceptance review. Files that the review rejected stay blocked after a recheck, with the findings in `unresolved`, and a plan check that fails also keeps the run blocked. A recheck is refused while a review or a repair is open: answer that stage or continue the run first. A run that stopped before its review (session or time limit) becomes `implemented` when its checks pass, and `unresolved` then says that no review of the candidate against the goal was run.
 
 Run `mnmx recheck RUN --scratch-env PACING_DIR` to rerun the independent verifier with a fresh pacing directory. For other nonsecret overrides, use `--env verifier-env.json` with a JSON object of string values. In a multi-turn autonomous run, `--turn N` selects a turn. The default selects the latest retained candidate. A recheck verifies the sealed source digest, runs in disposable copies, and appends its verdict without invoking the reviewer, planner, builder, or reservation hook for model sessions.
 
