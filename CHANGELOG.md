@@ -12,7 +12,7 @@ Engine 0.2.1 and harness 0.6.1.
 - When a test fails after folders were left out, the message names them. If the test needs something from one of them, add it to the project's `devDependencies`. A relative `NODE_PATH` entry inside the project, such as `src`, still works.
 - When npm cannot start, or a test reaches the five-minute limit, the message says so.
 
-If you choose Node with `npx -p node@24`, the commit is still tested with that Node. An npm chosen that way is not used.
+If you choose Node with `npx -p node@24`, the commit is still tested with that Node. An npm chosen that way is not used. If the project's own `node_modules` already holds a matching Node, npx picks that copy, and it is used only when the commit declares it.
 
 ### Interrupted checks in supervised loops
 
