@@ -165,3 +165,13 @@ test('the project instructions distinguish a committed turn from edits left afte
     assert.equal(fields[at + 1], location, 'look in the ' + location + ' for a ' + status + ' turn');
   }
 });
+
+test('the three local project commands can wrap without changing the command someone copies', () => {
+  const section = read('website/index.html').match(/<section[^>]* aria-labelledby="subproject-title"[\s\S]*?<\/section>/)[0];
+  const blocks = [...section.matchAll(/<pre class="run-command wrap" tabindex="0"><code>([^<]+)<\/code><\/pre>/g)];
+  assert.deepEqual(blocks.map(block => block[1]), [
+    'npx --no-install mnmx init',
+    'npx --no-install mnmx project tree',
+    'npx --no-install mnmx project show',
+  ]);
+});
