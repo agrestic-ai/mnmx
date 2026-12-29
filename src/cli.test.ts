@@ -200,20 +200,39 @@ test('CLI missing-config advice distinguishes the selected file from its depende
  assert.ok(!thrownMessage.includes(directory));
 }));
 
-test('a nondefault config does not suggest commands for the default adapter',()=>temporary(directory=>{
+function engineOnlyProject(directory: string) {
  project(directory);
+ // Prevent Node from picking up a harness from a workspace above the temporary project.
+ const harness=join(directory,'node_modules','@mnmx','harness');
+ mkdirSync(harness,{recursive:true});
+ writeFileSync(join(harness,'package.json'),'{"exports":{}}');
+}
+
+test('init suggests the loop when the project can resolve the harness without loading it',()=>temporary(directory=>{
+ project(directory);
+ const harness=join(directory,'node_modules','@mnmx','harness');
+ mkdirSync(harness,{recursive:true});
+ writeFileSync(join(harness,'index.js'),"throw Error('init loaded the harness');");
+ const result=invoke(directory,['init']);
+ assert.equal(result.status,0,result.stderr);
+ assert.equal(JSON.parse(result.stdout).next,'mnmx loop');
+}));
+
+test('a nondefault config does not suggest commands for the default adapter',()=>temporary(directory=>{
+ engineOnlyProject(directory);
  const result=invoke(directory,['init','--config','other.mjs']);
  assert.equal(result.status,0,result.stderr);
+ assert.equal(JSON.parse(result.stdout).next,'mnmx --help');
  assert.equal(JSON.parse(result.stdout).pilot,undefined);
 assert.equal(JSON.parse(result.stdout).ownership,undefined);
 }));
 
 test('CLI init works without an installed package, never overwrites and absent evidence stays unknown',()=>temporary(directory=>{
- project(directory);
+ engineOnlyProject(directory);
  const initialized=invoke(directory,['init']);assert.equal(initialized.status,0,initialized.stderr);assert.equal(JSON.parse(initialized.stdout).mode,'git-pilot');
  const guidance=JSON.parse(initialized.stdout);
- assert.equal(guidance.next,'mnmx loop');
- assert.deepEqual(guidance.loop,{command:guidance.next,requires:'@mnmx/harness'});
+ assert.equal(guidance.next,'mnmx check demo');
+ assert.deepEqual(guidance.loop,{command:'mnmx loop',requires:'@mnmx/harness'});
  assert.deepEqual(guidance.pilot,{goal:'demo',read:'mnmx read demo',check:'mnmx check demo',
   history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.',
   scope:'A saved decision covers the commit it names. It excludes local edits, untracked files and changes inside submodules.',
@@ -222,6 +241,7 @@ test('CLI init works without an installed package, never overwrites and absent e
 assert.deepEqual(guidance.ownership,{read:'mnmx read project.queue',note:'A reservation is auditable ownership only; it does not establish execution or approval.'});
  const config=readFileSync(join(directory,'mnmx.config.mjs'),'utf8');assert.equal(invoke(directory,['init']).status,2);assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
  const repeated=invoke(directory,['init','--goals']);assert.equal(repeated.status,0,repeated.stderr);
+ assert.equal(JSON.parse(repeated.stdout).next,guidance.next);
  assert.deepEqual(JSON.parse(repeated.stdout).pilot,guidance.pilot);
 assert.deepEqual(JSON.parse(repeated.stdout).ownership,guidance.ownership);
  const shown=invoke(directory,['project','show']);assert.equal(shown.status,0,shown.stderr);
@@ -496,7 +516,7 @@ test('independent CLI processes claim one Git-backed item and replay its complet
 });
 
 test('init --goals adopts existing project goals and preserves a custom engine adapter on repeat',()=>temporary(directory=>{
- project(directory);
+ engineOnlyProject(directory);
  const goals=[{id:'user.goal',owner:'op:ada',statement:'Deliver the project outcome',nextReview:{on:'release'}}];
  mkdirSync(join(directory,'goals'));
  writeFileSync(join(directory,'goals/goals.json'),JSON.stringify(goals));
@@ -506,6 +526,7 @@ test('init --goals adopts existing project goals and preserves a custom engine a
    const result=invoke(directory,['init','--goals']);
    assert.equal(result.status,0,result.stderr);
    assert.deepEqual(JSON.parse(result.stdout).eligible,['user.goal']);
+   assert.equal(JSON.parse(result.stdout).next,'mnmx --help');
    assert.equal(JSON.parse(result.stdout).pilot,undefined);
   assert.equal(JSON.parse(result.stdout).ownership,undefined);
    const shown=invoke(directory,['project','show']);

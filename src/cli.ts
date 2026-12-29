@@ -43,13 +43,16 @@ function safeLabel(value: string): string | undefined {
   return /^[\w@.+-]+$/.test(value) && value!=='.' && value!=='..' ? value : undefined;
 }
 
+function harnessEntry() {
+  try { return createRequire(resolve('package.json')).resolve('@mnmx/harness'); }
+  catch { return undefined; }
+}
+
 async function execute(args: string[]): Promise<CommandResult> {
   if(['review','loop','jobs','recheck'].includes(args[0] ?? '')){
     if(args[0]==='review' && (args.length!==3 || args[1]!=='--profile')) throw Error('Usage: mnmx review --profile NAME');
-    const require=createRequire(resolve('package.json'));
-    let entry: string;
-    try { entry=require.resolve('@mnmx/harness'); }
-    catch { throw Error('Install @mnmx/harness in this project to run reviews and loops.'); }
+    const entry=harnessEntry();
+    if(!entry) throw Error('Install @mnmx/harness in this project to run reviews and loops.');
     const harness=await import(pathToFileURL(entry).href);
     if(args[0]==='recheck'){
       const result=await harness.recheckCommand(args.slice(1));
@@ -117,7 +120,9 @@ async function execute(args: string[]): Promise<CommandResult> {
     const created=createStarterFile(path,rootScaffold);
     if(!created && !goalsOnly) throw Error('Config already exists: '+path);
     if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,rootScaffold);
-    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,next:'mnmx loop',...pilotGuidance(path, dirname(path))}};
+    const guidance=pilotGuidance(path, dirname(path));
+    const next=harnessEntry() ? 'mnmx loop' : guidance.pilot?.check ?? 'mnmx --help';
+    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,next,...guidance}};
   }
   const inspect = command==='explain' || command==='outcome';
   if (inspect && positional.length!==3 && !(command==='explain' && positional.length===2)) throw Error('Usage: mnmx '+command+' GOAL '+(command==='explain'?'JOB.json':'DECISION_HASH')+' [--config PATH]');

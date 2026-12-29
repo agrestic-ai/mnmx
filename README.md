@@ -59,16 +59,24 @@ Git repository. Once you have a supervised profile, rehearse its handoff with
 
 ## Run the pilot locally
 
-In a Git project with a first commit and a committed test script, install the engine and run the pilot.
+Start in a separate full clone of a trusted Git project with a committed `npm test` script in its root package. For a project with dependencies, choose a commit that includes an npm lockfile so the starter can run `npm ci`.
 
 ```sh
 npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz
 npx --no-install mnmx init
+npx --no-install mnmx check demo
+```
+
+After `init`, the v0.1.0 download suggests `mnmx loop`. That command needs the harness. For this pilot, `check demo` uses just the engine. It tests committed HEAD in a fresh checkout without saving a decision. Look for `"verdict": "pass"`. A `fail` means the test command failed. For `unknown`, check the committed script, lockfile and install output.
+
+To save a local decision, use `submit demo`. It runs the check again. Both `fail` and `unknown` return a rejection. Repeating the same commit and result can return an earlier decision without changing `latest`.
+
+```sh
 npx --no-install mnmx submit demo
 npx --no-install mnmx read demo
 ```
 
-The starter runs the tests in a fresh checkout of the project's committed HEAD. Its signed decision survives the next CLI invocation in a separate bare Git repository. A failing test records a rejection. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. Some of its steps need a build from source for now, and the guide gives the v0.1.0 way to do each one. [Pilot guide](docs/pilot.md)
+`read demo` shows the latest signed decision from a separate local Git repository. Check the commit in `latest.requestId` against `git rev-parse HEAD`. Submitting leaves your branch in place. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. Some of its steps need a build from source for now, and the guide gives the v0.1.0 way to do each one. [Pilot guide](docs/pilot.md)
 
 ## Install the engine alone
 
@@ -103,7 +111,7 @@ the revision, and `--model` overrides the default `gpt-6.3-astra`.
 `pilot replay` operate the separate CI audit repository. See the [pilot guide](docs/pilot.md)
 and [CLI configuration](docs/cli.md).
 
-To dispatch simultaneous workers from a Git project, run `mnmx init` once, then `mnmx loop --workers 2` or `mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops)
+To dispatch simultaneous workers, install both the engine and harness in your Git project. Run `mnmx init` once, then `mnmx loop --workers 2` or `mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops)
 
 Give a department, campaign, or single deliverable its own project with `mnmx project create PATH --outcome ID --statement TEXT`. Run `mnmx project tree` at the company or product level to see the branches. From a child, `mnmx project show` traces the parent goals and criteria that guide its local work. [Walk through an AntFarm trailer project](docs/cli.md#give-a-subproject-its-own-outcome)
 
