@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 
@@ -89,4 +90,39 @@ test('the review date, owners and project check named beside the examples are ac
     const loaded = await loadAsTheLoopDoes(t, JSON.stringify(config), JSON.stringify([{...goals[0], owner}]));
     assert.equal(loaded.settings.eligible.length, 1, 'a goal owned by ' + owner + ' loads');
   }
+});
+
+test('initializing as the page says keeps the goals file and takes the agents block in mnmx/loop.json', async t => {
+  const page = read('website/index.html');
+  const said = page.match(/<section[^>]* aria-labelledby="subproject-title"[\s\S]*?<\/section>/)[0];
+  const initAt = said.indexOf('<code>npx --no-install mnmx init</code>');
+  assert.ok(initAt >= 0, 'the page gives the init command');
+  assert.ok(said.indexOf('<code>npx --no-install mnmx project ') > initAt, 'init comes before the project commands');
+  assert.ok(said.includes('<code>mnmx/loop.json</code>') && said.includes('<code>agents</code>'), 'the page says where the agents block goes');
+
+  const config = exampleAfter(harnessSection(), 'mnmx-harness.json');
+  const goals = exampleAfter(harnessSection(), JSON.parse(config).bundle + '/goals.json');
+  const project = realpathSync(mkdtempSync(join(tmpdir(), 'mnmx-homepage-init-')));
+  t.after(() => rmSync(project, {recursive: true, force: true}));
+  mkdirSync(join(project, 'goals'));
+  writeFileSync(join(project, 'goals', 'goals.json'), goals);
+  writeFileSync(join(project, 'mnmx-harness.json'), config);
+  const git = (...args) => execFileSync('git', ['-C', project, '-c', 'user.name=Homepage test', '-c', 'user.email=test@example.invalid', ...args], {stdio: 'pipe'});
+  const {initializeGoals, projectSettings} = await import('@mnmx/engine/project');
+  const {normalizeAgent} = await import('../../packages/harness/src/contracts.mjs');
+
+  git('init', '-q');
+  assert.throws(() => initializeGoals(project), 'a Git project with no commit is refused');
+  git('add', 'goals/goals.json', 'mnmx-harness.json');
+  git('commit', '-qm', 'Start the project');
+  const initialized = initializeGoals(project);
+  assert.equal(initialized.goalsPath, join(project, 'goals', 'goals.json'), 'init keeps the goals file the page had the reader save');
+  assert.deepEqual(initialized.eligible, JSON.parse(goals).map(goal => goal.id));
+
+  const loopFile = join(project, 'mnmx', 'loop.json');
+  assert.equal(projectSettings(project).config.agents, undefined, 'init does not carry the agents block over');
+  writeFileSync(loopFile, JSON.stringify({...JSON.parse(readFileSync(loopFile, 'utf8')), agents: JSON.parse(config).agents}));
+  const moved = projectSettings(project).config.agents;
+  assert.equal(normalizeAgent(structuredClone(moved.reviewer), 'reviewer').type, 'claude');
+  assert.equal(normalizeAgent(structuredClone(moved.builder), 'builder').type, 'claude');
 });
