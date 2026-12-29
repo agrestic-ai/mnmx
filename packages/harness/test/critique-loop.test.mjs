@@ -310,12 +310,12 @@ test('a long step prints a sign of life every minute', async t => {
 });
 
 test('the summary of parallel workers names each branch, and a stopped queue says what to do', () => {
-  const turn = {turn: 1, item: {goal: 'visit'}, base: 'a'.repeat(40), branch: 'codex/mnmx-1', candidate: 'b'.repeat(40),
+  const turn = {turn: 1, item: {goal: 'visit'}, base: 'a'.repeat(40), branch: 'mnmx/run-a-1', worktree: '/my app/.mnmx/worktrees/run-a-1', candidate: 'b'.repeat(40),
     status: 'implemented', changed: ['index.html'], receipt: {independentTest: null}, goalProposals: [{action: 'Add criteria'}]};
   const text = loopSummary({status: 'completed', workers: [{run: '/r', status: 'completed', turns: [turn]}, {status: 'empty'}]});
   assert.match(text, /Your check: none is set\. Add "loopCheck" to mnmx\/loop\.json/);
-  assert.match(text, /See it: git diff aaaaaaaaaaaa\.\.\.codex\/mnmx-1\n {2}Also: the reviewer suggests a change to your goals/);
-  assert.match(text, /Next: To keep the change, run git merge codex\/mnmx-1\n\nNo turn ran \(empty\)/);
+  assert.match(text, /See it: git diff aaaaaaaaaaaa\.\.\.mnmx\/run-a-1\n {2}Also: the reviewer suggests a change to your goals/);
+  assert.match(text, /Next: To keep the change, run git merge mnmx\/run-a-1\. Then delete its working copy with git worktree remove "\/my app\/\.mnmx\/worktrees\/run-a-1"\n\nNo turn ran \(empty\)/);
   assert.match(loopSummary({status: 'blocked', turns: [{turn: 1, status: 'blocked', reason: 'Process failed: spawn codex ENOENT; evidence: /x'}]}),
     /Next: Install codex or choose another agent/);
   const stopped = {...turn, status: 'blocked', candidate: undefined, worktree: '/w', retained: {tracked: 1, untracked: 0}, reason: 'Edit refused'};

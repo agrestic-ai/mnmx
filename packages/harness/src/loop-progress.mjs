@@ -83,13 +83,15 @@ function checkLine({receipt, evidence}, settings) {
   return receipt?.command || test === 'unknown' ? 'was not run' : 'none is set. Add "loopCheck" to '+settings+' to run one after each change.';
 }
 
+const quoted = path => /^[\w./\\:-]+$/.test(path) ? path : '"'+path+'"';
+
 const newItem = 'add an item with a new ID under "items" in mnmx/loop.json, such as {"id": "new-id", "goal": "goal-id", "expects": "What should be true"}. With "items" set, the loop works only on the items in that list';
 
 function nextStep(entry, inProject) {
   const {status, changed = [], branch, worktree, retained, reason} = entry;
   const missing = /Process failed: spawn (\S+) ENOENT/.exec(reason)?.[1];
   if (missing) return 'Install '+missing+' or choose another agent under "agents" in the settings file. Then run the loop again.';
-  if (status === 'implemented') return inProject ? 'To keep the change, run git merge '+branch
+  if (status === 'implemented') return inProject ? 'To keep the change, run git merge '+branch+'. Then delete its working copy with git worktree remove '+quoted(worktree)
     : 'Read the change and commit it if you want to keep it. Then run the loop again for the next one.';
   if (status === 'pending') return 'Deal with the reason above and run the loop again. It continues from the saved result.';
   if (status === 'proposed') return 'Read goalProposals in result.json. If you agree, edit your goals file'+(inProject ? ' and '+newItem+'. Then' : ' and')+' run the loop again.';

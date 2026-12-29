@@ -58,6 +58,10 @@ test('mnmx loop shows its steps in a terminal and names the branch to merge', t 
   git('merge', '-q', turn.branch);
   assert.equal(readFileSync(join(project, 'example.txt'), 'utf8'), 'example');
 
+  const remove = /Then delete its working copy with git (worktree remove) (\S+)\n/.exec(stderr);
+  git(...remove[1].split(' '), remove[2]);
+  assert.equal(git('worktree', 'list').trim().split('\n').length, 1);
+
   const next = loop();
   assert.equal(JSON.parse(next.stdout).status, 'empty');
   assert.equal(next.stderr, '');
@@ -85,6 +89,10 @@ test('a damaged goals or settings file is named in an initialized project', t =>
       assert.doesNotMatch(stderr, /\n +at |ENOENT/);
     }
   };
+  const settings = readFileSync(config, 'utf8');
+  writeFileSync(config, JSON.stringify({...JSON.parse(settings), loopCheck: 'npm test'}));
+  says(/"loopCheck" in mnmx\/loop\.json must be a list of words, for example \["npm", "test"\]/);
+  writeFileSync(config, settings);
   for (const [text, pattern] of [['{', /mnmx\/goals\.json is not valid JSON .*The "bundle" setting in .*mnmx\/loop\.json/], ['[null]', /mnmx\/goals\.json must hold a list with at least one goal/]]) {
     writeFileSync(goals, text);
     says(pattern);
