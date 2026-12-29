@@ -66,10 +66,11 @@ test('the config and goals file shown for Claude Code load as written', async t 
   for (const goal of shown) assert.equal(settings.eligible.find(({id}) => id === goal.id).critique, goal.critique);
   assert.equal(settings.adapter.type, 'claude');
   assert.equal(builder.type, 'claude');
-  for (const field of Object.keys(shown[0])) assert.ok(section.includes('<code>' + field + '</code>'), 'the page explains ' + field);
+  const explained = section.slice(section.indexOf('</pre>', section.indexOf('<code>' + JSON.parse(config).bundle + '/goals.json</code>')));
+  for (const field of Object.keys(shown[0])) assert.ok(explained.includes('<code>' + field + '</code>'), 'the page explains ' + field + ' after the example');
 });
 
-test('the review date and the project check named beside the examples are accepted', async t => {
+test('the review date, owners and project check named beside the examples are accepted', async t => {
   const section = harnessSection();
   const config = JSON.parse(exampleAfter(section, 'mnmx-harness.json'));
   const goals = JSON.parse(exampleAfter(section, config.bundle + '/goals.json'));
@@ -82,4 +83,10 @@ test('the review date and the project check named beside the examples are accept
   const {settings} = await loadAsTheLoopDoes(t, JSON.stringify(config), JSON.stringify(goals));
   assert.deepEqual(settings.config.loopCheck, config.loopCheck);
   assert.equal(settings.eligible.length, goals.length);
+  const owners = [...section.matchAll(/<code>((?:op|team|role):[^<]+)<\/code>/g)].map(match => match[1]);
+  assert.deepEqual(owners.map(owner => owner.split(':')[0]).sort(), ['op', 'role', 'team'], 'the page shows a person, a team and a role as owner');
+  for (const owner of owners) {
+    const loaded = await loadAsTheLoopDoes(t, JSON.stringify(config), JSON.stringify([{...goals[0], owner}]));
+    assert.equal(loaded.settings.eligible.length, 1, 'a goal owned by ' + owner + ' loads');
+  }
 });
