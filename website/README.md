@@ -65,4 +65,6 @@ node scripts/website/package-site.mjs "$public_dir"
 npx wrangler pages deploy "$public_dir" --project-name mnmx --branch main
 ```
 
+[404.html](404.html) is the page for unknown addresses. Without it, Cloudflare Pages answers them with the homepage and status 200.
+
 After deploying, compare the served files with the packaged directory. Reload a tab opened before deployment with its cache enabled. HTML revalidates, content-hashed assets can be reused for a year, and a changed texture also changes the URL of the stylesheet that references it. The hosted documentation is included in the static deployment.
