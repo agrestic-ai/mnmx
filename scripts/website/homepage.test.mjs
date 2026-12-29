@@ -153,3 +153,15 @@ test('the commands a reader types after the install start with npx --no-install'
     assert.ok(lines.some(line => line.startsWith('npx --no-install ' + command)), 'the page gives ' + command.trim() + ' with the prefix');
   }
 });
+
+test('the project instructions distinguish a committed turn from edits left after a failed check', () => {
+  const section = read('website/index.html').match(/<section[^>]* aria-labelledby="subproject-title"[\s\S]*?<\/section>/)[0];
+  const fields = [...section.matchAll(/<code>([^<]+)<\/code>/g)].map(match => match[1]);
+  assert.ok(fields.includes('run') && fields.includes('result.json'), 'read the saved result in the run folder');
+  // The project loop commits a successful change. A failed check can leave only local edits.
+  for (const [status, location] of [['implemented', 'branch'], ['blocked', 'worktree']]) {
+    const at = fields.indexOf(status);
+    assert.ok(at >= 0, 'the page names the ' + status + ' status');
+    assert.equal(fields[at + 1], location, 'look in the ' + location + ' for a ' + status + ' turn');
+  }
+});
