@@ -151,6 +151,7 @@ const interruptedBy = error => error === 'Run aborted' || /^Process failed: (int
 
 // Run the project check on the unchanged baseline once per run, so a check that cannot run is not blamed on the candidate.
 // An interrupted check, or one the run's time limit stopped, is no result: nothing is saved.
+// An interruption returns {interrupted:true} so the caller can stop the run; a time limit returns null.
 async function checkBaseline(s, source = join(s.run,'baseline')) {
   if (!s.loopCheck) return null;
   if (!s.baselineCheck) {
@@ -158,7 +159,8 @@ async function checkBaseline(s, source = join(s.run,'baseline')) {
     const result = await verifyCopy({...s,replayCases:[]},source,s.run,'loop',due(s));
     const row = result.results[0];
     const error = row.error ?? '';
-    if (!result.passed && (interruptedBy(error) || error === 'Elapsed time limit reached' || limited && /^Process failed: timeout;/.test(error))) return null;
+    if (!result.passed && interruptedBy(error)) return {interrupted:true};
+    if (!result.passed && (error === 'Elapsed time limit reached' || limited && /^Process failed: timeout;/.test(error))) return null;
     s.baselineCheck = {passed:result.passed,directory:result.directory,...!result.passed && {reason:'The check '+s.loopCheck.join(' ')+' fails on the unchanged project (exit '+(/Process failed: ([^;\n]+)/.exec(row.error ?? '')?.[1] ?? 'unknown')+'), so it cannot judge a candidate. This is a configuration problem: the check may refer to files outside the project copy, which holds only the declared source paths. Evidence: '+row.directory}};
   }
   return s.baselineCheck;
@@ -190,13 +192,13 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
     before = await attempt(join(s.run,'baseline'),Date.now()+(deadline-Date.now())/2);
     if (!before.cutOff && !before.interrupted) s.planBaselines[key] = before;
   }
-  const after = await attempt(source,deadline), cutOff = after.cutOff || after.interrupted;
+  const after = await attempt(source,deadline), cutOff = after.cutOff || after.interrupted || before.interrupted;
   if (before.cutOff && !cutOff) before = {...before,cutOff:undefined,passed:false,exit:'stopped by the time limit',stoppedByTimeLimit:true};
-  return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.stoppedByTimeLimit || before.interrupted || before.passed !== (expectBefore === 'pass') ? 'not-distinguishing' : 'confirmed'}];
+  return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.stoppedByTimeLimit || before.passed !== (expectBefore === 'pass') ? 'not-distinguishing' : 'confirmed'}];
 }
 
 function cutOffReason(checks) {
-  return checks.some(c => c.after?.interrupted) ? 'The plan check was interrupted.' : 'Elapsed time limit reached';
+  return checks.some(c => c.after?.interrupted || c.before?.interrupted) ? 'The plan check was interrupted.' : 'Elapsed time limit reached';
 }
 
 function repairOrBlock(s, failure, reason) {
@@ -230,7 +232,7 @@ function finish(s, status, reason) {
       ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
       ...s.acceptance?.accepted === false ? s.acceptance.findings.map(f => f.problem) : [],
       ...done && s.acceptance?.accepted !== true ? (s.rejectedCandidates ?? []).filter(r => !r.cleared && r.candidateDigest !== s.candidateDigest).flatMap(r => r.findings.map(f => 'Found in an earlier candidate and not reviewed since: '+f.problem)) : [], ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
-      ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.before.stoppedByTimeLimit ? ' was stopped by the time limit on the unchanged project, so it is not known whether it passes there.' : c.before.interrupted ? ' was interrupted on the unchanged project, so it is not known whether it passes there.' : c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
+      ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.before.stoppedByTimeLimit ? ' was stopped by the time limit on the unchanged project, so it is not known whether it passes there.' : c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
       ...(reason ? [reason] : []), ...(answered.length && !separate ? ['Review and build may have been answered by the same agent.'] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
   s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(acceptance && {acceptance}), ...(planChecks && {planChecks}), ...(s.landed && {landed:s.landed}),
     evidenceFollowUps:[...s.reviews.flatMap(r=>r.evidenceFollowUps ?? []),...s.plan?.evidenceFollowUps ?? []],verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
@@ -542,6 +544,8 @@ async function respond(s, answer, by = 'session') {
   s.answers.push(digest);
   s.planChecks = changed && s.verification.passed ? await runPlanCheck(s,submitted) : [];
   const planFailed = s.planChecks.filter(c => c.status === 'failed');
+  // An interruption says nothing about the candidate, so it is not repaired and the candidate is kept.
+  if (s.verification.results.some(row => interruptedBy(row.error ?? ''))) return finish(s,'blocked','The check on the candidate was interrupted.');
   if (s.planChecks.some(c => c.status === 'cut-off')) return finish(s,'blocked',cutOffReason(s.planChecks));
   if (changed && answer.verified && s.verification.passed && !planFailed.length && Date.now() < due(s)) {
     if (s.acceptanceReview) {
@@ -554,6 +558,7 @@ async function respond(s, answer, by = 'session') {
   }
   if (!s.verification.passed && Date.now() < due(s)) {
     const unchanged = await checkBaseline(s);
+    if (unchanged?.interrupted) return finish(s,'blocked','The check on the unchanged project was interrupted.');
     if (unchanged && !unchanged.passed) return finish(s,'blocked',unchanged.reason);
   }
   return repairOrBlock(s,{verification:answer.verification,checks:s.verification.directory,changed,...planFailed.length && {planChecks:planFailed}},
@@ -828,7 +833,7 @@ async function diagnose(path, project, smoke, driver, check) {
     if (check && config.loopCheck && checks.verification) {
       baselineCheck = await checkBaseline({...config,run:root,deadline:Date.now()+config.elapsedMs},snapshot);
       // Without a result the check has not been shown to work, so doctor must not report it as ready.
-      baselineCheck ??= {passed:false,reason:'The check '+config.loopCheck.join(' ')+' was interrupted or reached the time limit of a run before it gave a result. Run doctor again, or raise limits.elapsedMs in the profile if the check needs longer.'};
+      if (!baselineCheck || baselineCheck.interrupted) baselineCheck = {passed:false,reason:'The check '+config.loopCheck.join(' ')+' was interrupted or reached the time limit of a run before it gave a result. Run doctor again, or raise limits.elapsedMs in the profile if the check needs longer.'};
       checks.verification = baselineCheck.passed;
     }
     let smokeResult, smokeCheck;

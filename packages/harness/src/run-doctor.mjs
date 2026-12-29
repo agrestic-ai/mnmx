@@ -25,6 +25,16 @@ export function driverAttempts(stages, token) {
     .sort(([a],[b]) => (a[1] ?? 1)-(b[1] ?? 1)).map(([,name]) => join(stages,name));
 }
 
+// A saved check on the unchanged project that was interrupted, or that the run's own time limit stopped, gave no result.
+// Runs saved by v0.2.0 recorded both as a failure; the saved exit time shows whether the run's deadline stopped it.
+function noResult(s) {
+  const reason = s.baselineCheck.reason ?? '';
+  if (/\(exit (interrupted|aborted)\)/.test(reason)) return true;
+  const evidence = /\(exit timeout\)[^]*Evidence: (.+)$/.exec(reason)?.[1];
+  const finished = evidence && optional(join(evidence,'exit.json'))?.finished;
+  return Boolean(finished) && s.deadline != null && Date.parse(finished) >= s.deadline;
+}
+
 function supervised(run, s, receipt) {
   if (s.run !== run) throw Error('Run identity mismatch');
   const stages = join(run,'stages');
@@ -68,7 +78,7 @@ function supervised(run, s, receipt) {
     if (!rejected && s.verification?.passed && s.planChecks?.some(c => ['failed','cut-off'].includes(c.status))) {
       const failed = s.planChecks.some(c => c.status === 'failed');
       const canRecheck = s.verification.results?.length > 0;
-      const interrupted = s.planChecks.some(c => c.after?.interrupted);
+      const interrupted = s.planChecks.some(c => c.after?.interrupted || c.before?.interrupted);
       const what = failed ? 'The plan check failed on the candidate' : interrupted ? 'The plan check was interrupted, so it gave no result' : 'The plan check was stopped by the time limit';
       if (!canFinish) return {...result,owner:'scheduler',action:what+', but '+why,args:retry};
       const noReview = s.acceptanceReview && !s.acceptance?.ran ? ' The run then finishes without an acceptance review.' : '';
@@ -86,7 +96,7 @@ function supervised(run, s, receipt) {
       return {...result,owner:'scheduler',action:'The checks passed, but '+why,args:retry};
     }
     if (s.candidateDigest && s.verification?.results?.length && !rejected) {
-      if (s.baselineCheck?.passed === false && !/\(exit (interrupted|aborted)\)/.test(s.baselineCheck.reason ?? '')) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};
+      if (s.baselineCheck?.passed === false && !noResult(s)) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};
       if (!canFinish) return {...result,owner:'scheduler',action:'Inspect the failed checks. Also '+why,args:retry};
       return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:recheck,alternatives:[linked]};
     }
@@ -119,7 +129,8 @@ export function diagnoseRun(path) {
     const diagnosis = supervised(run,state,receipt);
     const lock = optional(join(run,'.lock','owner.json'));
     if (lock && (lock.host !== hostname() || alive(lock.pid))) {
-      return {...diagnosis,activeOwner:{host:lock.host,pid:lock.pid},action:'Wait for the current run owner before continuing.',args:null};
+      const {alternatives, ...own} = diagnosis;
+      return {...own,activeOwner:{host:lock.host,pid:lock.pid},action:'Wait for the current run owner before continuing.',args:null};
     }
     return diagnosis;
   }

@@ -355,7 +355,7 @@ function toolDirectory(path: string) {
 }
 
 // Local rehearsal trusts the project's code. The CI recorder never invokes this runner.
-function testCommit(source: string, sha: string): Verdict {
+function testCommit(source: string, sha: string, project: string): Verdict {
   const work = mkdtempSync(join(tmpdir(), 'mnmx-candidate-'));
   const env = repositoryEnv(), git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] }); // A hook's GIT_DIR must not reach init, fetch, checkout or the project's tests.
   try {
@@ -371,15 +371,24 @@ function testCommit(source: string, sha: string): Verdict {
     const isToolFolder = (dir: string) => [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
     const removed = (env.PATH ?? '').split(delimiter).filter(dir => dir && isToolFolder(dir));
     if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !isToolFolder(dir)).join(delimiter);
+    // npx -p node@24 puts that Node in a node_modules/.bin. Keep the Node that runs mnmx, but only when the folder that held a Node
+    // is not one of the calling project's own, which the commit does not declare.
+    const own = new Set([process.cwd(), project].flatMap(dir => [...packageBins(toolDirectory(dir))].map(toolDirectory)));
+    const nodeFile = process.platform === 'win32' ? 'node.exe' : 'node';
+    const foreignNode = removed.some(dir => existsSync(join(dir, nodeFile)) && !own.has(toolDirectory(dir)));
+    if (foreignNode && !isToolFolder(dirname(process.execPath))) env.PATH = [dirname(process.execPath), env.PATH].filter(Boolean).join(delimiter);
     delete env.NODE_PATH;
     const limit = 300000;
     const npm = (args: string[]) => {
       // npm adds ancestor bins after reading PATH, even for a fresh checkout.
-      for (const bin of packageBins(dirname(realpathSync(work)))) {
-        if (existsSync(bin)) {
-          const setting = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
-          throw Error(`npm could use tools from outside the temporary checkout (found ${bin}). Set ${setting} to a folder outside npm projects and try again.`);
+      // Node also loads packages from any parent node_modules, with or without a .bin in it.
+      for (let dir = dirname(realpathSync(work)); ; dir = dirname(dir)) {
+        const found = join(dir, 'node_modules');
+        if (existsSync(found)) {
+          const setting = process.platform === 'win32' ? 'TEMP' : 'TMPDIR', bin = join(found, '.bin');
+          throw Error(`npm could use tools or packages from outside the temporary checkout (found ${existsSync(bin) ? bin : found}). Set ${setting} to a folder outside npm projects and try again.`);
         }
+        if (dir === dirname(dir)) break;
       }
       const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
         cwd: work, env, stdio: ['ignore', 2, 2], timeout: limit,
@@ -388,6 +397,7 @@ function testCommit(source: string, sha: string): Verdict {
       if ((result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') console.error(`npm ${args[0]} was stopped after ${limit / 1000} seconds.`);
       else if (result.error) console.error(`npm could not be started: ${result.error.message}.${removed.length ? ` The tool folders removed from PATH (${removed.join(', ')}) may have held npm.` : ''}`);
       if (result.error || result.signal) return null;
+      if (result.status && removed.length) console.error(`npm ${args[0]} failed. These folders were removed from PATH (${removed.join(', ')}). If the test needs a tool from one of them, add that tool to the project's devDependencies.`);
       return result.status;
     };
     if (existsSync(join(work, 'package-lock.json')) || existsSync(join(work, 'npm-shrinkwrap.json'))) {
@@ -408,7 +418,7 @@ export function localPilot(directory: string) {
   return { engine: pilot.engine, actor: pilot.actor, submission(id: string) {
     if (id !== 'demo') throw Error('The starter supplies goal demo');
     importCommit(pilot.directory, git(directory, 'rev-parse', '--absolute-git-dir'), sha);
-    const result = testCommit(pilot.directory, sha);
+    const result = testCommit(pilot.directory, sha, directory);
     return pilot.submission('local-' + result, result);
   } };
 }

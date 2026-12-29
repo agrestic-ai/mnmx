@@ -410,6 +410,79 @@ test('starter names the tool folder it found above the temporary checkout',()=>t
  });
 }));
 
+// Runs `check demo` with PATH holding only the given folders and wrappers for git and npm, so the Node on PATH is known.
+function checkWithPath(directory: string,folders: string[],tools: string){
+ const find=(name:string)=>(process.env.PATH??'').split(delimiter).map(dir=>join(dir,name)).find(path=>existsSync(path))!;
+ for(const name of ['git','npm','sh'])writeFileSync(join(tools,name),`#!/bin/sh\nexec '${name==='sh'?'/bin/sh':find(name)}' "$@"\n`,{mode:0o755});
+ return invoke(directory,['check','demo'],{...process.env,PATH:[...folders,tools].join(delimiter)});
+}
+const recordingNode=(marker:string)=>`#!/bin/sh\necho used >> '${marker}'\nexit 0\n`;
+
+test('starter keeps the Node that runs mnmx when npx put a Node in another project tool folder',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const foreign=join(other,'node_modules','.bin'),own=join(directory,'node_modules','.bin'),tools=join(other,'tools');
+  const foreignMarker=join(other,'foreign-used'),ownMarker=join(other,'own-used');
+  for(const dir of [foreign,own,tools])mkdirSync(dir,{recursive:true});
+  writeFileSync(join(foreign,'node'),recordingNode(foreignMarker),{mode:0o755});
+  writeFileSync(join(own,'node'),recordingNode(ownMarker),{mode:0o755});
+  const check=checkWithPath(directory,[foreign,own],tools);
+  assert.equal(check.status,0,check.stderr);
+  assert.equal(JSON.parse(check.stdout).verdict,'pass');
+  assert.equal(existsSync(foreignMarker),false);
+  assert.equal(existsSync(ownMarker),false);
+  // A Node found only in the project's own folder is not put back, because the commit does not declare it.
+  rmSync(foreign,{recursive:true});
+  const ownOnly=checkWithPath(directory,[own],tools);
+  assert.notEqual(JSON.parse(ownOnly.stdout).verdict,'pass');
+  assert.equal(existsSync(ownMarker),false);
+ });
+}));
+
+test('starter stops when a parent of the temporary folder has packages, even without a tool folder',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const packages=join(other,'node_modules'),temp=join(other,'scratch');
+  mkdirSync(join(packages,'mnmx-other-package'),{recursive:true});
+  mkdirSync(temp);
+  const blocked=invoke(directory,['check','demo'],{...process.env,TMPDIR:temp,TEMP:temp});
+  assert.equal(blocked.status,2,blocked.stderr);
+  const message=JSON.parse(blocked.stderr).error;
+  assert.ok(message.includes(`(found ${realpathSync(packages)})`),message);
+  assert.match(message,/tools or packages/);
+  assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('mnmx-candidate-')),[]);
+ });
+}));
+
+test('starter says which folders it removed from the path when the test fails, and keeps the verdict',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(1)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const lines=(text:string)=>text.split('\n').filter(line=>/removed from PATH/.test(line));
+ // npm test puts tool folders on PATH. Start without them, so the first run has nothing to remove.
+ const clean=(process.env.PATH??'').split(delimiter).filter(dir=>!/(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(dir)).join(delimiter);
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin');
+  mkdirSync(bin,{recursive:true});
+  const plain=invoke(directory,['check','demo'],{...process.env,PATH:clean});
+  assert.equal(JSON.parse(plain.stdout).verdict,'fail');
+  assert.deepEqual(lines(plain.stderr),[]);
+  const check=invoke(directory,['check','demo'],{...process.env,PATH:[bin,clean].join(delimiter)});
+  assert.equal(check.status,1,check.stderr);
+  assert.equal(JSON.parse(check.stdout).verdict,'fail');
+  assert.equal(lines(check.stderr).length,1,check.stderr);
+  assert.ok(lines(check.stderr)[0]!.includes(bin));
+  assert.match(lines(check.stderr)[0]!,/devDependencies/);
+ });
+}));
+
 test('starter refuses a temporary checkout that would restore an old test tool',()=>temporary(directory=>{
  git(directory,'init','-q');
  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'mnmx-temp-check'}}));

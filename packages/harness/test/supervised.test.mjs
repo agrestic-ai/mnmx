@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {hash} from '../src/storage.mjs';
 import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {hostname,tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -1397,16 +1397,16 @@ test('doctor offers the linked retry beside the recheck when the project check i
 // An interrupted plan check is no result: SIGINT or SIGTERM reaches the harness while the check runs.
 const interruptWhen = (condition,signal) => nodeCheck(`const t=require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4');if(${condition}){process.kill(process.ppid,'${signal}');setTimeout(()=>{},30000)}else process.exit(t?0:1)`);
 
-test('a plan check interrupted on the unchanged project is not kept and never confirmed',async t=>{
+test('a plan check interrupted on the unchanged project is not kept, never confirmed, and blocks the run',async t=>{
   const {config} = fixture(t,{maxRepairs:0});
   const result = await build2(config,planWith(interruptWhen('!t','SIGINT')));
-  assert.equal(result.status,'implemented');
+  assert.equal(result.status,'blocked');
+  assert.match(result.reason,/interrupted/);
   const [check] = state(result.run).planChecks;
   assert.equal(check.before.interrupted,true);
   assert.notEqual(check.status,'confirmed');
-  assert.equal(check.status,'not-distinguishing');
+  assert.equal(check.status,'cut-off');
   assert.deepEqual(Object.keys(state(result.run).planBaselines ?? {}),[]);
-  assert.ok(result.report.unresolved.some(u => /interrupted on the unchanged project/.test(u)));
 });
 
 test('a plan check interrupted on the candidate is cut off, not failed, and doctor names the interruption',async t=>{
@@ -1552,3 +1552,71 @@ for (const [name,onBaseline,limits] of [
     assert.doesNotMatch(doctor.verificationReason,/fails on the unchanged project/);
   });
 }
+
+// An interrupted check says nothing about the candidate. The run stops with the candidate kept, and a recheck can finish it.
+const stoppedRun = async (t,{loopCheck,planCheck,change=fixedApp}) => {
+  const marker = stoppedMarker(t);
+  const {config} = fixture(t,{maxRepairs:2,acceptanceReview:Boolean(planCheck),...!planCheck && {replayCases:[],loopCheck:loopCheck(marker)}});
+  const blocked = planCheck ? await build2(config,planWith(planCheck(marker))) : await buildAs(config,change,done);
+  const saved = state(blocked.run);
+  assert.equal(blocked.status,'blocked');
+  assert.equal(saved.repairs,0);
+  assert.equal(saved.sessions,3);
+  assert.ok(saved.candidateDigest);
+  assert.equal(saved.acceptance,undefined);
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.deepEqual(doctor.args,['recheck',blocked.run]);
+  assert.ok(doctor.alternatives.some(a => a.args.includes('--retry')));
+  writeFileSync(marker,'');
+  const rechecked = await recheckSupervised(blocked.run);
+  assert.equal(rechecked.status,'implemented');
+  assert.equal(state(blocked.run).candidateDigest,saved.candidateDigest);
+  assert.equal(state(blocked.run).repairs,0);
+  return {blocked,saved,doctor};
+};
+test('an interrupted check on the unchanged project blocks the run without a repair',async t=>{
+  const {blocked} = await stoppedRun(t,{loopCheck:marker => nodeCheck(`const fs=require('fs');const app=fs.readFileSync('src/app.mjs','utf8');if(app.includes('gaps:1')){process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)}else process.exit(fs.existsSync(${JSON.stringify(marker)})?0:1)`)});
+  assert.equal(blocked.reason,'The check on the unchanged project was interrupted.');
+  assert.equal(state(blocked.run).baselineCheck,undefined);
+});
+
+test('an interrupted check on the candidate blocks the run without a repair or a check on the unchanged project',async t=>{
+  const log = join(mkdtempSync(join(tmpdir(),'mnmx-log-')),'runs');
+  t.after(()=>rmSync(join(log,'..'),{recursive:true,force:true}));
+  const {blocked} = await stoppedRun(t,{loopCheck:marker => nodeCheck(`const fs=require('fs');const app=fs.readFileSync('src/app.mjs','utf8');fs.appendFileSync(${JSON.stringify(log)},app.includes('gaps:4')?'candidate\\n':'unchanged\\n');if(!fs.existsSync(${JSON.stringify(marker)})&&app.includes('gaps:4')){process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)}else process.exit(fs.existsSync(${JSON.stringify(marker)})?0:1)`)});
+  assert.match(blocked.reason,/check on the candidate was interrupted/);
+  assert.equal(readFileSync(log,'utf8').split('\n').filter(l => l === 'unchanged').length,0);
+});
+
+test('a plan check interrupted on the unchanged project blocks the run before any acceptance review',async t=>{
+  const {blocked} = await stoppedRun(t,{planCheck:marker => nodeCheck(`const fs=require('fs');if(fs.readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);if(!fs.existsSync(${JSON.stringify(marker)})){process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)}else process.exit(1)`)});
+  assert.match(blocked.reason,/plan check was interrupted/);
+});
+
+test('doctor drops the alternatives while another process owns the run',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const blocked = await buildAs(config,'console.log(JSON.stringify({gaps:2}))',done);
+  assert.ok((await supervisedCommand(['doctor','--run',blocked.run])).alternatives.length > 0);
+  mkdirSync(join(blocked.run,'.lock'));
+  writeFileSync(join(blocked.run,'.lock','owner.json'),JSON.stringify({pid:process.pid,host:hostname(),token:'other'}));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.equal(doctor.args,null);
+  assert.equal(doctor.alternatives,undefined);
+  assert.match(doctor.action,/Wait/);
+});
+
+test('doctor treats a v0.2.0 check that the run time limit stopped as no result, and keeps blaming a real timeout',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:nodeCheck('process.exit(1)')});
+  const blocked = await buildAs(config,fixedApp,done);
+  const saved = state(blocked.run);
+  saved.baselineCheck.reason = saved.baselineCheck.reason.replace(/\(exit [^)]*\)/,'(exit timeout)');
+  writeFileSync(join(blocked.run,'state.json'),JSON.stringify(saved));
+  const exitFile = join(/Evidence: (.+)$/.exec(saved.baselineCheck.reason)[1],'exit.json');
+  const exit = JSON.parse(readFileSync(exitFile));
+  for (const [offset,blamed] of [[-60000,true],[1000,false]]) {
+    writeFileSync(exitFile,JSON.stringify({...exit,finished:new Date(saved.deadline+offset).toISOString()}));
+    const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+    assert.equal(/also fails on the unchanged project/.test(doctor.action),blamed);
+    if (!blamed) assert.deepEqual(doctor.args,['recheck',blocked.run]);
+  }
+});
