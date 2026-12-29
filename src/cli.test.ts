@@ -52,7 +52,7 @@ test('project create, show, read and claim use the child lineage and queue',()=>
  assert.equal(localConfig.parent,join('..','..'));
  const shown=invoke(child,['--json','project','show']);assert.equal(shown.status,0,shown.stderr);
  assert.equal(summary.pilot,undefined);
- const {created:_,...description}=summary;
+ const {created:_,notes:__,...description}=summary;
  assert.deepEqual(JSON.parse(shown.stdout.trimEnd().split('\n').at(-1)!).result,description);
  const read=invoke(child,['read','demo']);assert.equal(read.status,0,read.stderr);
  assert.equal(JSON.parse(read.stdout).goal.statement,'Users can find indexed content.');
@@ -165,10 +165,11 @@ test('CLI help lists every pilot command',()=>temporary(directory=>{
 
 test('CLI help, version and usage do not execute a project config',()=>temporary(directory=>{
  writeFileSync(join(directory,'mnmx.config.mjs'),`throw Error('config executed');`);
- const help=invoke(directory,['--help']);assert.equal(help.status,0);assert.match(help.stdout,/submit GOAL/);
+ const help=invoke(directory,['--help']);assert.equal(help.status,0);assert.match(help.stdout,/submit GOAL/);assert.match(help.stdout,/type npx --no-install mnmx in its place/);
  const version=invoke(directory,['--version']);assert.equal(version.status,0);assert.match(version.stdout,/^\d+\.\d+\.\d+/);
  const invalid=invoke(directory,['destroy']);assert.equal(invalid.status,2);assert.match(JSON.parse(invalid.stderr).error,/Usage/);
  assert.equal(invoke(directory,['read','demo','--config']).status,2);
+ assert.match(JSON.parse(invoke(directory,['read','demo','--unknown']).stderr).error,/Run npx --no-install mnmx --help to see/);
 }));
 
 test('CLI missing-config advice distinguishes the selected file from its dependencies',()=>temporary(directory=>{
@@ -177,7 +178,7 @@ test('CLI missing-config advice distinguishes the selected file from its depende
  const message=JSON.parse(missing.stderr).error;
  assert.match(message,/project directory/);
  assert.match(message,/--config PATH/);
- assert.match(message,/mnmx init/);
+ assert.match(message,/run npx --no-install mnmx init /);
  assert.ok(!message.includes(directory));
  const custom=invoke(directory,['read','demo','--config','local.mjs']);
  assert.equal(custom.status,2);
@@ -212,29 +213,186 @@ test('init suggests the loop when the project can resolve the harness without lo
  project(directory);
  const harness=join(directory,'node_modules','@mnmx','harness');
  mkdirSync(harness,{recursive:true});
+ writeFileSync(join(harness,'package.json'),'{"type":"module"}');
+ writeFileSync(join(harness,'index.js'),'export function projectLoops(){}');
+ assert.match(errorText(invoke(directory,['loop'])),/^Run npx --no-install mnmx init --goals from the project root first/);
  writeFileSync(join(harness,'index.js'),"throw Error('init loaded the harness');");
  const result=invoke(directory,['init']);
  assert.equal(result.status,0,result.stderr);
- assert.equal(JSON.parse(result.stdout).next,'mnmx loop');
+ assert.equal(JSON.parse(result.stdout).next,'npx --no-install mnmx loop');
  const local=invoke(directory,['init','--config','alternate.mjs']);
  assert.equal(local.status,0,local.stderr);
- assert.equal(JSON.parse(local.stdout).next,'mnmx loop');
+ assert.equal(JSON.parse(local.stdout).next,'npx --no-install mnmx loop');
+ writeFileSync(join(harness,'index.js'),'export function projectLoops(){}');
+ assert.match(errorText(invoke(directory,['loop','--status','--turns','1'])),/^Use npx --no-install mnmx loop --status on its own/);
  temporary(other=>{
   project(other);
   const elsewhere=invoke(directory,['init','--config',join(other,'mnmx.config.mjs')]);
   assert.equal(elsewhere.status,0,elsewhere.stderr);
   const guidance=JSON.parse(elsewhere.stdout);
   assert.equal(guidance.configPath,join(realpathSync(other),'mnmx','loop.json'));
-  assert.equal(guidance.next,'mnmx --help');
+  assert.equal(guidance.next,'npx --no-install mnmx --help');
   assert.equal(guidance.pilot,undefined);
  });
+}));
+
+test('init and project create name the project files that are not committed yet',()=>temporary(directory=>{
+ project(directory);
+ const notes=(result: ReturnType<typeof invoke>)=>{assert.equal(result.status,0,result.stderr);return (JSON.parse(result.stdout).notes??[]).join('\n') as string;};
+ assert.match(notes(invoke(directory,['init'])),/Commit these files before you run the loop: mnmx\.config\.mjs, mnmx\/loop\.json, mnmx\/goals\.json\. Otherwise Git refuses to merge/);
+ symlinkSync(directory,join(directory,'.git','link'));
+ assert.match(notes(invoke(directory,['init','--config',join(directory,'.git','link','linked.mjs')])),/run the loop: linked\.mjs, mnmx\.config\.mjs, mnmx\/loop\.json/);
+ rmSync(join(directory,'linked.mjs'));
+ const create=['project','create','visit us','--outcome','visit.page','--statement','Visitors find the shop.'];
+ const files=['visit us/mnmx.config.mjs','visit us/mnmx/loop.json','visit us/mnmx/goals.json'];
+ const first=notes(invoke(directory,create));
+ for(const file of ['mnmx.config.mjs','mnmx/loop.json','mnmx/goals.json',...files]) assert.ok(first.includes(file),file);
+ assert.match(first,/Then run the loop from visit us: npx --no-install mnmx loop$/);
+ git(directory,'add','mnmx','mnmx.config.mjs');git(directory,'-c','user.name=T','-c','user.email=t@example.invalid','commit','-qm','root');
+ const second=notes(invoke(directory,create));
+ assert.ok(second.includes('before you run the loop: '+files.join(', ')+'. '),second);
+ commit(directory);
+ assert.doesNotMatch(notes(invoke(directory,create)),/Commit these files/);
+ assert.doesNotMatch(notes(invoke(directory,['init','--goals'])),/Commit these files/);
+ writeFileSync(join(directory,'mnmx/loop.json'),readFileSync(join(directory,'mnmx/loop.json'),'utf8')+'\n');
+ assert.match(notes(invoke(directory,['init','--goals'])),/run the loop: mnmx\/loop\.json\. /);
+}));
+
+test('a subproject starts with the agent settings of its parent and says which agents and check it uses',()=>temporary(directory=>{
+ project(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const create=(path:string)=>{
+  const result=invoke(directory,['project','create',path,'--outcome',path+'.outcome','--statement','It works.']);
+  assert.equal(result.status,0,result.stderr);
+  return {...JSON.parse(result.stdout),config:JSON.parse(readFileSync(join(directory,path,'mnmx/loop.json'),'utf8'))};
+ };
+ // A parent without agents, as every subproject had in v0.2.1.
+ const plain=create('plain');
+ assert.deepEqual(plain.agentSettings,{agents:{reviewer:{type:'codex'},builder:{type:'codex'}}});
+ assert.match(plain.notes[0],/^In plain, the loop uses Codex to review and Codex to build\..*To use Claude Code, set "agents"/);
+ assert.doesNotMatch(plain.notes[1],/parent's check/);
+ const path=join(directory,'mnmx/loop.json'), settings={agents:{reviewer:{type:'claude'},builder:{type:'claude',model:'m'}},limits:{sessions:6},maxRepairs:1,agentTimeoutMs:60000};
+ writeFileSync(path,JSON.stringify({...JSON.parse(readFileSync(path,'utf8')),...settings,loopCheck:['make','check']}));
+ const child=create('child');
+ for(const [name,value] of Object.entries(settings)) assert.deepEqual(child.config[name],value,name);
+ assert.equal(child.config.loopCheck,undefined);
+ assert.deepEqual(child.agentSettings,settings);
+ assert.match(child.notes[0],/^In child, the loop uses Claude Code to review and Claude Code to build\. This is set in child\/mnmx\/loop\.json\./);
+ assert.doesNotMatch(child.notes[0],/relative path/);
+ assert.match(child.notes[1],/no check that it can run in child\..*The parent's check \(make check\) was not copied/);
+ mkdirSync(join(directory,'tested'));writeFileSync(join(directory,'tested/package.json'),'{"scripts":{"test":"true"}}');
+ assert.match(create('tested').notes[1],/^After each change, the loop runs npm test in tested\. The parent's check \(make check\) was not copied/);
+ // Commands run in the subproject's folder, and a check written as text does not stop the command.
+ const command={type:'command',command:['node','agent.mjs','{request}']};
+ const parent=(value:object)=>writeFileSync(path,JSON.stringify({...JSON.parse(readFileSync(path,'utf8')),limits:undefined,...value}));
+ for(const [name,value] of Object.entries({reviews:{agents:{reviewer:command}},builds:{agents:{builder:command}},reserves:{agents:undefined,limits:{reserve:['node','reserve.mjs']}}})){
+  parent(value);
+  assert.match(create(name).notes[0],new RegExp(`The commands in these settings run in ${name}\\. If one contains a relative path`),name);
+ }
+ parent({loopCheck:'npm test'});
+ const text=create('text');
+ assert.equal(text.created,true);assert.match(text.notes[1],/The parent's check \(npm test\) was not copied/);
+ writeFileSync(join(directory,'text/mnmx/loop.json'),JSON.stringify({...text.config,loopCheck:'npm test'}));
+ assert.match(create('text').notes[1],/no check that it can run in text\. To add one, set "loopCheck" in text\/mnmx\/loop\.json to a list/);
+ // The earlier subproject keeps its own settings, and project show reports them.
+ assert.deepEqual(JSON.parse(invoke(join(directory,'plain'),['project','show']).stdout).agentSettings,plain.agentSettings);
+}));
+
+test('init and check say why the starter check has no result',()=>temporary(directory=>{
+ project(directory);
+ const noTest=/runs npm test on the last commit, and this project has no npm test script there\. Add one to package\.json/;
+ const init=JSON.parse(invoke(directory,['init']).stdout);
+ assert.match(init.notes[0],noTest);assert.match(init.notes[0],/set "loopCheck" in mnmx\/loop\.json/);
+ const answer=(command:string)=>{const result=invoke(directory,[command,'demo']);return {...JSON.parse(result.stdout||'{}'),status:result.status};};
+ for(const command of ['check','submit']){const result=answer(command);assert.equal(result.status,1);assert.match(result.reason,noTest);}
+ writeFileSync(join(directory,'package.json'),'{"scripts":{"test":"node -e 0"}}');
+ const waiting=/the test script in package\.json is not in that commit\. Commit package\.json\.$/;
+ assert.match(answer('check').reason,waiting);
+ assert.match(JSON.parse(invoke(directory,['init','--goals']).stdout).notes[0],/not in that commit\. Commit package\.json\./);
+ const manifest=(value:object)=>{writeFileSync(join(directory,'package.json'),JSON.stringify(value));commit(directory);};
+ manifest({scripts:{test:'node -e 0'},dependencies:{missing:'1'}});
+ assert.match(answer('check').reason,/no package-lock\.json\. Run npm install and commit package-lock\.json/);
+ assert.match(JSON.parse(invoke(directory,['init','--goals']).stdout).notes[0],/no package-lock\.json/);
+ writeFileSync(join(directory,'package-lock.json'),'{');manifest({scripts:{test:'node -e 0'}});
+ const install=answer('check');
+ assert.equal(install.verdict,'unknown');assert.match(install.reason,/npm ci or npm test did not finish/);
+ rmSync(join(directory,'package-lock.json'));manifest({scripts:{test:'node -e 0'}});
+ const passed=answer('check');
+ assert.equal(passed.verdict,'pass');assert.equal(passed.reason,undefined);
+ assert.equal(JSON.parse(invoke(directory,['init','--goals']).stdout).notes,undefined);
+ manifest({scripts:{test:'node -e "process.exit(1)"'}});
+ const failed=answer('check');
+ assert.equal(failed.verdict,'fail');assert.equal(failed.reason,undefined);
+}));
+
+test('a finished item is listed as finished, with the way to add the next one',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'mnmx-cli-'));
+ try{
+  project(directory);
+  assert.equal(invoke(directory,['init']).status,0);
+  assert.equal(invoke(directory,['project','create','visit','--outcome','visit.page','--statement','Visitors find the shop.']).status,0);
+  const head=commit(directory), child=join(realpathSync(directory),'visit');
+  const queue=()=>JSON.parse(invoke(child,['project','show']).stdout).queue;
+  assert.deepEqual([queue().eligible,queue().finished,queue().addWork],[['visit.page'],[],undefined]);
+  const {projectQueue}=await import('./project.ts');
+  const writer=projectQueue(child), claim=await writer.engine.claimNext(writer.queue('project.queue')) as {scope:string;token:string};
+  assert.deepEqual(queue().eligible,['visit.page'],'a claimed item is not finished');
+  const report=join(directory,'report.json');
+  writeFileSync(report,JSON.stringify({candidate:head,status:'implemented',item:{id:'visit.page'}}));
+  assert.equal((await writer.finish(claim.scope,claim.token,{report,status:'implemented',revision:head})).kind,'land');
+  const done=queue();
+  assert.deepEqual([done.eligible,done.finished],[[],['visit.page']]);
+  assert.deepEqual(JSON.parse(invoke(child,['init','--goals']).stdout).eligible,[]);
+  // The printed example works as it is.
+  const example=/"items": (\[.*\]), and commit the file/.exec(done.addWork)![1]!;
+  const path=join(child,'mnmx/loop.json');
+  writeFileSync(path,JSON.stringify({...JSON.parse(readFileSync(path,'utf8')),items:JSON.parse(example)}));
+  assert.deepEqual(queue().eligible,['visit.page-2']);
+  assert.equal(JSON.parse(invoke(child,['claim-next','project.queue']).stdout).item.id,'visit.page-2');
+  // In a project with several goals, the example alone would leave out the others.
+  const root=projectQueue(directory), first=await root.engine.claimNext(root.queue('project.queue')) as {scope:string;token:string;item:{id:string}};
+  writeFileSync(report,JSON.stringify({candidate:head,status:'implemented',item:{id:first.item.id}}));
+  assert.equal((await root.finish(first.scope,first.token,{report,status:'implemented',revision:head})).kind,'land');
+  assert.match(JSON.parse(invoke(directory,['project','show']).stdout).queue.addWork,/Only the items listed there will run, so also list the other goals/);
+  assert.doesNotMatch(done.addWork,/Only the items listed/);
+  // A history that cannot be read does not stop project show, which says so.
+  rmSync(join(writer.state,'public.json'));
+  const damaged=JSON.parse(invoke(child,['project','show']).stdout);
+  assert.match(damaged.warning,/^Finished items may still be listed as eligible, because the saved history could not be read\. .*public\.json is missing/);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test('init says that the loop reads mnmx/loop.json and names the settings to copy from mnmx-harness.json',()=>temporary(directory=>{
+ project(directory);
+ const old=join(directory,'mnmx-harness.json'), agents={reviewer:{type:'claude'},builder:{type:'claude'}};
+ writeFileSync(old,JSON.stringify({version:1,source:'.',bundle:'plans',agents,maxRepairs:1}));
+ const note=()=>(JSON.parse(invoke(directory,['init','--goals']).stdout).notes as string[]).find(text=>text.includes('mnmx-harness.json'));
+ assert.equal(note(),'The loop now reads mnmx/loop.json and no longer reads mnmx-harness.json. To keep these settings, copy them into mnmx/loop.json: "agents", "maxRepairs", "bundle" as "../plans".');
+ const path=join(directory,'mnmx/loop.json'), config=JSON.parse(readFileSync(path,'utf8'));
+ assert.equal(config.agents,undefined,'nothing is copied silently');
+ mkdirSync(join(directory,'plans'));renameSync(join(directory,'mnmx/goals.json'),join(directory,'plans/goals.json'));
+ writeFileSync(path,JSON.stringify({...config,agents,maxRepairs:1,bundle:'../plans'}));
+ assert.match(note()!,/No settings need to be copied\.$/);
+ writeFileSync(old,'{');
+ assert.match(note()!,/not valid JSON/);
+ writeFileSync(old,JSON.stringify({version:1,checks:{root:'checks'}}));
+ assert.equal(note(),undefined,'a file for mnmx-harness run is still read');
+ writeFileSync(old,JSON.stringify({version:1,checks:{root:'checks'},reviewerProbes:{},agents:{builder:{type:'pi'}},loopCheck:['make'],maxRepairs:1}));
+ assert.equal(note(),'The loop now reads mnmx/loop.json. mnmx-harness run still reads mnmx-harness.json. To keep these settings, copy them into mnmx/loop.json: "agents", "loopCheck".');
+ const goals=join(directory,'plans/goals.json'), mine={id:'my.goal',statement:'It works.',owner:'role:maintainer',state:'active',acceptance:{},requires:[],critique:'Does it?',nextReview:{on:'next review'}};
+ writeFileSync(old,JSON.stringify({version:1,goals:[mine]}));
+ assert.equal(note(),'The loop now reads mnmx/loop.json and no longer reads mnmx-harness.json. The loop does not use the goals in mnmx-harness.json. To keep these goals, copy them into plans/goals.json: my.goal.');
+ writeFileSync(goals,JSON.stringify([mine]));
+ assert.match(note()!,/No settings need to be copied\.$/);
+ writeFileSync(old,JSON.stringify({version:1,goals:[{...mine,statement:'It works offline.'}]}));
+ assert.match(note()!,/copy them into plans\/goals\.json: my\.goal\.$/,'the same ID with other words is a different goal');
 }));
 
 test('a nondefault config does not suggest commands for the default adapter',()=>temporary(directory=>{
  engineOnlyProject(directory);
  const result=invoke(directory,['init','--config','other.mjs']);
  assert.equal(result.status,0,result.stderr);
- assert.equal(JSON.parse(result.stdout).next,'mnmx --help');
+ assert.equal(JSON.parse(result.stdout).next,'npx --no-install mnmx --help');
  assert.equal(JSON.parse(result.stdout).pilot,undefined);
 assert.equal(JSON.parse(result.stdout).ownership,undefined);
 }));
@@ -243,14 +401,14 @@ test('CLI init works without an installed package, never overwrites and absent e
  engineOnlyProject(directory);
  const initialized=invoke(directory,['init']);assert.equal(initialized.status,0,initialized.stderr);assert.equal(JSON.parse(initialized.stdout).mode,'git-pilot');
  const guidance=JSON.parse(initialized.stdout);
- assert.equal(guidance.next,'mnmx check demo');
- assert.deepEqual(guidance.loop,{command:'mnmx loop',requires:'@mnmx/harness'});
- assert.deepEqual(guidance.pilot,{goal:'demo',read:'mnmx read demo',check:'mnmx check demo',
+ assert.equal(guidance.next,'npx --no-install mnmx check demo');
+ assert.deepEqual(guidance.loop,{command:'npx --no-install mnmx loop',requires:'@mnmx/harness'});
+ assert.deepEqual(guidance.pilot,{goal:'demo',read:'npx --no-install mnmx read demo',check:'npx --no-install mnmx check demo',
   history:'Read shows the newest saved decision. Submit tests committed HEAD again. If replayed is true, it returned a prior decision without saving a new one. Check previews committed HEAD without saving a decision.',
   scope:'A saved decision covers the commit it names. It excludes local edits, untracked files and changes inside submodules.',
   inspect:'If pending.tracked is null, the count is unknown. Review staged edits with git diff --cached and unstaged edits with git diff.',
   pending:{tracked:0}});
-assert.deepEqual(guidance.ownership,{read:'mnmx read project.queue',note:'A reservation is auditable ownership only; it does not establish execution or approval.'});
+assert.deepEqual(guidance.ownership,{read:'npx --no-install mnmx read project.queue',note:'A reservation is auditable ownership only; it does not establish execution or approval.'});
  const config=readFileSync(join(directory,'mnmx.config.mjs'),'utf8');assert.equal(invoke(directory,['init']).status,2);assert.equal(readFileSync(join(directory,'mnmx.config.mjs'),'utf8'),config);
  const repeated=invoke(directory,['init','--goals']);assert.equal(repeated.status,0,repeated.stderr);
  assert.equal(JSON.parse(repeated.stdout).next,guidance.next);
@@ -303,7 +461,7 @@ test('starter requires a first commit and recovers after one is created',()=>tem
    assert.ok(!result.stderr.includes(directory));
    assert.doesNotMatch(result.stderr,/rev-parse|HEAD\^|fatal:|Command failed/);
  };
- check(invoke(directory,['init']),/rerun mnmx init/);
+ check(invoke(directory,['init']),/rerun npx --no-install mnmx init\.$/);
  assert.equal(existsSync(join(directory,'mnmx.config.mjs')),false);
  assert.equal(existsSync(join(directory,'.git','mnmx-pilot')),false);
  commit(directory);
@@ -997,7 +1155,7 @@ test('init --goals adopts existing project goals and preserves a custom engine a
    const result=invoke(directory,['init','--goals']);
    assert.equal(result.status,0,result.stderr);
    assert.deepEqual(JSON.parse(result.stdout).eligible,['user.goal']);
-   assert.equal(JSON.parse(result.stdout).next,'mnmx --help');
+   assert.equal(JSON.parse(result.stdout).next,'npx --no-install mnmx --help');
    assert.equal(JSON.parse(result.stdout).pilot,undefined);
   assert.equal(JSON.parse(result.stdout).ownership,undefined);
    const shown=invoke(directory,['project','show']);
@@ -1025,7 +1183,7 @@ test('an ordinary clone explains missing local decisions without writing anythin
   const output=read.stdout+read.stderr;
   assert.notEqual(read.status,0);
   assert.match(output,/This checkout has no saved history here/);
-  assert.match(output,/mnmx init --goals/);
+  assert.match(output,/npx --no-install mnmx init --goals/);
   assert.match(output,/does not bring back earlier decisions/);
   assert.equal(realpathSync(advisedDirectory(errorText(read))),realpathSync(where));
   assert.doesNotMatch(output,/original checkout|pilot (runs|replay)|COMMIT|public\.json|mnmx-pilot|ENOENT/);
@@ -1556,7 +1714,7 @@ test('pilot record writes only into complete saved history and otherwise names t
   const result=invoke(directory,['pilot','record',folder,directory,sha,'run-pass','pass']);
   assert.equal(result.status,2,result.stdout);
   const text=errorText(result);
-  assert.ok(text.startsWith('There is no complete saved history in '+folder+', so nothing was written.'),text);
+  assert.ok(text.startsWith('There is no complete saved history in '+folder+', so nothing was written. Record into a folder made by npx --no-install mnmx pilot init.'),text);
   assert.doesNotMatch(text,/ENOENT|remov|replac/i,text);
   assert.deepEqual({folder:snapshot(folder),refs:git(directory,'for-each-ref')},before,folder);
  }

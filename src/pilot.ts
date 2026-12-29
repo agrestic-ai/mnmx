@@ -4,6 +4,7 @@ import { accessSync, constants, existsSync, linkSync, lstatSync, mkdirSync, mkdt
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
+import { mnmxCommand } from './cli-help.ts';
 import { repositoryEnv } from './store/gitenv.ts';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
@@ -170,7 +171,7 @@ const notSaved = (message: string) => Object.assign(Error(message, {cause: Objec
 /** Reads need a complete folder. An absent or unfinished one is refused with init advice for the project directory. */
 export function requireState(state: string, project: string) {
   if (refuseDamaged(state).kind === 'complete') return;
-  throw notSaved('This checkout has no saved history here. Running mnmx init --goals starts new history and does not bring back earlier decisions; ' +
+  throw notSaved('This checkout has no saved history here. Running ' + mnmxCommand + ' init --goals starts new history and does not bring back earlier decisions; ' +
     'run it in the project directory ' + resolve(project));
 }
 
@@ -234,7 +235,7 @@ function identity(sha: string, run: string) {
 function identities(state: string) {
   // A writer runs only over a complete folder, so a claim or decision can never land anywhere else.
   if (refuseDamaged(state).kind !== 'complete') throw notSaved(`There is no complete saved history in ${state}, so nothing was written. ` +
-    'Record into a folder made by mnmx pilot init.');
+    `Record into a folder made by ${mnmxCommand} pilot init.`);
   const directory = join(state, 'audit.git');
   const store = new GitStore(directory, { exactRepository: true });
   const trust = publicTrust(join(state, 'public.json'));
@@ -283,7 +284,14 @@ function checkoutRuns(rows: readonly Record[], commit: string) {
 
 function writer(state: string, id: PilotGoal, sha: string) {
   const {directory, store, trust, signer, actor, runner} = identities(state);
+  let reason: string | undefined; // Why the last submission's result is unknown, in words for a person.
   class StarterEngine extends Engine {
+    override async check(submission: Submission<string>) {
+      return { ...(reason && { reason }), ...await super.check(submission) };
+    }
+    override async submit(submission: Submission<string>) {
+      return { ...(reason && { reason }), ...await super.submit(submission) };
+    }
     override async read(goal: GoalId) {
       const view = await super.read(goal);
       const rows = await this.records(goal);
@@ -295,7 +303,8 @@ function writer(state: string, id: PilotGoal, sha: string) {
   }
   const PilotEngine = id === 'demo' ? StarterEngine : Engine;
   const engine = new PilotEngine({ store, trust, signer: signer(engineId), goals: policy(id, sha) });
-  function submission(run: string, result: Verdict): Submission<string> {
+  function submission(run: string, result: Verdict, unknown?: string): Submission<string> {
+    reason = unknown;
     return {
       requestId: identity(sha, run), goal: id, base: sha, change: sha, actor,
       why: 'Pilot CI result for ' + sha + ' (run ' + run + ')',
@@ -462,6 +471,27 @@ function testCommit(source: string, sha: string, project: string): Verdict {
   }
 }
 
+/** What the committed files lack for the starter check, and what to do about it. */
+export function starterGap(directory: string, sha: string) {
+  const files = git(directory, 'ls-tree', '--full-tree', '--name-only', sha).split('\n');
+  let pkg;
+  try { pkg = files.includes('package.json') ? JSON.parse(git(directory, 'show', sha + ':package.json')) : {}; }
+  catch { return 'The starter check cannot read package.json in the last commit. Correct the file and commit it.'; }
+  if (!pkg?.scripts?.test) {
+    let local;
+    try { local = JSON.parse(readFileSync(join(git(directory, 'rev-parse', '--show-toplevel'), 'package.json'), 'utf8')); }
+    catch { /* No package.json to commit. */ }
+    return 'The starter check runs npm test on the last commit, and ' + (local?.scripts?.test
+      ? 'the test script in package.json is not in that commit. Commit package.json.'
+      : 'this project has no npm test script there. Add one to package.json in the top folder of the repository, for example "scripts": {"test": "python3 -m unittest"}, and commit it.');
+  }
+  if (!files.includes('package-lock.json') && !files.includes('npm-shrinkwrap.json') &&
+      Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.optionalDependencies }).length) {
+    return 'The starter check installs packages with npm ci, and the last commit has no package-lock.json. Run npm install and commit package-lock.json.';
+  }
+  return undefined;
+}
+
 export function localPilot(directory: string) {
   const sha = firstCommit(directory, 'retry your starter command');
   const state = localPilotState(directory);
@@ -471,7 +501,8 @@ export function localPilot(directory: string) {
     if (id !== 'demo') throw Error('The starter supplies goal demo');
     importCommit(pilot.directory, git(directory, 'rev-parse', '--absolute-git-dir'), sha);
     const result = testCommit(pilot.directory, sha, directory);
-    return pilot.submission('local-' + result, result);
+    return pilot.submission('local-' + result, result, result === 'unknown' ? starterGap(directory, sha) ??
+      'npm ci or npm test did not finish, so there is no result. Read the messages from npm that this command printed, correct the problem and try again.' : undefined);
   } };
 }
 

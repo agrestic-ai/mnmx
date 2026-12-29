@@ -1,5 +1,7 @@
 /** Shared by terminal help and the hosted command reference. */
 export const setupModel = 'gpt-6.3-astra';
+/** The command to type after an install in the project, where the shell does not find mnmx by itself. */
+export const mnmxCommand = 'npx --no-install mnmx';
 export const engineCommands = [
   {usage: 'reading FILE --intent FILE [--revise | --playback | --audio-model NAME] [--audio-url URL] [--mute] [--from RUN] [--title TITLE] [--ffmpeg PATH] [--model MODEL] [--codex PATH]', description: `Screen text, images, sampled video or a playback packet. Use --audio-model with a local audio/vision server to listen to the decoded soundtrack. Use --revise for text or --from to assess a newly rendered media revision. The default Codex model is ${setupModel}.`},
   {usage: 'reading --compare RUN', description: 'Retry the local audio-model comparison using its saved blind reading and delivery evidence.'},
@@ -38,4 +40,4 @@ export const engineNotes = [
   'Results from read, check, and submit are JSON. Success exits 0. A usage, configuration, or execution error exits 2.',
 ];
 
-export const help = ['Usage: mnmx <command> [arguments]', '', ...engineCommands.map(c => `  mnmx ${c.usage}\n    ${c.description}`), '', ...engineNotes, ''].join('\n');
+export const help = ['Usage: mnmx <command> [arguments]', `If your shell does not find mnmx, type ${mnmxCommand} in its place.`, '', ...engineCommands.map(c => `  mnmx ${c.usage}\n    ${c.description}`), '', ...engineNotes, ''].join('\n');

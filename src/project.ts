@@ -5,8 +5,10 @@ import {execFileSync} from "node:child_process";
 import {hashOf} from "./hash.ts";
 import {queueScope, type QueueItem} from "./claim.ts";
 import {goal, type GoalSpec} from "./goal.ts";
+import {landed} from "./record.ts";
 import {dependencyReadiness} from "./dependencies.ts";
 import {classifyState, firstCommit, ensurePilot, localPilotState, queueWriter, refuseDamaged, requireState} from "./pilot.ts";
+import {mnmxCommand} from "./cli-help.ts";
 import {composeProjectGoals} from "./project-hierarchy.ts";
 
 export {composeProjectGoals, type ProjectGoalLayer, type ProjectLineageEntry} from "./project-hierarchy.ts";
@@ -213,7 +215,7 @@ export function defaultCheck(project: string) {
 
 export function initializeGoals(directory: string) {
   const project = realpathSync(directory);
-  firstCommit(project, "rerun mnmx init");
+  firstCommit(project, `rerun ${mnmxCommand} init`);
   const root = localPilotState(project), state = queueState(project, root);
   refuseDamaged(state); // Nothing is written for a project whose own folder is damaged.
   const found = state === root ? undefined : classifyState(root); // Root damage is reported and a child carries on.
@@ -233,6 +235,13 @@ export function initializeGoals(directory: string) {
   const {goalsPath, items} = projectSettings(project);
   ensurePilot(state);
   return {state:root, identity, ...(damage && {warning:damage}), goalsPath, configPath, eligible:items.map(item => item.id)};
+}
+
+/** IDs of finished items. The loop never gives out a finished item again. */
+export async function finishedItems(directory: string) {
+  if (refuseDamaged(queueState(directory)).kind !== "complete") return new Set<string>(); // Nothing is saved in this checkout yet.
+  const records = await projectQueue(directory).engine.records(queueGoal);
+  return new Set(records.filter(landed).flatMap(record => record.queueItem ?? []));
 }
 
 export function projectQueue(directory: string, revision = firstCommit(directory, "start a project loop")) {
