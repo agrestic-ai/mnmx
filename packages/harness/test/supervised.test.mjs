@@ -1430,3 +1430,50 @@ test('a plan check that hits the output limit is still a failure',async t=>{
   const blocked = await build2(config,planWith(flood));
   assert.equal(state(blocked.run).planChecks[0].status,'failed');
 });
+
+test('doctor gives the linked retry after an interrupted plan check when the builder did not confirm, and the retry is accepted',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const stage = await respond(await respond(await startSupervised(config),finding),planWith(interruptWhen('t','SIGTERM')));
+  writeFileSync(join(stage.workspace,'src/app.mjs'),fixedApp);
+  const blocked = await respond(stage,{...done,verified:false});
+  assert.equal(blocked.status,'blocked');
+  assert.equal(state(blocked.run).planChecks[0].status,'cut-off');
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.ok(doctor.args.includes('--retry'));
+  noRecheck(doctor);
+  assert.match(doctor.action,/interrupted/);
+  const retried = await supervisedCommand(doctor.args.slice(1));
+  assert.equal(retried.status,'pending');
+});
+
+test('doctor offers no recheck after a failed plan check when the builder did not confirm',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const stage = await respond(await respond(await startSupervised(config),finding),planWith(nodeCheck('process.exit(1)')));
+  writeFileSync(join(stage.workspace,'src/app.mjs'),fixedApp);
+  const blocked = await respond(stage,{...done,verified:false});
+  assert.equal(state(blocked.run).planChecks[0].status,'failed');
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.ok(doctor.args.includes('--retry'));
+  noRecheck(doctor);
+});
+
+test('doctor keeps the recheck for a change of mode only that the session limit stopped',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,maxRepairs:0,limits:{sessions:3},replayCases:[],loopCheck:['{node}','-e','process.exit(0)']});
+  const stage = await respond(await respond(await startSupervised(config),finding),plan);
+  chmodSync(join(stage.workspace,'src/app.mjs'),0o755);
+  const stopped = await respond(stage,done);
+  assert.equal(state(stopped.run).verification.passed,true);
+  const doctor = await supervisedCommand(['doctor','--run',stopped.run]);
+  assert.deepEqual(doctor.args,['recheck',stopped.run]);
+  assert.doesNotMatch(doctor.action,/changed nothing/);
+  const rechecked = await recheckSupervised(stopped.run);
+  assert.equal(rechecked.status,'implemented');
+});
+
+test('a check whose own error output has a line about an interruption is a failure, not an interruption',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const blocked = await build2(config,planWith(nodeCheck("console.error('Process failed: interrupted; fake');process.exit(1)")));
+  const [check] = state(blocked.run).planChecks;
+  assert.equal(check.status,'failed');
+  assert.notEqual(check.after?.interrupted,true);
+});

@@ -167,9 +167,9 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
     const limited = limit - Date.now() <= config.commandTimeoutMs;
     const result = await verifyCopy(config,from,s.run,'loop',limit);
     const error = result.results[0].error ?? '';
-    const timedOut = !result.passed && /^Process failed: timeout;/m.test(error);
+    const timedOut = !result.passed && /^Process failed: timeout;/.test(error);
     // An interruption (SIGINT, SIGTERM or an abort request) says nothing about the check, so it is no result.
-    const interrupted = !result.passed && (error === 'Run aborted' || /^Process failed: (interrupted|aborted);/m.test(error));
+    const interrupted = !result.passed && (error === 'Run aborted' || /^Process failed: (interrupted|aborted);/.test(error));
     const cutOff = !result.passed && (error === 'Elapsed time limit reached' || limited && timedOut);
     if (interrupted) return {passed:false,exit:'interrupted',directory:result.results[0].directory,interrupted:true};
     return {passed:result.passed,exit:result.passed ? 0 : cutOff ? 'cut off' : /Process failed: ([^;\n]+)/.exec(error)?.[1] ?? 'unknown',directory:result.results[0].directory,...cutOff ? {cutOff} : timedOut && {stoppedByTimeLimit:true}};
@@ -179,7 +179,7 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
   const key = hashOf({command:check.command,env:sorted(settings.verifierEnv),scratch:[...new Set(settings.scratchEnv ?? [])].sort()}), expectBefore = check.expectBefore ?? 'fail';
   s.planBaselines ??= {};
   let before = s.planBaselines[key];
-  if (!before || before.cutOff) {
+  if (!before || before.cutOff || ['interrupted','aborted'].includes(before.exit)) {
     // The unchanged project gets at most half of the time left, so a hang there cannot keep the change from being judged.
     before = await attempt(join(s.run,'baseline'),Date.now()+(deadline-Date.now())/2);
     if (!before.cutOff && !before.interrupted) s.planBaselines[key] = before;

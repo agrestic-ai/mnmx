@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFile,execFileSync} from 'node:child_process';
-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -999,4 +999,33 @@ test('a hook that prints more than one megabyte does not turn a finished loop in
   const {stdout}=await run(process.execPath,[cli,'loop'],{cwd:work});
   assert.equal(JSON.parse(stdout).turns[0].status,'implemented');
   assert.ok(git('rev-parse','HEAD'));
+});
+
+const macOnly = {skip:process.platform==='darwin' ? false : 'The file system rules these two tests cover exist on macOS only'};
+
+test('a loop in a project subfolder with a decomposed accent commits its control files once and its branch merges',macOnly,async t=>{
+  const {project,git,configPath}=fixture(t);
+  const dir=join(project,'cafe\u0301');
+  mkdirSync(dir);
+  // The fake reviewer cites README.md in the project folder.
+  writeFileSync(join(dir,'README.md'),'Project promise');
+  execFileSync(process.execPath,[cli,'init'],{cwd:dir});
+  writeFileSync(join(dir,'mnmx/loop.json'),JSON.stringify({...read(join(dir,'mnmx/loop.json')),agents:read(configPath).agents,maxRepairs:0}));
+  git('add','--','.');
+  git('-c','user.name=user','-c','user.email=user@example.invalid','commit','-qm','subfolder');
+  const {stdout}=await run(process.execPath,[cli,'loop','--turns','1'],{cwd:dir}).catch(e=>e);
+  const turn=JSON.parse(stdout).turns[0];
+  assert.equal(turn.status,'implemented',turn.reason);
+  // The branch adds the worker's file and no control file, and it merges into the user's checkout.
+  const added=git('diff','--name-only',turn.base,turn.branch).split('\n').filter(Boolean);
+  assert.equal(added.length,1,added.join('\n'));
+  assert.doesNotMatch(added[0],/mnmx\//);
+  git('-c','user.name=user','-c','user.email=user@example.invalid','merge','--no-edit',turn.branch);
+});
+
+test('a loop in a linked worktree completes after the main folder was renamed in upper and lower case',macOnly,async t=>{
+  const {root,project,work,loop}=hookWork(t,'linked');
+  renameSync(project,join(root,'PROJECT'));
+  const {stdout,stderr}=await run(process.execPath,[cli,'loop','--turns','1'],{cwd:work}).catch(e=>e);
+  assert.equal(JSON.parse(stdout).turns[0].status,'implemented',stderr+loop().err);
 });

@@ -25,7 +25,12 @@ function git(directory, ...args) {
 // Run Git with a list of paths on standard input, so the list is not bound by the argument size limit.
 // The paths stay literal: the caller passes --literal-pathspecs.
 function gitPaths(directory, args, paths) {
-  return execFileSync('git', ['-C', directory, ...args, '--pathspec-from-file=-', '--pathspec-file-nul'], {input:paths.map(p => p+'\0').join(''), encoding:'utf8', stdio:['pipe','pipe','pipe'], maxBuffer:1 << 30}).trim();
+  try {
+    return execFileSync('git', ['-C', directory, ...args, '--pathspec-from-file=-', '--pathspec-file-nul'], {input:paths.map(p => p+'\0').join(''), encoding:'utf8', stdio:['pipe','pipe','pipe'], maxBuffer:1 << 30}).trim();
+  } catch (error) {
+    if (error.code === 'EPIPE' && error.stderr) error.message += '\n'+String(error.stderr).trim();
+    throw error;
+  }
 }
 
 // Git gives a hook GIT_DIR, and --git-dir with --work-tree sets both. If the project folder has a
@@ -83,7 +88,7 @@ function copyControls(worktree, controls) {
     if (entry && !entry.isFile()) throw Error('Invalid worktree control file: '+path);
     writeFileSync(target,content);
   }
-  gitPaths(worktree,['--literal-pathspecs','add','--force'],controls.map(([path])=>path));
+  git(worktree,'--literal-pathspecs','add','--force','--',...controls.map(([path])=>path));
   if (git(worktree,'diff','--cached','--name-only')) commit(worktree,'Snapshot mnmx loop configuration');
 }
 
@@ -101,7 +106,7 @@ function checkWorktree(worktree, branch, head, controls) {
   if (git(worktree,'symbolic-ref','--short','HEAD') !== branch || git(worktree,'rev-parse','HEAD') !== head ||
       git(worktree,'diff','--cached','--name-only')) throw Error('Worker changed its assigned branch, HEAD or index');
   if (!isDeepStrictEqual(controls,readControls(worktree,controls)) ||
-      git(worktree,'diff','--name-only','-z','HEAD').split('\0').some(path => controls.some(([control])=>control === path))) {
+      git(worktree,'--literal-pathspecs','diff','--name-only','HEAD','--',...controls.map(([path])=>path))) {
     throw Error('Queue controls changed during the assigned implementation');
   }
 }
@@ -360,10 +365,12 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       const itemHistory = resolve(history ?? join(root,'history'),hash(historyKey));
       save(join(run,'claim-'+turn+'.json'),{...entry, history:itemHistory, scope:claim.scope, token:claim.token, expires:claim.expires});
       git(project,'worktree','add','-b',branch,worktree,retained?.candidate ?? base);
-      if (git(worktree,'rev-parse','--absolute-git-dir') === git(project,'rev-parse','--absolute-git-dir') || git(worktree,'rev-parse','--show-toplevel') !== realpathSync(worktree)) {
+      let redirected = true;
+      try { redirected = git(worktree,'rev-parse','--absolute-git-dir') === git(project,'rev-parse','--absolute-git-dir') || realpathSync.native(git(worktree,'rev-parse','--show-toplevel')) !== realpathSync.native(worktree); } catch { /* Git does not find the new worktree. */ }
+      if (redirected) {
         // Nothing is written there yet. Remove the loop's own branch and folder, never the user's files.
         try { git(project,'worktree','remove','--force',worktree); git(project,'branch','-D',branch); } catch { /* Report the real cause below. */ }
-        throw Error('The environment points Git at your own checkout, so the loop stopped before changing it. Unset GIT_DIR and GIT_WORK_TREE and run the loop again. If Git then finds no repository, the project folder needs its own repository (git init), because mnmx loop cannot run in a folder that is tracked only through these variables.');
+        throw Error('The environment points Git at your own checkout, so the loop stopped before changing it. Unset GIT_DIR and GIT_WORK_TREE and run the loop again. If Git then finds no repository, the project folder needs its own repository (git init), because mnmx loop cannot run in a folder that is tracked only through these variables. If the variables are not set, check core.worktree in the Git configuration.');
       }
       let parent = worktree;
       for (const component of prefix.split('/').filter(Boolean)) {

@@ -1,8 +1,7 @@
 // Inspect saved evidence only. Calling loop next can admit a stage or close an
 // expired run, so it is an operator action rather than a diagnostic read.
-import {existsSync, readdirSync, realpathSync} from 'node:fs';
+import {existsSync, readdirSync, realpathSync, statSync} from 'node:fs';
 import {join} from 'node:path';
-import {isDeepStrictEqual} from 'node:util';
 import {hostname} from 'node:os';
 import {captureWindowPlan,planDirectory} from './capture-recovery.mjs';
 import {alive, read} from './storage.mjs';
@@ -57,33 +56,39 @@ function supervised(run, s, receipt) {
   if (s.status === 'blocked') {
     const rejected = s.acceptance?.ran && s.acceptance.accepted === false;
     const retry = ['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run];
+    // A recheck finishes only a confirmed change, and candidate.patch is empty when Git sees no change.
+    const patch = join(run,'candidate.patch');
+    const changed = !existsSync(patch) || statSync(patch).size > 0;
+    const canFinish = changed && s.builderResponse?.verified === true;
+    const why = (changed ? 'the builder did not confirm the change' : 'the candidate changed nothing')+', so a recheck would not finish the run. Link a retry within the original limits.';
+    const linked = {action:'Link a retry within the original limits.',args:retry};
+    const recheck = ['recheck',run];
+    const envRecheck = {action:'Recheck with changed settings.',args:['recheck',run,'--env','<env-file>']};
     if (!rejected && s.verification?.passed && s.planChecks?.some(c => ['failed','cut-off'].includes(c.status))) {
       const failed = s.planChecks.some(c => c.status === 'failed');
-      const linked = {action:'Link a retry within the original limits.',args:retry};
-      const recheck = ['recheck',run];
       const canRecheck = s.verification.results?.length > 0;
       const interrupted = s.planChecks.some(c => c.after?.interrupted);
-      if (!failed && interrupted) return canRecheck
-        ? {...result,owner:'scheduler',action:'The plan check was interrupted, so it gave no result. A recheck runs it again.',args:recheck,alternatives:[linked]}
-        : {...result,owner:'scheduler',action:'The plan check was interrupted, so it gave no result. This profile has no check of its own to rerun, so link a retry within the original limits.',args:retry};
+      const what = failed ? 'The plan check failed on the candidate' : interrupted ? 'The plan check was interrupted, so it gave no result' : 'The plan check was stopped by the time limit';
+      if (!canFinish) return {...result,owner:'scheduler',action:what+', but '+why,args:retry};
+      const noReview = s.acceptanceReview && !s.acceptance?.ran ? ' The run then finishes without an acceptance review.' : '';
       if (!failed) return canRecheck
-        ? {...result,owner:'scheduler',action:'The plan check was stopped by the time limit. A recheck gets the full time again and often finishes.',args:recheck,alternatives:[linked]}
-        : {...result,owner:'scheduler',action:'The plan check was stopped by the time limit. This profile has no check of its own to rerun, so link a retry within the original limits.',args:retry};
+        ? {...result,owner:'scheduler',action:what+'. '+(interrupted ? 'A recheck runs it again.' : 'A recheck gets the full time again and often finishes.')+noReview,args:recheck,alternatives:[linked]}
+        : {...result,owner:'scheduler',action:what+'. This profile has no check of its own to rerun, so link a retry within the original limits.',args:retry};
       return canRecheck
-        ? {...result,owner:'scheduler',action:'The plan check failed on the candidate. Link a retry within the original limits, or recheck with different settings.',
-          args:retry,alternatives:[{action:'Recheck with changed settings.',args:['recheck',run,'--env','<env-file>']}]}
+        ? {...result,owner:'scheduler',action:'The plan check failed on the candidate. Link a retry within the original limits, or recheck with different settings.',args:retry,alternatives:[envRecheck]}
         : {...result,owner:'scheduler',action:'The plan check failed on the candidate. This profile has no check of its own to rerun, so link a retry within the original limits.',args:retry};
     }
     if (s.candidateDigest && s.verification?.passed && s.verification.results?.length && !rejected) {
-      const changed = !isDeepStrictEqual(s.verification.files,s.files);
-      const confirmed = s.builderResponse?.verified === true;
-      const linked = {action:'Link a retry within the original limits.',args:retry};
-      if (confirmed && changed) return {...result,owner:'project verifier',action:s.acceptanceReview
+      if (canFinish) return {...result,owner:'project verifier',action:s.acceptanceReview
         ? 'The checks passed and the run stopped before the acceptance review. A recheck finishes it without a review.'
-        : 'The checks passed and the run stopped before it was finished. A recheck finishes it.',args:['recheck',run]};
-      return {...result,owner:'scheduler',action:'The checks passed, but '+(changed ? 'the builder did not confirm the change' : 'the candidate changed nothing')+', so a recheck would not finish the run. Link a retry within the original limits.',args:retry};
+        : 'The checks passed and the run stopped before it was finished. A recheck finishes it.',args:recheck};
+      return {...result,owner:'scheduler',action:'The checks passed, but '+why,args:retry};
     }
-    if (s.candidateDigest && s.verification?.results?.length && !rejected) return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:['recheck',run],alternatives:[{action:'Link a retry within the original limits.',args:retry}]};
+    if (s.candidateDigest && s.verification?.results?.length && !rejected) {
+      if (s.baselineCheck?.passed === false) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};
+      if (!canFinish) return {...result,owner:'scheduler',action:'Inspect the failed checks. Also '+why,args:retry};
+      return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:recheck,alternatives:[linked]};
+    }
     if (rejected) return {...result,owner:'scheduler',findings:s.acceptance.findings.map(f => f.problem),action:'The acceptance review rejected the candidate; recheck would repeat only the checks. Read the findings and link a retry within the original limits.',
       args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};
     return {...result,owner:'scheduler',action:'Inspect the blocking reason and link a retry within the original limits.',

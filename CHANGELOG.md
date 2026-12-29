@@ -4,9 +4,11 @@
 
 Changes after engine 0.2.0 and harness 0.6.0. The versions stay the same until the next release.
 
-- `loop doctor` advises a recheck only when it can finish the run. When the checks passed but the builder did not confirm the change, or changed nothing, it gives the linked retry. When the project's own check failed, it adds the linked retry beside the recheck.
+- When the builder did not confirm the change, or nothing changed, `loop doctor` gives the linked retry. When the project's own check failed, a recheck helps only if the cause was outside the candidate. If the check also fails on the unchanged project, correct the profile and link a retry.
 - A plan check that was interrupted counts as no result. On the unchanged project it is not kept and never confirmed. On the candidate it is `cut-off`, and doctor names the interruption.
 - A loop turn that changes more than a megabyte of file paths no longer ends blocked with `E2BIG`. The loop passes paths to Git on standard input.
+- Only the harness's own error at the start of a check's output means timeout or interruption. An interrupted result on the unchanged project is run again.
+- The loop commits its control files once, also in a project subfolder with a decomposed accent on macOS, and compares Git's stored path after resolving it.
 - The loop's guard also stops when a relative `GIT_DIR` with an absolute `GIT_WORK_TREE` redirects Git, and cleans up its branch and worktree. It ignores `GIT_GLOB_PATHSPECS`, `GIT_NOGLOB_PATHSPECS` and `GIT_ICASE_PATHSPECS` from a hook.
 - The README says a Git hook runs at the top of the checkout, so MNMX must be installed there.
 
