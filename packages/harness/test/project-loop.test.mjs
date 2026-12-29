@@ -11,16 +11,24 @@ const cli = fileURLToPath(new URL('cli.js',import.meta.resolve('@mnmx/engine')))
 const harness = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
 const read = file => JSON.parse(readFileSync(file,'utf8'));
 const run = promisify(execFile);
-function fixture(t) {
+function fixture(t,{shallow=false}={}) {
   const root=mkdtempSync(join(tmpdir(),'mnmx-simultaneous-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const project=join(root,'project');
-  mkdirSync(project);
+  const origin=shallow ? join(root,'origin') : project;
+  mkdirSync(origin);
+  const commit=(...args)=>execFileSync('git',['-C',origin,'-c','user.name=test','-c','user.email=test@example.invalid',...args],{encoding:'utf8'}).trim();
+  commit('init','-q');
+  writeFileSync(join(origin,'README.md'),'Project promise');
+  commit('add','README.md');
+  commit('commit','-qm','base');
+  if(shallow){
+    writeFileSync(join(origin,'NOTES.md'),'More');
+    commit('add','NOTES.md');
+    commit('commit','-qm','second');
+    execFileSync('git',['clone','-q','--depth','1','file://'+origin,project]);
+  }
   const git=(...args)=>execFileSync('git',['-C',project,...args],{encoding:'utf8'}).trim();
-  git('init','-q');
-  writeFileSync(join(project,'README.md'),'Project promise');
-  git('add','README.md');
-  git('-c','user.name=test','-c','user.email=test@example.invalid','commit','-qm','base');
   const invoke=(...args)=>run(process.execPath,[cli,...args],{cwd:project});
   execFileSync(process.execPath,[cli,'init'],{cwd:project});
   mkdirSync(join(project,'node_modules/@mnmx'),{recursive:true});
@@ -58,7 +66,7 @@ writeFileSync(request.responsePath,JSON.stringify(response));
   const configPath=join(project,'mnmx/loop.json');
   const agent={type:'command',command:[process.execPath,adapter,'{request}',root]};
   writeFileSync(configPath,JSON.stringify({...read(configPath),agents:{builder:agent,reviewer:agent},maxRepairs:0}));
-  return {root,project,git,invoke,configPath};
+  return {root,project,origin,git,invoke,configPath};
 }
 
 test('parallel Codex selection compares all goals and can choose the second item before claiming',async t=>{
@@ -96,6 +104,34 @@ if(r.kind==='critique-select'){
   const {turns:[next]}=JSON.parse((await invoke('loop')).stdout);
   assert.equal(next.item.goal,'project.behavior');
   assert.equal(next.selection,undefined);
+});
+
+test('a loop in a shallow clone stops before any agent request or claim, and works after unshallow',async t=>{
+  const {root,project,git,invoke}=fixture(t,{shallow:true});
+  assert.equal(git('rev-parse','--is-shallow-repository'),'true');
+  const started=()=>['project.behavior','project.verification'].some(id=>existsSync(join(root,id)));
+  await assert.rejects(invoke('loop'),error=>{
+    assert.equal(error.code,2);
+    assert.match(error.stderr,/only part of its history[\s\S]*git fetch --unshallow/);
+    return true;
+  });
+  assert.equal(started(),false);
+  const view=JSON.parse((await invoke('loop','--status')).stdout);
+  assert.deepEqual(view.claims ?? [],[]);
+  git('fetch','-q','--unshallow');
+  assert.equal(JSON.parse((await invoke('loop')).stdout).turns[0].status,'implemented');
+  assert.equal(started(),true);
+});
+
+// Guards present behaviour: it passes with and without the start-of-turn refusal.
+test('guard: a shallow checkout whose parents are already saved still finishes its turn',async t=>{
+  const {project,git,invoke}=fixture(t,{shallow:true});
+  git('fetch','-q','--unshallow');
+  assert.equal(JSON.parse((await invoke('loop')).stdout).turns[0].status,'implemented');
+  // Cut the history off at the commit again; its parents were saved by the turn above.
+  writeFileSync(join(project,'.git','shallow'),git('rev-parse','HEAD')+'\n');
+  assert.equal(git('rev-parse','--is-shallow-repository'),'true');
+  assert.equal(JSON.parse((await invoke('loop')).stdout).turns[0].status,'implemented');
 });
 
 test('review focus reaches all three stages without changing the claim',async t=>{
@@ -578,4 +614,101 @@ test('failed implementation leaves discoverable unstaged work without publishing
   assert.equal(status.recovery[0].action,'inspect worktree');
   assert.equal(existsSync(join(turn.worktree,'project.behavior.txt')),true);
   assert.equal(turn.candidate,undefined);
+});
+
+// Two commits above the saved history, then a checkout cut off at the newest one.
+function newUpstream(project,git) {
+  for(const name of ['UP1.md','UP2.md']){
+    writeFileSync(join(project,name),name);
+    git('add',name);
+    git('-c','user.name=t','-c','user.email=t@example.invalid','commit','-qm',name);
+  }
+  writeFileSync(join(project,'.git','shallow'),git('rev-parse','HEAD')+'\n');
+  assert.equal(git('rev-parse','--is-shallow-repository'),'true');
+}
+
+test('a shallow checkout with nothing to do reports an empty queue, also with two workers',async t=>{
+  const {project,git,invoke}=fixture(t,{shallow:true});
+  git('fetch','-q','--unshallow');
+  await invoke('loop');
+  await invoke('loop');
+  newUpstream(project,git);
+  const empty=await invoke('loop');
+  assert.equal(JSON.parse(empty.stdout).status,'empty');
+  assert.equal(JSON.parse((await invoke('loop','--workers','2')).stdout).status,'empty');
+});
+
+test('a retained candidate from a full clone is finished in a shallow clone without an agent request',async t=>{
+  const {root,project,git,invoke,configPath}=fixture(t,{shallow:true});
+  git('fetch','-q','--unshallow');
+  const config=read(configPath);
+  const script=join(root,'check.mjs');
+  writeFileSync(script,`console.log('MNMX '+JSON.stringify({scope:process.argv[2],name:'check',pass:true}));\n`);
+  const runner=(id,scopes,requires=[])=>({id,build:'v1',desktop:false,scopes,requires,cwd:'mnmx',command:['{node}',script,id]});
+  config.verification={runners:[runner('simulation',['simulation']),runner('screenshot',['screenshot'],['display'])]};
+  config.items=[{id:'a',goal:'project.behavior',expects:'Write a',evidence:['simulation','screenshot']}];
+  writeFileSync(configPath,JSON.stringify(config));
+  await assert.rejects(invoke('loop'),e=>JSON.parse(e.stdout).status==='pending');
+  const [saved]=JSON.parse((await invoke('loop','--status')).stdout).pending;
+  newUpstream(project,git);
+  const failing=join(root,'fail.mjs');
+  writeFileSync(failing,'process.exit(1);\n');
+  const dead={type:'command',command:[process.execPath,failing]};
+  config.agents={builder:dead,reviewer:dead};
+  config.verification.capabilities=['display'];
+  writeFileSync(configPath,JSON.stringify(config));
+  const report=JSON.parse((await invoke('loop')).stdout);
+  assert.equal(report.status,'completed');
+  assert.equal(report.turns[0].resumedFrom,saved.candidate);
+});
+
+test('a refusal on a later turn keeps the finished turns and the reason, and --status shows it',async t=>{
+  const {project,git,invoke}=fixture(t,{shallow:true});
+  git('fetch','-q','--unshallow');
+  await invoke('loop');
+  newUpstream(project,git);
+  await assert.rejects(invoke('loop','--turns','2'),error=>{
+    assert.equal(error.code,2);
+    assert.match(error.stderr,/only part of its history/);
+    const report=JSON.parse(error.stdout);
+    assert.equal(report.status,'blocked');
+    assert.match(report.reason,/only part of its history/);
+    assert.deepEqual(report.turns,[]);
+    assert.ok(existsSync(join(report.run,'result.json')));
+    return true;
+  });
+  const refused=JSON.parse((await invoke('loop','--status')).stdout).runs.find(r=>r.reason);
+  assert.equal(refused.status,'blocked');
+  assert.match(refused.reason,/only part of its history/);
+});
+
+test('a head that turns shallow during turn 1 still reports turn 1 and the reason',async t=>{
+  const {root,project,git,invoke,configPath}=fixture(t,{shallow:true});
+  git('fetch','-q','--unshallow');
+  const config=read(configPath);
+  const cut=join(root,'cut.mjs');
+  const [node,adapter,...rest]=config.agents.builder.command;
+  // Before its first answer the worker adds two commits and cuts the history off at the newest one.
+  writeFileSync(cut,`import {execFileSync} from 'node:child_process';import {existsSync,writeFileSync} from 'node:fs';
+const done=${JSON.stringify(join(root,'cut.done'))};
+if(!existsSync(done)){
+  writeFileSync(done,'1');
+  const git=(...a)=>execFileSync('git',['-C',${JSON.stringify(project)},'-c','user.name=t','-c','user.email=t@example.invalid',...a],{encoding:'utf8'}).trim();
+  for(const n of ['UP1.md','UP2.md']){writeFileSync(${JSON.stringify(project)}+'/'+n,n);git('add',n);git('commit','-qm',n);}
+  writeFileSync(${JSON.stringify(join(project,'.git','shallow'))},git('rev-parse','HEAD')+'\\n');
+}
+execFileSync(process.execPath,[${JSON.stringify(adapter)},...process.argv.slice(2)],{stdio:'inherit'});
+`);
+  config.agents.builder={type:'command',command:[node,cut,...rest]};
+  writeFileSync(configPath,JSON.stringify(config));
+  await assert.rejects(invoke('loop','--turns','2'),error=>{
+    assert.equal(error.code,2);
+    assert.match(error.stderr,/only part of its history/);
+    const report=JSON.parse(error.stdout);
+    assert.equal(report.status,'blocked');
+    assert.match(report.reason,/only part of its history/);
+    assert.deepEqual(report.turns.map(turn=>turn.status),['implemented']);
+    assert.ok(existsSync(join(report.run,'result.json')));
+    return true;
+  });
 });

@@ -33,7 +33,7 @@ mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$BAD_SHA" local-fail
 
 Replay verifies the goal's signed record chain, the retained candidate, the evidence address, runner signature and policy lock. It reruns the measure and compares the result with the signed decision. A verified rejection exits 0 and prints its original verdict. A verification error exits 2. `git clone --mirror` matters because the audit history and evidence live under custom refs.
 
-Recording needs a checkout with its full history. In a shallow clone, `pilot record` stops and saves nothing: run `git fetch --unshallow`, or set `fetch-depth: 0` on the GitHub Actions checkout step.
+Recording needs a checkout with its full history. In a shallow clone, `pilot record` and `mnmx loop` both stop before saving anything or starting any agent work: run `git fetch --unshallow`, or set `fetch-depth: 0` on the GitHub Actions checkout step. A loop goes on when the history it needs is already saved, and a queue with nothing to do reports that as usual.
 
 ### Find the saved runs
 

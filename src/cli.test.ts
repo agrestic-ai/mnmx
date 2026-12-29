@@ -1406,6 +1406,23 @@ test('a missing source still gives Git\'s own error and leaves the saved history
  assert.equal(git(s.audit,'for-each-ref'),before);
 }));
 
+test('when both fetches fail for different reasons, the message gives both and starts with the first',()=>temporary(directory=>{
+ const s=shallowSetup(directory);
+ // The saved history already holds the commit (without its parents) under another ref, so the plain fetch needs no objects.
+ git(s.audit,'fetch','-q','--no-tags','file://'+s.clone(1),s.third+':refs/pilot/held');
+ git(s.audit,'update-ref','refs/pilot/held',s.third);
+ // A leftover lock file stops the plain fetch's ref update; a read-only object folder stops the second fetch writing objects.
+ writeFileSync(join(s.audit,'refs','pilot','candidates',s.third+'.lock'),'');
+ const folders=[join(s.audit,'objects'),join(s.audit,'objects','pack')];
+ for(const folder of folders)chmodSync(folder,0o555);
+ try{
+  const result=invoke(directory,['pilot','record',s.state,s.origin,s.third,'run-lock','pass']);
+  assert.notEqual(result.status,0);
+  const text=errorText(result);
+  assert.match(text,/^git fetch failed: [\s\S]*cannot lock ref[\s\S]*a second fetch also failed: [\s\S]*insufficient permission/);
+ }finally{for(const folder of folders)chmodSync(folder,0o755);}
+}));
+
 /** A linked worktree whose pre-commit hook runs the command in `folder`; returns what the hook printed and its exit code. */
 function hookRun(root: string,linked: string,folder: string,args: string[]){
  const out=join(root,'..','hook-out.txt');

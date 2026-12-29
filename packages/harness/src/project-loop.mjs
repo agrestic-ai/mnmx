@@ -272,6 +272,8 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
   for (let turn=1; turn<=turns; turn++) {
     const base = git(project,'rev-parse','HEAD');
     const queue = projectQueue(project,base);
+    let shallow; // held, so an empty queue or a retained candidate is decided as before
+    try { queue.refuseShallow?.(); } catch (error) { shallow = error; }
     const request = queue.queue(queueGoal);
     if (goal) {
       if (request.mode === 'ordered') throw Error('An ordered project queue chooses its own next item');
@@ -286,7 +288,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     const timeout = queue.settings.config.agentTimeoutMs ?? 1200000;
     if (!Number.isSafeInteger(repairs) || repairs < 0 || !Number.isSafeInteger(timeout) || timeout < 1) throw Error('Invalid loop timeout or repair limit');
     const ttlHours = Math.max(24,Math.ceil((5 + 2 * repairs) * timeout / 3600000) + 2);
-    const selection = goal ? undefined : await preferProjectWork(queue,request,root,run,turn,timeout);
+    const selection = goal || shallow ? undefined : await preferProjectWork(queue,request,root,run,turn,timeout);
     const claim = await queue.engine.claimNext({...request, worker, ttlHours});
     if (claim.status !== 'claimed') {
       if (claim.status === 'empty' && waiting.length) {
@@ -296,6 +298,13 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       }
       report.queue = claim;
       if (!report.turns.length) report.status = claim.status;
+      break;
+    }
+    if (shallow && !checkpointEntry(root,claim.checkpoint)) {
+      // New agent work needs the full history. Leave no claim, branch, worktree or turn entry.
+      await queue.engine.release({...request, scope:claim.scope, token:claim.token, why:'Shallow clone refused before new agent work'});
+      Object.assign(report,{status:'blocked',reason:shallow.message});
+      process.stderr.write(JSON.stringify({error:shallow.message})+'\n');
       break;
     }
     const branch = 'codex/mnmx-'+randomUUID();
@@ -454,10 +463,10 @@ export async function projectLoopStatus(project) {
     const owner = read(join(run,'owner.json'));
     const result = join(run,'result.json');
     if (existsSync(result)) {
-      const {status,turns} = read(result);
+      const {status,turns,reason} = read(result);
       const rechecks = recheckHistory(run);
       const last = rechecks.filter(r=>r.turn===turns.at(-1)?.turn).at(-1);
-      runs.push({run,started:owner.started,status:last?.status ?? status,turns,...(rechecks.length && {executionStatus:status,rechecks})});
+      runs.push({run,started:owner.started,status:last?.status ?? status,...(reason && {reason}),turns,...(rechecks.length && {executionStatus:status,rechecks})});
     } else {
       const status = owner.host !== hostname() ? 'remote' : alive(owner.pid) ? 'running' : 'interrupted';
       const claims = readdirSync(run).filter(n=>/^claim-\d+\.json$/.test(n)).sort((a,b)=>parseInt(a.slice(6))-parseInt(b.slice(6)));

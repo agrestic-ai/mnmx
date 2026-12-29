@@ -257,7 +257,12 @@ export function queueWriter(project: string, sha: string, goals: Goal[], state: 
     workspace:'loop/' + sha, nextReview:{on:'next assignment'}, hold:{min:1},
     measure:{from:name, version:1, unit:'review', value:(e: {verified:boolean}) => Number(e.verified)}});
   const engine = new Engine({store, trust, signer:signer(engineId), goals:[...goals, queue]});
-  return {engine, actor, async finish(scope: string, token: string, evidence: {report:string; status:string; revision:string}) {
+  return {engine, actor,
+    // Lets a loop learn at the start of a turn what finish would refuse at the end: a shallow checkout whose parents are not saved.
+    refuseShallow() {
+      if (git(project, 'rev-parse', '--is-shallow-repository') === 'true') importCommit(directory, project, sha);
+    },
+    async finish(scope: string, token: string, evidence: {report:string; status:string; revision:string}) {
     if (evidence.revision !== sha || !['implemented','no-action','proposed'].includes(evidence.status)) throw Error('Missing completed loop evidence');
     const receipt = JSON.parse(readFileSync(evidence.report,'utf8'));
     if (receipt.candidate !== sha || receipt.status !== evidence.status || queueScope(receipt.item?.id) !== scope) throw Error('Candidate receipt does not match the claim and verified revision');
@@ -312,7 +317,14 @@ function importCommit(directory: string, source: string, sha: string) {
   const present = () => auditSpawn(directory, ['rev-parse', '--verify', '--quiet', ref]).stdout.trim() === sha;
   // A history holding a commit without its parents makes the source leave those parents out, so the plain fetch can fail.
   let reason: string;
-  try { reason = fetch(); } catch (first) { try { reason = fetch('--refetch'); } catch { throw first; } }
+  try { reason = fetch(); } catch (first) {
+    try { reason = fetch('--refetch'); } catch (second) {
+      // Keep Git's first error first; show the second only when it says something else.
+      const one = (first as Error).message, two = (second as Error).message;
+      if (one !== two) (first as Error).message = `${one}; a second fetch also failed: ${two.replace(/^git fetch failed: /, '')}`;
+      throw first;
+    }
+  }
   // Git exits 0 but saves nothing when the source is a shallow clone.
   if (!present()) throw Error(/shallow/.test(reason)
     ? 'This copy of the project has only part of its history, so nothing was recorded. Run git fetch --unshallow there, or in GitHub Actions set fetch-depth: 0 on the checkout step, then try again.'
