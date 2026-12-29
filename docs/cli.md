@@ -141,7 +141,7 @@ Commit the files it names before you run the loop. Otherwise Git refuses to merg
 npx --no-install mnmx loop --workers 2
 ```
 
-A turn usually takes 2 to 20 minutes. In a terminal you see each step as it starts and a summary at the end: what changed, whether your check passed, where to see the change and what to do next. The summary names the file with the full JSON report. When you pipe the output or use `--json`, you get the JSON on standard output.
+A turn usually takes 2 to 20 minutes. In a terminal you see each step as it starts and a summary at the end: what changed, whether your check passed, where to see the change and what to do next. The summary names the file with the full JSON report. When you pipe the output, you get the JSON on standard output.
 
 If you used `mnmx-harness.json` before, copy the settings that `mnmx init` names, such as `agents`, `loopCheck`, `limits` and `maxRepairs`, into `mnmx/loop.json`, and any goals written in it into the goals file that `mnmx init` names. After `mnmx init` the loop reads only `mnmx/loop.json` and that goals file. `mnmx-harness run` still reads `mnmx-harness.json`.
 

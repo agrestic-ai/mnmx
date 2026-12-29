@@ -14,7 +14,7 @@ export const engineCommands = [
   {usage: 'loop request-data RUN --from REQUEST | loop supply-data RUN --from RECEIPT --file CAPTURE', description: 'Request a bounded coordinator capture or deliver its bytes and usage receipt.'},
   {usage: 'review --profile NAME', description: 'Run the named project review using the installed @mnmx/harness.'},
   {usage: '--json COMMAND [arguments] | --json -', description: 'Stream versioned JSON Lines events on stdout. Pass a command directly or use - to read one JSON object with an args array from stdin.'},
-  {usage: 'loop [--workers N] [--turns N] [--goal ID] | loop --status', description: 'Claim project goals and run each turn in an isolated local Git worktree. Concurrent workers share queue ownership. In a terminal it prints a summary. Pipe the output or use --json to get the JSON report.'},
+  {usage: 'loop [--workers N] [--turns N] [--goal ID] | loop --status', description: 'Claim project goals and run each turn in an isolated local Git worktree. Concurrent workers share queue ownership. In a terminal it prints a summary. Pipe the output to get the JSON report.'},
   {usage: 'loop start PROFILE --supervised [--key SCHEDULE_SLOT] | loop next RUN | loop respond RUN --from FILE', description: 'Drive isolated review and implementation stages from the current session using the installed harness. Use loop doctor PROFILE --smoke for a provider-free rehearsal.'},
   {usage: 'explain [GOAL] JOB.json [--config PATH]', description: 'Show included and excluded criteria and the job metadata fields used to route each entry.'},
   {usage: 'loop continue RUN [--driver EXECUTABLE] | loop doctor --run RUN', description: 'Continue an admitted supervised run or inspect a saved run and its next action.'},

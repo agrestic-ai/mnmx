@@ -14,7 +14,7 @@ Engine 0.3.0 and harness 0.7.0. Install both together.
 ### See what a turn is doing
 
 - In a terminal, `mnmx loop` and `mnmx-harness loop` list each step as it starts, with its goal and the elapsed time. Every minute they say that they are still working.
-- At the end they print a short summary: what changed and what it does, whether your check passed and what to do next. The summary replaces the JSON report in a terminal and names the file that holds it. When you pipe the output or use `--json`, you get the JSON as before.
+- At the end they print a short summary: what changed and what it does, whether your check passed and what to do next. The summary replaces the JSON report in a terminal and names the file that holds it. When you pipe the output, you get the JSON as before.
 - To keep a change, copy the three commands in the summary: `git merge`, `git worktree remove` and `git branch -d`.
 - After `mnmx init`, a finished turn closes its queue item, even if the goal needs more work. The summary says so and shows the item to add.
 - If you have not set `loopCheck`, the summary shows what the builder says it verified, marked as the builder's own report.
@@ -38,7 +38,7 @@ Engine 0.3.0 and harness 0.7.0. Install both together.
 
 - A missing, empty or invalid `goals.json` or settings file gives a short message that names the file and the setting. Other common setup mistakes no longer print a stack trace.
 - If `loopCheck` is not a list of words, the message names the file and shows your command in the correct form, such as `["python3", "-m", "unittest"]`.
-- A misspelled setting stops the command before an agent starts, for example: `"loopcheck" in mnmx/loop.json is not a setting. Did you mean "loopCheck"?` Other unknown names are allowed, so you can keep notes there.
+- A name that is almost the name of a setting stops the command before an agent starts, for example: `"loopcheck" in mnmx/loop.json is not a setting. Did you mean "loopCheck"?` Other unknown names are allowed, so you can keep notes there.
 - If the program in `loopCheck` is not installed, the loop stops before an agent starts and names the program. `loop doctor` names it too.
 - If `goals.json` is missing and the folder holds another file that looks like your goals, the message names it.
 - In a terminal, `mnmx` prints errors as plain text. When you pipe the output, they are still JSON.
@@ -47,13 +47,13 @@ Engine 0.3.0 and harness 0.7.0. Install both together.
 ### Commit tests in the starter
 
 - If you choose Node with `npx -p node@24`, or another tool folder on `PATH` holds a Node, only that Node goes into the test. Other programs from the same folder stay out. MNMX asks the `node` command which program it starts, so the wrapper scripts that pnpm writes work too.
-- MNMX runs a `node` script from a tool folder only if it can confirm that the script adds nothing: no folders on `PATH`, no Node or npm settings and no Node options. Otherwise it uses the Node behind the script, or the Node that runs `mnmx`.
+- MNMX runs a `node` script from a tool folder only if a trial run shows that the script adds no folders to `PATH`, no Node or npm settings and no Node options. Otherwise it uses the Node behind the script, or the Node that runs `mnmx`.
 - `mnmx check` no longer stops now and then with "Directory not empty". Git could still be tidying the temporary checkout while MNMX removed it.
 
 ### What to check when you upgrade
 
 - New branches are named `mnmx/run-…`, for example `mnmx/run-c3JMWW-1`. They used to start with `codex/mnmx-`. If your project has a branch called `mnmx`, the name starts with `mnmx-` instead. While `mnmx/…` branches exist, Git cannot create a branch called `mnmx`.
-- A settings file stops the loop if it has a name that differs from a setting only in capitals, hyphens, underscores or one letter. Correct or rename it.
+- A settings file stops the loop if it has a name that differs from a setting only in capitals, hyphens, one letter or two swapped letters. Correct or rename it. To keep such a name as a note, begin it with `_`, for example `_loopCheck`.
 - If a tool searches your whole project, such as a linter, tell it to skip `.mnmx`.
 - If you start loops from a linked worktree, look in its `.mnmx/worktrees` before you remove it. Git deletes that folder without asking. When a turn stops with unfinished edits there, MNMX also saves them as a patch in the main `.git` folder, and the summary gives the two commands that bring them back. The patch cannot hold the files of a Git repository inside the worktree, such as a submodule. The summary names those folders. In v0.2.1 the worktree itself was kept under `.git`.
 - Scripts that compare the text of a command that MNMX prints, such as `next`, need the new form, `npx --no-install mnmx loop`.
@@ -67,7 +67,7 @@ Engine 0.3.0 and harness 0.7.0. Install both together.
 npm install --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-engine-0.3.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-harness-0.7.0.tgz
 ```
 
-If you use only the engine, install only the first file. If your own code imports the engine, leave out `--save-dev`. If npm says that it cannot find `@mnmx/engine`, give it both files in one command. Saved decisions, keys, queues and runs from v0.2.1 keep working. Unfinished work from v0.2.1 stays where it is, and `loop --status` still lists it.
+If you use only the engine, install only the first file. If your own code imports the engine, leave out `--save-dev`. If npm says that it cannot find `@mnmx/engine`, give it both files in one command. Saved decisions, keys, queues, loops and supervised runs from v0.2.1 keep working. Unfinished work from v0.2.1 stays where it is, and `loop --status` still lists it. Finish the runs that you started with `mnmx-harness run` and make their reports before you upgrade, because `report` and `resume` need the version that made the run.
 
 ## v0.2.1
 

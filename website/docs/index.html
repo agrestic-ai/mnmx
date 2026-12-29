@@ -72,7 +72,7 @@ export default goal({
   owner: &quot;team:routing&quot;,
   nextReview: { on: &quot;routing release&quot; }
 });</code></pre></details>
-          <details><summary>Harness bundle</summary><p>The bundle directory contains a <code>README.md</code> and a <code>goals.json</code> array with at least one goal. In the case registry, link each test ID to its acceptance entry.</p>
+          <details><summary>Harness bundle</summary><p><code>loop</code> needs only a <code>goals.json</code> array with at least one goal. For <code>mnmx-harness run</code>, the bundle directory also contains a <code>README.md</code>. In the case registry, link each test ID to its acceptance entry.</p>
           <pre tabindex="0"><code>{
   &quot;id&quot;: &quot;matches-short-link&quot;,
   &quot;goalId&quot;: &quot;routes.optional&quot;,
@@ -113,7 +113,7 @@ export default goal({
     
     <dl class="subfields"><dt>Entry ID</dt><dd>Use lowercase letters and digits, with hyphens between words. Tests refer to an entry by goal ID and entry ID, as in <code>routes.optional#without-id</code>. Keep the key when editing its description.</dd>
 <dt>Entry text</dt><dd>Give each entry a distinct, nonempty description of the input and expected result.</dd>
-<dt>Evidence</dt><dd>The engine allows an empty acceptance map. To require a passing test for every entry, use <code>measure: { demonstrated: true }</code> and <code>hold: { max: 0 }</code>. In a harness bundle, each non-guidance goal needs entries. The visible checks and any configured held-out checks must each cover every entry.</dd></dl>
+<dt>Evidence</dt><dd>The engine allows an empty acceptance map. To require a passing test for every entry, use <code>measure: { demonstrated: true }</code> and <code>hold: { max: 0 }</code>. <code>mnmx-harness run</code> needs entries for each non-guidance goal. For <code>loop</code> they are optional. The visible checks and any configured held-out checks must each cover every entry.</dd></dl>
   </article>
 <article id="measure" class="entry">
     <div class="entry-head"><h3><a href="#measure"><code>measure</code></a></h3><span>Optional · one per goal</span></div>
