@@ -6,7 +6,7 @@ Start with a local rehearsal. The first live question is whether someone can rec
 
 Use Git with SHA-1 repositories, Node 22.18 or later, and npm. Install the packed CLI as shown in the [README](../README.md#run-the-pilot-locally). That is the v0.2.0 release. If you are still on v0.1.0, see [Still on v0.1.0](#still-on-v010).
 
-Use a separate clone outside other npm workspaces, and run the commands below from its root. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests, so the check stops if it finds any there.
+Use a separate clone outside other npm workspaces, and run the commands below one at a time from its root. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests, so the check stops if it finds any there.
 
 ```sh
 ./node_modules/.bin/mnmx init
@@ -15,24 +15,40 @@ Use a separate clone outside other npm workspaces, and run the commands below fr
 ./node_modules/.bin/mnmx read demo
 ```
 
-The local starter uses the root package's committed `npm test` script. Each check and submission gets a fresh detached checkout. A lockfile triggers `npm ci`. Missing tests, dependencies without a lockfile, an unsuccessful install, or an interrupted test produce `unknown`. A completed test command with a nonzero exit produces `fail`. Missing evidence and failures both record a rejection on submit. An execution or storage error exits 2. For this rehearsal use trusted project scripts, since they run as your local user.
+The local starter uses the root package's committed `npm test` script. Each check and submission gets a fresh detached checkout. A lockfile triggers `npm ci`. Missing tests, dependencies without a lockfile, an unsuccessful install, or an interrupted test produce `unknown`. A completed test command with a nonzero exit produces `fail`. For `fail` or `unknown`, `check` exits 1 without saving a decision and `submit` returns a rejection with exit 1. You can still run `read demo`. An execution or storage error exits 2. For this rehearsal use trusted project scripts, since they run as your local user.
 
 In a throwaway project, commit a passing test, submit, and save its SHA. Commit a change that breaks the test, fix it only in your working tree, then submit again. Expect a rejection for the second commit. Switch back to the first commit and run `read demo`. The latest saved decision still describes the second commit. Compare the full commit in its request ID with `git rev-parse HEAD`. Certification describes your checkout. The starter stores decisions and keys under `$(git rev-parse --path-format=absolute --git-common-dir)/mnmx-pilot`. Submitting leaves your project branch in place.
 
 If the tests pass, fail and pass again on one commit, the third submit returns the first decision. The rejection is still the newest saved decision, which you can see in `latest` with `read demo`. The CLI marks the returned decision `"replayed": true`. Run `check demo` for a fresh preview of committed HEAD without saving a decision.
 
-In the generated starter, `mnmx read demo` keeps the newest decision for the whole goal in `latest`. Switching commits does not change that history. The CLI also shows the full Git commit in `checkout.commit` and all its saved runs in `checkout.runs`, oldest first.
+In the generated starter, `read demo` keeps the newest decision for the whole goal in `latest`. Switching commits does not change that history. The CLI also shows the full Git commit in `checkout.commit` and all its saved runs in `checkout.runs`, oldest first.
+
+### Verify your latest decision locally
+
+Run `./node_modules/.bin/mnmx read demo` in the trial project. If `latest` is null, you have no saved decision to verify. Otherwise, split `latest.requestId` at the slash. Set `SHA` to the full commit before it and `RUN` to the name after it (`local-pass`, `local-fail` or `local-unknown`).
+
+```sh
+PILOT="$(git rev-parse --path-format=absolute --git-common-dir)/mnmx-pilot"
+./node_modules/.bin/mnmx pilot replay "$PILOT/audit.git" "$PILOT/public.json" demo "$SHA" "$RUN"
+```
+
+Read `verdict` and `decision`. A verified rejection also exits 0. Replay checks the saved evidence without running the project’s tests again.
 
 ## Recover a decision on a separate checkout
 
-From here the steps use plain `mnmx`. It must be on your `PATH`, or run each command as `npx --no-install mnmx`.
+A read-only mirror includes project files and history, even from commits you only previewed with `check demo` on another branch. Share it only with someone authorized to read all of that material. Keep `private.json` on the writer. Back up the bare repository with **all refs**, the public keys and the exact CLI package used for the pilot. Back up the private keys separately for writer recovery.
 
-Use the same packed CLI version as the writer. Give the reader a read-only URL or path to `audit.git` and an independently trusted copy of `public.json`. Keep `private.json` on the writer. Back up the bare repository with **all refs**, the public keys and the exact CLI package used for the pilot. Back up the private keys separately for writer recovery.
+As the reader, start in an empty private folder outside other npm workspaces. Set `PACKAGE` to the path or trusted release URL of the exact engine package the writer used, `AUDIT_URL` to the approved read-only URL or path to `audit.git`, and `PUBLIC_KEYS` to the path of an independently trusted copy of `public.json`.
 
 ```sh
+npm install --no-save --package-lock=false "$PACKAGE"
 git clone --mirror "$AUDIT_URL" reader.git
-mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$GOOD_SHA" local-pass
-mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$BAD_SHA" local-fail
+```
+
+Use the writer’s `SHA` and `RUN` or [find the saved runs](#find-the-saved-runs) in the mirror. A mirror is a snapshot. To verify a newer decision, confirm its request ID with the writer and repeat the reader setup in a fresh folder.
+
+```sh
+./node_modules/.bin/mnmx pilot replay reader.git "$PUBLIC_KEYS" demo "$SHA" "$RUN"
 ```
 
 Replay verifies the goal's signed record chain, the retained candidate, the evidence address, runner signature and policy lock. It reruns the measure and compares the result with the signed decision. A verified rejection exits 0 and prints its original verdict. A verification error exits 2. `git clone --mirror` matters because the audit history and evidence live under custom refs.
@@ -44,14 +60,14 @@ Recording needs a checkout with its full history. In a shallow clone, `pilot rec
 List the runs for one commit after the CLI verifies the signed goal history:
 
 ```sh
-mnmx pilot runs reader.git "$PUBLIC_KEYS" demo "$GOOD_SHA"
+./node_modules/.bin/mnmx pilot runs reader.git "$PUBLIC_KEYS" demo "$SHA"
 ```
 
 Use the full commit ID. An empty list means the verified mirror has no matching decision. An empty history or invalid trust produces an error. Replay every matching run with the trusted public keys. A replay verifies the evidence for that run separately.
 
 ### Still on v0.1.0
 
-v0.1.0 has no `"replayed"` field, no `checkout` field in `read demo`, and no `pilot runs` command. After `init` it suggests `mnmx loop`, which needs the harness: run `check demo` instead. Its `npx` can let a test use an old tool after the commit removes that dependency, so call `./node_modules/.bin/mnmx`. Upgrade with the install command in the [README](../README.md#install-the-engine-and-improvement-harness-together). If you must read a mirror with v0.1.0, get the commit with `git rev-parse HEAD` and list every saved decision in the mirror with Git:
+v0.1.0 has no `"replayed"` field, no `checkout` field in `read demo`, and no `pilot runs` command. After `init` it suggests `mnmx loop`, which needs the harness: run `check demo` instead. Its `npx` can let a test use an old tool after the commit removes that dependency, so call `./node_modules/.bin/mnmx`. Upgrade with the install command in the [README](../README.md#install-the-engine-and-improvement-harness-together). If you must read a mirror with v0.1.0, get the commit with `git rev-parse HEAD` and list every saved decision in the mirror with Git. To list them in the trial project instead, set `PILOT` as [above](#verify-your-latest-decision-locally) and replace both occurrences of `reader.git` with `"$PILOT/audit.git"`.
 
 ```sh
 git --git-dir=reader.git rev-list refs/records/demo | while read -r record; do
