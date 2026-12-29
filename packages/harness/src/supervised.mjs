@@ -190,9 +190,11 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
   if (!before || before.cutOff || ['interrupted','aborted'].includes(before.exit)) {
     // The unchanged project gets at most half of the time left, so a hang there cannot keep the change from being judged.
     before = await attempt(join(s.run,'baseline'),Date.now()+(deadline-Date.now())/2);
-    if (!before.cutOff && !before.interrupted) s.planBaselines[key] = before;
+    // Whoever interrupted the check wants the run to stop, so the check does not start again on the candidate.
+    if (before.interrupted) return [{command:check.command,expectBefore,before,status:'cut-off'}];
+    if (!before.cutOff) s.planBaselines[key] = before;
   }
-  const after = await attempt(source,deadline), cutOff = after.cutOff || after.interrupted || before.interrupted;
+  const after = await attempt(source,deadline), cutOff = after.cutOff || after.interrupted;
   if (before.cutOff && !cutOff) before = {...before,cutOff:undefined,passed:false,exit:'stopped by the time limit',stoppedByTimeLimit:true};
   return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.stoppedByTimeLimit || before.passed !== (expectBefore === 'pass') ? 'not-distinguishing' : 'confirmed'}];
 }

@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve, sep } from 'node:path';
 import { repositoryEnv } from './store/gitenv.ts';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
@@ -371,12 +371,13 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     const isToolFolder = (dir: string) => [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
     const removed = (env.PATH ?? '').split(delimiter).filter(dir => dir && isToolFolder(dir));
     if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !isToolFolder(dir)).join(delimiter);
-    // npx -p node@24 puts that Node in a node_modules/.bin. Keep the Node that runs mnmx, but only when the folder that held a Node
-    // is not one of the calling project's own, which the commit does not declare.
+    // npx -p node@24 puts that Node in a node_modules/.bin. Keep the Node that runs mnmx when such a folder held one.
+    // A Node from the calling project's own node_modules is not kept, because the commit may not declare it.
     const own = new Set([process.cwd(), project].flatMap(dir => [...packageBins(toolDirectory(dir))].map(toolDirectory)));
     const nodeFile = process.platform === 'win32' ? 'node.exe' : 'node';
     const foreignNode = removed.some(dir => existsSync(join(dir, nodeFile)) && !own.has(toolDirectory(dir)));
-    if (foreignNode && !isToolFolder(dirname(process.execPath))) env.PATH = [dirname(process.execPath), env.PATH].filter(Boolean).join(delimiter);
+    const running = dirname(toolDirectory(process.execPath)), ownNode = [...own].some(bin => running.startsWith(dirname(bin) + sep));
+    if (foreignNode && !ownNode && !isToolFolder(running)) env.PATH = [running, env.PATH].filter(Boolean).join(delimiter);
     delete env.NODE_PATH;
     const limit = 300000;
     const npm = (args: string[]) => {

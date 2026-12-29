@@ -1589,8 +1589,9 @@ test('an interrupted check on the candidate blocks the run without a repair or a
 });
 
 test('a plan check interrupted on the unchanged project blocks the run before any acceptance review',async t=>{
-  const {blocked} = await stoppedRun(t,{planCheck:marker => nodeCheck(`const fs=require('fs');if(fs.readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);if(!fs.existsSync(${JSON.stringify(marker)})){process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)}else process.exit(1)`)});
+  const {blocked,saved} = await stoppedRun(t,{planCheck:marker => nodeCheck(`const fs=require('fs');if(fs.readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);if(!fs.existsSync(${JSON.stringify(marker)})){process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)}else process.exit(1)`)});
   assert.match(blocked.reason,/plan check was interrupted/);
+  assert.equal(saved.planChecks[0].after,undefined,'the check does not start on the candidate');
 });
 
 test('doctor drops the alternatives while another process owns the run',async t=>{
