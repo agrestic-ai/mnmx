@@ -765,9 +765,11 @@ await import('./worker.mjs');
   const hooks=join(execFileSync('git',['-C',work,'rev-parse','--path-format=absolute','--git-path','hooks'],{encoding:'utf8'}).trim());
   mkdirSync(hooks,{recursive:true});
   // The guard file makes the hook run the loop once; the loop's own commits fire the hook again.
-  const install=(name,runner)=>{
-    const command=runner==='harness' ? [process.execPath,harness,'loop','--turns','1'] : [process.execPath,cli,'loop'];
-    writeFileSync(join(hooks,name),`#!/bin/sh\n[ -e "${root}/hook-ran" ] && exit 0\ntouch "${root}/hook-ran"\n${command.map(c=>`"${c}"`).join(' ')} > "${root}/loop.out" 2> "${root}/loop.err"\n`,{mode:0o755});
+  // The hook runs the loop in its own folder, or in `folder` when the hook changes there first.
+  const install=(name,runner,{folder,extra=[]}={})=>{
+    const command=runner==='harness' ? [process.execPath,harness,'loop','--turns','1',...extra] : [process.execPath,cli,'loop',...extra];
+    const enter=folder ? `cd "${folder}" || exit 1\n` : '';
+    writeFileSync(join(hooks,name),`#!/bin/sh\n[ -e "${root}/hook-ran" ] && exit 0\ntouch "${root}/hook-ran"\n${enter}${command.map(c=>`"${c}"`).join(' ')} > "${root}/loop.out" 2> "${root}/loop.err"\n`,{mode:0o755});
   };
   const loop=()=>({out:existsSync(join(root,'loop.out')) ? readFileSync(join(root,'loop.out'),'utf8') : '',err:existsSync(join(root,'loop.err')) ? readFileSync(join(root,'loop.err'),'utf8') : ''});
   return {...f,work,git,install,loop};
@@ -801,6 +803,94 @@ test('a loop started by a pre-commit hook in a linked worktree leaves the commit
   assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
   assert.equal(git('show','--name-only','--format=','HEAD'),'user.txt');
   assert.equal(git('show','HEAD:user.txt'),'edited');
+});
+
+// A hook whose loop runs in another checkout must not touch the user's index or branch.
+const noLoopCommits=git=>assert.doesNotMatch(git('log','--format=%an%n%s','HEAD'),/^mnmx$|Snapshot mnmx loop configuration/m);
+const userFilesOnly=(git,names,content)=>{
+  git('commit','-qm','next');
+  assert.equal(git('show','--name-only','--format=','HEAD'),names);
+  assert.equal(git('show','HEAD:user.txt'),content);
+};
+
+for(const [hook,extra] of [['post-commit',[]],['post-commit',['--workers','2']]]){
+  test(`a loop that a ${hook} hook starts in the main checkout leaves the linked worktree's staged file alone${extra.length?' with two workers':''}`,async t=>{
+    const {project,work,git,install,loop}=hookWork(t,'linked');
+    install(hook,'mnmx',{folder:project,extra});
+    writeFileSync(join(work,'user.txt'),'staged');git('add','user.txt');
+    writeFileSync(join(work,'user.txt'),'working');
+    writeFileSync(join(work,'trigger.txt'),'changed');
+    git('commit','-qm','trigger','--','trigger.txt');
+    const result=loop();
+    assert.equal(JSON.parse(result.out).turns?.[0]?.status ?? JSON.parse(result.out).workers[0].turns[0].status,'implemented',result.err);
+    assert.equal(git('show',':user.txt'),'staged');
+    assert.match(git('status','--porcelain','--','user.txt','trigger.txt'),/^MM user\.txt$/);
+    noLoopCommits(git);
+    userFilesOnly(git,'user.txt','staged');
+  });
+}
+
+test('a loop that a pre-commit hook starts in the main checkout leaves the commit being made as the user made it',async t=>{
+  const {project,work,git,install,loop}=hookWork(t,'linked');
+  install('pre-commit','mnmx',{folder:project});
+  writeFileSync(join(work,'user.txt'),'edited');
+  git('commit','-qam','user edit');
+  const result=loop();
+  assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
+  noLoopCommits(git);
+  assert.equal(git('show','--name-only','--format=','HEAD'),'user.txt');
+  assert.equal(git('show','HEAD:user.txt'),'edited');
+});
+
+test('a loop started under --git-dir and --work-tree leaves the staged file alone',async t=>{
+  const {root,project,git,install,loop}=hookWork(t,'main');
+  install('post-commit','mnmx');
+  writeFileSync(join(project,'user.txt'),'staged');git('add','user.txt');
+  writeFileSync(join(project,'user.txt'),'working');
+  writeFileSync(join(project,'trigger.txt'),'changed');
+  execFileSync('git',['--git-dir='+join(project,'.git'),'--work-tree='+project,'-c','user.name=user','-c','user.email=user@example.invalid','commit','-qm','trigger','--','trigger.txt'],{cwd:root});
+  const result=loop();
+  assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
+  assert.equal(git('show',':user.txt'),'staged');
+  assert.match(git('status','--porcelain','--','user.txt','trigger.txt'),/^MM user\.txt$/);
+  noLoopCommits(git);
+  userFilesOnly(git,'user.txt','staged');
+});
+
+test('a loop that a submodule hook starts in the host project leaves the submodule alone',async t=>{
+  const {project,work,git,install,loop}=hookWork(t,'submodule');
+  install('post-commit','mnmx',{folder:project});
+  writeFileSync(join(work,'user.txt'),'staged');git('add','user.txt');
+  writeFileSync(join(work,'user.txt'),'working');
+  writeFileSync(join(work,'trigger.txt'),'changed');
+  git('commit','-qm','trigger','--','trigger.txt');
+  const result=loop();
+  assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
+  assert.equal(git('show',':user.txt'),'staged');
+  assert.match(git('status','--porcelain','--','user.txt','trigger.txt'),/^MM user\.txt$/);
+  noLoopCommits(git);
+  userFilesOnly(git,'user.txt','staged');
+});
+
+test('a loop that finds Git pointed at the user\'s own checkout ends blocked and changes nothing of the user\'s',async t=>{
+  const {root,project,git}=hookWork(t,'main');
+  writeFileSync(join(project,'user.txt'),'staged');git('add','user.txt');
+  writeFileSync(join(project,'user.txt'),'working');
+  const head=git('rev-parse','HEAD'),branches=git('branch','--list'),files=git('ls-files').split('\n').map(f=>[f,readFileSync(join(project,f),'utf8')]);
+  // A stand-in git that cannot find a repository of its own, so the repair of the environment cannot apply.
+  const real=execFileSync('which',['git'],{encoding:'utf8'}).trim();
+  const shim=join(root,'shim');mkdirSync(shim);
+  writeFileSync(join(shim,'git'),`#!/bin/sh\nif [ -z "$GIT_DIR" ]; then case "$*" in *--show-toplevel*) exit 128;; esac; fi\nexec "${real}" "$@"\n`,{mode:0o755});
+  const env={...process.env,PATH:shim+':'+process.env.PATH,GIT_DIR:join(project,'.git'),GIT_WORK_TREE:project};
+  const {stdout}=await run(process.execPath,[harness,'loop','--turns','1'],{cwd:project,env}).catch(e=>e);
+  const report=JSON.parse(stdout);
+  assert.equal(report.status,'blocked');
+  assert.match(report.turns[0].reason,/Unset GIT_DIR and GIT_WORK_TREE/);
+  assert.equal(git('rev-parse','HEAD'),head);
+  assert.equal(git('show',':user.txt'),'staged');
+  assert.deepEqual(files.map(([f])=>[f,readFileSync(join(project,f),'utf8')]),files);
+  assert.equal(git('branch','--list'),branches);
+  noLoopCommits(git);
 });
 
 test('a loop started by a post-commit hook in a main checkout completes',async t=>{

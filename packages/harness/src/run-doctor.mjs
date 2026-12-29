@@ -60,10 +60,16 @@ function supervised(run, s, receipt) {
       const failed = s.planChecks.some(c => c.status === 'failed');
       const linked = {action:'Link a retry within the original limits.',args:retry};
       const recheck = ['recheck',run];
-      if (!failed) return {...result,owner:'scheduler',action:'The plan check was stopped by the time limit. A recheck gets the full time again and often finishes.',args:recheck,alternatives:[linked]};
-      return {...result,owner:'scheduler',action:'The plan check failed on the candidate. Link a retry within the original limits, or recheck with different settings.',
-        args:retry,alternatives:[{action:'Recheck with changed settings.',args:['recheck',run,'--env','<env-file>']}]};
+      const canRecheck = s.verification.results?.length > 0;
+      if (!failed) return canRecheck
+        ? {...result,owner:'scheduler',action:'The plan check was stopped by the time limit. A recheck gets the full time again and often finishes.',args:recheck,alternatives:[linked]}
+        : {...result,owner:'scheduler',action:'The plan check was stopped by the time limit. This profile has no check of its own to rerun, so link a retry within the original limits.',args:retry};
+      return canRecheck
+        ? {...result,owner:'scheduler',action:'The plan check failed on the candidate. Link a retry within the original limits, or recheck with different settings.',
+          args:retry,alternatives:[{action:'Recheck with changed settings.',args:['recheck',run,'--env','<env-file>']}]}
+        : {...result,owner:'scheduler',action:'The plan check failed on the candidate. This profile has no check of its own to rerun, so link a retry within the original limits.',args:retry};
     }
+    if (s.candidateDigest && s.verification?.passed && s.verification.results?.length && !rejected) return {...result,owner:'project verifier',action:'The checks passed and the run stopped before the acceptance review. A recheck finishes it without a review.',args:['recheck',run]};
     if (s.candidateDigest && s.verification?.results?.length && !rejected) return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:['recheck',run]};
     if (rejected) return {...result,owner:'scheduler',findings:s.acceptance.findings.map(f => f.problem),action:'The acceptance review rejected the candidate; recheck would repeat only the checks. Read the findings and link a retry within the original limits.',
       args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};

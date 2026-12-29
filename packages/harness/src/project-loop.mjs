@@ -22,6 +22,21 @@ function git(directory, ...args) {
   return execFileSync('git', ['-C', directory, ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe'], maxBuffer:1 << 30}).trim();
 }
 
+// Git gives a hook GIT_DIR, and --git-dir with --work-tree sets both. If the project folder has a
+// repository of its own, these variables would send the loop's add and commit to another one,
+// often the user's own checkout. Drop them so every Git call, agent and check uses the folder's.
+function useFolderRepository(directory) {
+  if (process.env.GIT_DIR === undefined && process.env.GIT_WORK_TREE === undefined) return;
+  const env = {...process.env};
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  try {
+    execFileSync('git', ['-C',directory,'rev-parse','--show-toplevel'], {env, stdio:'ignore'});
+  } catch { return; }
+  delete process.env.GIT_DIR;
+  delete process.env.GIT_WORK_TREE;
+}
+
 // The loop's commits carry one identity and the present time, whatever a hook sets.
 function commit(work, message) {
   const env = {...process.env, GIT_AUTHOR_NAME:'mnmx', GIT_COMMITTER_NAME:'mnmx', GIT_AUTHOR_EMAIL:'loop@mnmx.invalid', GIT_COMMITTER_EMAIL:'loop@mnmx.invalid'};
@@ -183,6 +198,7 @@ async function pendingItems(queue,root) {
 
 export function projectLoop(directory, options = {}) {
   repairHookGitEnv();
+  useFolderRepository(directory);
   return paced(projectSettings(directory).config.limits,() => runProjectLoop(directory,options));
 }
 
@@ -336,6 +352,11 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       const itemHistory = resolve(history ?? join(root,'history'),hash(historyKey));
       save(join(run,'claim-'+turn+'.json'),{...entry, history:itemHistory, scope:claim.scope, token:claim.token, expires:claim.expires});
       git(project,'worktree','add','-b',branch,worktree,retained?.candidate ?? base);
+      if (git(worktree,'rev-parse','--absolute-git-dir') === git(project,'rev-parse','--absolute-git-dir')) {
+        // Nothing is written there yet. Remove the loop's own branch and folder, never the user's files.
+        try { git(project,'worktree','remove','--force',worktree); git(project,'branch','-D',branch); } catch { /* Report the real cause below. */ }
+        throw Error('The environment points Git at your own checkout, so the loop stopped before changing it. Unset GIT_DIR and GIT_WORK_TREE and run the loop again.');
+      }
       let parent = worktree;
       for (const component of prefix.split('/').filter(Boolean)) {
         parent = join(parent,component);
@@ -442,6 +463,8 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
 export async function projectLoops(project, {workers=1, ...options} = {}) {
   if (!Number.isSafeInteger(workers) || workers < 1) throw Error('workers must be a positive integer');
   if (workers === 1) return projectLoop(project,options);
+  repairHookGitEnv();
+  useFolderRepository(project);
   const {items,mode,config} = projectSettings(project);
   const available = items.filter(item => !options.goal || item.goal === options.goal).length;
   const count = mode === 'ordered' ? 1 : Math.min(workers,Math.max(1,available));
@@ -458,6 +481,7 @@ export async function projectLoops(project, {workers=1, ...options} = {}) {
 
 export async function projectLoopStatus(project) {
   repairHookGitEnv();
+  useFolderRepository(project);
   const coordinator = projectQueue(project);
   const root = join(coordinator.state,'loops');
   const view = await coordinator.engine.read(queueGoal);

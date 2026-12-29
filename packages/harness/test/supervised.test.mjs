@@ -1185,7 +1185,7 @@ test('a plan check refuses only reserved or lone unknown placeholders',async t=>
 test('a plan check that hangs only on the unchanged project is judged but not confirmed',async t=>{
   const hang = nodeCheck("if(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);setTimeout(()=>{},30000)");
   for (const expectBefore of ['fail','pass']) {
-    const {config} = fixture(t,{maxRepairs:0,timeoutMs:6000,limits:{clock:'first-answer',elapsedMs:6000}});
+    const {config} = fixture(t,{maxRepairs:0,limits:{clock:'first-answer',elapsedMs:6000}});
     const body = {...plan,plan:[{...plan.plan[0],check:{command:hang,expectBefore}}]};
     const result = await build2(config,body);
     assert.equal(result.status,'implemented',expectBefore);
@@ -1200,12 +1200,13 @@ test('a plan check that hangs only on the unchanged project is judged but not co
 test('a plan check that the command limit stops on the unchanged project is not confirmed',async t=>{
   const slow = nodeCheck("if(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);setTimeout(()=>{},30000)");
   for (const expectBefore of ['fail','pass']) {
-    const {config} = fixture(t,{maxRepairs:0,timeoutMs:2000,limits:{clock:'first-answer',elapsedMs:60000}});
+    const {config} = fixture(t,{maxRepairs:0,agentTimeoutMs:2000,limits:{clock:'first-answer',elapsedMs:60000}});
     const result = await build2(config,{...plan,plan:[{...plan.plan[0],check:{command:slow,expectBefore}}]});
     assert.equal(result.status,'implemented',expectBefore);
     const [row] = state(result.run).planChecks;
     assert.equal(row.status,'not-distinguishing',expectBefore);
     assert.equal(row.before.stoppedByTimeLimit,true);
+    assert.equal(Object.keys(state(result.run).planBaselines).length,1,expectBefore);
     assert.ok(result.report.unresolved.some(u => /was stopped by the time limit on the unchanged project/.test(u)),expectBefore);
   }
 });
@@ -1291,4 +1292,33 @@ test('a Git failure other than a missing repository is passed on',async t=>{
   writeFileSync(join(bin,'git'),'#!/bin/sh\necho "fatal: index file corrupt" >&2\nexit 128\n',{mode:0o755});
   withEnv(t,{PATH:bin+':'+process.env.PATH});
   await assert.rejects(start(),error => /index file corrupt/.test(error.message) && !/Declare candidate\.include/.test(error.message));
+});
+
+test('doctor gives only the linked retry when the profile has no check of its own to rerun',async t=>{
+  for (const [check,status] of [[nodeCheck('setTimeout(()=>{},30000)'),'cut-off'],[nodeCheck('process.exit(1)'),'failed']]) {
+    const {config} = fixture(t,{maxRepairs:0,limits:{clock:'first-answer',elapsedMs:8000}});
+    const blocked = await build2(config,planWith(check));
+    assert.equal(state(blocked.run).planChecks[0].status,status);
+    const withChecks = await supervisedCommand(['doctor','--run',blocked.run]);
+    assert.ok([withChecks.args,...withChecks.alternatives.map(a => a.args)].some(a => a[0] === 'recheck'),status);
+    const file = join(blocked.run,'state.json');
+    const saved = JSON.parse(readFileSync(file,'utf8'));
+    saved.verification.results = [];
+    writeFileSync(file,JSON.stringify(saved));
+    const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+    assert.ok(doctor.args.includes('--retry'),status);
+    assert.equal([doctor.args,...(doctor.alternatives ?? []).map(a => a.args)].filter(a => a[0] === 'recheck').length,0,status);
+    assert.match(doctor.action,/no check of its own/,status);
+  }
+});
+
+test('doctor says a run whose checks passed stopped before the acceptance review',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,limits:{sessions:3}});
+  const stopped = await build(config,fixedApp);
+  assert.equal(state(stopped.run).verification.passed,true);
+  const doctor = await supervisedCommand(['doctor','--run',stopped.run]);
+  assert.deepEqual(doctor.args,['recheck',stopped.run]);
+  assert.match(doctor.action,/checks passed and the run stopped before the acceptance review/);
+  assert.match(doctor.action,/recheck finishes it without a review/);
+  assert.doesNotMatch(doctor.action,/Inspect the failed checks/);
 });

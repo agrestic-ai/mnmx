@@ -119,8 +119,10 @@ A Git hook that runs `mnmx loop` needs a guard variable, because the loop's own 
 
 ```sh
 [ -n "$MNMX_IN_HOOK" ] && exit 0
-MNMX_IN_HOOK=1 mnmx loop
+MNMX_IN_HOOK=1 npx --no-install mnmx loop
 ```
+
+Use `post-commit`, because a loop that ends blocked in `pre-commit` refuses the commit.
 
 Give a department, campaign, or single deliverable its own project with `mnmx project create PATH --outcome ID --statement TEXT`. Run `mnmx project tree` at the company or product level to see the branches. From a child, `mnmx project show` traces the parent goals and criteria that guide its local work. [Walk through an AntFarm trailer project](docs/cli.md#give-a-subproject-its-own-outcome)
 
