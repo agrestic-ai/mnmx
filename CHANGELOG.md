@@ -10,6 +10,8 @@ Engine 0.2.0 and harness 0.6.0.
 - In the starter, `mnmx read demo` also shows the commit you checked out and its saved runs in `checkout`.
 - `mnmx submit demo` says whether it recorded a decision (`"replayed": false`) or returned an earlier one (`"replayed": true`).
 - `mnmx init` and `mnmx project show` count tracked files with uncommitted edits in `pilot.pending.tracked`.
+- `mnmx check demo` and `submit demo` test the commit with the tools it installs itself. Tools from your project's `node_modules` or a parent folder no longer let a test pass. If the temporary directory lies inside an npm project, the check stops and names the setting to change.
+- `mnmx init` suggests `mnmx check demo` when only the engine is installed, and `mnmx loop` when the harness is there too.
 - Saved history stays separate from your project when MNMX runs in a Git hook, a linked worktree or a clone. A check from a hook in a linked worktree no longer moves you off your branch.
 - If key files or `audit.git` are missing or invalid, nothing is written. The message names the problem.
 - v0.1.0 could record from a shallow clone without saving the commit's history. Recording a later commit from a complete copy restores the missing parents. To replay the old decision itself, record the same commit and run again from a complete copy.
