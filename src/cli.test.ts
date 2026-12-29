@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {utimesSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync,symlinkSync,cpSync,chmodSync,renameSync,readdirSync,statSync,lstatSync,readlinkSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join,basename,dirname} from 'node:path';
+import {join,basename,delimiter,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {execFile,execFileSync,spawnSync} from 'node:child_process';
@@ -313,6 +313,50 @@ test('starter requires a first commit and recovers after one is created',()=>tem
  commit(directory);
  const read=invoke(directory,['read','demo']);assert.equal(read.status,0,read.stderr);
  assert.equal(JSON.parse(read.stdout).goal.id,'demo');
+}));
+
+test('starter ignores a stale test tool on the path inherited from npx',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'mnmx-fixture-check'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ const bin=join(directory,'node_modules','.bin');
+ mkdirSync(bin,{recursive:true});
+ writeFileSync(join(bin,'mnmx-fixture-check'),'#!/bin/sh\nexit 0\n',{mode:0o755});
+ const alias=join(directory,'test-tools');
+ symlinkSync(bin,alias,'dir');
+ const env={...process.env,PATH:[bin,alias,process.env.PATH].join(delimiter)};
+ assert.equal(spawnSync('mnmx-fixture-check',[],{cwd:directory,env}).status,0);
+ const check=invoke(directory,['check','demo'],env);
+ assert.equal(check.status,1,check.stderr);
+ assert.equal(JSON.parse(check.stdout).verdict,'fail');
+ temporary(caller=>{
+  const remote=invoke(caller,['check','demo','--config',join(directory,'mnmx.config.mjs')],env);
+  assert.equal(remote.status,1,remote.stderr);
+  assert.equal(JSON.parse(remote.stdout).verdict,'fail');
+ });
+}));
+
+test('starter refuses a temporary checkout that would restore an old test tool',()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'mnmx-temp-check'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  for(const parent of [directory,other]){
+   const bin=join(parent,'node_modules','.bin'),temp=join(parent,'scratch');
+   mkdirSync(bin,{recursive:true});
+   mkdirSync(temp);
+   writeFileSync(join(bin,'mnmx-temp-check'),'#!/bin/sh\nexit 0\n',{mode:0o755});
+   const blocked=invoke(directory,['check','demo'],{...process.env,TMPDIR:temp,TEMP:temp});
+   assert.equal(blocked.status,2,blocked.stderr);
+   assert.match(JSON.parse(blocked.stderr).error,/outside npm projects/);
+   assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('mnmx-candidate-')),[]);
+  }
+ });
+ const retry=invoke(directory,['check','demo']);
+ assert.equal(retry.status,1,retry.stderr);
+ assert.equal(JSON.parse(retry.stdout).verdict,'fail');
 }));
 
 test('starter evaluates committed files even with opposite worktree contents and keeps both decisions',()=>temporary(directory=>{

@@ -4,13 +4,15 @@ Start with a local rehearsal. The first live question is whether someone can rec
 
 ## Rehearse with a project you trust
 
-Use Git with SHA-1 repositories, Node 22.18 or later, and npm. Install the packed CLI as shown in the [README](../README.md#run-the-pilot-locally). That is the v0.1.0 release. A few things below need a build from source for now, and each one comes with the v0.1.0 way to do it. For a build from source, [install from a Git commit](../README.md#install-the-engine-alone). From the project root, run:
+Use Git with SHA-1 repositories, Node 22.18 or later, and npm. Install the packed CLI as shown in the [README](../README.md#run-the-pilot-locally). That is the v0.1.0 release. A few things below need a build from source for now, and each one comes with the v0.1.0 way to do it. For a build from source, [install from a Git commit](../README.md#install-the-engine-alone).
+
+Use a separate clone outside other npm workspaces. Run the commands below from its root, even if `init` suggests a different command. With v0.1.0, `npx` can let a test use an old tool after the commit removes that dependency. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests.
 
 ```sh
-npx --no-install mnmx init
-npx --no-install mnmx check demo
-npx --no-install mnmx submit demo
-npx --no-install mnmx read demo
+./node_modules/.bin/mnmx init
+./node_modules/.bin/mnmx check demo
+./node_modules/.bin/mnmx submit demo
+./node_modules/.bin/mnmx read demo
 ```
 
 The local starter uses the root package's committed `npm test` script. Each check and submission gets a fresh detached checkout. A lockfile triggers `npm ci`. Missing tests, dependencies without a lockfile, an unsuccessful install, or an interrupted test produce `unknown`. A completed test command with a nonzero exit produces `fail`. Missing evidence and failures both record a rejection on submit. An execution or storage error exits 2. For this rehearsal use trusted project scripts, since they run as your local user.

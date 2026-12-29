@@ -59,12 +59,14 @@ Git repository. Once you have a supervised profile, rehearse its handoff with
 
 ## Run the pilot locally
 
-Start in a separate full clone of a trusted Git project with a committed `npm test` script in its root package. For a project with dependencies, choose a commit that includes an npm lockfile so the starter can run `npm ci`.
+Choose a trusted Git project with a committed `npm test` script in its root package. For a project with dependencies, choose a commit that includes an npm lockfile so the starter can run `npm ci`.
+
+Use a separate full clone outside other npm workspaces. Run the commands below from its root, even if `init` suggests a different command. With v0.1.0, `npx` can let a test use an old tool after the commit removes that dependency. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests.
 
 ```sh
 npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.1.0/mnmx-engine-0.1.0.tgz
-npx --no-install mnmx init
-npx --no-install mnmx check demo
+./node_modules/.bin/mnmx init
+./node_modules/.bin/mnmx check demo
 ```
 
 After `init`, the v0.1.0 download suggests `mnmx loop`. That command needs the harness. For this pilot, `check demo` uses just the engine. It tests committed HEAD in a fresh checkout without saving a decision. Look for `"verdict": "pass"`. A `fail` means the test command failed. For `unknown`, check the committed script, lockfile and install output.
@@ -72,8 +74,8 @@ After `init`, the v0.1.0 download suggests `mnmx loop`. That command needs the h
 To save a local decision, use `submit demo`. It runs the check again. Both `fail` and `unknown` return a rejection. Repeating the same commit and result can return an earlier decision without changing `latest`.
 
 ```sh
-npx --no-install mnmx submit demo
-npx --no-install mnmx read demo
+./node_modules/.bin/mnmx submit demo
+./node_modules/.bin/mnmx read demo
 ```
 
 `read demo` shows the latest signed decision from a separate local Git repository. Check the commit in `latest.requestId` against `git rev-parse HEAD`. Submitting leaves your branch in place. The pilot guide walks through a clean-reader replay and observation of an existing GitHub Actions workflow. Some of its steps need a build from source for now, and the guide gives the v0.1.0 way to do each one. [Pilot guide](docs/pilot.md)

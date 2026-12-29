@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { repositoryEnv } from './store/gitenv.ts';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
@@ -342,8 +342,20 @@ export function localPilotState(directory: string) {
   return join(git(directory, 'rev-parse', '--path-format=absolute', '--git-common-dir'), 'mnmx-pilot');
 }
 
+function* packageBins(directory: string) {
+  for (let dir = directory; ; dir = dirname(dir)) {
+    yield join(dir, 'node_modules', '.bin');
+    if (dir === dirname(dir)) return;
+  }
+}
+
+function toolDirectory(path: string) {
+  try { return realpathSync(path); }
+  catch { return resolve(path); }
+}
+
 // Local rehearsal trusts the project's code. The CI recorder never invokes this runner.
-function testCommit(source: string, sha: string): Verdict {
+function testCommit(source: string, sha: string, project: string): Verdict {
   const work = mkdtempSync(join(tmpdir(), 'mnmx-candidate-'));
   const env = repositoryEnv(), git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] }); // A hook's GIT_DIR must not reach init, fetch, checkout or the project's tests.
   try {
@@ -354,7 +366,19 @@ function testCommit(source: string, sha: string): Verdict {
     if (!existsSync(manifest)) return 'unknown';
     const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
     if (!pkg.scripts?.test) return 'unknown';
+    // npx adds package tools from the caller and its parents. Compare physical
+    // paths so a symlink (including /var on macOS) cannot restore an old tool.
+    // A --config from a separate folder can point at a different project.
+    const callerBins = new Set([process.cwd(), realpathSync(project)].flatMap(dir => [...packageBins(dir)]).map(toolDirectory));
+    if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !callerBins.has(toolDirectory(dir))).join(delimiter);
     const npm = (args: string[]) => {
+      // npm adds ancestor bins after reading PATH, even for a fresh checkout.
+      for (const bin of packageBins(dirname(realpathSync(work)))) {
+        if (existsSync(bin)) {
+          const setting = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
+          throw Error(`npm could use tools from outside the temporary checkout. Set ${setting} to a folder outside npm projects and try again.`);
+        }
+      }
       const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
         cwd: work, env, stdio: ['ignore', 2, 2], timeout: 300000,
       });
@@ -379,7 +403,7 @@ export function localPilot(directory: string) {
   return { engine: pilot.engine, actor: pilot.actor, submission(id: string) {
     if (id !== 'demo') throw Error('The starter supplies goal demo');
     importCommit(pilot.directory, git(directory, 'rev-parse', '--absolute-git-dir'), sha);
-    const result = testCommit(pilot.directory, sha);
+    const result = testCommit(pilot.directory, sha, directory);
     return pilot.submission('local-' + result, result);
   } };
 }
