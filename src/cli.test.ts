@@ -532,6 +532,36 @@ test('starter does not use a Node from a tool folder that comes after another No
  });
 }));
 
+test('starter tests with the Node that the shell would run, wherever its tool folder is on the path',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const at=(name:string)=>{const dir=join(other,name);mkdirSync(dir,{recursive:true});return dir;};
+  const log=join(other,'used'),tools=at('tools'),system=at('system'),chosen=at('chosen/node_modules/.bin'),real=at('chosen/node_modules/node/bin'),own=join(directory,'node_modules','.bin');
+  const record=(name:string)=>`#!/bin/sh\necho ${name} >> '${log}'\nexit 0\n`;
+  writeFileSync(join(real,'node'),record('chosen'),{mode:0o755});
+  symlinkSync(join(real,'node'),join(chosen,'node'));
+  writeFileSync(join(system,'node'),record('system'),{mode:0o755});
+  mkdirSync(own,{recursive:true});
+  writeFileSync(join(own,'node'),record('own'),{mode:0o755});
+  const folder=at('folder'),plain=at('plain'),wrapper=at('wrapper');
+  mkdirSync(join(folder,'node'));
+  writeFileSync(join(plain,'node'),'not a program',{mode:0o644});
+  // Runs the next Node on PATH, as version managers and wrapper scripts can do.
+  writeFileSync(join(wrapper,'node'),`#!/bin/sh\nIFS=:\nfor dir in $PATH; do [ "$dir" != '${wrapper}' ] && [ -f "$dir/node" ] && [ -x "$dir/node" ] && exec "$dir/node" "$@"; done\nexit 1\n`,{mode:0o755});
+  const used=(folders:string[])=>{rmSync(log,{force:true});checkWithPath(directory,folders,tools);return [...new Set(existsSync(log)?readFileSync(log,'utf8').trim().split('\n'):[])];};
+  assert.deepEqual(used([chosen,system]),['chosen']);
+  assert.deepEqual(used([system,chosen]),['system']);
+  assert.deepEqual(used([folder,chosen,system]),['chosen'],'a folder named node cannot run');
+  assert.deepEqual(used([plain,chosen,system]),['chosen'],'a file that is not executable cannot run');
+  assert.deepEqual(used([wrapper,chosen,system]),['chosen']);
+  assert.deepEqual(used([own,chosen,system]),['chosen'],'the own Node is left out');
+  assert.deepEqual(used([own,system,chosen]),['system']);
+ });
+}));
+
 test('starter runs below a file named node_modules and names a folder that it cannot list',{skip:process.platform==='win32'||process.getuid?.()===0},()=>temporary(directory=>{
  git(directory,'init','-q');
  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));

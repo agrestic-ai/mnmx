@@ -1,6 +1,6 @@
 /** A single-policy pilot. Project and audit repositories have separate refs. */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
@@ -379,16 +379,22 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     const own = new Set([process.cwd(), project].flatMap(dir => [...packageBins(toolDirectory(dir))].map(toolDirectory)));
     const isToolFolder = (dir: string) => own.has(toolDirectory(dir)) || [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
     const path = (env.PATH ?? '').split(delimiter), dropped = path.filter(dir => dir && isToolFolder(dir));
-    if (env.PATH) env.PATH = path.filter(dir => !isToolFolder(dir)).join(delimiter);
-    // npx -p node@24 puts that Node first, in another folder's node_modules/.bin. Keep it: it is the one that runs mnmx, unless the project's
-    // own Node does. The project's own Node is not kept, because the commit may not declare it. A Node behind another one on PATH was not chosen.
+    // npx -p node@24 puts that Node in another folder's node_modules/.bin. Replace such a folder with the Node's own folder, at the same place
+    // on PATH, so the shell picks the same Node without the other tools. The project's own Node is left out, because the commit may not declare it.
     const nodeFile = process.platform === 'win32' ? 'node.exe' : 'node';
-    const first = path.find(dir => dir && existsSync(join(dir, nodeFile)) && !own.has(toolDirectory(dir)));
-    const foreign = first && isToolFolder(first) ? first : undefined;
-    const ownFolder = (dir: string) => [...own].some(bin => dir.startsWith(dirname(bin) + sep));
-    const running = dirname(toolDirectory(process.execPath));
-    const chosen = foreign && (ownFolder(running) ? dirname(toolDirectory(join(foreign, nodeFile))) : running);
-    if (chosen && !ownFolder(chosen) && !isToolFolder(chosen)) env.PATH = [chosen, env.PATH].filter(Boolean).join(delimiter);
+    const runsNode = (dir: string) => {
+      try { accessSync(join(dir, nodeFile), constants.X_OK); return statSync(join(dir, nodeFile)).isFile(); }
+      catch { return false; }
+    };
+    const usable = (dir: string) => runsNode(dir) && !isToolFolder(dir) && ![...own].some(bin => dir.startsWith(dirname(bin) + sep));
+    const first = path.find(dir => dir && runsNode(dir) && !own.has(toolDirectory(dir)));
+    const nodeFolder = (dir: string) => {
+      if (own.has(toolDirectory(dir)) || !runsNode(dir)) return [];
+      // A script in .bin can start a Node from elsewhere. If it comes first, that is the Node running mnmx.
+      const folders = [toolDirectory(join(dir, nodeFile)), ...(dir === first ? [toolDirectory(process.execPath)] : [])].map(file => dirname(file));
+      return folders.filter(usable).slice(0, 1);
+    };
+    if (env.PATH) env.PATH = path.flatMap(dir => isToolFolder(dir) ? nodeFolder(dir) : [dir]).join(delimiter);
     const removed = [...new Set(dropped)].filter(dir => existsSync(dir));
     // A relative NODE_PATH entry inside the checkout is part of the commit.
     const nodePath = (env.NODE_PATH ?? '').split(delimiter).filter(Boolean);
