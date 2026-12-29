@@ -59,6 +59,11 @@ export function commitNote(directory: string, settings: Settings, adapter: strin
 
 const standalone = 'mnmx-harness.json';
 
+// The settings that a loop reads from mnmx-harness.json and that init does not set. A test in packages/harness compares them with the harness.
+const loopSettings = ['agents', 'loopCheck', 'maxRepairs', 'agentTimeoutMs', 'limits', 'scope', 'outcome', 'parent', 'items', 'queueMode', 'capturePolicy', 'verification',
+  'engine', 'direction', 'localGoalIds', 'job', 'planInputTokenLimit', 'coverageEvery', 'claimPlans', 'dailyAttemptLimit', 'measurements', 'trackFindings', 'findingDecisions',
+  'candidate', 'replayCases', 'smokeCheck', 'acceptanceReview', 'evidence', 'verifierEnv', 'verifierEnvKeys'];
+
 /** Before init, the loop read its settings from mnmx-harness.json. Say which ones mnmx/loop.json lacks. */
 export function movedSettings(project: string, {config:loop, goals, goalsPath}: Settings) {
   if (!stat(join(project, standalone))) return [];
@@ -68,8 +73,7 @@ export function movedSettings(project: string, {config:loop, goals, goalsPath}: 
   if (!old || typeof old !== 'object') return [];
   // With checks, the file also configures mnmx-harness run. Its other settings belong there.
   if (old.checks) start = `The loop now reads ${loopConfig}. mnmx-harness run still reads ${standalone}. `;
-  const same = ['version', 'source', 'bundle', 'goals', 'goal', 'budget', 'history']; // Set by init, or not used by the project loop.
-  const missing = Object.keys(old).filter(name => (old.checks ? ['loopCheck', ...copied].includes(name) : !same.includes(name)) && !isDeepStrictEqual(old[name], loop[name]));
+  const missing = Object.keys(old).filter(name => (old.checks ? ['loopCheck', ...copied] : loopSettings).includes(name) && !isDeepStrictEqual(old[name], loop[name]));
   const unused = Array.isArray(old.goals) ? old.goals.filter((entry: {id: string, statement: string}) =>
     !goals.some(known => known.id === entry?.id && known.statement === entry.statement)).map((entry?: {id: string}) => entry?.id) : [];
   const bundle = !old.goals && typeof old.bundle === 'string' && resolve(project, old.bundle) !== resolve(project, 'mnmx', loop.bundle)

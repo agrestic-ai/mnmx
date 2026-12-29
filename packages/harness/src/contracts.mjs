@@ -23,25 +23,38 @@ export function readSetup(path,advice,example=''){
  catch(error){throw Error(path+' is not valid JSON ('+error.message+'). '+advice);}
 }
 // Every top-level setting that a loop or a review reads from its settings file, and those that only mnmx-harness run reads. Add new ones here, so that a name close to them is caught.
-const settingNames=['version','source','bundle','goals','goal','agents','loopCheck','maxRepairs','agentTimeoutMs','limits','budget','history','scope','outcome',
+export const settingNames=['version','source','bundle','goals','goal','agents','loopCheck','maxRepairs','agentTimeoutMs','limits','budget','history','scope','outcome',
  'parent','items','queueMode','capturePolicy','verification',
  'engine','direction','localGoalIds','job','planInputTokenLimit','coverageEvery','claimPlans','dailyAttemptLimit','measurements','trackFindings','findingDecisions',
  'candidate','replayCases','smokeCheck','acceptanceReview','evidence','verifierEnv','verifierEnvKeys'];
 const runNames=['checks','checkTimeoutMs','repairStrategy','repairNetworkAccess','repairChecks','reviewDispositions','reviewerProbes','scopeLedger'];
+// The names that are read under "agents", and those that are read for each agent.
+export const agentRoles=['builder','reviewer','orchestrator','feedbackConsumer'];
+const agentNames=['type','executable','model','command','repeatToolLimit','subagents','subagentPrompt'];
 const plain=name=>name.toLowerCase().replace(/[-_]/g,'');
+// Also true for two neighbouring letters that are swapped.
 function oneLetterApart(a,b){
  let i=0;while(i<a.length&&a[i]===b[i])i++;
- return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);
+ return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||
+  a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
 }
-// A misspelled setting would do nothing, so stop. Any other unknown name can be a person's note.
+const isObject=value=>value&&typeof value==='object'&&!Array.isArray(value);
+// A misspelled setting would do nothing, so stop. Any other unknown name can be a person's note, and one that starts with "_" always is.
+function checkNames(object,place,all,used=all,check){
+ for(const name of Object.keys(object).filter(name=>!all.includes(name)&&!name.startsWith('_'))){
+  const near=check&&plain(name)==='check'?[check]:[(a,b)=>a===b,oneLetterApart].flatMap(same=>used.filter(known=>same(plain(name),plain(known))));
+  const meant=near.find(known=>object[known]==null);
+  if(meant)throw Error(JSON.stringify(name)+place+' is not a setting. Did you mean '+JSON.stringify(meant)+'?');
+ }
+}
 export function checkSettings(config,path,forRun=false){
  if(!config||typeof config!=='object')return config;
- const all=[...settingNames,...runNames],used=forRun?all:settingNames;
- for(const name of Object.keys(config).filter(name=>!all.includes(name))){
-  // The loop does not use "checks", so a person who writes "check" there means "loopCheck".
-  const near=!forRun&&plain(name)==='check'?['loopCheck']:[(a,b)=>a===b,oneLetterApart].flatMap(same=>used.filter(known=>same(plain(name),plain(known))));
-  const meant=near.find(known=>config[known]===undefined);
-  if(meant)throw Error(JSON.stringify(name)+' in '+path+' is not a setting. Did you mean '+JSON.stringify(meant)+'?');
+ const all=[...settingNames,...runNames];
+ // The loop does not use "checks", so a person who writes "check" there means "loopCheck".
+ checkNames(config,' in '+path,all,forRun?all:settingNames,forRun?undefined:'loopCheck');
+ if(isObject(config.agents)){
+  checkNames(config.agents,' under "agents" in '+path,agentRoles);
+  for(const role of agentRoles)if(isObject(config.agents[role]))checkNames(config.agents[role],' for the '+JSON.stringify(role)+' agent in '+path,agentNames);
  }
  if(config.loopCheck!=null)argv(config.loopCheck,{},'"loopCheck" in '+path);
  return config;

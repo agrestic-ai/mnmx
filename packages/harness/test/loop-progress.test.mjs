@@ -5,6 +5,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, w
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {settingNames} from '../src/contracts.mjs';
 
 const mnmx = fileURLToPath(new URL('cli.js', import.meta.resolve('@mnmx/engine')));
 
@@ -58,7 +59,8 @@ test('mnmx loop shows its steps in a terminal and names the branch to merge', t 
   assert(stderr.includes('Your check: passed\n'), stderr);
   const command = /See it: git (diff \S+)\n/.exec(stderr)[1];
   assert.match(git(...command.split(' ')), /\+example/);
-  assert(stderr.includes('  Queue: item project.behavior is finished and will not run again'), stderr);
+  assert(stderr.includes('  Queue: item project.behavior is finished and will not run again, even if the item or its goal needs more work. The full report says what the builder left open.\n'), stderr);
+  assert.match(JSON.parse(readFileSync(join(turn.critique, 'implementation/request.json'))).instruction, /MNMX commits the work itself afterwards\. In the summary, say what the change does and do not mention staging or committing\./);
   assert.equal(stderr.match(/such as \{/g).length, 1);
   // The advice works as printed.
   const commands = /Next: To keep the change, run these commands in this order:\n((?: {2}git .*\n)+)/.exec(stderr)[1].trim().split(/\n */);
@@ -77,7 +79,7 @@ test('after a suggested goal change, the next step starts a new turn', t => {
   const {config, loop} = fixture(t);
   const first = loop(terminal, {SUGGEST_GOAL: '1'});
   assert.equal(JSON.parse(first.stdout).turns[0].status, 'proposed', first.stderr);
-  assert.match(first.stderr, /\n {2}Suggestion: Write one\.\n {2}Queue: item project\.behavior is finished[^]*Next: If you agree with the suggestion, edit .*mnmx\/goals\.json and commit it\.\n/);
+  assert.match(first.stderr, /\n {2}Suggestion: Write one\.\n {2}Queue: item project\.behavior is finished and will not run again, even if the item or its goal needs more work\.\n[^]*Next: If you agree with the suggestion, edit .*mnmx\/goals\.json and commit it\.\n/);
   const item = JSON.parse(/Next: .* add an item with a new ID under "items" in mnmx\/loop\.json, such as (\{.*?\})/.exec(first.stderr)[1]);
   writeFileSync(config, JSON.stringify({...JSON.parse(readFileSync(config)), items: [{...item, goal: 'project.behavior'}]}));
   const second = loop(terminal, {SUGGEST_GOAL: ''});
@@ -174,6 +176,9 @@ test('a missing check program stops an initialized loop before any agent, but no
   const person = loop(bothTerminals, env);
   assert.equal(person.stdout, '');
   assert.match(person.stderr, /^\nNo turn ran \(blocked\): .*\n {2}Reason: Cannot find the program "no-such-program"/);
+  const saved = loop(terminal, env);
+  assert.equal(JSON.parse(saved.stdout).reason, reason);
+  assert.equal(saved.stderr.split('Cannot find the program').length, 2, 'said once, by the summary: ' + saved.stderr);
   const list = spawnSync(process.execPath, [mnmx, 'loop', '--status'], {cwd: project, encoding: 'utf8'});
   assert.equal(list.status, 0);
   assert.deepEqual(JSON.parse(list.stdout).claims, []);
@@ -192,6 +197,39 @@ test('a loop that stops before its second turn gives the reason', t => {
   assert.deepEqual([status, stdout], [2, '']);
   assert.match(stderr, /Turn 1 \(pending\)[^]*\nThe loop stopped before the next turn\.\n {2}Reason: Cannot find the program "no-such-program", which "loopCheck" in mnmx\/loop\.json runs\./);
   assert.equal(stderr.match(/Next: /g).length, 1);
+});
+
+test('a setting that is misspelled during the first turn stops the loop before the second', t => {
+  const {project, config, git} = fixture(t);
+  const settings = JSON.parse(readFileSync(config));
+  const reason = '"loopChekc" in mnmx/loop.json is not a setting. Did you mean "loopCheck"?';
+  const {status, stdout, stderr} = spawnSync(process.execPath, [...terminal, mnmx, 'loop', '--turns', '2'], {cwd: project, encoding: 'utf8',
+    env: {...process.env, SETTINGS_FILE: config, NEW_SETTINGS: JSON.stringify({...settings, loopCheck: null, loopChekc: ['npm', 'test']})}});
+  const report = JSON.parse(stdout);
+  assert.deepEqual([status, report.status, report.reason, report.turns.length], [2, 'blocked', reason, 1]);
+  assert(stderr.includes('\nThe loop stopped before the next turn.\n  Reason: ' + reason + '\n'), stderr);
+  assert.deepEqual(JSON.parse(spawnSync(process.execPath, [mnmx, 'loop', '--status'], {cwd: project, encoding: 'utf8'}).stdout).claims, []);
+  assert(!git('worktree', 'list').includes(report.run.split(/[\\/]/).at(-1) + '-2'));
+});
+
+test('an empty queue with a list of items names the goals that have none', t => {
+  const {config, loop} = fixture(t);
+  const items = [{id: 'first', goal: 'project.behavior', expects: 'An example exists'}];
+  writeFileSync(config, JSON.stringify({...JSON.parse(readFileSync(config)), items}));
+  assert.equal(JSON.parse(loop().stdout).turns[0].status, 'implemented');
+  const {stdout, stderr} = loop(terminal);
+  assert.deepEqual([JSON.parse(stdout).status, JSON.parse(stdout).goalsWithoutItem], ['empty', ['project.verification']]);
+  assert.match(stderr, /\nNext: project\.verification has no item yet\. Add an item with a new ID under "items" in mnmx\/loop\.json, such as \{"id":"new-id","goal":"project\.verification"/);
+  assert.doesNotMatch(stderr, /Add a goal/);
+});
+
+test('init lists every setting of mnmx-harness.json that the loop reads, and no note', t => {
+  const {project} = fixture(t);
+  writeFileSync(join(project, 'mnmx-harness.json'), JSON.stringify(Object.fromEntries([...settingNames, 'note', '_loopCheck'].map(name => [name, 'x']))));
+  const {notes} = JSON.parse(spawnSync(process.execPath, [mnmx, 'init', '--goals'], {cwd: project, encoding: 'utf8'}).stdout);
+  const listed = /copy them into mnmx\/loop\.json: (.*)\./.exec(notes.find(note => note.includes('mnmx-harness.json')))[1].split(', ').filter(name => !name.includes(' as ')).map(name => JSON.parse(name));
+  // Init sets the others, or the loop of an initialized project does not use them.
+  assert.deepEqual(listed, settingNames.filter(name => !['version', 'source', 'bundle', 'goals', 'goal', 'budget', 'history'].includes(name)));
 });
 
 test('a damaged goals or settings file is named in an initialized project', t => {

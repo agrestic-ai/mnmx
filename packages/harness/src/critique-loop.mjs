@@ -123,7 +123,7 @@ export async function implement(settings, builder, project, review, turn, maxRep
     const hostCheck = !review.verify && review.item?.hostCheck;
     const instruction = task + ' ' + scope + ' ' + (review.verify
       ? 'Leave edits in the worktree. MNMX runs the registered verification commands. Leave all verifier launches to MNMX. Report implementation readiness in verified and explain any remaining issue in verification.'
-      : instructions) + (hostCheck ? ' The coordinator offers this independent check: '+hostCheck+
+      : instructions) + (review.item ? ' MNMX commits the work itself afterwards. In the summary, say what the change does and do not mention staging or committing.' : '') + (hostCheck ? ' The coordinator offers this independent check: '+hostCheck+
         '. Set needsHostCheck only when that check is needed and cannot run here. In that case leave the patch intact, set verified to false and name the check in verification. Avoid repeating a known environment failure.' : '') + (review.desktop === false ? ' Desktop launches are disabled for this project.' : '') +
       ' Put every scratch file in ' + scratch + ', using shell commands. This folder exists and is removed after your turn. Do not write scratch files directly in /tmp.' +
       ' ' + balanceInstruction + (context.direction ? ' ' + directionInstruction : '');
@@ -157,8 +157,18 @@ export async function implement(settings, builder, project, review, turn, maxRep
       snapshotProject(project,candidate,history,{include:included});
       Object.assign(receipt,{candidate,candidateDigest:candidateIdentity(candidate).digest,command:settings.config.loopCheck,timeoutMs:settings.timeoutMs});
     }
-    let checkFailure = (response.verified || review.verify) && command ? await checkProject(command, project, dir, settings.timeoutMs,environment) : null;
-    if (existsSync(join(dir,'check','exit.json'))) receipt.independentTest = verifierReceipt(join(dir,'check'),command,environment);
+    let checkFailure = null;
+    if ((response.verified || review.verify) && command) {
+      try { checkFailure = await checkProject(command, project, dir, settings.timeoutMs,environment); }
+      catch (error) {
+        const exitPath = join(dir,'check','exit.json');
+        // The check started, and an interruption stopped it.
+        if (existsSync(exitPath) && !String(read(exitPath).error).startsWith('spawn ')) error.independentTest = {...verifierReceipt(join(dir,'check'),command,environment),exitCode:null};
+        throw error;
+      }
+    }
+    if (existsSync(join(dir,'check','exit.json'))) receipt.independentTest = review.lastTest = verifierReceipt(join(dir,'check'),command,environment);
+    else if (review.lastTest) receipt.earlierTest = review.lastTest;
     if ((response.verified || review.verify) && !checkFailure) {
       checkFailure = await verifyGoalChanges(settings.definitions, loadSettings, decision?.affectedGoalIds ?? []);
     }
@@ -232,7 +242,7 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
           else entry.status = entry.goalProposals.length ? 'proposed' : 'no-action';
         } catch (error) {
           entry.critique ??= error.critiqueRun;
-          if (entry.critique) entry.receipt = {...entry.receipt,usage:recordedUsage(entry.critique)};
+          if (entry.critique) entry.receipt = {...entry.receipt,...(error.independentTest ? {independentTest:error.independentTest} : review?.lastTest && {earlierTest:review.lastTest}),usage:recordedUsage(entry.critique)};
           entry.status = 'blocked';
           entry.reason = String(error.message ?? error);
           if (review) entry.changed = changesSinceReview(project, review.history, review.files, review.explicitPaths);

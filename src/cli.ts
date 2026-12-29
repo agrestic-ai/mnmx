@@ -130,9 +130,10 @@ async function execute(args: string[]): Promise<CommandResult> {
     const settings=projectSettings(dirname(path));
     const gap=guidance.pilot && starterGap(dirname(path),head);
     const notes=[
-      ...(gap ? [gap+(settings.config.loopCheck ? '' : ' The loop does not use the starter check. To have the loop run your tests, set "loopCheck" in mnmx/loop.json to your test command, for example ["python3", "-m", "unittest"].')] : []),
       ...movedSettings(realpathSync(dirname(path)),settings),
       ...commitNote(process.cwd(),settings,path),
+      // The loop runs without it, so it comes last.
+      ...(gap ? ['Optional: '+gap+(settings.config.loopCheck ? '' : ' The loop does not use the starter check. To have the loop run your tests, set "loopCheck" in mnmx/loop.json to your test command, for example ["python3", "-m", "unittest"].')] : []),
     ];
     return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,eligible,...guidance,...(notes.length && {notes}),next}, ...terminalText({...project,notes},next)};
   }

@@ -1,7 +1,7 @@
 import {accessSync, constants, existsSync, readFileSync, statSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {basename, delimiter, dirname, isAbsolute, join, resolve} from 'node:path';
-import {checkSettings, normalize, readSetup} from './contracts.mjs';
+import {agentRoles, checkSettings, normalize, readSetup} from './contracts.mjs';
 import {manifest, read} from './storage.mjs';
 import {argv} from './process.mjs';
 
@@ -55,10 +55,11 @@ export function doctor(path) {
     }
   }
   for (const [role, agent] of Object.entries(config.agents)) {
-    if (!agent) continue;
+    // Any other name is a person's note.
+    if (!agent || !agentRoles.includes(role)) continue;
     if (agent.type === 'codex') stateDirectory(role, process.env.CODEX_HOME || join(homedir(), '.codex'));
     if (agent.type === 'pi') stateDirectory(role, process.env.PI_CODING_AGENT_DIR || join(homedir(), '.pi','agent'));
-    executable(role, agent.type === 'command' ? argv(agent.command, {node:process.execPath})[0] : agent.executable);
+    executable(role, agent.type === 'command' ? argv(agent.command, {node:process.execPath})[0] : agent.executable ?? agent.type);
   }
   for (const suite of [...config.checks.visible, ...config.checks.heldout]) {
     executable(suite.id, argv(suite.command, {node:process.execPath, checks:config.checks.root})[0]);

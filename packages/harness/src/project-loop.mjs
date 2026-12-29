@@ -364,9 +364,13 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
   for (let turn=1; turn<=turns; turn++) {
     const base = git(project,'rev-parse','HEAD');
     const queue = projectQueue(project,base);
-    let shallow, noCheck; // held, so an empty queue or a retained candidate is decided as before
+    let shallow, badSettings; // held, so an empty queue or a retained candidate is decided as before
     try { queue.refuseShallow?.(); } catch (error) { shallow = error; }
-    try { requireCheckProgram(queue.settings.config,project,'mnmx/loop.json'); } catch (error) { noCheck = error; }
+    // A person may have edited the settings during the last turn.
+    try {
+      checkSettings(queue.settings.config,'mnmx/loop.json');
+      requireCheckProgram(queue.settings.config,project,'mnmx/loop.json');
+    } catch (error) { badSettings = error; }
     const request = queue.queue(queueGoal);
     if (goal) {
       if (request.mode === 'ordered') throw Error('An ordered project queue chooses its own next item');
@@ -381,7 +385,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     const timeout = queue.settings.config.agentTimeoutMs ?? 1200000;
     if (!Number.isSafeInteger(repairs) || repairs < 0 || !Number.isSafeInteger(timeout) || timeout < 1) throw Error('Invalid loop timeout or repair limit');
     const ttlHours = Math.max(24,Math.ceil((5 + 2 * repairs) * timeout / 3600000) + 2);
-    const selection = goal || shallow || noCheck ? undefined : await preferProjectWork(queue,request,root,run,turn,timeout);
+    const selection = goal || shallow || badSettings ? undefined : await preferProjectWork(queue,request,root,run,turn,timeout);
     const claim = await queue.engine.claimNext({...request, worker, ttlHours});
     if (claim.status !== 'claimed') {
       if (claim.status === 'empty' && waiting.length) {
@@ -391,15 +395,19 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       }
       report.queue = claim;
       if (!report.turns.length) report.status = claim.status;
+      const {config, items, goals, lineage, active} = queue.settings;
+      // With "items" set, a goal gets no work until an item names it.
+      if (claim.status === 'empty' && config.items) report.goalsWithoutItem = goals.filter(g => active && g.state === 'active' &&
+        lineage.at(-1).goalIds.includes(g.id) && ![...config.items,...items].some(item => item.goal === g.id)).map(g => g.id);
       break;
     }
-    const refusal = noCheck ?? (checkpointEntry(root,claim.checkpoint) ? undefined : shallow);
+    const refusal = badSettings ?? (checkpointEntry(root,claim.checkpoint) ? undefined : shallow);
     if (refusal) {
-      // New agent work needs the full history, and every turn needs its check. Leave no claim, branch, worktree or turn entry.
-      await queue.engine.release({...request, scope:claim.scope, token:claim.token, why:(noCheck ? 'Missing check program' : 'Shallow clone')+' refused before new agent work'});
+      // New agent work needs the full history, and every turn needs its settings and check. Leave no claim, branch, worktree or turn entry.
+      await queue.engine.release({...request, scope:claim.scope, token:claim.token, why:(badSettings ? 'Unusable settings or check program' : 'Shallow clone')+' refused before new agent work'});
       Object.assign(report,{status:'blocked',reason:refusal.message});
-      // In a terminal the summary gives the reason.
-      if (!(process.stdout.isTTY && channel('mnmx.loop.check').hasSubscribers)) process.stderr.write(JSON.stringify({error:refusal.message})+'\n');
+      // When standard error is a terminal, the summary there gives the reason.
+      if (!(process.stderr.isTTY && channel('mnmx.loop.check').hasSubscribers)) process.stderr.write(JSON.stringify({error:refusal.message})+'\n');
       break;
     }
     const branch = branchName(project,worker);

@@ -24,6 +24,16 @@ test('the command reference says what to type when the shell does not find a com
     assert.ok(sections[i].split('<nav')[0].includes(`<p>If your shell does not find ${bin}, type npx --no-install ${bin} in its place.</p>`), bin);
 });
 
+test('each entry of the command reference has its own link', () => {
+  const page = read('website/docs/cli.html');
+  const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  const links = [...page.matchAll(/<nav class="jump"[^]*?<\/nav>/g)].flatMap(nav => [...nav[0].matchAll(/href="#([^"]+)"/g)]).map(match => match[1]);
+  assert.equal(new Set(links).size, links.length);
+  assert.deepEqual(links.filter(link => !ids.includes(link)), []);
+  assert.ok(links.includes('mnmx-harness-loop-doctor') && links.includes('mnmx-harness-loop-doctor-2'));
+});
+
 test('the recorded CLI check has a stable link into an open block', () => {
   const page = read('website/index.html');
   assert.equal(page.split('id="cli-check"').length, 2, 'one #cli-check target');

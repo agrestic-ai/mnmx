@@ -38,13 +38,19 @@ const plain = text => String(text).replace(/^(\s*#+ .*(\n|$))+/,'').trim().repla
 
 // The segmenter also stops after a list number, after "Dr." and inside brackets.
 const unfinished = /^\S+\.$|\s(?:dr|mrs?|ms|vs|fig|i\.e|e\.g)\.$|\([^)]*$/i;
+// Text in backticks or double quotes. A mark without its pair, or with a pair far away, encloses nothing.
+// Chinese and similar text has no space before a mark. In Hebrew, a quote mark is also a part of some words.
+const enclosed = /(?<![\p{LC}\p{N}\p{Script=Hebrew}])([`"])(?=\S)(?:(?!\1).){0,200}(?<=\S)\1|“[^”]{0,200}”/gu;
 
 /** Where each sentence of a line ends. */
 function* sentenceEnds(line) {
   let start = 0;
+  const pairs = [...line.matchAll(enclosed)].map(({0:text, index}) => [index, index+text.length]);
   for (const {segment, index} of new Intl.Segmenter('en',{granularity:'sentence'}).segment(line)) {
     const end = index+segment.trimEnd().length;
-    if (end < line.length && unfinished.test(line.slice(Math.max(start,end-200),end))) continue;
+    const before = line.slice(Math.max(start,end-200),end), after = line.slice(end);
+    if (after && (unfinished.test(before) || /^\s+[^\p{L}\p{N}\s]*\p{Ll}/u.test(after) || /[.!?]["'”’)\]]*$/.test(before) && /^\S/.test(after) ||
+      pairs.some(([open, close]) => open < end && end < close))) continue;
     yield end;
     start = index+segment.length;
   }

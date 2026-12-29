@@ -81,9 +81,11 @@ function short(text) {
 
 // Undefined when no check is set.
 function checkResult({receipt, evidence}) {
-  const test = receipt?.independentTest;
-  if (test?.command) return test.exitCode === 0 ? 'passed' : test.exitCode == null ? 'stopped before it finished' : 'failed with exit code '+test.exitCode;
+  const test = receipt?.independentTest, earlier = receipt?.earlierTest;
+  const result = ({exitCode}) => exitCode === 0 ? 'passed' : exitCode == null ? 'stopped before it finished' : 'failed with exit code '+exitCode;
+  if (test?.command) return result(test);
   if (evidence?.checks?.length) return evidence.checks.filter(c => c.status === 'passed').length+' of '+evidence.checks.length+' registered checks passed';
+  if (earlier) return result(earlier)+' and was not run again after the last repair';
   // 'unknown' is the review's receipt: the turn stopped before the time to run a check.
   if (receipt?.command || test === 'unknown') return 'was not run';
 }
@@ -95,11 +97,16 @@ function acceptAdvice(goalsFile, inProject) {
   return 'edit '+ownFile(goalsFile)+(inProject ? ' and commit it' : '');
 }
 
-/** How to give the loop more work after an item is finished. Items are undefined where a queue was empty. */
-function moreWork(items) {
+/** How to give the loop more work after an item is finished. Items are undefined where a queue was empty.
+ *  With a list of items, open names the active goals that have none. */
+function moreWork(items, open) {
   const item = items.find(Boolean);
-  const example = item ? {id:item.id+'-2', goal:item.goal} : {id:'new-id', goal:'goal-id'};
-  return (item ? 'To work on a goal again, ' : 'Add a goal, or ')+'add an item with a new ID under "items" in mnmx/loop.json, such as '+
+  const example = item ? {id:item.id+'-2', goal:item.goal} : {id:'new-id', goal:open?.[0] ?? 'goal-id'};
+  const named = open?.slice(0,3) ?? [], more = open?.length-named.length;
+  const last = more ? more+' more' : named.length > 1 ? named.pop() : '';
+  const start = item ? 'To work on a goal again, add' : !open ? 'Add a goal, or add'
+    : (open.length ? named.join(', ')+(last && ' and '+last)+(open.length > 1 ? ' have' : ' has')+' no item yet. ' : '')+'Add';
+  return start+' an item with a new ID under "items" in mnmx/loop.json, such as '+
     JSON.stringify({...example, expects:'What should be true'})+'. Commit that file before you run the loop, or Git will refuse to merge the next branch. With "items" set, the loop works only on the items in that list.';
 }
 
@@ -138,7 +145,7 @@ function summarizeRun({run, project, status, reason, goalsFile, settingsFile, tu
   for (const entry of turns) {
     const {changed = [], reviewedGoals, item, branch, base, candidate, receipt} = entry;
     const inProject = Boolean(branch);
-    const settings = inProject ? 'mnmx/loop.json' : settingsFile ? ownFile(settingsFile) : 'the settings file';
+    const settings = inProject ? 'mnmx/loop.json' : settingsFile ? ownFile(settingsFile) : 'the settings file, such as mnmx-harness.json';
     const goals = item ? [item.goal] : reviewedGoals ?? [];
     // A suggestion that the turn itself accepted needs no decision.
     const [suggestion, ...others] = (entry.goalProposals ?? []).filter((_, i) => i !== entry.goalDecision?.proposalIndex);
@@ -152,21 +159,23 @@ function summarizeRun({run, project, status, reason, goalsFile, settingsFile, tu
     if (changed.length) lines.push('  Changed: '+listed(files));
     if (changed.length || receipt?.independentTest?.command || entry.evidence?.checks?.length) {
       const check = checkResult(entry);
-      lines.push('  Your check: '+(check ?? 'none is set. Add "loopCheck" to '+settings+(inProject || settingsFile ? '' : ', such as mnmx-harness.json,')+' to run one after each change.'));
+      lines.push('  Your check: '+(check ?? 'none is set. Add "loopCheck" to '+settings+(inProject || settingsFile ? '' : ',')+' to run one after each change.'));
       if (!check && entry.verification && !entry.reason) lines.push('  The builder\'s own report, not a check: '+shorten(entry.verification,300));
     }
-    if (candidate && ['implemented','pending'].includes(entry.status)) lines.push('  See it: git diff '+base.slice(0,12)+'...'+branch);
+    if (candidate && ['implemented','pending','blocked'].includes(entry.status)) lines.push('  See it: git diff '+base.slice(0,12)+'...'+branch);
     else if (changed.length && !inProject) {
       lines.push('  See it: '+(prefix.status === 0 ? 'run git status and git diff. The edits are in your project folder, not committed.' : 'the edits are in your project folder.'));
     }
     if (suggestion) {
       const text = shorten(firstSentence(suggestion.action),300);
       lines.push((entry.status === 'proposed' ? '  Suggestion: ' : '  Also: the reviewer suggests a change to your goals: ')+text+(/[.!?]$/.test(text) ? '' : '.')+
+        (shorten(suggestion.action,Infinity).endsWith(text) ? '' : ' The full text is under goalProposals in the full report.')+
         (entry.status === 'proposed' ? '' : ' To accept it, '+acceptAdvice(goalsFile,inProject)+'.')+
         (others.length ? ' '+others.length+' more in goalProposals in result.json.' : ''));
     }
     if (inProject && ['implemented','no-action','proposed'].includes(entry.status)) {
-      lines.push('  Queue: item '+(item?.id ?? '')+' is finished and will not run again, even if its goal needs more work.');
+      lines.push('  Queue: item '+(item?.id ?? '')+' is finished and will not run again, even if the item or its goal needs more work.'+
+        (entry.status === 'implemented' ? ' The full report says what the builder left open.' : ''));
       finished.push(item);
     }
     advise(nextStep(entry,inProject,goalsFile,settings));
@@ -191,6 +200,7 @@ function summarizeRun({run, project, status, reason, goalsFile, settingsFile, tu
 
 export function loopSummary(report) {
   const finished = [];
-  const text = (report.workers ?? [report]).map(worker => summarizeRun(worker,finished)).join('\n\n');
-  return text+(finished.length ? '\n'+(report.workers ? '\n' : '')+'Next: '+printable(moreWork(finished)) : '');
+  const workers = report.workers ?? [report];
+  const text = workers.map(worker => summarizeRun(worker,finished)).join('\n\n');
+  return text+(finished.length ? '\n'+(report.workers ? '\n' : '')+'Next: '+printable(moreWork(finished,workers.find(worker => worker.goalsWithoutItem)?.goalsWithoutItem)) : '');
 }

@@ -242,7 +242,7 @@ test('in a terminal, init and project create print the notes and the next comman
  project(directory);
  const init=terminal(directory,'init');
  assert.equal(init.status,0,init.stderr);
- assert.match(init.stdout,/^The starter check .+\n\nCommit these files .+\n\nNext: npx --no-install mnmx check demo\n$/);
+ assert.match(init.stdout,/^Commit these files .+\n\nOptional: The starter check .+\n\nNext: npx --no-install mnmx check demo\n$/);
  const args=['project','create',"it's here",'--outcome','demo','--statement','Users can find indexed content.'];
  const created=terminal(directory,...args);
  assert.equal(created.status,0,created.stderr);
@@ -339,17 +339,17 @@ test('init and check say why the starter check has no result',()=>temporary(dire
  project(directory);
  const noTest=/runs npm test on the last commit, and this project has no npm test script there\. Add one to package\.json/;
  const init=JSON.parse(invoke(directory,['init']).stdout);
- assert.match(init.notes[0],noTest);assert.match(init.notes[0],/set "loopCheck" in mnmx\/loop\.json/);
+ assert.match(init.notes.at(-1),/^Optional: The starter check /);assert.match(init.notes.at(-1),noTest);assert.match(init.notes.at(-1),/set "loopCheck" in mnmx\/loop\.json/);
  const answer=(command:string)=>{const result=invoke(directory,[command,'demo']);return {...JSON.parse(result.stdout||'{}'),status:result.status};};
  for(const command of ['check','submit']){const result=answer(command);assert.equal(result.status,1);assert.match(result.reason,noTest);}
  writeFileSync(join(directory,'package.json'),'{"scripts":{"test":"node -e 0"}}');
  const waiting=/the test script in package\.json is not in that commit\. Commit package\.json\.$/;
  assert.match(answer('check').reason,waiting);
- assert.match(JSON.parse(invoke(directory,['init','--goals']).stdout).notes[0],/not in that commit\. Commit package\.json\./);
+ assert.match(JSON.parse(invoke(directory,['init','--goals']).stdout).notes.at(-1),/^Optional: .*not in that commit\. Commit package\.json\./);
  const manifest=(value:object)=>{writeFileSync(join(directory,'package.json'),JSON.stringify(value));commit(directory);};
  manifest({scripts:{test:'node -e 0'},dependencies:{missing:'1'}});
  assert.match(answer('check').reason,/no package-lock\.json\. Run npm install and commit package-lock\.json/);
- assert.match(JSON.parse(invoke(directory,['init','--goals']).stdout).notes[0],/no package-lock\.json/);
+ assert.match(JSON.parse(invoke(directory,['init','--goals']).stdout).notes.at(-1),/^Optional: .*no package-lock\.json/);
  writeFileSync(join(directory,'package-lock.json'),'{');manifest({scripts:{test:'node -e 0'}});
  const install=answer('check');
  assert.equal(install.verdict,'unknown');assert.match(install.reason,/npm ci or npm test did not finish/);
@@ -402,7 +402,7 @@ test('a finished item is listed as finished, with the way to add the next one',a
 test('init says that the loop reads mnmx/loop.json and names the settings to copy from mnmx-harness.json',()=>temporary(directory=>{
  project(directory);
  const old=join(directory,'mnmx-harness.json'), agents={reviewer:{type:'claude'},builder:{type:'claude'}};
- writeFileSync(old,JSON.stringify({version:1,source:'.',bundle:'plans',agents,maxRepairs:1}));
+ writeFileSync(old,JSON.stringify({version:1,source:'.',bundle:'plans',agents,maxRepairs:1,note:'mine',_agents:'x'}));
  const note=()=>(JSON.parse(invoke(directory,['init','--goals']).stdout).notes as string[]).find(text=>text.includes('mnmx-harness.json'));
  assert.equal(note(),'The loop now reads mnmx/loop.json and no longer reads mnmx-harness.json. To keep these settings, copy them into mnmx/loop.json: "agents", "maxRepairs", "bundle" as "../plans".');
  const path=join(directory,'mnmx/loop.json'), config=JSON.parse(readFileSync(path,'utf8'));

@@ -326,11 +326,12 @@ test('the summary of parallel workers names each branch, and a stopped queue say
   assert.equal(text.match(/such as \{/g).length, 1, 'one example for all workers');
   assert.match(text, /\n\nNext: To work on a goal again, add an item .*"visit-2"[^\n]*$/);
   assert.match(loopSummary({status: 'blocked', turns: [{turn: 1, status: 'blocked', reason: 'Process failed: spawn codex ENOENT; evidence: /x'}]}),
-    /Next: Install codex or choose another agent/);
+    /Next: Install codex or choose another agent under "agents" in the settings file, such as mnmx-harness\.json\. Then run the loop again\.$/);
   assert.match(loopSummary({status: 'blocked', reason: 'No check', turns: [turn]}),
     /\nThe loop stopped before the next turn\.\n {2}Reason: No check\nNext: To keep the change[^]*\nNext: Deal with the reason above and run the loop again\.\n/);
   const stopped = {...turn, status: 'blocked', candidate: undefined, worktree: '/w', retained: {tracked: 1, untracked: 0}, reason: 'Edit refused'};
-  assert.doesNotMatch(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: []}]}), /unfinished edits/);
+  assert.doesNotMatch(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: []}]}), /unfinished edits|See it/);
+  assert.match(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, candidate: turn.candidate}]}), /\n {2}See it: git diff aaaaaaaaaaaa\.\.\.mnmx\/run-a-1\n/);
   assert.match(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: undefined}]}), /Next: Any unfinished edits are in \/w\. Deal with the reason/);
 });
 
@@ -361,6 +362,16 @@ test('a queue item or goal with odd characters stays on its line, and an accepte
   const proposals = [{action: 'Add zero'}, {action: 'Add one'}, {action: 'Add two'}];
   const accepted = {turn: 1, status: 'implemented', changed: [], goalProposals: proposals, goalDecision: {proposalIndex: 0}};
   assert.match(loopSummary({turns: [accepted]}), /your goals: Add one\. To accept it, .* 1 more in goalProposals in result\.json\./);
+  assert.doesNotMatch(loopSummary({turns: [accepted]}), /The full text/);
+  const long = {turn: 1, status: 'proposed', goalProposals: [{action: 'Add zero. Say what it counts.'}]};
+  assert.match(loopSummary({turns: [long]}), /Suggestion: Add zero\. The full text is under goalProposals in the full report\.\n/);
+
+  const empty = goalsWithoutItem => loopSummary({status: 'empty', turns: [], ...(goalsWithoutItem && {goalsWithoutItem})});
+  assert.match(empty(), /Next: Add a goal, or add an item .*"goal":"goal-id"/);
+  assert.match(empty([]), /Next: Add an item /);
+  assert.match(empty(['a', 'b']), /Next: a and b have no item yet\. Add an item .*"goal":"a"/);
+  assert.match(empty(['a', 'b', 'c']), /Next: a, b and c have no item yet\. /);
+  assert.match(empty(['a', 'b', 'c', 'd', 'e']), /Next: a, b, c and 2 more have no item yet\. /);
 });
 
 test('the summary does not report a check that never ran', t => {
@@ -374,6 +385,32 @@ test('the summary does not report a check that never ran', t => {
   const crashed = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
   assert.match(crashed.stderr, /Turn 1 \(blocked\)[^]*Reason: Process failed: 7[^]*Changed: value\.txt\n {2}Your check: was not run\n/);
   writeFileSync(executable, agent);
+  if (process.platform !== 'win32') {
+    const settings = read(join(project, 'critique.json'));
+    writeFileSync(join(project, 'critique.json'), JSON.stringify({...settings, loopCheck: [process.execPath, '-e', "process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)"]}));
+    writeFileSync(join(project, 'value.txt'), '0');
+    const stopped = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
+    assert.match(stopped.stderr, /Turn 1 \(blocked\)[^]*Reason: Process failed: interrupted[^]*Changed: value\.txt\n {2}Your check: stopped before it finished\n/);
+    // Here the check fails, and the interruption comes during the repair.
+    writeFileSync(join(project, 'critique.json'), JSON.stringify({...settings, loopCheck: [process.execPath, '-e', 'process.exit(3)']}));
+    const implementing = "if (req.kind === 'critique-implement') {";
+    writeFileSync(executable, agent.replace(implementing, implementing + `
+      if (req.attempt === 2) { process.kill(process.ppid, 'SIGINT'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60000); }`));
+    writeFileSync(join(project, 'value.txt'), '0');
+    const repair = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
+    assert.match(repair.stderr, /Reason: Process failed: interrupted[^]*Your check: failed with exit code 3 and was not run again after the last repair\n/);
+    writeFileSync(executable, agent);
+    writeFileSync(join(project, 'critique.json'), JSON.stringify(settings));
+  }
+  // The check fails, and the builder says that its repair does not work either, so the check does not run again.
+  const plain = read(join(project, 'critique.json'));
+  writeFileSync(join(project, 'critique.json'), JSON.stringify({...plain, maxRepairs: 1, loopCheck: [process.execPath, '-e', 'process.exit(3)']}));
+  writeFileSync(executable, agent.replace('const failed = ', 'const failed = repair || '));
+  writeFileSync(join(project, 'value.txt'), '0');
+  const gaveUp = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
+  assert.match(gaveUp.stderr, /Reason: Value assertion failed[^]*Your check: failed with exit code 3 and was not run again after the last repair\n/);
+  writeFileSync(executable, agent);
+  writeFileSync(join(project, 'critique.json'), JSON.stringify(plain));
   writeFileSync(join(project, 'value.txt'), '2');
   const idle = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
   assert.match(idle.stderr, /Turn 1 \(no-action\)/);
@@ -491,7 +528,7 @@ test('a misspelled setting stops the loop and the doctors before an agent starts
     }
     assert(!existsSync(join(project, '.mnmx')), 'no turn started');
   };
-  for (const [name, meant] of [['loopcheck', 'loopCheck'], ['agent', 'agents'], ['maxrepairs', 'maxRepairs'], ['limit', 'limits'], ['max_repairs', 'maxRepairs'], ['loop-chek', 'loopCheck'], ['Goal', 'goal'], ['budgat', 'budget'], ['scoope', 'scope'], ['check', 'loopCheck']]) {
+  for (const [name, meant] of [['loopcheck', 'loopCheck'], ['agent', 'agents'], ['maxrepairs', 'maxRepairs'], ['limit', 'limits'], ['max_repairs', 'maxRepairs'], ['loop-chek', 'loopCheck'], ['Goal', 'goal'], ['budgat', 'budget'], ['scoope', 'scope'], ['loopChekc', 'loopCheck'], ['check', 'loopCheck']]) {
     writeFileSync(config, JSON.stringify({...settings, [name]: []}));
     refused(name, meant, config, ['loop', '--turns', '1'], ['loop', 'doctor', config]);
     writeFileSync(module, 'export default ' + JSON.stringify({...settings, [name]: []}));
@@ -501,8 +538,19 @@ test('a misspelled setting stops the loop and the doctors before an agent starts
   writeFileSync(config, JSON.stringify({version: 1, check: {}}));
   refused('check', 'checks', config, ['doctor', realpathSync(config)], ['run', config, '--output', 'out']);
   refused('check', 'loopCheck', config, ['feedback', 'triage', realpathSync(config), '--version', '1']);
-  // A name is a note when it is not close to a setting that the command reads, or when that setting is there too.
-  writeFileSync(config, JSON.stringify({...settings, loopCheck: ['{node}', '-e', '0'], loopcheck: 'was npm test', note: 'x', repairCheck: 'x', description: 'x', owner: 'x', $schema: 'x'}));
+  // Null is the same as a missing setting.
+  writeFileSync(config, JSON.stringify({...settings, loopCheck: null, loopcheck: ['npm', 'test']}));
+  refused('loopcheck', 'loopCheck', config, ['loop', '--turns', '1'], ['loop', 'doctor', config]);
+  for (const [agents, name, place, meant] of [[{bulider: {type: 'claude'}}, 'bulider', 'under "agents"', 'builder'],
+    [{reviewer: {type: 'claude', modle: 'x'}}, 'modle', 'for the "reviewer" agent', 'model'], [{builder: {Type: 'claude'}}, 'Type', 'for the "builder" agent', 'type']]) {
+    writeFileSync(config, JSON.stringify({...settings, agents}));
+    for (const args of [['loop', '--turns', '1'], ['loop', 'doctor', config], ['run', config, '--output', 'out']]) {
+      const result = spawnSync(process.execPath, [cli, ...args], {cwd: project, encoding: 'utf8', env: {...process.env, PATH: ''}});
+      assert.equal(result.stderr, `Error: "${name}" ${place} in ${realpathSync(config)} is not a setting. Did you mean "${meant}"?\n`);
+    }
+  }
+  // A name is a note when it starts with "_", when it is not close to a setting that the command reads, or when that setting is there too.
+  writeFileSync(config, JSON.stringify({...settings, loopCheck: ['{node}', '-e', '0'], loopcheck: 'was npm test', _maxRepairs: 1, constructor: 'x', agents: {note: 'x', _builder: 'x'}, note: 'x', repairCheck: 'x', description: 'x', owner: 'x', $schema: 'x'}));
   const noted = run(['--turns', '1']);
   assert.equal(noted.status, 0, noted.stderr);
 });
@@ -520,6 +568,25 @@ test('every setting that the code reads is a known one', () => {
   ].filter(name => !['mjs', 'json', 'id', 'goalId', 'entryId'].includes(name));
   assert(read.length > 60, String(read.length));
   assert.deepEqual([...new Set(read)].filter(name => !known.includes(name)), []);
+  const forAgents = source('contracts').match(/const agentNames=\[([^\]]*)\]/)[1].match(/\w+/g);
+  const readForAgents = [...names(source('agents'), /\badapter\.(\w+)/g), ...names(source('contracts').split('export function normalizeAgent(')[1].split('\n}')[0], /\ba\.(\w+)/g)];
+  assert.deepEqual([...new Set(readForAgents)].sort(), [...forAgents].sort());
+});
+
+test('a setting that is misspelled during a standalone turn stops the loop at the next one', t => {
+  const {project, run, executable} = fixture(t);
+  const config = join(project, 'mnmx-harness.json'), adapter = {type: 'command', command: [process.execPath, executable, '{request}']};
+  const settings = {version: 1, goals: goals.map(goal), agents: {reviewer: adapter, builder: adapter}};
+  writeFileSync(config, JSON.stringify(settings));
+  writeFileSync(executable, readFileSync(executable, 'utf8') + `
+if (req.kind === 'critique-plan') {
+  fs.writeFileSync(req.responsePath, JSON.stringify({...result, goalProposals: result.plan.slice(0, 1), plan: []}));
+  fs.writeFileSync(${JSON.stringify(config)}, ${JSON.stringify(JSON.stringify({...settings, loopChekc: ['npm', 'test']}))});
+}`);
+  const {status, stdout, stderr} = run(['--turns', '3'], '', terminal);
+  assert.equal(status, 1);
+  assert.deepEqual(JSON.parse(stdout).turns.map(turn => turn.status), ['proposed', 'blocked'], stdout);
+  assert.match(stderr, /Turn 2 \(blocked\).*\n {2}Reason: "loopChekc" in .*mnmx-harness\.json is not a setting\. Did you mean "loopCheck"\?\n/);
 });
 
 test('doctor and loop doctor say which command fits an improvement loop', t => {
@@ -551,7 +618,9 @@ test('findings from before the change are labelled, and the builder gets a scrat
   assert.deepEqual([claim.claim, claim.status, claim.observed], ['Value is 2', 'failed', 'before the change']);
   assert.equal(read(join(report.run, 'receipt.json')).turns[0].claims[0].observed, 'before the change');
   const dir = join(turn.critique, 'implementation');
-  const [, scratch] = /Put every scratch file in (.+?), using/.exec(read(join(dir, 'request.json')).instruction);
+  const {instruction} = read(join(dir, 'request.json'));
+  assert.doesNotMatch(instruction, /MNMX commits/, 'here the person commits');
+  const [, scratch] = /Put every scratch file in (.+?), using/.exec(instruction);
   assert(!existsSync(scratch), scratch);
   assert.deepEqual(turn.changed, ['value.txt']);
 });

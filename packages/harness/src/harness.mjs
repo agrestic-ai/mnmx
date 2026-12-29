@@ -34,7 +34,8 @@ function assertSources(root){
  if(pin.reference){verify(pin.reference.path,pin.reference.files);verify(join(root,'reference'),pin.reference.files);}
  if(pin.source){verify(pin.source.path,pin.source.files);verify(join(root,'initial-source'),pin.source.files);}
  if(pin.scope){if(hash(readFileSync(join(root,'scope-input.json')))!==pin.scope.sha256)throw Error('Frozen scope ledger changed');if(pin.scope.path&&hash(readFileSync(pin.scope.path))!==pin.scope.sha256)throw Error('Imported scope ledger changed');}
- verify(sourceRoot,pin.harness);verify(engineRoot,pin.engine);
+ if(JSON.stringify(manifest(sourceRoot))!==JSON.stringify(pin.harness))throw Error('Frozen files changed: '+sourceRoot+'. This run was made with another version of @mnmx/harness, and report and resume need that version.');
+ verify(engineRoot,pin.engine);
  // Only harness-owned execution directories are seals, never files in candidate projects.
  for(const name of readdirSync(join(root,'attempts')))for(const phase of readdirSync(join(root,'attempts',name)).filter(x=>['plan','build','freeze','visible','regressions','review','validation','evidence','corpus','heldout'].includes(x)||/^evidence-(?:review|validation)-[1-9]\d*$/.test(x))){const path=join(root,'attempts',name,phase);if(!exists(path))continue;for(const execution of readdirSync(path).filter(x=>/^execution-\d+$/.test(x))){const dir=join(path,execution);if(exists(join(dir,'seal.json')))verifySeal(dir);}if(exists(join(path,'complete.json')))completed(path);}
  for(const name of readdirSync(join(root,'attempts'))){const dir=join(root,'attempts',name);if(!exists(join(dir,'result.json')))continue;const expected=attemptRecord(dir,Number(name));if(JSON.stringify(read(join(dir,'result.json')))!==JSON.stringify(expected))throw Error('Attempt result changed: '+dir);if(JSON.stringify(read(join(dir,'visible.json')))!==JSON.stringify(completed(join(dir,'visible')).result))throw Error('Visible feedback changed: '+dir);}

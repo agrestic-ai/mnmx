@@ -40,6 +40,31 @@ test('text is cut at a sentence and then at a word', () => {
   assert.equal(shorten('1. Added a retry to the upload', 14), '1. Added a...');
 });
 
+test('a sentence does not end inside a quotation, inside a word or before a small letter', () => {
+  const first = {
+    'Typing `undo!` no longer deletes the saved file. It has a test.': 'Typing `undo!` no longer deletes the saved file.',
+    'The question "Overwrite the file?" is no longer asked when --yes is given. X': 'The question "Overwrite the file?" is no longer asked when --yes is given.',
+    'See https://a.b/c?d=e. Next': 'See https://a.b/c?d=e.',
+    'The "Stop! Now" button works. Next': 'The "Stop! Now" button works.',
+    'Prints \u201cDone. Bye\u201d at the end. Next': 'Prints \u201cDone. Bye\u201d at the end.',
+    'Adds a wait... then tries again. Next': 'Adds a wait... then tries again.',
+    'It now says "Done." Then it stops.': 'It now says "Done."',
+    'Asks "Sure?" `yes` goes on. Next': 'Asks "Sure?" `yes` goes on.',
+    // These scripts put no space before a mark.
+    '修复`foo()`后的错误。然后更新`bar`函数。最后测试。': '修复`foo()`后的错误。',
+    '修正`parse()`の戻り値。次に`bar`を更新。': '修正`parse()`の戻り値。',
+    '输入`undo! Now`后不再删除。测试通过。': '输入`undo! Now`后不再删除。',
+    // The quote marks in these Hebrew words are not a pair.
+    'צה"ל נכנס. ארה"ב יצאה. סוף.': 'צה"ל נכנס.',
+    // A mark without its pair encloses nothing.
+    'Renames `foo to bar. Then `baz` works. End': 'Renames `foo to bar.',
+    'Cuts a 5" pipe. Then a 6" pipe. End': 'Cuts a 5" pipe.',
+  };
+  for (const [text, sentence] of Object.entries(first)) assert.equal(firstSentence(text), sentence);
+  for (const mark of ['`', '"', '\u201c']) assert.equal(firstSentence('Adds ' + mark + 'one. ' + 'More text follows. '.repeat(20) + 'The end' + mark), 'Adds ' + mark + 'one.');
+  assert.equal(shorten('Typing `undo! Now` works. ' + 'More '.repeat(20), 40), 'Typing `undo! Now` works.');
+});
+
 test('text keeps its letters and joiners and loses what a terminal would obey', () => {
   assert.equal(oneLine('a\u001b[31mb\u202ec\u200dd'), 'ab c\u200dd');
   assert.equal(fileName('caf\u00e9 1.txt'), 'caf\u00e9 1.txt');

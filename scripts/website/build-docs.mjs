@@ -161,6 +161,12 @@ function cliPage() {
           const name = usage.match(/^loop doctor --run|^(?:pilot|project|loop) [a-z][a-z-]*|^\S+/)[0];
           return { name, id: bin + '-' + slug(name.replace(/^--/, '')), usage, description };
         });
+        const ids = new Set();
+        for (const row of rows) {
+          const first = row.id;
+          for (let n = 2; ids.has(row.id); n++) row.id = first + '-' + n;
+          ids.add(row.id);
+        }
         return `<section class="reference-group" id="${bin}"><div class="entry-head"><h2>${bin}</h2><span>${pkg} · Node 22.18+</span></div>
           <p>${intro}</p><p>${shellAdvice(bin)}</p>${code(example)}
           <details><summary>${bin === 'mnmx' ? 'Configuration and exit codes' : 'Agent sessions and exit codes'}</summary>${notes.map(n => `<p>${escape(n)}</p>`).join('')}</details>
