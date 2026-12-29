@@ -1,9 +1,9 @@
 /** A single-policy pilot. Project and audit repositories have separate refs. */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { accessSync, constants, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { repositoryEnv } from './store/gitenv.ts';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
@@ -362,9 +362,25 @@ function toolDirectory(path: string) {
   catch { return resolve(path); }
 }
 
+/** The program that a `node` command runs. The command can be a script, such as the ones that pnpm writes. */
+function nodeProgram(command: string, cwd: string, env: NodeJS.ProcessEnv) {
+  const { NODE_OPTIONS: _, NODE_COMPILE_CACHE: __, ...plain } = env; // They can load other code or write into the checkout.
+  const ask = (file: string) => {
+    // The shell also runs a script without a #! line. The marks find the answer among other output.
+    const answer = spawnSync('/bin/sh', ['-c', 'exec "$0" -p "$1"', file, '`\\nmnmx-node=${process.execPath}=mnmx-node\\n`'],
+      { cwd, env: plain, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'] });
+    const program = /mnmx-node=([^]*)=mnmx-node/.exec(answer.stdout ?? '')?.[1];
+    return program && isAbsolute(program) && existsSync(program) ? toolDirectory(program) : undefined;
+  };
+  // Some programs are a Node only with a variable that the script sets, so the program has to give the same answer itself.
+  const program = ask(command);
+  return program && ask(program) === program ? program : undefined;
+}
+
 // Local rehearsal trusts the project's code. The CI recorder never invokes this runner.
 function testCommit(source: string, sha: string, project: string): Verdict {
   const work = mkdtempSync(join(tmpdir(), 'mnmx-candidate-'));
+  let nodes: string | undefined; // A second temporary folder, only for a Node from a tool folder. Inside the checkout, a test could find or remove it.
   const env = repositoryEnv(), git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] }); // A hook's GIT_DIR must not reach init, fetch, checkout or the project's tests.
   try {
     git(work, 'init', '--quiet');
@@ -379,22 +395,30 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     const own = new Set([process.cwd(), project].flatMap(dir => [...packageBins(toolDirectory(dir))].map(toolDirectory)));
     const isToolFolder = (dir: string) => own.has(toolDirectory(dir)) || [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
     const path = (env.PATH ?? '').split(delimiter), dropped = path.filter(dir => dir && isToolFolder(dir));
-    // npx -p node@24 puts that Node in another folder's node_modules/.bin. Replace such a folder with the Node's own folder, at the same place
-    // on PATH, so the shell picks the same Node without the other tools. The project's own Node is left out, because the commit may not declare it.
-    const nodeFile = process.platform === 'win32' ? 'node.exe' : 'node';
-    const runsNode = (dir: string) => {
-      try { accessSync(join(dir, nodeFile), constants.X_OK); return statSync(join(dir, nodeFile)).isFile(); }
-      catch { return false; }
+    // npx -p node@24 puts that Node in another folder's node_modules/.bin. At the same place on PATH, put a folder that holds only that Node. The
+    // shell then picks the same Node without the tools beside it. The project's own Node is left out, because the commit may not declare it.
+    // On Windows, .bin holds node.cmd, which is not looked up here, so a tool folder's Node is not used there.
+    const nodeFile = (dir: string) => {
+      const file = resolve(dir, 'node');
+      try { accessSync(file, constants.X_OK); return process.platform !== 'win32' && statSync(file).isFile() ? file : undefined; }
+      catch { return undefined; }
     };
-    const usable = (dir: string) => runsNode(dir) && !isToolFolder(dir) && ![...own].some(bin => dir.startsWith(dirname(bin) + sep));
-    const first = path.find(dir => dir && runsNode(dir) && !own.has(toolDirectory(dir)));
-    const nodeFolder = (dir: string) => {
-      if (own.has(toolDirectory(dir)) || !runsNode(dir)) return [];
-      // A script in .bin can start a Node from elsewhere. If it comes first, that is the Node running mnmx.
-      const folders = [toolDirectory(join(dir, nodeFile)), ...(dir === first ? [toolDirectory(process.execPath)] : [])].map(file => dirname(file));
-      return folders.filter(usable).slice(0, 1);
+    // Below the project's own node_modules, only an npx cache can hold a chosen Node.
+    const undeclared = (file: string) => [...own].some(bin => file.startsWith(dirname(bin) + sep) && !relative(dirname(bin), file).split(sep).includes('_npx'));
+    const nodeFolder = (dir: string, index: number) => {
+      const command = undeclared(toolDirectory(dir)) ? undefined : nodeFile(dir); // This also leaves out the project's own .bin.
+      if (!command || undeclared(toolDirectory(command))) return [];
+      // Ask only a command that is installed in a node_modules. A link to another place, such as a version manager, can choose its Node per folder.
+      const real = toolDirectory(command), program = real.split(sep).includes('node_modules') && nodeProgram(command, work, env) || real;
+      if (undeclared(program)) return [];
+      nodes ??= realpathSync(mkdtempSync(join(tmpdir(), 'mnmx-node-')));
+      if (nodes.includes(delimiter)) throw Error(`The temporary folder ${nodes} contains "${delimiter}", which separates folders on PATH. Set TMPDIR to another folder and try again.`);
+      const folder = join(nodes, String(index));
+      mkdirSync(folder);
+      symlinkSync(program, join(folder, 'node'));
+      return [folder];
     };
-    if (env.PATH) env.PATH = path.flatMap(dir => isToolFolder(dir) ? nodeFolder(dir) : [dir]).join(delimiter);
+    if (env.PATH) env.PATH = path.flatMap((dir, index) => isToolFolder(dir) ? nodeFolder(dir, index) : [dir]).join(delimiter);
     const removed = [...new Set(dropped)].filter(dir => existsSync(dir));
     // A relative NODE_PATH entry inside the checkout is part of the commit.
     const nodePath = (env.NODE_PATH ?? '').split(delimiter).filter(Boolean);
@@ -432,7 +456,10 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     }
     const status = npm(['test']);
     return status === null ? 'unknown' : status === 0 ? 'pass' : 'fail';
-  } finally { rmSync(work, { recursive: true, force: true }); }
+  } finally {
+    try { if (nodes) rmSync(nodes, { recursive: true, force: true }); }
+    finally { rmSync(work, { recursive: true, force: true }); }
+  }
 }
 
 export function localPilot(directory: string) {

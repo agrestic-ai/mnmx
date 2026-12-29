@@ -416,9 +416,10 @@ function checkWithPath(directory: string,folders: string[],tools: string){
  for(const name of ['git','npm','sh'])writeFileSync(join(tools,name),`#!/bin/sh\nexec '${name==='sh'?'/bin/sh':find(name)}' "$@"\n`,{mode:0o755});
  return invoke(directory,['check','demo'],{...process.env,PATH:[...folders,tools].join(delimiter)});
 }
-const recordingNode=(marker:string)=>`#!/bin/sh\necho used >> '${marker}'\nexit 0\n`;
+// Stands in for Node: it answers the question for its program with its own path and records every other start.
+const recordingNode=(marker:string)=>`#!/bin/sh\n[ "$1" = -p ] && { echo "mnmx-node=$0=mnmx-node"; exit 0; }\necho used >> '${marker}'\nexit 0\n`;
 
-test('starter keeps the Node that runs mnmx when npx put a Node in another project tool folder',{skip:process.platform==='win32'},()=>temporary(directory=>{
+test('starter uses a Node in another project tool folder, and never the undeclared one in its own',{skip:process.platform==='win32'},()=>temporary(directory=>{
  git(directory,'init','-q');
  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
  commit(directory);
@@ -432,7 +433,7 @@ test('starter keeps the Node that runs mnmx when npx put a Node in another proje
   const check=checkWithPath(directory,[foreign,own],tools);
   assert.equal(check.status,0,check.stderr);
   assert.equal(JSON.parse(check.stdout).verdict,'pass');
-  assert.equal(existsSync(foreignMarker),false);
+  assert.equal(existsSync(foreignMarker),true);
   assert.equal(existsSync(ownMarker),false);
   // A Node found only in the project's own folder is not put back, because the commit does not declare it.
   rmSync(foreign,{recursive:true});
@@ -456,7 +457,7 @@ test('starter stops when a parent of the temporary folder has packages, even wit
   const message=JSON.parse(blocked.stderr).error;
   assert.ok(message.includes(`(found ${realpathSync(packages)})`),message);
   assert.match(message,/tools or packages/);
-  assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('mnmx-candidate-')),[]);
+  assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('mnmx-')),[]);
  });
 }));
 
@@ -527,8 +528,9 @@ test('starter does not use a Node from a tool folder that comes after another No
   writeFileSync(join(system,'node'),recordingNode(marker),{mode:0o755});
   const used=(folders:string[])=>{rmSync(marker,{force:true});checkWithPath(directory,folders,tools);return existsSync(marker);};
   assert.equal(used([system,foreign]),true,'the first Node on the path runs the test');
-  assert.equal(used([foreign,system]),false,'a chosen Node keeps the one that runs mnmx');
   assert.equal(existsSync(join(other,'foreign-used')),false);
+  assert.equal(used([foreign,system]),false,'a script in a tool folder can be the Node');
+  assert.equal(existsSync(join(other,'foreign-used')),true);
  });
 }));
 
@@ -540,7 +542,7 @@ test('starter tests with the Node that the shell would run, wherever its tool fo
  temporary(other=>{
   const at=(name:string)=>{const dir=join(other,name);mkdirSync(dir,{recursive:true});return dir;};
   const log=join(other,'used'),tools=at('tools'),system=at('system'),chosen=at('chosen/node_modules/.bin'),real=at('chosen/node_modules/node/bin'),own=join(directory,'node_modules','.bin');
-  const record=(name:string)=>`#!/bin/sh\necho ${name} >> '${log}'\nexit 0\n`;
+  const record=(name:string)=>`#!/bin/sh\n[ "$1" = -p ] && { echo "mnmx-node=$0=mnmx-node"; exit 0; }\necho ${name} >> '${log}'\nexit 0\n`;
   writeFileSync(join(real,'node'),record('chosen'),{mode:0o755});
   symlinkSync(join(real,'node'),join(chosen,'node'));
   writeFileSync(join(system,'node'),record('system'),{mode:0o755});
@@ -559,6 +561,157 @@ test('starter tests with the Node that the shell would run, wherever its tool fo
   assert.deepEqual(used([wrapper,chosen,system]),['chosen']);
   assert.deepEqual(used([own,chosen,system]),['chosen'],'the own Node is left out');
   assert.deepEqual(used([own,system,chosen]),['system']);
+ });
+}));
+
+test('starter runs every form of a chosen Node, without the tools beside it',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'.gitignore'),'node_modules\n');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const at=(name:string)=>{const dir=join(other,name);mkdirSync(dir,{recursive:true});return dir;};
+  const log=join(other,'used'),tools=at('tools'),system=at('system'),real=at("it's $HOME/bin");
+  const record=(name:string)=>`#!/bin/sh\n[ "$1" = -p ] && { echo "mnmx-node=$0=mnmx-node"; exit 0; }\necho ${name} >> '${log}'\nexit 0\n`;
+  writeFileSync(join(system,'node'),record('system'),{mode:0o755});
+  writeFileSync(join(real,'node'),record('beside'),{mode:0o755});
+  writeFileSync(join(real,'node24'),record('chosen'),{mode:0o755});
+  writeFileSync(join(real,'mnmx-beside-tool'),'#!/bin/sh\nexit 0\n',{mode:0o755});
+  const used=(folder:string)=>{rmSync(log,{force:true});checkWithPath(directory,[folder,system],tools);return [...new Set(readFileSync(log,'utf8').trim().split('\n'))];};
+  const versioned=at('versioned/node_modules/.bin');
+  symlinkSync(join(real,'node24'),join(versioned,'node'));
+  assert.deepEqual(used(versioned),['chosen'],'a link to a file with another name');
+  const copied=at("copied o'n $HOME/node_modules/.bin");
+  cpSync(join(real,'node24'),join(copied,'node'));
+  assert.deepEqual(used(copied),['chosen'],'a real file, in a folder with a quote and a variable in its name');
+  const cache=join(directory,'node_modules','.cache','_npx','node_modules','.bin');
+  mkdirSync(cache,{recursive:true});
+  symlinkSync(join(real,'node24'),join(cache,'node'));
+  assert.deepEqual(used(cache),['chosen'],'an npx cache inside the project');
+  // The project's own .bin can link to the same Node outside the project. Another folder's link to it still counts.
+  const shared=join(directory,'node_modules','.bin');
+  mkdirSync(shared,{recursive:true});
+  symlinkSync(join(real,'node24'),join(shared,'node'));
+  assert.deepEqual(used(versioned),['chosen'],'a Node outside the project that its own folder links to');
+  rmSync(shared,{recursive:true});
+  // The project's own Node stays out when another folder links to it.
+  const own=join(directory,'node_modules','.bin'),link=at('link/node_modules/.bin');
+  mkdirSync(own);
+  writeFileSync(join(own,'node'),record('own'),{mode:0o755});
+  symlinkSync(join(own,'node'),join(link,'node'));
+  assert.deepEqual(used(link),['system']);
+  // A script without a #! line finds its Node from its own place, and a command that gives no answer stops nothing when another Node comes first.
+  const bare=at('bare/node_modules/.bin');
+  writeFileSync(join(bare,'node'),`exec "\${0%/*}/../../node24" "$@"\n`,{mode:0o755});
+  writeFileSync(join(other,'bare','node24'),record('chosen'),{mode:0o755});
+  assert.deepEqual(used(bare),['chosen'],'a script without a #! line');
+  const locked=at('locked/node_modules/.bin');
+  writeFileSync(join(locked,'node'),'',{mode:0o111});
+  const unread=checkWithPath(directory,[system,locked],tools);
+  assert.equal(JSON.parse(unread.stdout).verdict,'pass',unread.stderr);
+  // A script that runs the next Node on the path does not start itself again.
+  const next=at('next/node_modules/.bin');
+  writeFileSync(join(next,'node'),`#!/bin/sh\nIFS=:\nfor dir in $PATH; do [ "$dir" != '${next}' ] && [ -x "$dir/node" ] && exec "$dir/node" "$@"; done\nexit 1\n`,{mode:0o755});
+  assert.deepEqual(used(next),['system']);
+  // Only an npx cache below the project's node_modules can hold a chosen Node.
+  const nested=join(directory,'node_modules','other','node_modules','.bin');
+  mkdirSync(nested,{recursive:true});
+  symlinkSync(join(real,'node24'),join(nested,'node'));
+  assert.deepEqual(used(nested),['system'],'a link in a nested tool folder of the project');
+  // A tool that lies beside the Node is not declared by the commit.
+  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'mnmx-beside-tool'}}));
+  commit(directory);
+  const linked=at('linked/node_modules/.bin');
+  symlinkSync(process.execPath,join(real,'real-node'));
+  symlinkSync(join(real,'real-node'),join(linked,'node'));
+  const check=invoke(directory,['check','demo'],{...process.env,PATH:[linked,process.env.PATH].join(delimiter)});
+  assert.equal(JSON.parse(check.stdout).verdict,'fail',check.stderr);
+ });
+}));
+
+test('starter puts the chosen Node itself on the path, where the test cannot remove it',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin'),real=join(other,'node_modules','node','bin'),temp=join(directory,'relative');
+  for(const dir of [bin,real,temp])mkdirSync(dir,{recursive:true});
+  cpSync(realpathSync(process.execPath),join(real,'node'));
+  symlinkSync('../node/bin/node',join(bin,'node'));
+  writeFileSync(join(directory,'.gitignore'),'relative\n');
+  const chosen=`if(process.execPath!==${JSON.stringify(realpathSync(join(real,'node')))})throw Error(process.execPath);`;
+  writeFileSync(join(directory,'test.cjs'),`${chosen}
+const {execSync,spawnSync}=require('node:child_process'),fs=require('node:fs');
+const found=execSync('command -v node').toString().trim();
+if(fs.realpathSync(found)!==process.execPath)throw Error(found);
+if(process.argv0!=='node')throw Error(process.argv0);
+if(process.env.DYLD_LIBRARY_PATH!=='./lib')throw Error('a variable was lost');
+if(spawnSync('node',['-p','process.argv0'],{argv0:'worker'}).stdout.toString().trim()!=='worker')throw Error('argv0');
+if(require('node:path').dirname(process.cwd())!==fs.realpathSync(require('node:os').tmpdir())&&!process.env.MNMX_TEST_RELATIVE)throw Error('the checkout moved');
+if(fs.readdirSync('.git').some(name=>name.includes('node')))throw Error('.git');
+fs.rmSync('.git',{recursive:true});
+`);
+  writeFileSync(join(directory,'after.cjs'),chosen);
+  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'DYLD_LIBRARY_PATH=./lib node test.cjs && node after.cjs'}}));
+  commit(directory);
+  assert.equal(invoke(directory,['init']).status,0);
+  const env={...process.env,PATH:[bin,process.env.PATH].join(delimiter)};
+  for(const TMPDIR of [process.env.TMPDIR??tmpdir(),'relative']){
+   const check=invoke(directory,['check','demo'],{...env,TMPDIR,...(TMPDIR==='relative'&&{MNMX_TEST_RELATIVE:'1'})});
+   assert.equal(check.status,0,check.stderr);
+   assert.equal(JSON.parse(check.stdout).verdict,'pass',check.stderr);
+  }
+  assert.deepEqual(readdirSync(temp),[]);
+  const colon=join(other,'a:b');
+  mkdirSync(colon);
+  const refused=invoke(directory,['check','demo'],{...env,TMPDIR:colon});
+  assert.equal(refused.status,2,refused.stderr);
+  assert.match(JSON.parse(refused.stderr).error,/separates folders on PATH\. Set TMPDIR/);
+  assert.deepEqual(readdirSync(colon),[]);
+ });
+}));
+
+test('starter leaves out the packages that a pnpm-style node script adds',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node test.cjs'}}));
+ writeFileSync(join(directory,'test.cjs'),"const child=require('node:child_process').spawn('node',['-e','process.on(\"SIGTERM\",()=>process.exit(7));setInterval(()=>{},1000);console.log(1)']);child.stdout.once('data',()=>child.kill());child.on('exit',code=>process.exit(code===7?0:1));");
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin'),packages=join(other,'node_modules','.pnpm','node_modules');
+  mkdirSync(bin,{recursive:true});
+  mkdirSync(join(packages,'mnmx-undeclared'),{recursive:true});
+  writeFileSync(join(packages,'mnmx-undeclared','index.js'),'');
+  writeFileSync(join(bin,'node'),`#!/bin/sh\necho 'Using this Node'\nexport NODE_PATH='${packages}'\n'${process.execPath}' "$@"\nstatus=$?\necho done\nexit $status\n`,{mode:0o755});
+  const verdict=()=>{const check=invoke(directory,['check','demo'],{...process.env,PATH:[bin,process.env.PATH].join(delimiter)});return JSON.parse(check.stdout).verdict;};
+  assert.equal(verdict(),'pass','a signal reaches the Node that the test started');
+  writeFileSync(join(directory,'test.cjs'),"require('mnmx-undeclared')");
+  commit(directory);
+  assert.equal(verdict(),'fail');
+  // A program that is a Node only with a variable from its script must not run without it.
+  const app=join(other,'app');
+  writeFileSync(app,`#!/bin/sh\n[ "$AS_NODE" = 1 ] || { echo window; exit 0; }\n[ "$1" = -p ] && { echo 'mnmx-node=${app}=mnmx-node'; exit 0; }\nexec '${process.execPath}' "$@"\n`,{mode:0o755});
+  writeFileSync(join(bin,'node'),`#!/bin/sh\nAS_NODE=1 exec '${app}' "$@"\n`,{mode:0o755});
+  assert.equal(verdict(),'fail');
+ });
+}));
+
+test('starter tests with a version manager that chooses its Node per folder',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ mkdirSync(join(directory,'sub'));
+ writeFileSync(join(directory,'sub','.wanted'),'');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'cd sub && node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const bin=join(other,'node_modules','.bin'),manager=join(other,'manager');
+  mkdirSync(bin,{recursive:true});
+  // At the top of the checkout it chooses another Node, which runs npm but fails the test.
+  const other24=join(other,'node24');
+  writeFileSync(other24,`#!/bin/sh\ncase "$1" in -p) echo 'mnmx-node=${other24}=mnmx-node';; *npm*) exec '${process.execPath}' "$@";; *) exit 1;; esac\n`,{mode:0o755});
+  writeFileSync(manager,`#!/bin/sh\n[ -e .wanted ] && exec '${process.execPath}' "$@"\nexec '${other24}' "$@"\n`,{mode:0o755});
+  symlinkSync(manager,join(bin,'node'));
+  const check=invoke(directory,['check','demo'],{...process.env,PATH:[bin,process.env.PATH].join(delimiter)});
+  assert.equal(JSON.parse(check.stdout).verdict,'pass',check.stderr);
  });
 }));
 
@@ -613,7 +766,7 @@ test('starter refuses a temporary checkout that would restore an old test tool',
    const blocked=invoke(directory,['check','demo'],{...process.env,TMPDIR:temp,TEMP:temp});
    assert.equal(blocked.status,2,blocked.stderr);
    assert.match(JSON.parse(blocked.stderr).error,/outside npm projects/);
-   assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('mnmx-candidate-')),[]);
+   assert.deepEqual(readdirSync(temp).filter(name=>name.startsWith('mnmx-')),[]);
   }
  });
  const retry=invoke(directory,['check','demo']);
