@@ -893,6 +893,60 @@ test('a loop that finds Git pointed at the user\'s own checkout ends blocked and
   noLoopCommits(git);
 });
 
+test('a loop started under git --glob-pathspecs commits its turn',async t=>{
+  const {project,git,install,loop}=hookWork(t,'main');
+  install('post-commit','mnmx');
+  writeFileSync(join(project,'trigger.txt'),'changed');
+  execFileSync('git',['--glob-pathspecs','-C',project,'-c','user.name=user','-c','user.email=user@example.invalid','commit','-qam','trigger'],{encoding:'utf8'});
+  const result=loop();
+  assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
+  const {branch}=JSON.parse(result.out).turns[0];
+  assert.equal(git('log','--format=%an','-1',branch),'mnmx');
+});
+
+test('a loop whose Git is redirected by a relative GIT_DIR and an absolute GIT_WORK_TREE stops at the guard and cleans up',async t=>{
+  const {root,project,git}=hookWork(t,'main');
+  const branches=git('branch','--list'),trees=git('worktree','list');
+  const real=execFileSync('which',['git'],{encoding:'utf8'}).trim();
+  const shim=join(root,'shim');mkdirSync(shim);
+  writeFileSync(join(shim,'git'),`#!/bin/sh\nif [ -z "$GIT_DIR" ]; then case "$*" in *--show-toplevel*) exit 128;; esac; fi\nexec "${real}" "$@"\n`,{mode:0o755});
+  const env={...process.env,PATH:shim+':'+process.env.PATH,GIT_DIR:'.git',GIT_WORK_TREE:project};
+  const {stdout}=await run(process.execPath,[harness,'loop','--turns','1'],{cwd:project,env}).catch(e=>e);
+  const report=JSON.parse(stdout);
+  assert.equal(report.status,'blocked');
+  assert.match(report.turns[0].reason,/Unset GIT_DIR and GIT_WORK_TREE/);
+  assert.match(report.turns[0].reason,/git init/);
+  assert.doesNotMatch(report.turns[0].reason,/no files to critique/);
+  assert.equal(git('branch','--list'),branches);
+  assert.equal(git('worktree','list'),trees);
+});
+
+test('a turn that changes more than a megabyte of file paths still commits',async t=>{
+  const {root,project,git,configPath}=fixture(t);
+  const wrapper=join(root,'many.mjs');
+  writeFileSync(wrapper,`
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const request=JSON.parse(readFileSync(process.argv[2],'utf8'));
+if(request.kind==='critique-implement'){
+  const dir=join(request.workspace,'a'.repeat(250),'b'.repeat(250),'c'.repeat(250));
+  mkdirSync(dir,{recursive:true});
+  for(let n=0;n<1500;n++)writeFileSync(join(dir,'f'.repeat(100)+n),'x');
+}
+await import('./worker.mjs');
+`);
+  const agent={type:'command',command:[process.execPath,wrapper,'{request}',root]};
+  writeFileSync(configPath,JSON.stringify({...read(configPath),agents:{builder:agent,reviewer:agent},maxRepairs:0}));
+  const {stdout}=await run(process.execPath,[cli,'loop','--turns','1'],{cwd:project,maxBuffer:1<<28}).catch(e=>e);
+  const turn=JSON.parse(stdout).turns[0];
+  assert.equal(turn.status,'implemented',turn.reason);
+  assert.ok(turn.changed.length>=1500);
+  // The files are on the loop's branch, not in the user's checkout.
+  const committed=execFileSync('git',['-C',project,'diff','--name-only',turn.base,turn.branch,'--','a*'],{encoding:'utf8',maxBuffer:1<<28}).trim().split('\n');
+  assert.equal(committed.length,1500);
+  assert.equal(git('ls-files','--','a*'),'');
+});
+
 test('a loop started by a post-commit hook in a main checkout completes',async t=>{
   const {work,git,install,loop}=hookWork(t,'main');
   install('post-commit','mnmx');

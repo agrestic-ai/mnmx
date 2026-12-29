@@ -1322,3 +1322,111 @@ test('doctor says a run whose checks passed stopped before the acceptance review
   assert.match(doctor.action,/recheck finishes it without a review/);
   assert.doesNotMatch(doctor.action,/Inspect the failed checks/);
 });
+
+// Doctor advises a recheck only when a recheck can finish the run.
+const buildAs = async (config,change,body) => {
+  const stage = await respond(await respond(await startSupervised(config),finding),plan);
+  if (change !== null) writeFileSync(join(stage.workspace,'src/app.mjs'),change);
+  return respond(stage,body);
+};
+const unchangedApp = "console.log(JSON.stringify({gaps:1}))";
+const noRecheck = doctor => assert.equal([doctor.args,...(doctor.alternatives ?? []).map(a => a.args)].filter(a => a?.[0] === 'recheck').length,0);
+
+for (const acceptanceReview of [true,false]) {
+  test(`doctor gives the linked retry when the builder did not confirm the change ${acceptanceReview ? 'with' : 'without'} an acceptance review`,async t=>{
+    const {config} = fixture(t,{acceptanceReview,maxRepairs:0});
+    const blocked = await buildAs(config,fixedApp,{...done,verified:false});
+    assert.equal(blocked.status,'blocked');
+    assert.equal(state(blocked.run).verification.passed,true);
+    const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+    assert.ok(doctor.args.includes('--retry'));
+    noRecheck(doctor);
+    assert.match(doctor.action,/checks passed, but the builder did not confirm the change/);
+    assert.doesNotMatch(doctor.action,/recheck finishes/);
+    const rechecked = await recheckSupervised(blocked.run);
+    assert.equal(rechecked.status,'verified');
+  });
+
+  test(`doctor gives the linked retry when the candidate changed nothing ${acceptanceReview ? 'with' : 'without'} an acceptance review`,async t=>{
+    const {config} = fixture(t,{acceptanceReview,maxRepairs:0,replayCases:[],loopCheck:['{node}','-e','process.exit(0)']});
+    const blocked = await buildAs(config,unchangedApp,done);
+    assert.equal(blocked.status,'blocked');
+    assert.equal(state(blocked.run).verification.passed,true);
+    const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+    assert.ok(doctor.args.includes('--retry'));
+    noRecheck(doctor);
+    assert.match(doctor.action,/checks passed, but the candidate changed nothing/);
+  });
+}
+
+test('doctor gives the linked retry after the session limit came before a repair, and the retry is accepted',async t=>{
+  const {config} = fixture(t,{acceptanceReview:true,maxRepairs:1,limits:{sessions:3}});
+  const blocked = await buildAs(config,fixedApp,{...done,verified:false});
+  assert.equal(blocked.status,'blocked');
+  assert.match(blocked.reason,/Session limit reached before repair/);
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  noRecheck(doctor);
+  assert.equal(doctor.args[0],'loop');
+  assert.ok(doctor.args.includes('--retry'));
+  const retried = await supervisedCommand(doctor.args.slice(1));
+  assert.equal(retried.status,'pending');
+  assert.equal(retried.report?.retryOf ?? state(retried.run).retryOf,blocked.run);
+});
+
+test('doctor keeps the recheck for a confirmed, changed run that only the time limit stopped, with or without a review',async t=>{
+  const {config} = fixture(t,{acceptanceReview:false,limits:{clock:'first-answer',elapsedMs:60000}});
+  const blocked = await buildAs(config,fixedApp,done);
+  const file = join(blocked.run,'state.json');
+  const saved = JSON.parse(readFileSync(file,'utf8'));
+  Object.assign(saved,{status:'blocked',reason:'Elapsed time limit reached',stage:'implementation',deadline:Date.now()-1000});
+  writeFileSync(file,JSON.stringify(saved));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.deepEqual(doctor.args,['recheck',blocked.run]);
+  assert.doesNotMatch(doctor.action,/acceptance review/);
+});
+
+test('doctor offers the linked retry beside the recheck when the project check itself failed',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const blocked = await buildAs(config,'console.log(JSON.stringify({gaps:2}))',done);
+  assert.equal(state(blocked.run).verification.passed,false);
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.deepEqual(doctor.args,['recheck',blocked.run]);
+  assert.ok(doctor.alternatives.some(a => a.args.includes('--retry')));
+});
+
+// An interrupted plan check is no result: SIGINT or SIGTERM reaches the harness while the check runs.
+const interruptWhen = (condition,signal) => nodeCheck(`const t=require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4');if(${condition}){process.kill(process.ppid,'${signal}');setTimeout(()=>{},30000)}else process.exit(t?0:1)`);
+
+test('a plan check interrupted on the unchanged project is not kept and never confirmed',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const result = await build2(config,planWith(interruptWhen('!t','SIGINT')));
+  assert.equal(result.status,'implemented');
+  const [check] = state(result.run).planChecks;
+  assert.equal(check.before.interrupted,true);
+  assert.notEqual(check.status,'confirmed');
+  assert.equal(check.status,'not-distinguishing');
+  assert.deepEqual(Object.keys(state(result.run).planBaselines ?? {}),[]);
+  assert.ok(result.report.unresolved.some(u => /interrupted on the unchanged project/.test(u)));
+});
+
+test('a plan check interrupted on the candidate is cut off, not failed, and doctor names the interruption',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const blocked = await build2(config,planWith(interruptWhen('t','SIGTERM')));
+  assert.equal(blocked.status,'blocked');
+  assert.equal(state(blocked.run).planChecks[0].status,'cut-off');
+  assert.match(blocked.reason,/interrupted/);
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.match(doctor.action,/interrupted/);
+  assert.deepEqual(doctor.args,['recheck',blocked.run]);
+  const rechecked = await recheckSupervised(blocked.run);
+  assert.equal(rechecked.status,'blocked');
+  assert.equal(state(blocked.run).planChecks[0].status,'cut-off');
+  assert.match(rechecked.reason,/interrupted/);
+});
+
+test('a plan check that hits the output limit is still a failure',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const flood = nodeCheck("for(let n=0;n<20;n++)process.stdout.write('x'.repeat(1<<20));setTimeout(()=>{},30000)");
+  const blocked = await build2(config,planWith(flood));
+  assert.equal(state(blocked.run).planChecks[0].status,'failed');
+});

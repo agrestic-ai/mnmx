@@ -22,10 +22,18 @@ function git(directory, ...args) {
   return execFileSync('git', ['-C', directory, ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe'], maxBuffer:1 << 30}).trim();
 }
 
+// Run Git with a list of paths on standard input, so the list is not bound by the argument size limit.
+// The paths stay literal: the caller passes --literal-pathspecs.
+function gitPaths(directory, args, paths) {
+  return execFileSync('git', ['-C', directory, ...args, '--pathspec-from-file=-', '--pathspec-file-nul'], {input:paths.map(p => p+'\0').join(''), encoding:'utf8', stdio:['pipe','pipe','pipe'], maxBuffer:1 << 30}).trim();
+}
+
 // Git gives a hook GIT_DIR, and --git-dir with --work-tree sets both. If the project folder has a
 // repository of its own, these variables would send the loop's add and commit to another one,
 // often the user's own checkout. Drop them so every Git call, agent and check uses the folder's.
 function useFolderRepository(directory) {
+  // A hook started by git --glob-pathspecs passes these on, and the loop's own --literal-pathspecs then fails.
+  for (const name of ['GIT_GLOB_PATHSPECS','GIT_NOGLOB_PATHSPECS','GIT_ICASE_PATHSPECS']) delete process.env[name];
   if (process.env.GIT_DIR === undefined && process.env.GIT_WORK_TREE === undefined) return;
   const env = {...process.env};
   delete env.GIT_DIR;
@@ -75,7 +83,7 @@ function copyControls(worktree, controls) {
     if (entry && !entry.isFile()) throw Error('Invalid worktree control file: '+path);
     writeFileSync(target,content);
   }
-  git(worktree,'--literal-pathspecs','add','--force','--',...controls.map(([path])=>path));
+  gitPaths(worktree,['--literal-pathspecs','add','--force'],controls.map(([path])=>path));
   if (git(worktree,'diff','--cached','--name-only')) commit(worktree,'Snapshot mnmx loop configuration');
 }
 
@@ -93,7 +101,7 @@ function checkWorktree(worktree, branch, head, controls) {
   if (git(worktree,'symbolic-ref','--short','HEAD') !== branch || git(worktree,'rev-parse','HEAD') !== head ||
       git(worktree,'diff','--cached','--name-only')) throw Error('Worker changed its assigned branch, HEAD or index');
   if (!isDeepStrictEqual(controls,readControls(worktree,controls)) ||
-      git(worktree,'--literal-pathspecs','diff','--name-only','HEAD','--',...controls.map(([path])=>path))) {
+      git(worktree,'diff','--name-only','-z','HEAD').split('\0').some(path => controls.some(([control])=>control === path))) {
     throw Error('Queue controls changed during the assigned implementation');
   }
 }
@@ -352,10 +360,10 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       const itemHistory = resolve(history ?? join(root,'history'),hash(historyKey));
       save(join(run,'claim-'+turn+'.json'),{...entry, history:itemHistory, scope:claim.scope, token:claim.token, expires:claim.expires});
       git(project,'worktree','add','-b',branch,worktree,retained?.candidate ?? base);
-      if (git(worktree,'rev-parse','--absolute-git-dir') === git(project,'rev-parse','--absolute-git-dir')) {
+      if (git(worktree,'rev-parse','--absolute-git-dir') === git(project,'rev-parse','--absolute-git-dir') || git(worktree,'rev-parse','--show-toplevel') !== realpathSync(worktree)) {
         // Nothing is written there yet. Remove the loop's own branch and folder, never the user's files.
         try { git(project,'worktree','remove','--force',worktree); git(project,'branch','-D',branch); } catch { /* Report the real cause below. */ }
-        throw Error('The environment points Git at your own checkout, so the loop stopped before changing it. Unset GIT_DIR and GIT_WORK_TREE and run the loop again.');
+        throw Error('The environment points Git at your own checkout, so the loop stopped before changing it. Unset GIT_DIR and GIT_WORK_TREE and run the loop again. If Git then finds no repository, the project folder needs its own repository (git init), because mnmx loop cannot run in a folder that is tracked only through these variables.');
       }
       let parent = worktree;
       for (const component of prefix.split('/').filter(Boolean)) {
@@ -395,7 +403,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       if (entry.status === 'blocked') throw Error(entry.reason);
       checkWorktree(worktree,branch,start,startControls);
       if (entry.changed.length) {
-        git(work,'--literal-pathspecs','add','-A','--',...entry.changed);
+        gitPaths(work,['--literal-pathspecs','add','-A'],entry.changed);
         if (!git(work,'diff','--cached','--name-only')) throw Error('Verified edits produced no committable change');
         commit(work,'Implement queue item '+claim.item.id);
       }

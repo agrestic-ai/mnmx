@@ -168,7 +168,10 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
     const result = await verifyCopy(config,from,s.run,'loop',limit);
     const error = result.results[0].error ?? '';
     const timedOut = !result.passed && /^Process failed: timeout;/m.test(error);
+    // An interruption (SIGINT, SIGTERM or an abort request) says nothing about the check, so it is no result.
+    const interrupted = !result.passed && (error === 'Run aborted' || /^Process failed: (interrupted|aborted);/m.test(error));
     const cutOff = !result.passed && (error === 'Elapsed time limit reached' || limited && timedOut);
+    if (interrupted) return {passed:false,exit:'interrupted',directory:result.results[0].directory,interrupted:true};
     return {passed:result.passed,exit:result.passed ? 0 : cutOff ? 'cut off' : /Process failed: ([^;\n]+)/.exec(error)?.[1] ?? 'unknown',directory:result.results[0].directory,...cutOff ? {cutOff} : timedOut && {stoppedByTimeLimit:true}};
   };
   // The saved result belongs to the command and the settings it ran under.
@@ -179,11 +182,15 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
   if (!before || before.cutOff) {
     // The unchanged project gets at most half of the time left, so a hang there cannot keep the change from being judged.
     before = await attempt(join(s.run,'baseline'),Date.now()+(deadline-Date.now())/2);
-    if (!before.cutOff) s.planBaselines[key] = before;
+    if (!before.cutOff && !before.interrupted) s.planBaselines[key] = before;
   }
-  const after = await attempt(source,deadline), cutOff = after.cutOff;
+  const after = await attempt(source,deadline), cutOff = after.cutOff || after.interrupted;
   if (before.cutOff && !cutOff) before = {...before,cutOff:undefined,passed:false,exit:'stopped by the time limit',stoppedByTimeLimit:true};
-  return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.stoppedByTimeLimit || before.passed !== (expectBefore === 'pass') ? 'not-distinguishing' : 'confirmed'}];
+  return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.stoppedByTimeLimit || before.interrupted || before.passed !== (expectBefore === 'pass') ? 'not-distinguishing' : 'confirmed'}];
+}
+
+function cutOffReason(checks) {
+  return checks.some(c => c.after?.interrupted) ? 'The plan check was interrupted.' : 'Elapsed time limit reached';
 }
 
 function repairOrBlock(s, failure, reason) {
@@ -217,7 +224,7 @@ function finish(s, status, reason) {
       ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
       ...s.acceptance?.accepted === false ? s.acceptance.findings.map(f => f.problem) : [],
       ...done && s.acceptance?.accepted !== true ? (s.rejectedCandidates ?? []).filter(r => !r.cleared && r.candidateDigest !== s.candidateDigest).flatMap(r => r.findings.map(f => 'Found in an earlier candidate and not reviewed since: '+f.problem)) : [], ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
-      ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.before.stoppedByTimeLimit ? ' was stopped by the time limit on the unchanged project, so it is not known whether it passes there.' : c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
+      ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.before.stoppedByTimeLimit ? ' was stopped by the time limit on the unchanged project, so it is not known whether it passes there.' : c.before.interrupted ? ' was interrupted on the unchanged project, so it is not known whether it passes there.' : c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
       ...(reason ? [reason] : []), ...(answered.length && !separate ? ['Review and build may have been answered by the same agent.'] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
   s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(acceptance && {acceptance}), ...(planChecks && {planChecks}), ...(s.landed && {landed:s.landed}),
     evidenceFollowUps:[...s.reviews.flatMap(r=>r.evidenceFollowUps ?? []),...s.plan?.evidenceFollowUps ?? []],verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
@@ -529,7 +536,7 @@ async function respond(s, answer, by = 'session') {
   s.answers.push(digest);
   s.planChecks = changed && s.verification.passed ? await runPlanCheck(s,submitted) : [];
   const planFailed = s.planChecks.filter(c => c.status === 'failed');
-  if (s.planChecks.some(c => c.status === 'cut-off')) return finish(s,'blocked','Elapsed time limit reached');
+  if (s.planChecks.some(c => c.status === 'cut-off')) return finish(s,'blocked',cutOffReason(s.planChecks));
   if (changed && answer.verified && s.verification.passed && !planFailed.length && Date.now() < due(s)) {
     if (s.acceptanceReview) {
       rmSync(join(s.run,'acceptance'),{recursive:true,force:true});
@@ -589,7 +596,7 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
     if (changed && check.passed) {
       s.planChecks = await runPlanCheck(s,s.submitted,config,Date.now()+s.elapsedMs);
       const cut = s.planChecks.find(c => c.status === 'cut-off'), failed = s.planChecks.find(c => c.status === 'failed');
-      if (cut) return finish(s,'blocked','Elapsed time limit reached');
+      if (cut) return finish(s,'blocked',cutOffReason(s.planChecks));
       if (failed) return finish(s,'blocked','The plan check '+failed.command.join(' ')+' failed on the candidate.');
     }
     if (changed && check.passed && s.builderResponse?.verified) {
