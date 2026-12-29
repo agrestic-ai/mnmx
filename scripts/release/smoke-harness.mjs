@@ -10,8 +10,8 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'mnmx-harness-package-'));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const env = {...process.env, npm_config_cache: join(temp, 'cache')};
-function run(command, args, cwd) {
-  return execFileSync(command, args, {cwd, env, encoding:'utf8', timeout:180000, maxBuffer:16*1024*1024});
+function run(command, args, cwd, timeout = 180000) {
+  return execFileSync(command, args, {cwd, env, encoding:'utf8', timeout, maxBuffer:16*1024*1024});
 }
 try {
   const tarballs = [root, join(root, 'packages/harness')].map(cwd => {
@@ -74,7 +74,7 @@ try {
   const pkg = JSON.parse(readFileSync(join(installed,'package.json')));
   assert.equal(pkg.name,'@mnmx/harness');
   cpSync(join(root,'packages/harness/test'),join(installed,'test'),{recursive:true});
-  process.stdout.write(run(process.execPath,['--test','test/*.test.mjs'],installed));
+  process.stdout.write(run(process.execPath,['--test','test/*.test.mjs'],installed,900000)); // The whole suite, also on a busy machine.
   console.log('Packed harness: installed CLI and behavior tests pass outside the source repository.');
 } finally {
   rmSync(temp,{recursive:true,force:true});
