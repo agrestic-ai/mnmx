@@ -216,6 +216,18 @@ test('init suggests the loop when the project can resolve the harness without lo
  const result=invoke(directory,['init']);
  assert.equal(result.status,0,result.stderr);
  assert.equal(JSON.parse(result.stdout).next,'mnmx loop');
+ const local=invoke(directory,['init','--config','alternate.mjs']);
+ assert.equal(local.status,0,local.stderr);
+ assert.equal(JSON.parse(local.stdout).next,'mnmx loop');
+ temporary(other=>{
+  project(other);
+  const elsewhere=invoke(directory,['init','--config',join(other,'mnmx.config.mjs')]);
+  assert.equal(elsewhere.status,0,elsewhere.stderr);
+  const guidance=JSON.parse(elsewhere.stdout);
+  assert.equal(guidance.configPath,join(realpathSync(other),'mnmx','loop.json'));
+  assert.equal(guidance.next,'mnmx --help');
+  assert.equal(guidance.pilot,undefined);
+ });
 }));
 
 test('a nondefault config does not suggest commands for the default adapter',()=>temporary(directory=>{

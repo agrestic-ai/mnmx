@@ -121,7 +121,8 @@ async function execute(args: string[]): Promise<CommandResult> {
     if(!created && !goalsOnly) throw Error('Config already exists: '+path);
     if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,rootScaffold);
     const guidance=pilotGuidance(path, dirname(path));
-    const next=harnessEntry() ? 'mnmx loop' : guidance.pilot?.check ?? 'mnmx --help';
+    // A loop reads its controls from the current directory, regardless of --config.
+    const next=project.configPath===resolve(loopConfig) && harnessEntry() ? 'mnmx loop' : guidance.pilot?.check ?? 'mnmx --help';
     return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,next,...guidance}};
   }
   const inspect = command==='explain' || command==='outcome';
