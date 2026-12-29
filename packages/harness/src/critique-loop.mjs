@@ -202,7 +202,7 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
   const maxRepairs = repairOption ?? config.maxRepairs ?? 2;
   if (!Number.isSafeInteger(maxRepairs) || maxRepairs < 0) throw Error('maxRepairs must be a nonnegative integer');
   const builder = normalizeAgent(structuredClone(config.agents?.builder ?? {type: 'codex'}), 'builder');
-  requireCheckProgram(config, project, ownFile(settings.settingsFile));
+  if (config.loopCheck != null) requireCheckProgram(config, project, ownFile(settings.settingsFile));
   const root = join(project, '.mnmx', 'loops');
   mkdirSync(root, {recursive: true});
   ignoreFolder(root);

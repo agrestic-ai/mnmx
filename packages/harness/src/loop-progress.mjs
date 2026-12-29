@@ -125,7 +125,7 @@ function nextStep(entry, inProject, goalsFile, settings) {
   if (status === 'pending') return ['Deal with the reason above and run the loop again. It continues from the saved result.'];
   if (status === 'proposed') return ['If you agree with the suggestion, '+acceptAdvice(goalsFile,inProject)+'.'+(inProject ? '' : ' Then run the loop again.')];
   if (status === 'no-action') return [inProject ? 'Run the loop again for the next open item.' : 'To review a particular goal, run the loop again with --goal ID.'];
-  if (status !== 'blocked') return ['Read what is needed in result.json. "loop supply-data" in mnmx-harness --help hands it over.'];
+  if (status !== 'blocked') return ['Read what is needed in result.json. "loop supply-data" in npx --no-install mnmx-harness --help hands it over.'];
   const [, missing, evidence] = /^Process failed: spawn (.+?) ENOENT; evidence: (.*)/.exec(reason) ?? [];
   const cause = !missing ? 'Deal with the reason above and run'
     : (/[\\/]check$/.test(evidence) ? 'Install '+missing+' or correct "loopCheck" in '+settings : 'Install '+missing+' or choose another agent under "agents" in '+settings)+'. Then run';

@@ -413,7 +413,7 @@ test('a standalone loop stops before any agent if PATH lacks the program in loop
   assert(!existsSync(join(project, '.mnmx')));
   writeFileSync(join(tools, 'python3'), '#!/bin/sh\n', {mode: 0o755});
   settings([]);
-  assert.match(run(['--turns', '1']).stderr, /"loopCheck" in critique\.json/);
+  assert.match(run(['--turns', '1']).stderr, /"loopCheck" in .*critique\.json/);
   settings(['python', '-m', 'unittest'], {verifierEnv: {PATH: tools}});
   assert.match(run(['--turns', '1']).stderr, /This computer has python3, so write "python3" in its place\.\n$/);
   // The check itself looks in the same place.
