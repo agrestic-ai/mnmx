@@ -7,11 +7,11 @@ import * as engine from '@mnmx/engine';
 import {goal, GoalGraph, hashOf} from '@mnmx/engine';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
 import {runAgent} from './agents.mjs';
-import {normalizeAgent} from './contracts.mjs';
+import {existing, normalizeAgent, readGoals, readSetup} from './contracts.mjs';
 import {captureInstruction, criterionFields, goalDecision, responseContract, selection, synthesis, validate} from './critique-contracts.mjs';
 import {projectManifest, reviewScope, snapshotProject} from './critique-project.mjs';
 import {measureSnapshot, previousFindings, profileOptions, reserveDailyAttempt} from './review-profile.mjs';
-import {hash, lock, read, save, verify} from './storage.mjs';
+import {hash, ignoreFolder, lock, read, save, verify} from './storage.mjs';
 
 export async function loadCritique(configPath, defaults) {
   if (!defaults && !configPath.endsWith('.json')) {
@@ -25,18 +25,17 @@ export async function loadCritique(configPath, defaults) {
       worker.once('exit', code => reject(Error('Critique config exited before returning settings: ' + code)));
     });
   }
-  return critiqueSettings(configPath, defaults ?? read(configPath));
+  return critiqueSettings(configPath, defaults ?? readSetup(configPath, 'It holds the loop settings. A short one that works:\n{"version": 1, "source": ".", "bundle": "goals"}'));
 }
 
 export function configuredGoals(configPath, config) {
-  if (config?.version !== 1) throw Error('Expected critique config version 1');
+  if (config?.version !== 1) throw Error('Expected "version": 1 in ' + configPath);
   let goals;
   if (config.engine) goals = config.engine.graph.all();
   else if (config.goals) goals = new GoalGraph(config.goals).all();
   else {
-    if (!config.bundle) throw Error('Critique needs a goal bundle, goals array or engine');
-    const specs = read(resolve(dirname(configPath), config.bundle, 'goals.json'));
-    if (!Array.isArray(specs)) throw Error('Expected a goals.json array');
+    if (typeof config.bundle !== 'string' || !config.bundle) throw Error('Add "bundle": "goals" to ' + configPath + '. It names the folder that holds goals.json.');
+    const specs = readGoals(resolve(dirname(configPath), config.bundle, 'goals.json'), configPath);
     goals = new GoalGraph(specs.map(spec => goal(spec))).all();
   }
   return goals;
@@ -55,7 +54,7 @@ export async function critiqueSettings(configPath, config) {
     return [{...g,acceptance:Object.fromEntries(selected.map(entry => [entry.id.slice(g.id.length+1),entry.statement]))}];
   });
   const eligible = applicable.filter(g => g.critique).sort((a, b) => a.id.localeCompare(b.id, 'en'));
-  if (!eligible.length) throw Error('Add a critique question to at least one goal');
+  if (!eligible.length) throw Error('Add a critique question to at least one goal, for example "critique": "Which mistake leaves a person stuck?"');
   const timeoutMs = config.agentTimeoutMs ?? 1200000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw Error('Invalid agentTimeoutMs');
   const adapter = normalizeAgent(structuredClone(config.agents?.reviewer ?? {type: 'codex'}), 'reviewer');
@@ -301,7 +300,7 @@ export async function reviewProfile(name, directory = process.cwd(), job = proce
 }
 
 export async function critique(configFile, options = {}) {
-  const settings = await loadCritique(realpathSync(configFile));
+  const settings = await loadCritique(existing(configFile, 'settings file'));
   try {
     return (await runCritique(settings, options)).output;
   } catch (error) {
@@ -329,12 +328,13 @@ export async function runCritique(settings, {goal: first = settings.config.goal,
   const goalById = new Map(eligible.map(g => [g.id, g]));
   if (first !== undefined && !goalById.has(first)) throw Error('Goal has no critique question or does not exist: ' + first);
   if (!projectOption && !config.source) throw Error('Supply --project DIRECTORY or set source in the config');
-  const project = realpathSync(projectOption ?? resolve(base, config.source));
+  const project = existing(projectOption ?? resolve(base, config.source), 'project folder');
   if (!statSync(project).isDirectory()) throw Error('Expected project directory');
   const historyRoot = resolve(historyOption ?? (config.history ? resolve(base, config.history) : join(project, '.mnmx', 'critiques')));
   mkdirSync(historyRoot, {recursive: true});
   const root = realpathSync(historyRoot);
   if (project === root || project.startsWith(root + sep)) throw Error('Use a dedicated critique history directory');
+  if (root === join(project, '.mnmx', 'critiques')) ignoreFolder(root);
   const release = lock(root);
   let workspace,run;
   try {

@@ -13,6 +13,7 @@ import {fileURLToPath} from 'node:url';
 import {balanceInstruction, directionContext, directionInstruction, loadCritique} from './critique.mjs';
 import {acceptance, captureInstruction, criterionFields, goalDecision, implementation, responseContract, synthesis, validate, withPlanChecks} from './critique-contracts.mjs';
 import {ignoringRepository,snapshotProject} from './critique-project.mjs';
+import {existing} from './contracts.mjs';
 import {candidateOptions, inspectCases, patchBetween, verifyCopy,interruptedBy} from './candidate.mjs';
 import {argv,execute} from './process.mjs';
 import {correctedWindow,recoverCaptureWindow} from './capture-recovery.mjs';
@@ -53,9 +54,10 @@ function checkedConfig(path, settings, project) {
     } catch (error) {
       const said = String(error.stderr ?? '').trim();
       if (!/not a git repository/i.test(said)) throw Error('Git could not list the tracked files: '+(said || error.message));
-      throw Error('Declare candidate.include for a source-only review outside Git');
+      throw Error('This command reviews the files that Git tracks, and '+project+' is not in a Git repository. Run git init and commit your files, or list the files under candidate.include in '+path+'.');
     }
-    if (!tracked.length) throw Error('No tracked source files. Declare candidate.include in this profile.');
+    if (!tracked.length) throw Error('Git tracks no files in '+project+', so there is nothing to review. This command is for a supervised loop, where your own agent session answers each step. For an ordinary turn, run npx --no-install '+
+      (basename(path) === 'loop.json' ? 'mnmx loop' : 'mnmx-harness loop --turns 1')+' in the project folder. For a supervised loop, run this command in the project folder without a file name after you commit your files, or list the files under candidate.include in '+path+'.');
     candidate = {include:tracked,exclude:raw.scope.exclude};
     trackedOnly = true;
   }
@@ -64,7 +66,7 @@ function checkedConfig(path, settings, project) {
   if (limits.reserve) argv(limits.reserve, {});
   const goalLimit = Math.min(integer(raw.budget,1,'budget',1),integer(limits.goals,Number.MAX_SAFE_INTEGER,'limits.goals',0));
   const maxRepairs = integer(raw.maxRepairs,2,'maxRepairs',0);
-  if (raw.loopCheck) argv(raw.loopCheck, {});
+  if (raw.loopCheck) argv(raw.loopCheck, {}, '"loopCheck" in '+path);
   if (raw.smokeCheck) argv(raw.smokeCheck, {});
   const evidence = (raw.evidence ?? []).map(e => {
     if (typeof e?.id !== 'string' || !/^[a-zA-Z0-9][\w-]*$/.test(e.id)) throw Error('Each evidence command needs an ID of letters, digits, - and _');
@@ -291,7 +293,7 @@ function transition(s, stage) {
 }
 
 export async function startSupervised(path, options = {}) {
-  path = realpathSync(path);
+  path = existing(path,'settings file');
   const settings = await loadCritique(path);
   const project = realpathSync(options.project ?? resolve(dirname(path),settings.config.source ?? '.'));
   const c = checkedConfig(path,settings,project);
@@ -324,7 +326,7 @@ function rankProject(settings, project, goal) {
 }
 
 async function nextGoals(path, projectOption, goal) {
-  path = realpathSync(path);
+  path = existing(path,'settings file');
   const settings = await loadCritique(path);
   return rankProject(settings,realpathSync(projectOption ?? resolve(dirname(path),settings.config.source ?? '.')),goal).ranking;
 }
@@ -786,9 +788,9 @@ async function seriesReport(runs, withLive) {
 
 // Running the check and evidence commands is opt-in: a check can take minutes, and a suite that calls doctor would call itself.
 async function diagnose(path, project, smoke, driver, check) {
-  path = realpathSync(path);
+  path = existing(path,'settings file');
   const settings = await loadCritique(path);
-  const source = realpathSync(project ?? resolve(dirname(path),settings.config.source ?? '.'));
+  const source = existing(project ?? resolve(dirname(path),settings.config.source ?? '.'),'project folder');
   const config = checkedConfig(path,settings,source);
   const root = mkdtempSync(join(tmpdir(),'mnmx-doctor-'));
   try {
@@ -999,7 +1001,7 @@ export async function supervisedCommand([action,...args]) {
     } finally {release();}
   }
   if (['start','doctor','next-goal'].includes(action) && !positionals.length) {
-    const project = realpathSync(values.project ?? process.cwd());
+    const project = existing(values.project ?? process.cwd(),'project folder');
     const profile = ['review.json','mnmx/loop.json','critique.config.mjs','critique.json','scripts/critique.config.mjs','mnmx-harness.json']
       .map(name=>join(project,name)).find(existsSync);
     if (!profile) throw Error('Supply the profile path to loop '+action);

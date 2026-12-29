@@ -72,7 +72,7 @@ async function execute(args: string[]): Promise<CommandResult> {
         if(values.turns!==undefined || values.goal!==undefined || values.focus!==undefined || values['host-check']!==undefined || values.workers!==undefined) throw Error(`Use ${mnmxCommand} loop --status on its own`);
         return {result:await harness.projectLoopStatus(process.cwd())};
       }
-      const result=await harness.projectLoops(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,focus:values.focus,hostCheck:values['host-check'],workers:Number(values.workers ?? 1)});
+      const result=await (harness.watchProjectLoops ?? harness.projectLoops)(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,focus:values.focus,hostCheck:values['host-check'],workers:Number(values.workers ?? 1)});
       return {result, exitCode:result.status==='blocked' ? 2 : ['held','pending'].includes(result.status) ? 1 : 0};
     }
     if(typeof harness.reviewProfile!=='function') throw Error('Update @mnmx/harness to a version that supports review profiles.');

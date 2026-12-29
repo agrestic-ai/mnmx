@@ -4,6 +4,31 @@ import {goal,GoalGraph,Engine,MemoryStore,KeyRing,ed25519Signer,attest,acceptanc
 import {read,hash,manifest} from './storage.mjs';
 import {argv} from './process.mjs';
 import {emptyScope,validateScope,assertScopeGates} from './scope.mjs';
+// Files and folders a person names or writes. Say what is wrong and what to do instead of passing on a raw read error.
+export function existing(path,what){
+ try{return realpathSync(path);}
+ catch(error){if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;throw Error('Cannot find the '+what+' '+resolve(path)+'. Check the path and run the command again.');}
+}
+export function readSetup(path,advice){
+ let text;
+ try{text=readFileSync(path,'utf8');}
+ catch(error){
+  if(error.code==='EISDIR')throw Error(path+' is a folder, not a file. '+advice);
+  if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;
+  throw Error('Cannot find '+path+'. '+advice);
+ }
+ if(!text.trim())throw Error(path+' is empty. '+advice);
+ try{return JSON.parse(text);}
+ catch(error){throw Error(path+' is not valid JSON ('+error.message+'). '+advice);}
+}
+const exampleGoals='[{"id": "errors.helpful", "statement": "Error messages say what to do next.", "owner": "role:maintainer", "nextReview": {"on": "change"}, "critique": "Which mistake leaves a person stuck?"}]';
+export function readGoals(path,settingsPath){
+ const advice='The "bundle" setting in '+settingsPath+' names the folder that holds goals.json. A short goals.json that works:\n'+exampleGoals;
+ const specs=readSetup(path,advice);
+ if(!Array.isArray(specs)||specs.some(spec=>!spec||typeof spec!=='object'))throw Error(path+' must hold a list of goals in square brackets, with each goal in curly braces. '+advice);
+ if(!specs.length)throw Error(path+' has no goals. '+advice);
+ return specs;
+}
 export function loadGoals(bundle){
  const specs=read(join(bundle,'goals.json'));if(!Array.isArray(specs)||!specs.length)throw Error('Nonempty goals.json array required');
  const goals=specs.map(s=>goal(s));const graph=new GoalGraph(goals);

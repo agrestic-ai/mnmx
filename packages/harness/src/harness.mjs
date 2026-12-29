@@ -12,6 +12,7 @@ import {runAgent} from './agents.mjs';
 export {critique, reviewProfile} from './critique.mjs';
 export {projectLoop,projectLoops,projectLoopStatus} from './project-loop.mjs';
 export {critiqueLoop} from './critique-loop.mjs';
+export {watchProjectLoops} from './loop-progress.mjs';
 import {delegationEvidence} from './delegation-evidence.mjs';
 import {runWorkerLoop} from './delegation.mjs';
 import {loadGoals,normalize,responseSchema,validateResponse,validateResults,measure} from './contracts.mjs';

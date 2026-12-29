@@ -1,7 +1,7 @@
 import {accessSync, constants, existsSync, readFileSync, statSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {delimiter, dirname, isAbsolute, join, resolve} from 'node:path';
-import {normalize} from './contracts.mjs';
+import {basename, delimiter, dirname, isAbsolute, join, resolve} from 'node:path';
+import {normalize, readSetup} from './contracts.mjs';
 import {manifest, read} from './storage.mjs';
 import {argv} from './process.mjs';
 
@@ -25,7 +25,15 @@ export function literalWarnings(config) {
 }
 
 export function doctor(path) {
-  const config = normalize(read(path), dirname(resolve(path)));
+  const purpose = 'mnmx-harness doctor checks the settings file for mnmx-harness run, which builds a project from goals and test cases.';
+  const raw = readSetup(path, purpose);
+  if (raw?.checks === undefined) {
+    const initialized = basename(resolve(path)) === 'loop.json';
+    throw Error(purpose + ' ' + path + ' has no "checks" setting, so it is probably meant for the improvement loop. To check it, run ' +
+      (initialized ? 'npx --no-install mnmx loop doctor' : 'npx --no-install mnmx-harness loop doctor ' + path) + '. To start a turn, run ' +
+      (initialized ? 'npx --no-install mnmx loop' : 'npx --no-install mnmx-harness loop --turns 1') + '. Run them in the project folder.');
+  }
+  const config = normalize(raw, dirname(resolve(path)));
   const checks = [];
   function executable(role, name) {
     const paths = isAbsolute(name) ? [name] : (process.env.PATH ?? '').split(delimiter).map(dir => join(dir, name));

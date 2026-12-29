@@ -1281,7 +1281,7 @@ test('a project whose tracked file list is longer than one megabyte is read',asy
 test('outside Git the profile is told to declare its files',async t=>{
   const {project,start} = trackedProfile(t);
   withEnv(t,{GIT_CEILING_DIRECTORIES:join(project,'..')});
-  await assert.rejects(start(),/Declare candidate\.include/);
+  await assert.rejects(start(),/not in a Git repository.*candidate\.include/);
 });
 
 test('a Git failure other than a missing repository is passed on',async t=>{
@@ -1291,7 +1291,7 @@ test('a Git failure other than a missing repository is passed on',async t=>{
   t.after(()=>rmSync(bin,{recursive:true,force:true}));
   writeFileSync(join(bin,'git'),'#!/bin/sh\necho "fatal: index file corrupt" >&2\nexit 128\n',{mode:0o755});
   withEnv(t,{PATH:bin+':'+process.env.PATH});
-  await assert.rejects(start(),error => /index file corrupt/.test(error.message) && !/Declare candidate\.include/.test(error.message));
+  await assert.rejects(start(),error => /index file corrupt/.test(error.message) && !/not in a Git repository.*candidate\.include/.test(error.message));
 });
 
 test('doctor gives only the linked retry when the profile has no check of its own to rerun',async t=>{

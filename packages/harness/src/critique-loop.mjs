@@ -1,20 +1,23 @@
 import {paced, remainingTime, workload} from './pacing.mjs';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync} from 'node:fs';
+import {channel} from 'node:diagnostics_channel';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {goal} from '@mnmx/engine';
 import {refusedTools, runAgent} from './agents.mjs';
-import {normalizeAgent} from './contracts.mjs';
+import {existing, normalizeAgent} from './contracts.mjs';
 import {implementation, responseContract, validate} from './critique-contracts.mjs';
 import {candidateIdentity,recordedUsage,usageSummary,verifierReceipt,verifierEnvironment,loopReceipt} from './review-evidence.mjs';
 import {snapshotProject,changesSinceReview} from './critique-project.mjs';
 import {balanceInstruction, directionContext, directionInstruction, loadCritique, runCritique} from './critique.mjs';
 import {argv, execute} from './process.mjs';
-import {hash, lock, read, save} from './storage.mjs';
+import {hash, ignoreFolder, lock, read, save} from './storage.mjs';
+
+const checks = channel('mnmx.loop.check');
 
 function loadProjectSettings(configFile, directory) {
   if (configFile) {
-    const path = realpathSync(configFile);
-    return loadCritique(path);
+    return loadCritique(existing(configFile, 'settings file'));
   }
   for (const name of ['critique.config.mjs', 'critique.json', 'scripts/critique.config.mjs', 'mnmx-harness.json']) {
     const path = join(directory, name);
@@ -33,6 +36,7 @@ function loadProjectSettings(configFile, directory) {
 export async function checkProject(command, project, dir, timeoutMs, env = {}) {
   const checkDir = join(dir, 'check');
   mkdirSync(checkDir);
+  checks.publish({directory:dir});
   try {
     await execute(command, {cwd: project, env, dir: checkDir, timeoutMs:remainingTime(timeoutMs)});
     return null;
@@ -75,7 +79,7 @@ export async function implement(settings, builder, project, review, turn, maxRep
     ? 'Apply only the accepted goal revision to the listed goal IDs. Verify the definition and its references now. Outcomes due in the future can remain pending.'
     : 'Work within the current goal definitions and acceptance criteria. Preserve them on this turn.';
   const findings = read(join(output.run, 'plan', 'request.json')).reviews.filter(r => action.goals.includes(r.goalId));
-  const command = settings.config.loopCheck && argv(settings.config.loopCheck, {node: process.execPath, workspace: project});
+  const command = settings.config.loopCheck && argv(settings.config.loopCheck, {node: process.execPath, workspace: project}, '"loopCheck" in the settings file');
   const instructions = 'Respect existing user edits, project conventions, and the scope of the action. Leave changes in the working tree without committing, staging, pushing or deploying. Run the relevant local verification described by the plan. Report exactly what you ran and its result. Set verified to false if verification failed or could not be performed.';
   if (changesSinceReview(project, history, files, review.explicitPaths).length) throw Error('Project files changed during critique. Start a fresh turn.');
 
@@ -86,6 +90,8 @@ export async function implement(settings, builder, project, review, turn, maxRep
   for (let repair = 0; ; repair++) {
     const dir = repair === 0 ? root : join(root, 'repair-' + repair);
     mkdirSync(dir);
+    // Claude Code refuses shell writes to the run folder of an initialized project, because it is inside .git.
+    const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'mnmx-scratch-')));
     const task = previousFailure
       ? 'Recover from the previous verification failure. Inspect the existing edits and failure evidence, fix the cause within the original action, and rerun verification.'
       : 'Implement the selected action in the current project.';
@@ -95,6 +101,7 @@ export async function implement(settings, builder, project, review, turn, maxRep
       ? 'Leave edits in the worktree. MNMX runs the registered verification commands. Leave all verifier launches to MNMX. Report implementation readiness in verified and explain any remaining issue in verification.'
       : instructions) + (hostCheck ? ' The coordinator offers this independent check: '+hostCheck+
         '. Set needsHostCheck only when that check is needed and cannot run here. In that case leave the patch intact, set verified to false and name the check in verification. Avoid repeating a known environment failure.' : '') + (review.desktop === false ? ' Desktop launches are disabled for this project.' : '') +
+      ' Put every scratch file in ' + scratch + ', using shell commands. This folder exists and is removed after your turn. Do not write scratch files directly in /tmp.' +
       ' ' + balanceInstruction + (context.direction ? ' ' + directionInstruction : '');
     const body = {kind: 'critique-implement', turn, attempt: repair + 1, workspace: project, revision: output.revision,
       action, findings, ...context, ...(review.item && {queueItem:review.item}), instruction, responsePath: join(dir, 'response.json'), ...(accepted && {goalDecision: decision}), ...(previousFailure && {previousFailure})};
@@ -106,15 +113,19 @@ export async function implement(settings, builder, project, review, turn, maxRep
     save(join(dir, 'response-schema.json'), schema);
     const prompt = instruction + '\nReturn JSON matching the schema and copy requestHash verbatim.\n' + JSON.stringify(request);
     let tokens = null;
+    try { await runAgent(builder, request, schema, prompt, {cwd: project, dir, timeoutMs: settings.timeoutMs,onUsage:value=>{tokens=value;},onRefused:tools=>refused.push(...tools)}); }
     // A failed session has used tokens too. The turn finds them through the critique run.
-    await runAgent(builder, request, schema, prompt, {cwd: project, dir, timeoutMs: settings.timeoutMs,onUsage:value=>{tokens=value;},onRefused:tools=>refused.push(...tools)})
-      .catch(error => { throw Object.assign(error,{critiqueRun:output.run}); });
+    catch (error) { throw Object.assign(error,{critiqueRun:output.run}); }
+    finally {
+      try { rmSync(scratch, {recursive: true, force: true}); }
+      catch { /* A file left in the system's temporary folder is no reason to stop the turn. */ }
+    }
     stages.push({stage:repair ? 'repair-'+repair : 'implementation',tokens});
     const response = read(body.responsePath);
     validate(schema, response);
     if (response.needsHostCheck) response.verified = false;
     const environment = verifierEnvironment(settings.config);
-    const receipt = {claims:findings.flatMap(r=>r.assessments ?? []),usage:usageSummary(stages),environment,independentTest:null};
+    const receipt = {claims:findings.flatMap(r=>r.assessments ?? []).map(claim=>({observed:'before the change',...claim})),usage:usageSummary(stages),environment,independentTest:null};
     if (command || review.verify) {
       const candidate = join(dir,'submitted');
       mkdirSync(candidate);
@@ -130,6 +141,7 @@ export async function implement(settings, builder, project, review, turn, maxRep
     const changed = changesSinceReview(project, history, files, review.explicitPaths);
     const result = {receipt,action, attempts: repair + 1, summary: response.summary, verification: response.verification, changed};
     if (review.verify && !checkFailure && changed.length) {
+      checks.publish({directory:dir});
       const evidence = await review.verify(dir);
       result.evidence = evidence;
       if (evidence.failure) checkFailure = {reason:evidence.failure, evidence};
@@ -149,12 +161,12 @@ export async function implement(settings, builder, project, review, turn, maxRep
 }
 
 export async function critiqueLoop(configFile, {turns, goal: first, project: projectOption, maxRepairs: repairOption, ...options} = {}) {
-  if (!Number.isSafeInteger(turns) || turns < 1) throw Error('--turns must be a positive integer');
-  const project = realpathSync(projectOption ?? process.cwd());
+  if (!Number.isSafeInteger(turns) || turns < 1) throw Error('--turns must be a positive integer, for example --turns 1');
+  const project = existing(projectOption ?? process.cwd(), 'project folder');
   if (!statSync(project).isDirectory()) throw Error('Expected a project directory');
   const initialized = join(project, 'mnmx', 'loop.json');
   if (existsSync(initialized)) {
-    if (configFile && realpathSync(resolve(configFile)) !== realpathSync(initialized)) {
+    if (configFile && existing(configFile, 'settings file') !== realpathSync(initialized)) {
       throw Error('This project uses a shared loop queue. Put reviewer, builder and check settings in mnmx/loop.json and rerun without a separate config.');
     }
     const {projectLoop} = await import('./project-loop.mjs');
@@ -166,9 +178,10 @@ export async function critiqueLoop(configFile, {turns, goal: first, project: pro
   const maxRepairs = repairOption ?? config.maxRepairs ?? 2;
   if (!Number.isSafeInteger(maxRepairs) || maxRepairs < 0) throw Error('maxRepairs must be a nonnegative integer');
   const builder = normalizeAgent(structuredClone(config.agents?.builder ?? {type: 'codex'}), 'builder');
-  if (config.loopCheck !== undefined) argv(config.loopCheck, {});
+  if (config.loopCheck !== undefined) argv(config.loopCheck, {}, '"loopCheck" in the settings file');
   const root = join(project, '.mnmx', 'loops');
   mkdirSync(root, {recursive: true});
+  ignoreFolder(root);
   const release = lock(root);
   try {
     const run = mkdtempSync(join(root, 'run-'));

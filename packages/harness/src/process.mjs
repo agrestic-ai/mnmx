@@ -5,8 +5,8 @@ import {hostname} from 'node:os';
 import {save} from './storage.mjs';
 import {abortRequested, activeInvocation} from './run-control.mjs';
 
-export function argv(template, values) {
-  if (!Array.isArray(template) || !template.length || template.some(x => typeof x !== 'string' || !x)) throw Error('Expected a nonempty command argv array');
+export function argv(template, values, name = 'A command') {
+  if (!Array.isArray(template) || !template.length || template.some(x => typeof x !== 'string' || !x)) throw Error(name + ' must be a list of words, for example ["npm", "test"]');
   return template.map(x => Object.entries(values).reduce((s, [k, v]) => s.replaceAll('{'+k+'}', v), x));
 }
 

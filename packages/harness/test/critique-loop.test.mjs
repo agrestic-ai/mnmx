@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {channel} from 'node:diagnostics_channel';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, delimiter} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {maintainProjectGoals} from '@mnmx/engine/stdlib';
+import {loopSummary, watchLoop} from '../src/loop-progress.mjs';
 import {read} from '../src/storage.mjs';
 
 const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
@@ -76,7 +78,7 @@ if (req.kind === 'critique-plan' && process.argv[2] === 'exec') {
   for (const action of [...result.plan,...(result.goalProposals ?? [])]) Object.assign(action,{contract:'counter',claim:'Value increments',evidenceIds:['source:value.txt']});
 }
 fs.writeFileSync(req.responsePath, JSON.stringify(result));`, {mode: 0o755});
-  const run = (args, mode = '') => spawnSync(process.execPath, [cli, 'loop', ...args], {cwd: project, encoding: 'utf8',
+  const run = (args, mode = '', node = []) => spawnSync(process.execPath, [...node, cli, 'loop', ...args], {cwd: project, encoding: 'utf8',
     env: {...process.env, PATH: bin + delimiter + process.env.PATH, LOOP_FIXTURE_MODE: mode}});
   return {project, run, executable};
 }
@@ -254,4 +256,185 @@ test('recheck records corrected verifier evidence even after the working project
   assert.equal(verdict.candidateDigest,original.turns[0].receipt.candidateDigest);
   assert.equal(read(join(original.run,'receipt.json')).latestVerification,'verified');
   assert.equal(readFileSync(join(project,'value.txt'),'utf8'),'99');
+});
+
+const terminal = ['--import', 'data:text/javascript,process.stderr.isTTY=true'];
+const goals = [{id: 'count', statement: 'Counts increase.', owner: 'role:maintainer', nextReview: {on: 'change'}, critique: 'Where does counting stop?'}];
+
+test('a terminal shows the steps of a turn and a summary, and other output stays the same', t => {
+  const {project, run, executable} = fixture(t);
+  mkdirSync(join(project, 'goals'));
+  writeFileSync(join(project, 'goals/goals.json'), JSON.stringify(goals));
+  const adapter = {type: 'command', command: [process.execPath, executable, '{request}']};
+  writeFileSync(join(project, 'critique.json'), JSON.stringify({version: 1, bundle: 'goals', agents: {reviewer: adapter, builder: adapter},
+    loopCheck: [process.execPath, '-e', "process.exit(require('node:fs').existsSync('receipt.txt') ? 0 : 3)"]}));
+  const watched = run(['--turns', '1', '--goal', 'count', '--budget', '1'], 'repair-check', terminal);
+  assert.equal(watched.status, 1, watched.stderr);
+  const report = JSON.parse(watched.stdout);
+  const steps = ['Started. A turn usually takes 2 to 20 minutes.', 'Reviewing the project for goal count', 'Planning the change for goal count',
+    'Making the change for goal count', 'Checking the result for goal count', 'Repairing the change (attempt 2) for goal count',
+    'Checking the result for goal count', 'Repairing the change (attempt 3) for goal count', 'Checking the result for goal count'];
+  const [progress, summary] = watched.stderr.split('\n\n');
+  assert.deepEqual(progress.split('\n').map(line => line.replace(/^ *\d+s  /, '')), steps);
+  assert.match(summary, /^Turn 1 \(blocked\): .*\n {2}Goal: count\n {2}Reason: Process failed: 3/);
+  assert.match(summary, /Changed: value\.txt\n {2}Your check: failed with exit code 3\n/);
+  assert(summary.includes('Full report: ' + join(report.run, 'result.json') + '\nNext: The unfinished edits are in your project folder.'));
+
+  writeFileSync(join(project, 'receipt.txt'), '');
+  const passed = run(['--turns', '1', '--goal', 'count'], '', terminal);
+  assert.match(passed.stderr, /Turn 1 \(implemented\): A change is ready[^]*Your check: passed\n[^]*Next: Read the change and commit it/);
+  assert.equal(run(['--turns', '1', '--goal', 'count']).stderr, '');
+
+  const json = spawnSync(process.execPath, [...terminal, cli, '--json', 'loop', '--turns', '1', '--goal', 'count'], {cwd: project, encoding: 'utf8'});
+  assert.equal(json.stderr, '');
+  assert(json.stdout.split('\n').some(line => line.includes('"type":"progress"')));
+});
+
+test('a long step prints a sign of life every minute', async t => {
+  t.mock.timers.enable({apis: ['setInterval', 'Date']});
+  const lines = [], tty = process.stderr.isTTY, listeners = process.listeners('exit');
+  process.stderr.isTTY = true;
+  t.after(() => {
+    process.stderr.isTTY = tty;
+    for (const listener of process.listeners('exit')) if (!listeners.includes(listener)) process.removeListener('exit', listener);
+  });
+  t.mock.method(process.stderr, 'write', text => { lines.push(text); return true; });
+  await watchLoop(async () => {
+    channel('mnmx.cli.progress').publish({stage: 'critique-plan', directory: tmpdir()});
+    for (let second = 0; second < 125; second++) t.mock.timers.tick(1000);
+    return {status: 'completed', turns: []};
+  });
+  t.mock.timers.tick(120000);
+  assert.deepEqual(lines.slice(1), ['     0s  Planning the change\n',
+    ' 1m 00s  Still working. Last step started: Planning the change\n', ' 2m 00s  Still working. Last step started: Planning the change\n']);
+});
+
+test('the summary of parallel workers names each branch, and a stopped queue says what to do', () => {
+  const turn = {turn: 1, item: {goal: 'visit'}, base: 'a'.repeat(40), branch: 'codex/mnmx-1', candidate: 'b'.repeat(40),
+    status: 'implemented', changed: ['index.html'], receipt: {independentTest: null}, goalProposals: [{action: 'Add criteria'}]};
+  const text = loopSummary({status: 'completed', workers: [{run: '/r', status: 'completed', turns: [turn]}, {status: 'empty'}]});
+  assert.match(text, /Your check: none is set\. Add "loopCheck" to mnmx\/loop\.json/);
+  assert.match(text, /See it: git diff aaaaaaaaaaaa\.\.\.codex\/mnmx-1\n {2}Also: the reviewer suggests a change to your goals/);
+  assert.match(text, /Next: To keep the change, run git merge codex\/mnmx-1\n\nNo turn ran \(empty\)/);
+  assert.match(loopSummary({status: 'blocked', turns: [{turn: 1, status: 'blocked', reason: 'Process failed: spawn codex ENOENT; evidence: /x'}]}),
+    /Next: Install codex or choose another agent/);
+  const stopped = {...turn, status: 'blocked', candidate: undefined, worktree: '/w', retained: {tracked: 1, untracked: 0}, reason: 'Edit refused'};
+  assert.doesNotMatch(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: []}]}), /unfinished edits/);
+  assert.match(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: undefined}]}), /Next: Any unfinished edits are in \/w\. Deal with the reason/);
+});
+
+test('the summary does not report a check that never ran', t => {
+  const {project, run, executable} = fixture(t);
+  mkdirSync(join(project, 'goals'));
+  writeFileSync(join(project, 'goals/goals.json'), JSON.stringify(goals));
+  const adapter = {type: 'command', command: [process.execPath, executable, '{request}']};
+  writeFileSync(join(project, 'critique.json'), JSON.stringify({version: 1, bundle: 'goals', agents: {reviewer: adapter, builder: adapter}, loopCheck: [process.execPath, '-e', '0']}));
+  const agent = readFileSync(executable, 'utf8');
+  writeFileSync(executable, agent + "\nif (req.kind === 'critique-implement') process.exit(7);");
+  const crashed = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
+  assert.match(crashed.stderr, /Turn 1 \(blocked\)[^]*Reason: Process failed: 7[^]*Changed: value\.txt\n {2}Your check: was not run\n/);
+  writeFileSync(executable, agent);
+  writeFileSync(join(project, 'value.txt'), '2');
+  const idle = run(['--turns', '1', '--goal', 'count', '--budget', '1'], '', terminal);
+  assert.match(idle.stderr, /Turn 1 \(no-action\)/);
+  assert.doesNotMatch(idle.stderr, /Your check/);
+});
+
+test('setup mistakes name the file and the setting without a stack trace', t => {
+  const {project, run} = fixture(t);
+  const config = join(project, 'mnmx-harness.json'), file = join(project, 'goals/goals.json');
+  const says = (args, pattern) => {
+    const result = run(args);
+    assert.equal(result.status, 2, result.stdout);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, pattern);
+    assert.doesNotMatch(result.stderr, /\n +at |ENOENT/);
+    return result.stderr;
+  };
+  writeFileSync(config, JSON.stringify({version: 1, source: '.', bundle: 'goals'}));
+  const missing = says(['--turns', '1'], /Cannot find .*goals\/goals\.json\. The "bundle" setting in .*mnmx-harness\.json names the folder/);
+  mkdirSync(join(project, 'goals'));
+  for (const [text, pattern] of [['', /goals\.json is empty\. The "bundle" setting/], ['[{]', /goals\.json is not valid JSON/],
+    ['{}', /must hold a list of goals/], ['[]', /has no goals/], ['[null]', /each goal in curly braces\. The "bundle" setting/], ['[{"id":"x"}]', /goal "x": a goal needs a statement/]]) {
+    writeFileSync(file, text);
+    says(['--turns', '1'], pattern);
+  }
+  writeFileSync(file, missing.trim().split('\n').at(-1));
+  assert.equal(run(['--turns', '1']).status, 0, 'the example goals file works');
+  says([], /for example --turns 1/);
+  says(['--turns', '1', 'other.json'], /Cannot find the settings file .*other\.json/);
+  says(['--turns', '1', '--project', 'nowhere'], /Cannot find the project folder .*nowhere/);
+  says(['doctor', 'other.json'], /Cannot find the settings file .*other\.json/);
+  says(['doctor', '--project', 'nowhere'], /Cannot find the project folder .*nowhere/);
+  writeFileSync(config, '{');
+  says(['--turns', '1'], /mnmx-harness\.json is not valid JSON/);
+  for (const bundle of [undefined, 3]) {
+    writeFileSync(config, JSON.stringify({version: 1, bundle}));
+    says(['--turns', '1'], /Add "bundle": "goals" to .*mnmx-harness\.json/);
+  }
+  writeFileSync(config, JSON.stringify({version: 1, bundle: 'goals', loopCheck: 'npm test'}));
+  says(['--turns', '1'], /"loopCheck" in the settings file must be a list of words, for example \["npm", "test"\]/);
+  says(['doctor'], /not in a Git repository\. Run git init and commit your files, or list the files under candidate\.include in .*mnmx-harness\.json/);
+  rmSync(file);
+  mkdirSync(file);
+  says(['--turns', '1'], /goals\.json is a folder, not a file\. The "bundle" setting/);
+  writeFileSync(join(project, 'critique.config.mjs'), 'export default {');
+  says(['--turns', '1'], /Cannot load .*critique\.config\.mjs \(Unexpected end of input\)\. To see where it fails, run node /);
+});
+
+test('doctor and loop doctor say which command fits an improvement loop', t => {
+  const {project} = fixture(t);
+  const says = (...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args], {cwd: project, encoding: 'utf8'});
+    assert.equal(result.status, 2);
+    assert.doesNotMatch(result.stderr, /\n +at /);
+    return result.stderr;
+  };
+  writeFileSync(join(project, 'mnmx-harness.json'), JSON.stringify({version: 1, source: '.', bundle: 'goals', agents: {reviewer: {type: 'claude'}}}));
+  assert.match(says('doctor', 'mnmx-harness.json'), /has no "checks" setting.*run npx --no-install mnmx-harness loop doctor mnmx-harness\.json\. To start a turn, run npx --no-install mnmx-harness loop --turns 1/);
+  mkdirSync(join(project, 'mnmx'));
+  writeFileSync(join(project, 'mnmx/loop.json'), JSON.stringify({version: 1, bundle: '.'}));
+  writeFileSync(join(project, 'mnmx/goals.json'), JSON.stringify(goals));
+  assert.match(says('doctor', 'mnmx/loop.json'), /To start a turn, run npx --no-install mnmx loop\./);
+  execFileSync('git', ['init', '-q'], {cwd: project});
+  assert.match(says('loop', 'doctor'), /Git tracks no files in .*For an ordinary turn, run npx --no-install mnmx loop in the project folder/);
+});
+
+test('findings from before the change are labelled, and the builder gets a scratch folder that is removed', t => {
+  const {project, run, executable} = fixture(t);
+  writeFileSync(executable, readFileSync(executable, 'utf8').replace('result.assessments=[]',
+    "result.assessments=[{claim:'Value is 2',status:'failed',basis:'It is lower.',evidence:[{artifactId:'source:value.txt',observation:'Lower'}]}]") + "\nif (req.kind === 'critique-implement') fs.writeFileSync(path.join(/Put every scratch file in (.+?), using/.exec(req.instruction)[1], 'old.mjs'), '');");
+  const report = JSON.parse(run(['--turns', '1']).stdout);
+  const [turn] = report.turns;
+  assert.equal(turn.status, 'implemented', turn.reason);
+  const [claim] = turn.receipt.claims;
+  assert.deepEqual([claim.claim, claim.status, claim.observed], ['Value is 2', 'failed', 'before the change']);
+  assert.equal(read(join(report.run, 'receipt.json')).turns[0].claims[0].observed, 'before the change');
+  const dir = join(turn.critique, 'implementation');
+  const [, scratch] = /Put every scratch file in (.+?), using/.exec(read(join(dir, 'request.json')).instruction);
+  assert(!existsSync(scratch), scratch);
+  assert.deepEqual(turn.changed, ['value.txt']);
+});
+
+test('generated folders ignore themselves unless the project tracks files in them', t => {
+  const {project, run} = fixture(t);
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], {cwd: project, encoding: 'utf8'});
+  git('init', '-q');
+  git('add', '-A');
+  git('commit', '-qm', 'base');
+  const revision = report => read(join(report.turns[0].critique, 'plan.json')).revision;
+  const first = JSON.parse(run(['--turns', '1']).stdout);
+  assert.equal(git('status', '--porcelain', '-uall'), ' M value.txt\n');
+  assert.deepEqual(first.turns[0].changed, ['value.txt']);
+  for (const name of ['loops', 'critiques']) assert.equal(readFileSync(join(project, '.mnmx', name, '.gitignore'), 'utf8'), '*\n');
+
+  // The same files give the same snapshot, with or without the ignore files. Earlier history is still read.
+  git('checkout', '-q', 'value.txt');
+  for (const name of ['loops', 'critiques']) rmSync(join(project, '.mnmx', name, '.gitignore'));
+  git('add', '.mnmx/critiques/project.json');
+  const second = JSON.parse(run(['--turns', '1']).stdout);
+  assert.equal(revision(second), revision(first));
+  assert.equal(read(join(second.turns[0].critique, 'index.json'))[0].lastReview.sequence, 1);
+  assert(!existsSync(join(project, '.mnmx/critiques/.gitignore')), 'the project tracks this folder');
+  assert(existsSync(join(project, '.mnmx/loops/.gitignore')));
 });

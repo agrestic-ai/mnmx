@@ -47,11 +47,23 @@ function inside(project: string, path: string) {
   return path;
 }
 
+function readControl(project: string, path: string, advice: string) {
+  let real, text;
+  try {
+    real = inside(project, realpathSync(path));
+    text = readFileSync(real, "utf8");
+  } catch (cause) {
+    const code = (cause as NodeJS.ErrnoException).code ?? "";
+    if (!["ENOENT", "ENOTDIR", "EISDIR"].includes(code)) throw cause;
+    throw Error((code === "EISDIR" ? path + " is a folder, not a file. " : "Cannot find " + path + ". ") + advice, {cause});
+  }
+  try { return {path:real, text, value:JSON.parse(text)}; }
+  catch (cause) { throw Error(path + " is not valid JSON (" + (cause as Error).message + "). " + advice, {cause}); }
+}
+
 export function readProjectConfig(directory: string) {
   const project = realpathSync(directory);
-  const configPath = inside(project, realpathSync(join(project, loopConfig)));
-  const configText = readFileSync(configPath, "utf8");
-  const config = JSON.parse(configText);
+  const {path:configPath, text:configText, value:config} = readControl(project, join(project, loopConfig), "It holds the loop settings. If you have none, run mnmx init --goals in the project folder.");
   if (config?.version !== 1 || typeof config.bundle !== "string" || !config.bundle) throw Error("Expected version 1 and a goal bundle in mnmx/loop.json");
   if (config.parent !== undefined && (typeof config.parent !== "string" || !config.parent.trim() || isAbsolute(config.parent))) {
     throw Error("Project parent must be a relative path to an initialized ancestor project");
@@ -70,10 +82,11 @@ export function readProjectConfig(directory: string) {
 export function readProjectDefinition(source: string | ReturnType<typeof readProjectConfig>) {
   const definition = typeof source === 'string' ? readProjectConfig(source) : source;
   const {project, config, configPath} = definition;
-  const goalsPath = inside(project, realpathSync(resolve(dirname(configPath), config.bundle, "goals.json")));
-  const goalsText = readFileSync(goalsPath, "utf8");
-  const specs: GoalSpec[] = JSON.parse(goalsText);
-  if (!Array.isArray(specs) || !specs.length) throw Error("Expected a nonempty goals.json array");
+  const file = resolve(dirname(configPath), config.bundle, "goals.json");
+  const advice = 'The "bundle" setting in ' + configPath + " names the folder that holds goals.json. A short goals.json that works:\n" + JSON.stringify([starter[0]]);
+  const {path:goalsPath, text:goalsText, value} = readControl(project, file, advice);
+  if (!Array.isArray(value) || !value.length || value.some(spec => !spec || typeof spec !== "object")) throw Error(file + " must hold a list with at least one goal. " + advice);
+  const specs: GoalSpec[] = value;
   const goals = specs.map(spec => goal({...spec, critique:spec.critique ?? "What evidence verifies this goal, and what material gap remains?"}));
   if (goals.some(g => g.id === queueGoal)) throw Error("project.queue is reserved for loop ownership");
   return {...definition, goals, goalsPath, goalsText};

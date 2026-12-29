@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
 import {constants,cpSync,readFileSync,writeFileSync,readdirSync,mkdirSync,existsSync,renameSync,rmSync,lstatSync,linkSync,unlinkSync,chmodSync} from 'node:fs';
 import {join,relative,dirname,basename} from 'node:path';
 import {hostname} from 'node:os';
@@ -36,6 +37,12 @@ export function manifest(root){
 export function verify(root,expected){if(JSON.stringify(manifest(root))!==JSON.stringify(expected))throw Error('Frozen files changed: '+root);}
 export function seal(dir){const files=manifest(dir);save(join(dir,'seal.json'),files,dirname(dir));return files;}
 export function verifySeal(dir){const expected=read(join(dir,'seal.json'));const actual=manifest(dir);delete actual['seal.json'];if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Sealed stage changed: '+dir);}
+// Keep a generated folder out of Git status. A project that already tracks files in it keeps its own rules.
+export function ignoreFolder(dir){
+ const file=join(dir,'.gitignore');
+ if(existsSync(file)||spawnSync('git',['-C',dir,'ls-files','--cached','-z','--','.'],{maxBuffer:1<<30}).stdout?.length)return;
+ try{writeFileSync(file,'*\n',{flag:'wx'});}catch(error){if(error.code!=='EEXIST')throw error;}
+}
 export function alive(pid){try{process.kill(pid,0);return true;}catch(e){return e.code==='EPERM';}}
 export function lock(root){
  const dir=join(root,'.lock');
