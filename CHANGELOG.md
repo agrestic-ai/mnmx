@@ -1,17 +1,35 @@
 # Changelog
 
-## Unreleased
+## v0.2.1
 
-Changes after engine 0.2.0 and harness 0.6.0. The versions stay the same until the next release.
+Engine 0.2.1 and harness 0.6.1.
 
-- When the builder did not confirm the change, or nothing changed, `loop doctor` gives the linked retry. When the project's own check failed, a recheck helps only if the cause was outside the candidate. If the check also fails on the unchanged project, correct the profile and link a retry.
-- An interrupted check counts as no result, whether it is the project check on the unchanged project, the project check on the candidate, or the plan's check. The run ends blocked and says so. It starts no repair, replaces no candidate and starts no acceptance review. `loop doctor` offers the recheck with the linked retry beside it, and the recheck finishes the run.
-- A loop turn that changes more than a megabyte of file paths no longer ends blocked with `E2BIG`. The loop passes paths to Git on standard input.
-- Only the harness's own error at the start of a check's output means timeout or interruption. An interrupted plan check on the unchanged project is run again.
-- A check on the unchanged project that was interrupted, or that the run's time limit stopped, is no result and is not saved, so `loop doctor` no longer sends the person to correct the profile. This includes a run saved by v0.2.0 whose check the run's own time limit stopped. A recheck with other `--env` or `--scratch-env` settings clears the saved result for the unchanged project. When `candidate.patch` is missing, doctor compares the file lists. While another process owns the run, doctor says to wait and lists no alternatives.
-- The starter's commit test no longer takes tools from any `node_modules/.bin` on `PATH` or packages from `NODE_PATH`. It stops when any parent of the temporary folder has a `node_modules` folder. It keeps the Node that runs mnmx when `npx -p node@24` put one in a folder it drops, but never a Node from the project's own folders. When npm cannot start, or `npm ci` or `npm test` fails after folders were dropped, it prints why and names them. The verdict does not change.
-- The loop's guard also stops when a relative `GIT_DIR` with an absolute `GIT_WORK_TREE` redirects Git, and cleans up its branch and worktree. It ignores `GIT_GLOB_PATHSPECS`, `GIT_NOGLOB_PATHSPECS` and `GIT_ICASE_PATHSPECS` from a hook.
-- The README says a Git hook runs at the top of the checkout, so MNMX must be installed there.
+### Commit tests in the starter
+
+`mnmx check demo` and `mnmx submit demo` run a commit's own `npm test`. These cases gave a wrong or unclear result:
+
+- A bad commit could pass with a tool or package that it does not have, from another project's `node_modules/.bin` on `PATH`, from `NODE_PATH`, or from a `node_modules` folder above the temporary folder. The first two are now left out of the test. The third stops the check, and the message names the folder.
+- When a test fails after tool folders were left out, the message names them. If the test needs one of those tools, add it to the project's `devDependencies`.
+- When npm cannot start, or a test reaches the five-minute limit, the message says so.
+
+If you choose Node with `npx -p node@24`, the commit is still tested with that Node.
+
+### Interrupted checks in supervised loops
+
+- If you interrupt a check, the run ends `blocked` and keeps the change as it was. It starts no repair and no review. An interrupted plan check used to count as a result, and could even be recorded as `confirmed`.
+- A check on the unchanged project that ran out of the run's time is no longer saved as a failure of your profile.
+- `loop doctor --check` reports a check that did not finish as not ready.
+
+### Advice from `loop doctor`
+
+- It suggests a recheck only when a recheck can finish the run. Otherwise it gives the command for a linked retry.
+- While another process works on the run, it says to wait and suggests nothing else.
+- A recheck with other `--env` or `--scratch-env` settings no longer repeats a result from the old settings.
+
+### Parallel loops
+
+- A turn that changes more than a megabyte of file paths no longer ends `blocked` with `E2BIG`.
+- A loop started from a Git hook also stops when a relative `GIT_DIR` with an absolute `GIT_WORK_TREE` redirects Git, and ignores the hook's pathspec settings.
 
 ## v0.2.0
 
