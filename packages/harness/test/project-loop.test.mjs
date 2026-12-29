@@ -712,3 +712,147 @@ execFileSync(process.execPath,[${JSON.stringify(adapter)},...process.argv.slice(
     return true;
   });
 });
+
+// A Git hook hands its programs the user's own index. These tests run the loop from real hooks.
+function hookWork(t,kind) {
+  const f=fixture(t);
+  const {root,project}=f;
+  const probe=join(root,'probe.mjs');
+  writeFileSync(probe,`
+import {writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const request=JSON.parse((await import('node:fs')).readFileSync(process.argv[2],'utf8'));
+writeFileSync(join(process.argv[3],'index-seen-'+request.kind),process.env.GIT_INDEX_FILE ?? 'none');
+await import('./worker.mjs');
+`);
+  const prepare=(dir,link=true)=>{
+    if(link){
+      mkdirSync(join(dir,'node_modules/@mnmx'),{recursive:true});
+      symlinkSync(fileURLToPath(new URL('../',import.meta.url)),join(dir,'node_modules/@mnmx/harness'),'dir');
+    }
+    const config=join(dir,'mnmx/loop.json');
+    const agent={type:'command',command:[process.execPath,probe,'{request}',root]};
+    writeFileSync(config,JSON.stringify({...read(config),agents:{builder:agent,reviewer:agent},maxRepairs:0}));
+  };
+  const sh=(dir,...args)=>execFileSync('git',['-C',dir,'-c','user.name=user','-c','user.email=user@example.invalid',...args],{encoding:'utf8'}).trim();
+  let work=project;
+  if(kind==='main'){
+    writeFileSync(join(project,'user.txt'),'base');
+    writeFileSync(join(project,'trigger.txt'),'base');
+    sh(project,'add','user.txt','trigger.txt');sh(project,'commit','-qm','files');
+  } else if(kind==='linked'){
+    writeFileSync(join(project,'user.txt'),'base');
+    writeFileSync(join(project,'trigger.txt'),'base');
+    sh(project,'add','user.txt','trigger.txt');sh(project,'commit','-qm','files');
+    work=join(root,'linked');
+    sh(project,'worktree','add','-q','--detach',work);
+    execFileSync(process.execPath,[cli,'init'],{cwd:work});
+    prepare(work);
+  } else {
+    const lib=join(root,'lib');
+    mkdirSync(lib);sh(lib,'init','-q');
+    writeFileSync(join(lib,'README.md'),'Project promise');
+    writeFileSync(join(lib,'user.txt'),'base');
+    writeFileSync(join(lib,'trigger.txt'),'base');
+    sh(lib,'add','--all');sh(lib,'commit','-qm','lib');
+    sh(project,'-c','protocol.file.allow=always','submodule','add','-q',lib,'lib');
+    work=join(project,'lib');
+    execFileSync(process.execPath,[cli,'init'],{cwd:work});
+    prepare(work);
+  }
+  if(kind==='main')prepare(project,false);
+  const git=(...args)=>sh(work,...args);
+  const hooks=join(execFileSync('git',['-C',work,'rev-parse','--path-format=absolute','--git-path','hooks'],{encoding:'utf8'}).trim());
+  mkdirSync(hooks,{recursive:true});
+  // The guard file makes the hook run the loop once; the loop's own commits fire the hook again.
+  const install=(name,runner)=>{
+    const command=runner==='harness' ? [process.execPath,harness,'loop','--turns','1'] : [process.execPath,cli,'loop'];
+    writeFileSync(join(hooks,name),`#!/bin/sh\n[ -e "${root}/hook-ran" ] && exit 0\ntouch "${root}/hook-ran"\n${command.map(c=>`"${c}"`).join(' ')} > "${root}/loop.out" 2> "${root}/loop.err"\n`,{mode:0o755});
+  };
+  const loop=()=>({out:existsSync(join(root,'loop.out')) ? readFileSync(join(root,'loop.out'),'utf8') : '',err:existsSync(join(root,'loop.err')) ? readFileSync(join(root,'loop.err'),'utf8') : ''});
+  return {...f,work,git,install,loop};
+}
+
+for(const [kind,runner] of [['linked','mnmx'],['submodule','mnmx'],['linked','harness']]){
+  test(`a loop started by a post-commit hook in a ${kind} leaves your staged file and next commit alone (${runner})`,async t=>{
+    const {work,git,install,loop}=hookWork(t,kind);
+    install('post-commit',runner);
+    writeFileSync(join(work,'user.txt'),'staged');git('add','user.txt');
+    writeFileSync(join(work,'user.txt'),'working');
+    writeFileSync(join(work,'trigger.txt'),'changed');
+    git('commit','-qm','trigger','--','trigger.txt');
+    const result=loop();
+    assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
+    assert.equal(git('show',':user.txt'),'staged');
+    assert.equal(readFileSync(join(work,'user.txt'),'utf8'),'working');
+    assert.match(git('status','--porcelain','--','user.txt','trigger.txt'),/^MM user\.txt$/);
+    git('commit','-qm','next');
+    assert.equal(git('show','--name-only','--format=','HEAD'),'user.txt');
+    assert.equal(git('show','HEAD:user.txt'),'staged');
+  });
+}
+
+test('a loop started by a pre-commit hook in a linked worktree leaves the commit being made as the user made it',async t=>{
+  const {work,git,install,loop}=hookWork(t,'linked');
+  install('pre-commit','mnmx');
+  writeFileSync(join(work,'user.txt'),'edited');
+  git('commit','-qam','user edit');
+  const result=loop();
+  assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
+  assert.equal(git('show','--name-only','--format=','HEAD'),'user.txt');
+  assert.equal(git('show','HEAD:user.txt'),'edited');
+});
+
+test('a loop started by a post-commit hook in a main checkout completes',async t=>{
+  const {work,git,install,loop}=hookWork(t,'main');
+  install('post-commit','mnmx');
+  writeFileSync(join(work,'trigger.txt'),'changed');
+  git('commit','-qam','trigger');
+  const result=loop();
+  assert.equal(JSON.parse(result.out).turns[0].status,'implemented',result.err);
+});
+
+test('the agent does not see the index of the caller',async t=>{
+  const {root,project,invoke}=hookWork(t,'main');
+  const env={...process.env,GIT_INDEX_FILE:'.git/index'};
+  const {stdout}=await run(process.execPath,[cli,'loop'],{cwd:project,env});
+  assert.equal(JSON.parse(stdout).turns[0].status,'implemented');
+  const seen=['critique-review','critique-plan','critique-implement'].map(kind=>readFileSync(join(root,'index-seen-'+kind),'utf8'));
+  assert.deepEqual(seen,['none','none','none']);
+  assert.ok(invoke);
+});
+
+test('the loop commits as mnmx at the present time even when the caller sets another author',async t=>{
+  const {project,git}=hookWork(t,'main');
+  const before=Math.floor(Date.now()/1000);
+  const env={...process.env,GIT_AUTHOR_NAME:'hook',GIT_AUTHOR_EMAIL:'hook@example.invalid',GIT_AUTHOR_DATE:'2001-01-01T00:00:00Z',
+    GIT_COMMITTER_NAME:'hook',GIT_COMMITTER_EMAIL:'hook@example.invalid',GIT_COMMITTER_DATE:'2001-01-01T00:00:00Z'};
+  const {stdout}=await run(process.execPath,[cli,'loop'],{cwd:project,env});
+  const turn=JSON.parse(stdout).turns[0];
+  const lines=git('log','--format=%an|%ae|%cn|%ce|%at',turn.base+'..'+turn.branch).split('\n');
+  assert.ok(lines.length>0);
+  for(const line of lines){
+    const [an,ae,cn,ce,at]=line.split('|');
+    assert.deepEqual([an,ae,cn,ce],['mnmx','loop@mnmx.invalid','mnmx','loop@mnmx.invalid']);
+    assert.ok(Number(at)>=before-5);
+  }
+});
+
+test('projectLoopStatus and projectLoop drop the index of the caller from the process',async t=>{
+  const {project}=hookWork(t,'main');
+  const {projectLoopStatus}=await import('../src/project-loop.mjs');
+  const saved=process.env.GIT_INDEX_FILE;
+  t.after(()=>{if(saved===undefined)delete process.env.GIT_INDEX_FILE;else process.env.GIT_INDEX_FILE=saved;});
+  process.env.GIT_INDEX_FILE='.git/index';
+  await projectLoopStatus(project);
+  assert.equal(process.env.GIT_INDEX_FILE,undefined);
+});
+
+test('a hook that prints more than one megabyte does not turn a finished loop into a blocked one',async t=>{
+  const {work,git}=hookWork(t,'main');
+  // The loop's own commits run this hook; its output is longer than the default buffer of a child process.
+  writeFileSync(join(work,'.git/hooks/pre-commit'),'#!/bin/sh\nhead -c 1500000 /dev/zero | tr "\\0" x\n',{mode:0o755});
+  const {stdout}=await run(process.execPath,[cli,'loop'],{cwd:work});
+  assert.equal(JSON.parse(stdout).turns[0].status,'implemented');
+  assert.ok(git('rev-parse','HEAD'));
+});

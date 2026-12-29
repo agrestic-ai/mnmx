@@ -14,9 +14,12 @@ export function repositoryEnv(dir?: string): NodeJS.ProcessEnv {
   return env;
 }
 
-/** A hook in a linked worktree sets GIT_DIR without GIT_WORK_TREE, which makes Git treat the current folder as the project top.
+/** Make the process safe to run from a Git hook. A hook hands its programs GIT_INDEX_FILE, the user's staging area, which MNMX never needs;
+ * it is removed first so Git calls, agents and checks cannot touch it.
+ * A hook in a linked worktree also sets GIT_DIR without GIT_WORK_TREE, which makes Git treat the current folder as the project top.
  * When looking from the current folder finds the same repository, GIT_DIR tells nothing new, so drop it. A submodule or no repository leaves it. */
-export function dropRedundantGitDir(): void {
+export function repairHookGitEnv(): void {
+  delete process.env.GIT_INDEX_FILE;
   if (process.env.GIT_DIR === undefined || process.env.GIT_WORK_TREE !== undefined) return;
   const find = (env: NodeJS.ProcessEnv) => {
     try { return realpathSync(execFileSync("git", ["rev-parse", "--absolute-git-dir"], { env, stdio: ["ignore", "pipe", "ignore"] }).toString().trim()); } catch { return null; }

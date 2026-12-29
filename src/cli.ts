@@ -15,7 +15,7 @@ import {firstCommit,localPilot,pilotCommand} from './pilot.ts';
 import {align} from './align.ts';
 import {setup} from './setup.ts';
 import {reading} from './reading.ts';
-import {dropRedundantGitDir} from './store/gitenv.ts';
+import {repairHookGitEnv} from './store/gitenv.ts';
 import {projectCommand, rootScaffold, pilotGuidance} from './project-command.ts';
 
 export interface CliAdapter {
@@ -201,7 +201,7 @@ export async function main(args: string[]): Promise<number> {
 }
 
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
-  dropRedundantGitDir();
+  repairHookGitEnv();
   main(process.argv.slice(2)).then(code=>{process.exitCode=code;}).catch((error: unknown)=>{
     process.stderr.write(JSON.stringify({error:error instanceof Error?error.message:String(error)})+'\n');process.exitCode=2;
   });

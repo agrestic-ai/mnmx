@@ -11,6 +11,8 @@ import {composeProjectGoals} from "./project-hierarchy.ts";
 
 export {composeProjectGoals, type ProjectGoalLayer, type ProjectLineageEntry} from "./project-hierarchy.ts";
 
+export {repairHookGitEnv} from "./store/gitenv.ts";
+
 export const loopConfig = "mnmx/loop.json";
 export const queueGoal = "project.queue";
 

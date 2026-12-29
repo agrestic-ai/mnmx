@@ -17,6 +17,7 @@ Engine 0.2.0 and harness 0.6.0.
 ### Parallel loops
 
 - `mnmx loop --status` includes advice on work that failed before. With several items available, a loop prefers others while a repeated failure cools down.
+- A loop started from a Git hook no longer touches your staging area or the commit you are making.
 
 ### Supervised loops
 

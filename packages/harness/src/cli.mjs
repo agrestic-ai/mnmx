@@ -9,6 +9,7 @@ import {attachDiagnostics, withDiagnostics} from './diagnostics.mjs';
 import {read, save} from './storage.mjs';
 import {reviseScope} from './scope.mjs';
 import {resolve, join} from 'node:path';
+import {repairHookGitEnv} from '@mnmx/engine/project';
 
 async function execute([command, ...args]) {
   let result;
@@ -117,6 +118,7 @@ async function execute([command, ...args]) {
 }
 
 try {
+  repairHookGitEnv();
   const args = process.argv.slice(2);
   if (args[0] === '--json') {
     const {runJson} = await import('@mnmx/engine/cli-json');

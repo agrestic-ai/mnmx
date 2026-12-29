@@ -1182,14 +1182,32 @@ test('a plan check refuses only reserved or lone unknown placeholders',async t=>
   assert.equal((await respond(next,planWith(['{node}','-e','"${F}" s{2}ing const {argv}=process']))).stage,'implementation');
 });
 
-test('a plan check that hangs only on the unchanged project is still judged',async t=>{
-  const {config} = fixture(t,{maxRepairs:0,timeoutMs:6000,limits:{clock:'first-answer',elapsedMs:6000}});
+test('a plan check that hangs only on the unchanged project is judged but not confirmed',async t=>{
   const hang = nodeCheck("if(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);setTimeout(()=>{},30000)");
-  const result = await build2(config,planWith(hang));
-  const [row] = state(result.run).planChecks;
-  assert.equal(row.status,'confirmed');
-  assert.equal(row.before.passed,false);
-  assert.equal(row.before.stoppedByTimeLimit,true);
+  for (const expectBefore of ['fail','pass']) {
+    const {config} = fixture(t,{maxRepairs:0,timeoutMs:6000,limits:{clock:'first-answer',elapsedMs:6000}});
+    const body = {...plan,plan:[{...plan.plan[0],check:{command:hang,expectBefore}}]};
+    const result = await build2(config,body);
+    assert.equal(result.status,'implemented',expectBefore);
+    const [row] = state(result.run).planChecks;
+    assert.equal(row.status,'not-distinguishing',expectBefore);
+    assert.equal(row.before.passed,false);
+    assert.equal(row.before.stoppedByTimeLimit,true);
+    assert.ok(result.report.unresolved.some(u => /was stopped by the time limit on the unchanged project, so it is not known whether it passes there/.test(u)),expectBefore);
+  }
+});
+
+test('a plan check that the command limit stops on the unchanged project is not confirmed',async t=>{
+  const slow = nodeCheck("if(require('fs').readFileSync('src/app.mjs','utf8').includes('gaps:4'))process.exit(0);setTimeout(()=>{},30000)");
+  for (const expectBefore of ['fail','pass']) {
+    const {config} = fixture(t,{maxRepairs:0,timeoutMs:2000,limits:{clock:'first-answer',elapsedMs:60000}});
+    const result = await build2(config,{...plan,plan:[{...plan.plan[0],check:{command:slow,expectBefore}}]});
+    assert.equal(result.status,'implemented',expectBefore);
+    const [row] = state(result.run).planChecks;
+    assert.equal(row.status,'not-distinguishing',expectBefore);
+    assert.equal(row.before.stoppedByTimeLimit,true);
+    assert.ok(result.report.unresolved.some(u => /was stopped by the time limit on the unchanged project/.test(u)),expectBefore);
+  }
 });
 
 test('a plan check with ordinary braces runs as written',async t=>{
@@ -1199,4 +1217,78 @@ test('a plan check with ordinary braces runs as written',async t=>{
     assert.equal(result.status,'implemented');
     assert.equal(state(result.run).planChecks[0].status,'confirmed',command.join(' '));
   }
+});
+
+test('doctor offers a recheck first after a cut-off plan check and the linked retry as the alternative',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,limits:{clock:'first-answer',elapsedMs:8000}});
+  const blocked = await build2(config,planWith(nodeCheck('setTimeout(()=>{},30000)')));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.deepEqual(doctor.args,['recheck',blocked.run]);
+  assert.ok(doctor.alternatives.some(a => a.args.includes('--retry')));
+  assert.doesNotMatch(doctor.action,/ends the same way/);
+});
+
+test('doctor keeps the linked retry first after a failed plan check and names --env in the recheck alternative',async t=>{
+  const {config} = fixture(t,{maxRepairs:0});
+  const blocked = await build2(config,planWith(nodeCheck('process.exit(1)')));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.ok(doctor.args.includes('--retry'));
+  const [alternative] = doctor.alternatives;
+  assert.deepEqual(alternative.args.slice(0,3),['recheck',blocked.run,'--env']);
+  assert.match(alternative.args[3],/^<.+>$/);
+});
+
+test('a recheck whose main checks fail drops the old plan check and doctor does not blame it',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:nodeCheck("process.exit(process.env.FAIL === '1' ? 1 : 0)")});
+  const blocked = await build2(config,planWith(nodeCheck('process.exit(1)')));
+  assert.equal(state(blocked.run).planChecks[0].status,'failed');
+  const rechecked = await recheckSupervised(blocked.run,{FAIL:'1'});
+  assert.equal(rechecked.status,'blocked');
+  assert.deepEqual(state(blocked.run).planChecks,[]);
+  assert.equal(rechecked.report.planChecks,undefined);
+  assert.ok(!rechecked.report.unresolved.some(u => /plan check/.test(u)));
+  const doctor = await supervisedCommand(['doctor','--run',blocked.run]);
+  assert.doesNotMatch(doctor.action,/plan check/);
+});
+
+function trackedProfile(t) {
+  const {config,project} = fixture(t);
+  const spec = JSON.parse(readFileSync(config));
+  delete spec.candidate;
+  spec.replayCases = [];
+  writeFileSync(join(project,'review.json'),JSON.stringify(spec));
+  return {project,start:() => startSupervised(join(project,'review.json'),{project})};
+}
+
+function withEnv(t,values) {
+  const saved = Object.fromEntries(Object.keys(values).map(k => [k,process.env[k]]));
+  Object.assign(process.env,values);
+  t.after(() => { for (const [k,v] of Object.entries(saved)) v === undefined ? delete process.env[k] : process.env[k] = v; });
+}
+
+test('a project whose tracked file list is longer than one megabyte is read',async t=>{
+  const {project,start} = trackedProfile(t);
+  execFileSync('git',['init','--quiet'],{cwd:project});
+  mkdirSync(join(project,'long'));
+  for (let i = 0; i < 6000; i++) writeFileSync(join(project,'long','n'.repeat(200)+i),'');
+  execFileSync('git',['add','src','long'],{cwd:project});
+  assert.ok(execFileSync('git',['ls-files','-z'],{cwd:project,encoding:'utf8',maxBuffer:1 << 30}).length > 1024 * 1024);
+  const stage = await start();
+  assert.ok(Object.keys(JSON.parse(readFileSync(stage.manifest)).files).length > 6000);
+});
+
+test('outside Git the profile is told to declare its files',async t=>{
+  const {project,start} = trackedProfile(t);
+  withEnv(t,{GIT_CEILING_DIRECTORIES:join(project,'..')});
+  await assert.rejects(start(),/Declare candidate\.include/);
+});
+
+test('a Git failure other than a missing repository is passed on',async t=>{
+  const {project,start} = trackedProfile(t);
+  execFileSync('git',['init','--quiet'],{cwd:project});
+  const bin = mkdtempSync(join(tmpdir(),'mnmx-git-stub-'));
+  t.after(()=>rmSync(bin,{recursive:true,force:true}));
+  writeFileSync(join(bin,'git'),'#!/bin/sh\necho "fatal: index file corrupt" >&2\nexit 128\n',{mode:0o755});
+  withEnv(t,{PATH:bin+':'+process.env.PATH});
+  await assert.rejects(start(),error => /index file corrupt/.test(error.message) && !/Declare candidate\.include/.test(error.message));
 });

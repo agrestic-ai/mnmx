@@ -9,7 +9,7 @@ import {readFileSync, readdirSync, writeFileSync, existsSync, lstatSync, mkdirSy
 import {basename, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {projectQueue, projectSettings, queueGoal} from '@mnmx/engine/project';
+import {projectQueue, projectSettings, queueGoal, repairHookGitEnv} from '@mnmx/engine/project';
 import {normalizeAgent} from './contracts.mjs';
 import {balanceInstruction, critiqueSettings, runCritique} from './critique.mjs';
 import {runAgent} from './agents.mjs';
@@ -19,11 +19,15 @@ import {argv} from './process.mjs';
 import {alive, hash, read, save} from './storage.mjs';
 
 function git(directory, ...args) {
-  return execFileSync('git', ['-C', directory, ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe']}).trim();
+  return execFileSync('git', ['-C', directory, ...args], {encoding:'utf8', stdio:['ignore','pipe','pipe'], maxBuffer:1 << 30}).trim();
 }
 
+// The loop's commits carry one identity and the present time, whatever a hook sets.
 function commit(work, message) {
-  git(work, '-c','user.name=mnmx', '-c','user.email=loop@mnmx.invalid', 'commit','-qm',message);
+  const env = {...process.env, GIT_AUTHOR_NAME:'mnmx', GIT_COMMITTER_NAME:'mnmx', GIT_AUTHOR_EMAIL:'loop@mnmx.invalid', GIT_COMMITTER_EMAIL:'loop@mnmx.invalid'};
+  delete env.GIT_AUTHOR_DATE;
+  delete env.GIT_COMMITTER_DATE;
+  execFileSync('git', ['-C',work,'-c','user.name=mnmx','-c','user.email=loop@mnmx.invalid','commit','-qm',message], {env, encoding:'utf8', stdio:['ignore','pipe','pipe'], maxBuffer:1 << 30});
   return git(work, 'rev-parse', 'HEAD');
 }
 
@@ -178,6 +182,7 @@ async function pendingItems(queue,root) {
 }
 
 export function projectLoop(directory, options = {}) {
+  repairHookGitEnv();
   return paced(projectSettings(directory).config.limits,() => runProjectLoop(directory,options));
 }
 
@@ -452,6 +457,7 @@ export async function projectLoops(project, {workers=1, ...options} = {}) {
 }
 
 export async function projectLoopStatus(project) {
+  repairHookGitEnv();
   const coordinator = projectQueue(project);
   const root = join(coordinator.state,'loops');
   const view = await coordinator.engine.read(queueGoal);

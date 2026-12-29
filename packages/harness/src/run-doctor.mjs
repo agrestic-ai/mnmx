@@ -56,8 +56,14 @@ function supervised(run, s, receipt) {
   if (s.status === 'blocked') {
     const rejected = s.acceptance?.ran && s.acceptance.accepted === false;
     const retry = ['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run];
-    if (!rejected && s.planChecks?.some(c => ['failed','cut-off'].includes(c.status))) return {...result,owner:'scheduler',action:'The plan check '+(s.planChecks.some(c => c.status === 'failed') ? 'failed on the candidate' : 'was stopped by the time limit')+'; a recheck ends the same way unless the settings change. Link a retry within the original limits, or recheck with different --env or --scratch-env settings.',
-      args:retry,alternatives:[{action:'Recheck with changed settings.',args:['recheck',run]}]};
+    if (!rejected && s.verification?.passed && s.planChecks?.some(c => ['failed','cut-off'].includes(c.status))) {
+      const failed = s.planChecks.some(c => c.status === 'failed');
+      const linked = {action:'Link a retry within the original limits.',args:retry};
+      const recheck = ['recheck',run];
+      if (!failed) return {...result,owner:'scheduler',action:'The plan check was stopped by the time limit. A recheck gets the full time again and often finishes.',args:recheck,alternatives:[linked]};
+      return {...result,owner:'scheduler',action:'The plan check failed on the candidate. Link a retry within the original limits, or recheck with different settings.',
+        args:retry,alternatives:[{action:'Recheck with changed settings.',args:['recheck',run,'--env','<env-file>']}]};
+    }
     if (s.candidateDigest && s.verification?.results?.length && !rejected) return {...result,owner:'project verifier',action:'Inspect the failed checks before rechecking the sealed candidate.',args:['recheck',run]};
     if (rejected) return {...result,owner:'scheduler',findings:s.acceptance.findings.map(f => f.problem),action:'The acceptance review rejected the candidate; recheck would repeat only the checks. Read the findings and link a retry within the original limits.',
       args:['loop','start',s.path,'--supervised','--project',s.project,...(s.goals?.[0] ? ['--goal',s.goals[0].id] : []),'--retry',run]};

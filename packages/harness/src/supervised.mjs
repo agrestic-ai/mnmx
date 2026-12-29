@@ -49,8 +49,12 @@ function checkedConfig(path, settings, project) {
   if (!candidate) {
     let tracked;
     try {
-      tracked = execFileSync('git',['ls-files','--cached','-z','--','.'],{cwd:project,encoding:'utf8',stdio:['ignore','pipe','pipe']}).split('\0').filter(Boolean);
-    } catch {throw Error('Declare candidate.include for a source-only review outside Git');}
+      tracked = execFileSync('git',['ls-files','--cached','-z','--','.'],{cwd:project,encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:1 << 30}).split('\0').filter(Boolean);
+    } catch (error) {
+      const said = String(error.stderr ?? '').trim();
+      if (!/not a git repository/i.test(said)) throw Error('Git could not list the tracked files: '+(said || error.message));
+      throw Error('Declare candidate.include for a source-only review outside Git');
+    }
     if (!tracked.length) throw Error('No tracked source files. Declare candidate.include in this profile.');
     candidate = {include:tracked,exclude:raw.scope.exclude};
     trackedOnly = true;
@@ -163,8 +167,9 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
     const limited = limit - Date.now() <= config.commandTimeoutMs;
     const result = await verifyCopy(config,from,s.run,'loop',limit);
     const error = result.results[0].error ?? '';
-    const cutOff = !result.passed && (error === 'Elapsed time limit reached' || limited && /^Process failed: timeout;/m.test(error));
-    return {passed:result.passed,exit:result.passed ? 0 : cutOff ? 'cut off' : /Process failed: ([^;\n]+)/.exec(error)?.[1] ?? 'unknown',directory:result.results[0].directory,...cutOff && {cutOff}};
+    const timedOut = !result.passed && /^Process failed: timeout;/m.test(error);
+    const cutOff = !result.passed && (error === 'Elapsed time limit reached' || limited && timedOut);
+    return {passed:result.passed,exit:result.passed ? 0 : cutOff ? 'cut off' : /Process failed: ([^;\n]+)/.exec(error)?.[1] ?? 'unknown',directory:result.results[0].directory,...cutOff ? {cutOff} : timedOut && {stoppedByTimeLimit:true}};
   };
   // The saved result belongs to the command and the settings it ran under.
   const sorted = o => Object.fromEntries(Object.entries(o ?? {}).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
@@ -178,7 +183,7 @@ async function runPlanCheck(s, source, settings = s, deadline = due(s)) {
   }
   const after = await attempt(source,deadline), cutOff = after.cutOff;
   if (before.cutOff && !cutOff) before = {...before,cutOff:undefined,passed:false,exit:'stopped by the time limit',stoppedByTimeLimit:true};
-  return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.passed === (expectBefore === 'pass') ? 'confirmed' : 'not-distinguishing'}];
+  return [{command:check.command,expectBefore,before,after,status:cutOff ? 'cut-off' : !after.passed ? 'failed' : before.stoppedByTimeLimit || before.passed !== (expectBefore === 'pass') ? 'not-distinguishing' : 'confirmed'}];
 }
 
 function repairOrBlock(s, failure, reason) {
@@ -212,7 +217,7 @@ function finish(s, status, reason) {
       ...(status === 'implemented-unverified' ? ['No independent verification command or replay case was configured.'] : []),
       ...s.acceptance?.accepted === false ? s.acceptance.findings.map(f => f.problem) : [],
       ...done && s.acceptance?.accepted !== true ? (s.rejectedCandidates ?? []).filter(r => !r.cleared && r.candidateDigest !== s.candidateDigest).flatMap(r => r.findings.map(f => 'Found in an earlier candidate and not reviewed since: '+f.problem)) : [], ...s.acceptance?.unverified ?? [], ...acceptance?.ran === false ? ['No review of the candidate against the goal was run.'] : [],
-      ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
+      ...(planChecks ?? []).filter(c => c.status === 'not-distinguishing').map(c => 'The plan check '+c.command.join(' ')+(c.before.stoppedByTimeLimit ? ' was stopped by the time limit on the unchanged project, so it is not known whether it passes there.' : c.expectBefore === 'pass' ? ' failed on the unchanged project, so it does not show the change kept that behavior.' : ' also passed on the unchanged project, so it does not show the change did anything.')),
       ...(reason ? [reason] : []), ...(answered.length && !separate ? ['Review and build may have been answered by the same agent.'] : []), ...(s.plan?.goalProposals ?? []).filter((_,i) => !done || i !== s.decision?.proposalIndex).map(p => p.action), ...(s.plan?.plan ?? []).slice(done && s.decision?.proposalIndex == null ? 1 : 0).map(p => p.action)]};
   s.report.receipt = {...(s.scheduleKey !== undefined && {schedule:{key:s.scheduleKey,startedBy:s.scheduledBy ?? null,completedBy:process.env.CODEX_THREAD_ID ?? null}}),candidateDigest:s.candidateDigest ?? null, usage:usageSummary(s.stageUsage ?? []), independence:separate ? 'separate' : 'unseparated', ...(acceptance && {acceptance}), ...(planChecks && {planChecks}), ...(s.landed && {landed:s.landed}),
     evidenceFollowUps:[...s.reviews.flatMap(r=>r.evidenceFollowUps ?? []),...s.plan?.evidenceFollowUps ?? []],verificationHistory:s.verdicts ?? [], checks:s.verification?.results ?? [], independentTest:s.verification?.results?.length ? s.verification.passed ? 'passed' : 'failed' : 'unknown',
@@ -576,6 +581,7 @@ export async function recheckSupervised(run, env = {}, scratchEnv = []) {
     const patch = join(run,'candidate.patch');
     const changed = patchBetween(run,'baseline',basename(s.submitted),patch);
     const rejected = s.rejectedCandidates?.find(r => r.candidateDigest === identity.digest && !r.cleared);
+    s.planChecks = [];
     if (rejected) s.acceptance = {ran:true,accepted:false,findings:rejected.findings,unverified:rejected.unverified};
     if (s.acceptanceReview && s.acceptance?.ran && s.acceptance.accepted === false) {
       return finish(s,'blocked','The acceptance review rejected this candidate. Recheck repeats only the checks, not the review, so it cannot clear that rejection.');
