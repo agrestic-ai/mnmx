@@ -1,3 +1,5 @@
+import {existsSync} from 'node:fs'
+
 // Advisory only. A hold is a record of effort, never evidence of integration.
 // The subject identifies work across checkouts, workers and providers.
 const hour = 3600000
@@ -74,7 +76,9 @@ export function loopRetries(runs,now=Date.now()) {
       if (!turn.item?.id || !['blocked','failed','implemented','no-action'].includes(turn.status)) continue
       const result=['blocked','failed'].includes(turn.status) ? 'held' : 'resolved'
       attempts.push({id:run.run.split('/').at(-1)+'-'+index,project:'queue',subject:turn.item.id,
-        at:run.started,result,candidate:turn.candidate,base:turn.base,retained:!!turn.retained})
+        at:run.started,result,candidate:turn.candidate,base:turn.base,
+        // The person may have deleted the worktree since.
+        retained:!!turn.retained && existsSync(turn.worktree)})
     }
   }
   return reviewRetries({asOf:new Date(now).toISOString(),since:new Date(now-7*24*hour).toISOString(),attempts})

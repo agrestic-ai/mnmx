@@ -2,7 +2,7 @@ import {paced, remainingTime, workload} from './pacing.mjs';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {goal} from '@mnmx/engine';
-import {runAgent} from './agents.mjs';
+import {refusedTools, runAgent} from './agents.mjs';
 import {normalizeAgent} from './contracts.mjs';
 import {implementation, responseContract, validate} from './critique-contracts.mjs';
 import {candidateIdentity,recordedUsage,usageSummary,verifierReceipt,verifierEnvironment,loopReceipt} from './review-evidence.mjs';
@@ -80,6 +80,8 @@ export async function implement(settings, builder, project, review, turn, maxRep
   if (changesSinceReview(project, history, files, review.explicitPaths).length) throw Error('Project files changed during critique. Start a fresh turn.');
 
   const stages = [...(output.usage?.stages ?? [])];
+  // From every attempt: a builder that knows of a refusal does not ask for the tool again.
+  const refused = [];
   let previousFailure = review.previousFailure;
   for (let repair = 0; ; repair++) {
     const dir = repair === 0 ? root : join(root, 'repair-' + repair);
@@ -104,7 +106,9 @@ export async function implement(settings, builder, project, review, turn, maxRep
     save(join(dir, 'response-schema.json'), schema);
     const prompt = instruction + '\nReturn JSON matching the schema and copy requestHash verbatim.\n' + JSON.stringify(request);
     let tokens = null;
-    await runAgent(builder, request, schema, prompt, {cwd: project, dir, timeoutMs: settings.timeoutMs,onUsage:value=>{tokens=value;}});
+    // A failed session has used tokens too. The turn finds them through the critique run.
+    await runAgent(builder, request, schema, prompt, {cwd: project, dir, timeoutMs: settings.timeoutMs,onUsage:value=>{tokens=value;},onRefused:tools=>refused.push(...tools)})
+      .catch(error => { throw Object.assign(error,{critiqueRun:output.run}); });
     stages.push({stage:repair ? 'repair-'+repair : 'implementation',tokens});
     const response = read(body.responsePath);
     validate(schema, response);
@@ -132,10 +136,10 @@ export async function implement(settings, builder, project, review, turn, maxRep
       else if (evidence.remaining.length) return {...result, status:'pending', reason:'Awaiting evidence: '+evidence.remaining.join(', ')};
     }
     if (response.verified && !checkFailure) {
-      if (!changed.length) return {...result, status: 'blocked', reason: 'Implementation produced no change to the reviewed project files.'};
+      if (!changed.length) return {...result, status: 'blocked', reason: 'Implementation produced no change to the reviewed project files.' + refusedTools(refused)};
       return {...result, status: 'implemented'};
     }
-    const reason = checkFailure?.reason ?? response.verification;
+    const reason = (checkFailure?.reason ?? response.verification) + refusedTools(refused);
     previousFailure = {reason, summary: response.summary, verification: response.verification, changed, check: checkFailure};
     save(join(dir, 'verification-failure.json'), previousFailure);
     if (response.needsHostCheck && changed.length)

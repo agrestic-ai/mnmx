@@ -5,8 +5,8 @@ import {isDeepStrictEqual} from 'node:util';
 import {hashOf} from '@mnmx/engine';
 import {assignment, projectDirection, ready, verifyCandidate} from './project-verification.mjs';
 import {execFileSync} from 'node:child_process';
-import {readFileSync, readdirSync, writeFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync} from 'node:fs';
-import {basename, isAbsolute, join, relative, resolve, sep} from 'node:path';
+import {appendFileSync, readFileSync, readdirSync, writeFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, renameSync} from 'node:fs';
+import {basename, dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {projectQueue, projectSettings, queueGoal, repairHookGitEnv} from '@mnmx/engine/project';
@@ -57,6 +57,34 @@ function commit(work, message) {
   delete env.GIT_COMMITTER_DATE;
   execFileSync('git', ['-C',work,'-c','user.name=mnmx','-c','user.email=loop@mnmx.invalid','commit','-qm',message], {env, encoding:'utf8', stdio:['ignore','pipe','pipe'], maxBuffer:1 << 30});
   return git(work, 'rev-parse', 'HEAD');
+}
+
+// Worktrees stay below the checkout so that tools find its node_modules, and outside .git, where
+// Claude Code refuses to edit. The folder ignores itself, so Git never lists or adds what is in it.
+function worktreeFolder(repository) {
+  let folder = repository;
+  for (const name of ['.mnmx','worktrees']) {
+    folder = join(folder,name);
+    if (!lstatSync(folder,{throwIfNoEntry:false})) mkdirSync(folder,{recursive:true});
+    if (!lstatSync(folder).isDirectory()) throw Error(folder+' is a link or a file. The loop keeps its working copies there and needs an ordinary folder. Move the link or file away and run the loop again.');
+  }
+  // The rename also replaces a link, so the text cannot land in a file outside the folder.
+  const temporary = join(folder,'.gitignore-'+randomUUID());
+  writeFileSync(temporary,'*\n',{flag:'wx'});
+  renameSync(temporary,join(folder,'.gitignore'));
+  // git clean -x deletes that file but keeps the worktrees, so list the folder inside .git as well.
+  const exclude = resolve(repository,git(repository,'rev-parse','--git-path','info/exclude'));
+  const text = existsSync(exclude) ? readFileSync(exclude,'utf8') : '';
+  if (!text.split(/\r?\n/).includes('/.mnmx/worktrees/')) {
+    mkdirSync(dirname(exclude),{recursive:true});
+    appendFileSync(exclude,(text && !text.endsWith('\n') ? '\n' : '')+'/.mnmx/worktrees/\n');
+  }
+}
+
+// Git cannot keep a branch mnmx/x beside a branch called mnmx, or MNMX on a disk that ignores case.
+function branchName(project, worker) {
+  const taken = git(project,'for-each-ref','--format=%(refname)','refs/heads').toLowerCase().split('\n');
+  return (taken.includes('refs/heads/mnmx') ? 'mnmx-' : 'mnmx/')+worker;
 }
 
 function controlPaths(repository, settings) {
@@ -341,8 +369,8 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       process.stderr.write(JSON.stringify({error:shallow.message})+'\n');
       break;
     }
-    const branch = 'codex/mnmx-'+randomUUID();
-    const worktree = join(run,'work-'+turn);
+    const branch = branchName(project,worker);
+    const worktree = join(repository,'.mnmx','worktrees',worker);
     const work = join(worktree,prefix);
     const entry = {turn, item:claim.item, base, worktree, branch, ...(focus && {focus}), ...(selection && {selection})};
     // Advice travels with the review. The signed assignment and verification stay unchanged.
@@ -350,7 +378,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     if (selection?.source==='model' && selection.item===claim.item.id) reviewAssignment.projectTradeoff = {
       limitingGoal:selection.limitingGoal,reason:selection.reason,alternative:selection.alternative,
       regressionCheck:selection.regressionCheck};
-    let completed = false;
+    let completed = false, start = base;
     try {
       const spec = assignment(queue.settings,claim.item.id,repository);
       entry.assignment = spec;
@@ -364,6 +392,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       const historyKey = history !== undefined && prefix ? JSON.stringify([prefix,claim.item.id]) : claim.item.id;
       const itemHistory = resolve(history ?? join(root,'history'),hash(historyKey));
       save(join(run,'claim-'+turn+'.json'),{...entry, history:itemHistory, scope:claim.scope, token:claim.token, expires:claim.expires});
+      worktreeFolder(repository);
       git(project,'worktree','add','-b',branch,worktree,retained?.candidate ?? base);
       let redirected = true;
       try { redirected = git(worktree,'rev-parse','--absolute-git-dir') === git(project,'rev-parse','--absolute-git-dir') || realpathSync.native(git(worktree,'rev-parse','--show-toplevel')) !== realpathSync.native(worktree); } catch { /* Git does not find the new worktree. */ }
@@ -384,7 +413,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
         isDeepStrictEqual(retained.assignment.reviewScope,spec.reviewScope) && spec.item.evidence?.length;
       if (!resumeVerification || spec.inherited) copyControls(worktree,controls);
       let startControls = readControls(worktree,controls);
-      let start = git(work,'rev-parse','HEAD');
+      start = git(work,'rev-parse','HEAD');
       const verify = spec.item.evidence?.length ? (dir,prior) => verifyCandidate(root,spec,work,dir,timeout,prior,verifierEnvironment(queue.settings.config)) : undefined;
       if (resumeVerification) {
         const prior = (retained.evidence?.checks ?? []).filter(c => c.status === 'passed' &&
@@ -454,7 +483,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
         if (!entry.candidate && existsSync(join(worktree,'.git')) &&
             realpathSync(git(worktree,'rev-parse','--show-toplevel'))===realpathSync(worktree)) {
           const count = (...args)=>git(worktree,...args).split('\0').filter(Boolean).length;
-          const tracked = count('diff','--name-only','-z',base,'--');
+          const tracked = count('diff','--name-only','-z',start,'--');
           const untracked = count('ls-files','--others','--exclude-standard','-z');
           if (tracked || untracked) entry.retained = {tracked,untracked};
         }
