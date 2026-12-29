@@ -130,9 +130,18 @@ Goal edits are a separate decision after reading the report.
 With the engine and harness installed in a Git project with a commit, run these commands from the project directory:
 
 ```sh
-mnmx init
-mnmx loop --workers 2
+npx --no-install mnmx init
 ```
+
+Commit the files it names before you run the loop. Otherwise Git refuses to merge the finished branch over them. Then start two workers:
+
+```sh
+npx --no-install mnmx loop --workers 2
+```
+
+A turn usually takes 2 to 20 minutes. In a terminal you see each step as it starts and a summary at the end: what changed, whether your check passed, where to see the change and what to do next. This goes to standard error. The JSON report on standard output is the same for people and scripts.
+
+If you used `mnmx-harness.json` before, copy its `agents`, `loopCheck` and limits into `mnmx/loop.json`, and any goals written in it into the goals file that `mnmx init` names. After `mnmx init` the loop reads only `mnmx/loop.json` and that goals file. `mnmx-harness run` still reads `mnmx-harness.json`.
 
 When a parallel queue has several available items and uses a Codex reviewer, the reviewer first compares their effects across the project. It records the limiting goal, an alternative, risks and an assessment for each goal. The engine rechecks availability when claiming work. An ordered queue, a supplied goal or an existing claim keeps its scope. A failed comparison or a tight session limit leaves queue order in place and records the reason. Custom command adapters keep their queue policy.
 
@@ -157,15 +166,15 @@ By default each active, dependency-ready goal supplies one queue item with the g
 ]
 ```
 
-A loop starts from committed HEAD and snapshots the current loop config and goal bundle. Other uncommitted changes stay in the invoking checkout. Each worker edits a separate Git worktree, reviews only its assigned item, and saves its result on a local `codex/mnmx-…` branch. Review and merge candidate branches through the project's usual process, including verification after integration. The signed queue completion records a finished review turn. Goal proposals, no-action findings, and implemented changes have distinct outcomes.
+A loop starts from committed HEAD and snapshots the current loop config and goal bundle. Other uncommitted changes stay in the invoking checkout. Each worker edits a separate Git worktree, reviews only its assigned item, and saves its result on a local `mnmx/…` branch. Worktrees are in `.mnmx/worktrees` at the top of the checkout. Git ignores that folder. If a tool searches your whole project, such as a linter, tell it to skip `.mnmx`. Review and merge candidate branches through the project's usual process, including verification after integration. After you merge a branch, delete its worktree with `git worktree remove .mnmx/worktrees/NAME`. If you start loops from a linked worktree, look in its `.mnmx/worktrees` before you remove it, because Git deletes that folder without asking. The signed queue completion records a finished review turn. Goal proposals, no-action findings, and implemented changes have distinct outcomes.
 
-A successful turn closes its stable item ID even when the item is still listed. Add a new item ID for a follow-up investigation. Failed verification preserves the worker's files and releases its claim for retry. After a local worker crash, a new loop checks its saved claim and process evidence. It reclaims the item once the owner and recorded child processes have exited. Lease expiry permits takeover when liveness cannot be established. The old token is fenced. Linked worktrees share the project queue through their common Git directory. Independent clones have independent stores.
+A successful turn closes its stable item ID even when the item is still listed. To review a goal again, add an item with a new ID under `items` in `mnmx/loop.json`, for example `{"id": "new-id", "goal": "goal-id", "expects": "What should be true"}`. When `items` is set, the loop works only on the items in that list. Failed verification preserves the worker's files and releases its claim for retry. After a local worker crash, a new loop checks its saved claim and process evidence. It reclaims the item once the owner and recorded child processes have exited. Lease expiry permits takeover when liveness cannot be established. The old token is fenced. Linked worktrees share the project queue through their common Git directory. Independent clones have independent stores.
 
 `mnmx loop` defaults to one turn. `--turns N` sets a maximum per worker. Ordered queues allow one worker at a time, including when more workers are requested. Exit 0 means completed or empty, exit 1 means held or pending verification, and a blocked implementation exits 2. Projects can register scoped verifiers, declare hardware requirements, and disable desktop checks across workers. See the [shared verification configuration](../packages/harness/README.md#shared-verification-for-initialized-queues). The initialized workflow also runs through `mnmx-harness loop --turns N` with automatic config discovery. Projects without initialized loop configuration retain their standalone single-checkout workflow. An initialized project directs older loop invocations to its shared config before dispatch.
 
 ### Supervised loop commands
 
-`mnmx-harness loop start PROFILE --supervised` issues one stage at a time. Answer it with `loop respond RUN --from FILE`, or let `loop continue RUN --driver HANDLER` call a handler for each stage. After a run ends `implemented`, `loop apply RUN [--to DIR]` copies the candidate into the project if its files still match the run's baseline, and `loop land RUN --commit SHA` records whether that commit matches the candidate. `loop next-goal [PROFILE] [--project DIR]` prints the order in which a start without `--goal` takes goals: never reviewed, then longest since review. Handoffs carry the goal's open items from earlier runs as `history`, and a profile's `evidence` commands run at start and register as `evidence:ID` artifacts. `loop template RUN` prints a blank answer for the open stage. `loop prune [--keep-days N]` removes the bulky copies of finished runs older than N days (default 7). `loop doctor PROFILE --driver HANDLER` probes a handler. After independent checks pass, a read-only `acceptance` stage has a reviewer read the candidate against the goal's criteria and the plan action. Findings go to the builder as a repair, and the run ends `blocked` if repairs run out. Set `"acceptanceReview": false` in the profile to skip it. A plan action may carry a `check` command that must fail on the unchanged project and pass on the candidate. The receipt records each result under `planChecks`. See the [harness README](../packages/harness/README.md) for the handler contract, usage reporting and receipt fields.
+`mnmx-harness loop start PROFILE --supervised` issues one stage at a time. Answer it with `loop respond RUN --from FILE`, or let `loop continue RUN --driver HANDLER` call a handler for each stage. After a run ends `implemented`, `loop apply RUN [--to DIR]` copies the candidate into the project if its files still match the run's baseline, and `loop land RUN --commit SHA` records whether that commit matches the candidate. `loop next-goal [PROFILE] [--project DIR]` prints the order in which a start without `--goal` takes goals: never reviewed, then longest since review. Handoffs carry the goal's open items from earlier runs as `history`, and a profile's `evidence` commands run at start and register as `evidence:ID` artifacts. `loop template RUN` prints a blank answer for the open stage. `loop prune [--keep-days N]` removes the bulky copies of finished runs older than N days (default 7). `loop doctor PROFILE --driver HANDLER` probes a handler. `mnmx-harness loop doctor mnmx-harness.json` checks the settings file of an ordinary loop, and `mnmx-harness doctor` is for `mnmx-harness run`. After independent checks pass, a read-only `acceptance` stage has a reviewer read the candidate against the goal's criteria and the plan action. Findings go to the builder as a repair, and the run ends `blocked` if repairs run out. Set `"acceptanceReview": false` in the profile to skip it. A plan action may carry a `check` command that must fail on the unchanged project and pass on the candidate. The receipt records each result under `planChecks`. See the [harness README](../packages/harness/README.md) for the handler contract, usage reporting and receipt fields.
 
 ## Give a subproject its own outcome
 
@@ -185,11 +194,13 @@ Edit the trailer's `mnmx/goals.json` to specify what the viewer should actually 
 
 Run `mnmx loop` in the trailer directory to work on that outcome. Each subproject uses its own queue, work directory, verifier configuration and review history. Ancestor goal statements and acceptance criteria guide review of the local deliverable. An inherited goal keeps its original ID and owner. Keep IDs unique along each parent chain. An explicit mechanical hold on an ancestor goal also reaches the child's goal graph. A signed loop receipt records completion of the assigned review turn. A goal's mechanical certification requires the evidence its own engine policy specifies.
 
-The child links to its parent through `parent` in `mnmx/loop.json`. The path is relative to the child project directory and points to an initialized ancestor in the same Git worktree. Use a relative bundle path and direct files for each level's controls so they resolve in a worker's checkout. The `outcome` field names a goal in the child's own bundle. A root project can also name an outcome. Commit the child files alongside the product goals to share the hierarchy with another checkout.
+The child links to its parent through `parent` in `mnmx/loop.json`. The path is relative to the child project directory and points to an initialized ancestor in the same Git worktree. Use a relative bundle path and direct files for each level's controls so they resolve in a worker's checkout. The `outcome` field names a goal in the child's own bundle. A root project can also name an outcome. Commit the child files alongside the product goals before you run its loop.
+
+A new subproject gets a copy of its parent's `agents`, `limits`, `maxRepairs` and `agentTimeoutMs`. Later changes to the parent do not change it. If you use your own command as an agent, it runs in the subproject's folder, so check any relative path in it. The parent's `loopCheck` is not copied, because it was written for another folder. Set one in the subproject's `mnmx/loop.json`. The reviewer reads only the subproject's own files, so put what it needs to know in the subproject.
 
 When the team accepts the trailer, set its outcome goal's `state` to `"finished"`. Use `"stopped"` for a canceled deliverable. A project can dispatch work while its outcome and each named ancestor outcome are active. A new trailer can have its own directory, outcome and queue history.
 
-Run `mnmx project tree` from the product root to see Marketing, its trailer, and neighboring projects with their outcome states. Discovery uses the checkout's tracked and non-ignored files and follows explicit parent links. A tree rooted at Marketing shows its own branch. Inside a leaf, `mnmx project show` displays the full ancestry and local items eligible under the current definitions. Use `mnmx loop --status` for claims and recorded runs.
+Run `mnmx project tree` from the product root to see Marketing, its trailer, and neighboring projects with their outcome states. Discovery uses the checkout's tracked and non-ignored files and follows explicit parent links. A tree rooted at Marketing shows its own branch. Inside a leaf, `mnmx project show` displays the full ancestry, the agent settings, and which local items are eligible or finished. Use `mnmx loop --status` for claims and recorded runs.
 
 Projects that already define goals in JavaScript can compose their existing catalog directly. [JavaScript catalog example](harness.md#compose-an-existing-catalog-for-a-deliverable)
 
@@ -329,6 +340,10 @@ submodules. A file with both kinds of edits counts once, even if they cancel
 each other out. If Git cannot report the count, the value is `null`.
 Review staged changes with `git diff --cached` and unstaged changes with
 `git diff`. The starter omits filenames and file contents from this report.
+
+The check runs `npm test`. Without an npm test script in the commit its answer is
+`unknown`, and `reason` says what to do. The loop does not use this check. It
+runs `loopCheck`, which can be any command.
 
 Use `check demo` for a fresh preview. It saves no decision. On submit,
 `"replayed": false` means this call recorded a decision. If the same commit

@@ -8,7 +8,7 @@ import {dirname, join} from 'node:path';
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 
 test('the homepage shows the release install above the loop command', () => {
-  const install = read('README.md').match(/^npm install --save-exact https:\S+ https:\S+$/m)?.[0];
+  const install = read('README.md').match(/^npm install --save-dev --save-exact https:\S+ https:\S+$/m)?.[0];
   assert.ok(install, 'README.md has the release install command');
   const section = read('website/index.html').match(/<section[^>]* id="harness"[\s\S]*?<\/section>/)[0];
   const visible = section.replace(/<details[\s\S]*?<\/details>/g, '');
@@ -166,11 +166,12 @@ test('the project instructions distinguish a committed turn from edits left afte
   }
 });
 
-test('the three local project commands can wrap without changing the command someone copies', () => {
+test('the local project commands can wrap without changing the command someone copies', () => {
   const section = read('website/index.html').match(/<section[^>]* aria-labelledby="subproject-title"[\s\S]*?<\/section>/)[0];
   const blocks = [...section.matchAll(/<pre class="run-command wrap" tabindex="0"><code>([^<]+)<\/code><\/pre>/g)];
   assert.deepEqual(blocks.map(block => block[1]), [
     'npx --no-install mnmx init',
+    'npx --no-install mnmx loop',
     'npx --no-install mnmx project tree',
     'npx --no-install mnmx project show',
   ]);
