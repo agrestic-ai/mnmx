@@ -68,6 +68,9 @@ Use a version 1 config with the goal bundle, project directory, and reviewer. Pa
 }
 ```
 
+After an install in your project, type `npx --no-install mnmx-harness` where these
+examples say `mnmx-harness`.
+
 ```sh
 mnmx-harness critique config.json --budget 3
 mnmx-harness critique config.json --goal onboarding --budget 1

@@ -15,6 +15,8 @@ Git record refs can stay as they are.
 
 ## Commands
 
+If your shell does not find `mnmx`, type `npx --no-install mnmx` in its place. That works after an install in your project.
+
 ```text
 mnmx --help
 mnmx --version
@@ -133,15 +135,15 @@ With the engine and harness installed in a Git project with a commit, run these 
 npx --no-install mnmx init
 ```
 
-Commit the files it names before you run the loop. Otherwise Git refuses to merge the finished branch over them. Then start two workers:
+Commit the files it names before you run the loop. Otherwise Git refuses to merge the finished branch over them. For the same reason, commit every later edit to `mnmx/loop.json` or the goals file before a loop. Then start two workers:
 
 ```sh
 npx --no-install mnmx loop --workers 2
 ```
 
-A turn usually takes 2 to 20 minutes. In a terminal you see each step as it starts and a summary at the end: what changed, whether your check passed, where to see the change and what to do next. This goes to standard error. The JSON report on standard output is the same for people and scripts.
+A turn usually takes 2 to 20 minutes. In a terminal you see each step as it starts and a summary at the end: what changed, whether your check passed, where to see the change and what to do next. This goes to standard error. The JSON report is in the file that the summary names. When you pipe the output or use `--json`, the report goes to standard output instead.
 
-If you used `mnmx-harness.json` before, copy its `agents`, `loopCheck` and limits into `mnmx/loop.json`, and any goals written in it into the goals file that `mnmx init` names. After `mnmx init` the loop reads only `mnmx/loop.json` and that goals file. `mnmx-harness run` still reads `mnmx-harness.json`.
+If you used `mnmx-harness.json` before, copy the settings that `mnmx init` names, such as `agents`, `loopCheck`, `limits` and `maxRepairs`, into `mnmx/loop.json`, and any goals written in it into the goals file that `mnmx init` names. After `mnmx init` the loop reads only `mnmx/loop.json` and that goals file. `mnmx-harness run` still reads `mnmx-harness.json`.
 
 When a parallel queue has several available items and uses a Codex reviewer, the reviewer first compares their effects across the project. It records the limiting goal, an alternative, risks and an assessment for each goal. The engine rechecks availability when claiming work. An ordered queue, a supplied goal or an existing claim keeps its scope. A failed comparison or a tight session limit leaves queue order in place and records the reason. Custom command adapters keep their queue policy.
 
@@ -168,7 +170,7 @@ By default each active, dependency-ready goal supplies one queue item with the g
 
 A loop starts from committed HEAD and snapshots the current loop config and goal bundle. Other uncommitted changes stay in the invoking checkout. Each worker edits a separate Git worktree, reviews only its assigned item, and saves its result on a local `mnmx/…` branch. Worktrees are in `.mnmx/worktrees` at the top of the checkout. Git ignores that folder. If a tool searches your whole project, such as a linter, tell it to skip `.mnmx`. Review and merge candidate branches through the project's usual process, including verification after integration. After you merge a branch, delete its worktree with `git worktree remove .mnmx/worktrees/NAME`. If you start loops from a linked worktree, look in its `.mnmx/worktrees` before you remove it, because Git deletes that folder without asking. The signed queue completion records a finished review turn. Goal proposals, no-action findings, and implemented changes have distinct outcomes.
 
-A successful turn closes its stable item ID even when the item is still listed. To review a goal again, add an item with a new ID under `items` in `mnmx/loop.json`, for example `{"id": "new-id", "goal": "goal-id", "expects": "What should be true"}`. When `items` is set, the loop works only on the items in that list. Failed verification preserves the worker's files and releases its claim for retry. After a local worker crash, a new loop checks its saved claim and process evidence. It reclaims the item once the owner and recorded child processes have exited. Lease expiry permits takeover when liveness cannot be established. The old token is fenced. Linked worktrees share the project queue through their common Git directory. Independent clones have independent stores.
+A successful turn closes its stable item ID even when the item is still listed. To review a goal again, add an item with a new ID under `items` in `mnmx/loop.json` and commit the file, for example `{"id": "new-id", "goal": "goal-id", "expects": "What should be true"}`. When `items` is set, the loop works only on the items in that list. Failed verification preserves the worker's files and releases its claim for retry. After a local worker crash, a new loop checks its saved claim and process evidence. It reclaims the item once the owner and recorded child processes have exited. Lease expiry permits takeover when liveness cannot be established. The old token is fenced. Linked worktrees share the project queue through their common Git directory. Independent clones have independent stores.
 
 `mnmx loop` defaults to one turn. `--turns N` sets a maximum per worker. Ordered queues allow one worker at a time, including when more workers are requested. Exit 0 means completed or empty, exit 1 means held or pending verification, and a blocked implementation exits 2. Projects can register scoped verifiers, declare hardware requirements, and disable desktop checks across workers. See the [shared verification configuration](../packages/harness/README.md#shared-verification-for-initialized-queues). The initialized workflow also runs through `mnmx-harness loop --turns N` with automatic config discovery. Projects without initialized loop configuration retain their standalone single-checkout workflow. An initialized project directs older loop invocations to its shared config before dispatch.
 
@@ -181,13 +183,13 @@ A successful turn closes its stable item ID even when the item is still listed. 
 Start in an initialized Git project. For example, AntFarm's product goals could describe a worker carrying food from a Flamengo street to its nest. Marketing owns the promise shown to players. The trailer team owns a cut that makes that interaction visible. Create the two projects from their respective parents.
 
 ```sh
-mnmx project create marketing --outcome antfarm.marketing \
+npx --no-install mnmx project create marketing --outcome antfarm.marketing \
   --statement "Players can see what makes AntFarm worth exploring."
 cd marketing
-mnmx project create trailer --outcome antfarm.trailer \
+npx --no-install mnmx project create trailer --outcome antfarm.trailer \
   --statement "Deliver a five-minute trailer that follows a worker from street to nest."
 cd trailer
-mnmx project show
+npx --no-install mnmx project show
 ```
 
 Edit the trailer's `mnmx/goals.json` to specify what the viewer should actually see. For example, require the script to name the street-to-nest sequence, the recorded footage to show a change in food availability, and an independent viewer to describe its effect on the colony. Record which cut changed after the screening. Those criteria give the team a stopping point even as the game continues to evolve.

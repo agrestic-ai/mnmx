@@ -41,12 +41,12 @@ To build from source instead, run `npm ci`, `npm run build`, `npm pack --ignore-
 
 ## Run one improvement turn
 
-Commit your work first, so that you can tell the turn's edits from your own.
 The harness uses the Codex CLI unless you choose another agent, so sign in to
-Codex. To use Claude Code, save the
-[two example files on the homepage](https://mnmx.ai/#harness) first. Then run one
-turn from the application you want to improve. It edits the working tree when it
-finds an action.
+Codex. To use Claude Code, first save the
+[two example files on the homepage](https://mnmx.ai/#claude-code). Commit your work
+and the new files, so that you can tell the turn's edits from your own. Then run
+one turn from the application you want to improve. It edits the working tree when
+it finds an action.
 
 ```sh
 npx --no-install mnmx-harness loop --turns 1
@@ -113,7 +113,8 @@ and needs no TypeScript build tool. The source repository is
 ## Command line
 
 The package's `mnmx` bin loads a project `mnmx.config.mjs` and calls
-its engine. It supports `setup`, `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
+its engine. After an install in your project, type `npx --no-install mnmx` where
+these examples say `mnmx`. It supports `setup`, `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
 Run `mnmx setup [DIRECTORY]` to have Astra inspect a project and create or revise
 its `AGENTS.md` for goal-driven development and harness use, preserving existing
 project conventions. It requires an authenticated Codex CLI; `--dry-run` previews
@@ -133,7 +134,7 @@ MNMX_IN_HOOK=1 npx --no-install mnmx loop
 
 Use `post-commit`, because a loop that ends blocked in `pre-commit` refuses the commit. A hook runs at the top of the checkout, so MNMX must be installed there, or the hook must change to the project folder first; linked worktrees share hooks.
 
-Give a department, campaign, or single deliverable its own project with `mnmx project create PATH --outcome ID --statement TEXT`. Run `mnmx project tree` at the company or product level to see the branches. From a child, `mnmx project show` traces the parent goals and criteria that guide its local work. [Walk through an AntFarm trailer project](docs/cli.md#give-a-subproject-its-own-outcome)
+Give a department, campaign, or single deliverable its own project with `npx --no-install mnmx project create PATH --outcome ID --statement TEXT`. Run `npx --no-install mnmx project tree` at the company or product level to see the branches. From a child, `npx --no-install mnmx project show` traces the parent goals and criteria that guide its local work. [Walk through an AntFarm trailer project](docs/cli.md#give-a-subproject-its-own-outcome)
 
 Manual and scheduled workers can use `mnmx claim-next GOAL` to acquire the next project queue item before dispatch. A successful submission closes the item using its acquisition token. [Queue configuration](docs/cli.md#claim-the-next-queue-item)
 

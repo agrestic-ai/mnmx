@@ -84,6 +84,11 @@ test('the review date, owners and project check named beside the examples are ac
   const {settings} = await loadAsTheLoopDoes(t, JSON.stringify(config), JSON.stringify(goals));
   assert.deepEqual(settings.config.loopCheck, config.loopCheck);
   assert.equal(settings.eligible.length, goals.length);
+  const acceptance = section.match(/<code>((?:"|&quot;)acceptance(?:"|&quot;): \{[^<]*\})<\/code>/)?.[1];
+  assert.ok(acceptance, 'the page shows acceptance points');
+  const points = JSON.parse('{' + decode(acceptance) + '}');
+  const withPoints = await loadAsTheLoopDoes(t, JSON.stringify(config), JSON.stringify([{...goals[0], ...points}]));
+  assert.deepEqual(withPoints.settings.eligible[0].acceptance, points.acceptance);
   const owners = [...section.matchAll(/<code>((?:op|team|role):[^<]+)<\/code>/g)].map(match => match[1]);
   assert.deepEqual(owners.map(owner => owner.split(':')[0]).sort(), ['op', 'role', 'team'], 'the page shows a person, a team and a role as owner');
   for (const owner of owners) {
@@ -172,6 +177,7 @@ test('the local project commands can wrap without changing the command someone c
   assert.deepEqual(blocks.map(block => block[1]), [
     'npx --no-install mnmx init',
     'npx --no-install mnmx loop',
+    'npx --no-install mnmx project create guide --outcome guide.fix --statement "The guide explains how to fix each error."',
     'npx --no-install mnmx project tree',
     'npx --no-install mnmx project show',
   ]);
