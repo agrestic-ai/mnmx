@@ -534,6 +534,8 @@ async function respond(s, answer, by = 'session') {
   if (rejected) s.acceptance = {ran:true,accepted:false,findings:rejected.findings,unverified:rejected.unverified};
   else delete s.acceptance;
   s.verification = await verifyCopy(s,submitted,s.run,false,due(s));
+  // A project check that passed once in this run can judge candidates, so a later failure is the candidate's.
+  if (s.verification.results.some(row => row.id === 'verification' && row.passed)) s.projectCheckPassed = true;
   const patch = join(s.run,'candidate.patch');
   verify(join(s.run,'baseline'),s.files);
   const changed = patchBetween(s.run,'baseline',basename(submitted),patch);
@@ -556,7 +558,7 @@ async function respond(s, answer, by = 'session') {
     return finish(s,s.verification.results.length ? 'implemented' : 'implemented-unverified');
   }
   // Only the project's own check is compared with the unchanged project. When a replay case failed, that check may rightly fail there.
-  if (s.verification.results.some(row => row.id === 'verification' && !row.passed) && Date.now() < due(s)) {
+  if (!s.projectCheckPassed && s.verification.results.some(row => row.id === 'verification' && !row.passed) && Date.now() < due(s)) {
     const unchanged = await checkBaseline(s);
     if (unchanged?.interrupted) return finish(s,'blocked','The check on the unchanged project was interrupted.');
     if (unchanged && !unchanged.passed) return finish(s,'blocked',unchanged.reason);

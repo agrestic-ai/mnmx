@@ -105,7 +105,7 @@ function supervised(run, s, receipt) {
       // The profile is to blame only when the project's own check gave a real failure on the candidate too.
       const own = s.verification.results.find(row => row.id === 'verification');
       const ownFailed = own && !own.passed && !interruptedBy(own.error) && own.error !== 'Elapsed time limit reached';
-      const stopped = s.verification.results.some(row => interruptedBy(row.error)) || s.reason === 'The check on the unchanged project was interrupted.' || /\(exit (interrupted|aborted)\)/.test(s.baselineCheck?.reason ?? '');
+      const stopped = s.verification.results.some(row => interruptedBy(row.error)) || s.reason === 'The check on the unchanged project was interrupted.' || s.reason != null && s.reason === s.baselineCheck?.reason && /\(exit (interrupted|aborted)\)/.test(s.reason);
       const what = stopped ? 'A check was interrupted, so it gave no result.' : 'Inspect the failed checks';
       const noReview = s.acceptanceReview && !s.acceptance?.ran ? ' If the checks pass, the run finishes without an acceptance review.' : '';
       if (ownFailed && s.baselineCheck?.passed === false && !noResult(s)) return {...result,owner:'project operator',action:'The project check also fails on the unchanged project. Correct the check in the profile and link a retry; a recheck repeats the saved command.',args:retry,...canFinish && {alternatives:[envRecheck]}};

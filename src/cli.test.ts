@@ -515,6 +515,45 @@ test('starter keeps a NODE_PATH entry inside the project and names one outside i
  }
 }));
 
+test('starter does not use a Node from a tool folder that comes after another Node on the path',{skip:process.platform==='win32'},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const foreign=join(other,'node_modules','.bin'),system=join(other,'system'),tools=join(other,'tools'),marker=join(other,'system-used');
+  for(const dir of [foreign,system,tools])mkdirSync(dir,{recursive:true});
+  writeFileSync(join(foreign,'node'),recordingNode(join(other,'foreign-used')),{mode:0o755});
+  writeFileSync(join(system,'node'),recordingNode(marker),{mode:0o755});
+  const used=(folders:string[])=>{rmSync(marker,{force:true});checkWithPath(directory,folders,tools);return existsSync(marker);};
+  assert.equal(used([system,foreign]),true,'the first Node on the path runs the test');
+  assert.equal(used([foreign,system]),false,'a chosen Node keeps the one that runs mnmx');
+  assert.equal(existsSync(join(other,'foreign-used')),false);
+ });
+}));
+
+test('starter runs below a file named node_modules and names a folder that it cannot list',{skip:process.platform==='win32'||process.getuid?.()===0},()=>temporary(directory=>{
+ git(directory,'init','-q');
+ writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));
+ commit(directory);
+ assert.equal(invoke(directory,['init']).status,0);
+ temporary(other=>{
+  const temp=join(other,'scratch'),found=join(other,'node_modules'),env={...process.env,TMPDIR:temp,TEMP:temp};
+  mkdirSync(temp);
+  writeFileSync(found,'');
+  const check=invoke(directory,['check','demo'],env);
+  assert.equal(check.status,0,check.stderr);
+  rmSync(found);
+  mkdirSync(found);
+  chmodSync(found,0o311);
+  try {
+   const blocked=invoke(directory,['check','demo'],env);
+   assert.equal(blocked.status,2,blocked.stderr);
+   assert.match(JSON.parse(blocked.stderr).error,/\(found .*node_modules\)\. Set TMPDIR/);
+  } finally {chmodSync(found,0o755);}
+ });
+}));
+
 test('starter runs below a parent folder whose node_modules holds only a cache',()=>temporary(directory=>{
  git(directory,'init','-q');
  writeFileSync(join(directory,'package.json'),JSON.stringify({scripts:{test:'node -e "process.exit(0)"'}}));

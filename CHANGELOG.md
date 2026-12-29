@@ -16,13 +16,13 @@ If you choose Node with `npx -p node@24`, the commit is still tested with that N
 
 ### Interrupted checks in supervised loops
 
-- If you interrupt a check, the run ends `blocked` and keeps the change as it was. It starts no other check, no repair and no review. An interrupted plan check used to count as a result, and could even be recorded as `confirmed`.
+- If you interrupt a check on a change, the run ends `blocked` and keeps the change as it was. It starts no other check, no repair and no review. An interrupted plan check used to count as a result, and could even be recorded as `confirmed`.
 - A check on the unchanged project that ran out of the run's time is no longer saved as a failure of your profile.
 - When a check does not finish, `loop doctor --check` says so. It used to call it a problem in your profile.
 
 ### Failed replay cases
 
-- When a replay case failed and the project's own check passed, a run could stop and blame that check, because it failed on the unchanged project. The builder now gets the failed case to repair.
+- When a replay case failed and the project's own check passed, a run could stop and blame that check, because it failed on the unchanged project. The builder now gets the failed case to repair. The same holds when a repair breaks a project check that passed earlier in the run.
 
 ### Advice from `loop doctor`
 

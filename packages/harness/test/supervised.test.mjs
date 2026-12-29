@@ -1696,3 +1696,27 @@ test('doctor reads two more v0.2.0 results as no result: a check that never star
   assert.match((await doctor()).action,/plan check was interrupted/);
   assert.deepEqual((await doctor()).args,['recheck',planned.run]);
 });
+
+test('a repair that breaks a project check which passed earlier in the run goes back to repair',async t=>{
+  const {config} = fixture(t,{maxRepairs:2,loopCheck:wantsChange});
+  const repair = await buildAs(config,'console.log(JSON.stringify({gaps:2}))',done);
+  assert.equal(repair.stage,'repair');
+  writeFileSync(join(repair.workspace,'src/app.mjs'),"/* gaps:1 */ console.log(JSON.stringify({gaps:4}))");
+  const again = await respond(repair,done);
+  assert.equal(again.stage,'repair');
+  assert.deepEqual(state(again.run).verification.results.map(r => r.passed),[false,true]);
+  assert.equal(state(again.run).baselineCheck,undefined);
+  writeFileSync(join(again.workspace,'src/app.mjs'),fixedApp);
+  assert.equal((await respond(again,done)).status,'implemented');
+});
+
+test('after a recheck really failed, doctor no longer speaks of an interruption saved by v0.2.0',async t=>{
+  const {config} = fixture(t,{maxRepairs:0,replayCases:[],loopCheck:nodeCheck('process.exit(1)')});
+  const blocked = await buildAs(config,fixedApp,done);
+  const saved = state(blocked.run), advice = async () => (await supervisedCommand(['doctor','--run',blocked.run])).action;
+  saved.reason = saved.baselineCheck.reason = saved.baselineCheck.reason.replace('(exit 1)','(exit interrupted)');
+  writeFileSync(join(blocked.run,'state.json'),JSON.stringify(saved));
+  assert.match(await advice(),/interrupted/);
+  assert.equal((await recheckSupervised(blocked.run)).status,'blocked');
+  assert.match(await advice(),/^Inspect the failed checks/);
+});

@@ -349,6 +349,14 @@ function* packageBins(directory: string) {
   }
 }
 
+// A file named node_modules, or a folder that holds only a cache such as .cache, cannot change a test.
+function canHoldPackages(found: string) {
+  try { if (!statSync(found).isDirectory()) return false; }
+  catch { return false; }
+  try { return readdirSync(found).some(name => name === '.bin' || !name.startsWith('.')); }
+  catch { return true; } // Node may still load a package by name from a folder that cannot be listed.
+}
+
 function toolDirectory(path: string) {
   try { return realpathSync(path); }
   catch { return resolve(path); }
@@ -370,12 +378,13 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     // Drop every such folder, by its written or real path. The project's own node_modules can link to a folder with any name.
     const own = new Set([process.cwd(), project].flatMap(dir => [...packageBins(toolDirectory(dir))].map(toolDirectory)));
     const isToolFolder = (dir: string) => own.has(toolDirectory(dir)) || [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
-    const dropped = (env.PATH ?? '').split(delimiter).filter(dir => dir && isToolFolder(dir));
-    if (env.PATH) env.PATH = env.PATH.split(delimiter).filter(dir => !isToolFolder(dir)).join(delimiter);
-    // npx -p node@24 puts that Node in a node_modules/.bin. Keep the chosen Node: the one that runs mnmx, or the first one on PATH
-    // from another folder when the project's own Node runs mnmx. The project's own Node is not kept, because the commit may not declare it.
+    const path = (env.PATH ?? '').split(delimiter), dropped = path.filter(dir => dir && isToolFolder(dir));
+    if (env.PATH) env.PATH = path.filter(dir => !isToolFolder(dir)).join(delimiter);
+    // npx -p node@24 puts that Node first, in another folder's node_modules/.bin. Keep it: it is the one that runs mnmx, unless the project's
+    // own Node does. The project's own Node is not kept, because the commit may not declare it. A Node behind another one on PATH was not chosen.
     const nodeFile = process.platform === 'win32' ? 'node.exe' : 'node';
-    const foreign = dropped.find(dir => existsSync(join(dir, nodeFile)) && !own.has(toolDirectory(dir)));
+    const first = path.find(dir => dir && existsSync(join(dir, nodeFile)) && !own.has(toolDirectory(dir)));
+    const foreign = first && isToolFolder(first) ? first : undefined;
     const ownFolder = (dir: string) => [...own].some(bin => dir.startsWith(dirname(bin) + sep));
     const running = dirname(toolDirectory(process.execPath));
     const chosen = foreign && (ownFolder(running) ? dirname(toolDirectory(join(foreign, nodeFile))) : running);
@@ -393,8 +402,7 @@ function testCommit(source: string, sha: string, project: string): Verdict {
       // Node also loads packages from any parent node_modules, with or without a .bin in it.
       for (let dir = dirname(realpathSync(work)); ; dir = dirname(dir)) {
         const found = join(dir, 'node_modules');
-        // A folder that holds only a cache such as .cache cannot change the test.
-        if (existsSync(found) && readdirSync(found).some(name => name === '.bin' || !name.startsWith('.'))) {
+        if (canHoldPackages(found)) {
           const setting = process.platform === 'win32' ? 'TEMP' : 'TMPDIR', bin = join(found, '.bin');
           throw Error(`npm could use tools or packages from outside the temporary checkout (found ${existsSync(bin) ? bin : found}). ${dir === dirname(dir)
             ? 'It lies above every temporary folder. Move it, or run this where it does not exist.' : `Set ${setting} to a folder outside npm projects and try again.`}`);
