@@ -1487,8 +1487,8 @@ const stoppedMarker = t => {
 };
 
 for (const [name,onBaseline,limits] of [
-  ['interrupted',"process.kill(process.ppid,'SIGINT');setTimeout(()=>{},30000)",{}],
-  ['stopped by the time limit of the run',"setTimeout(()=>{},30000)",{limits:{clock:'first-answer',elapsedMs:8000}}],
+  ['interrupted',"process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)",{}],
+  ['stopped by the time limit of the run',"setTimeout(()=>{},60000)",{limits:{clock:'first-answer',elapsedMs:15000}}],
 ]) {
   test(`a check on the unchanged project that was ${name} is not saved, and doctor's advice finishes the run`,async t=>{
     const marker = stoppedMarker(t);
@@ -1538,3 +1538,17 @@ test('doctor compares the file lists when candidate.patch is missing',async t=>{
   assert.match(doctor.action,/checks passed, but the candidate changed nothing/);
   noRecheck(doctor);
 });
+
+for (const [name,onBaseline,limits] of [
+  ['interrupted',"process.kill(process.ppid,'SIGINT');setTimeout(()=>{},60000)",{}],
+  ['stopped by the time limit of a run',"setTimeout(()=>{},60000)",{limits:{elapsedMs:3000}}],
+]) {
+  test(`doctor does not report a project check as ready when it was ${name}`,async t=>{
+    const {config} = fixture(t,{replayCases:[],loopCheck:nodeCheck(onBaseline),...limits});
+    const doctor = await supervisedCommand(['doctor',config,'--check']);
+    assert.equal(doctor.checks.verification,false);
+    assert.equal(doctor.ok,false);
+    assert.match(doctor.verificationReason,/before it gave a result/);
+    assert.doesNotMatch(doctor.verificationReason,/fails on the unchanged project/);
+  });
+}

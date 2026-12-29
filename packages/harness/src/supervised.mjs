@@ -827,7 +827,9 @@ async function diagnose(path, project, smoke, driver, check) {
     let baselineCheck;
     if (check && config.loopCheck && checks.verification) {
       baselineCheck = await checkBaseline({...config,run:root,deadline:Date.now()+config.elapsedMs},snapshot);
-      if (baselineCheck) checks.verification = baselineCheck.passed;
+      // Without a result the check has not been shown to work, so doctor must not report it as ready.
+      baselineCheck ??= {passed:false,reason:'The check '+config.loopCheck.join(' ')+' was interrupted or reached the time limit of a run before it gave a result. Run doctor again, or raise limits.elapsedMs in the profile if the check needs longer.'};
+      checks.verification = baselineCheck.passed;
     }
     let smokeResult, smokeCheck;
     if (smoke) {
