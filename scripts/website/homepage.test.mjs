@@ -126,3 +126,15 @@ test('initializing as the page says keeps the goals file and takes the agents bl
   assert.equal(normalizeAgent(structuredClone(moved.reviewer), 'reviewer').type, 'claude');
   assert.equal(normalizeAgent(structuredClone(moved.builder), 'builder').type, 'claude');
 });
+
+test('the commands a reader types after the install start with npx --no-install', () => {
+  // The install on this page puts no mnmx command on the shell's search path, so a bare command is not found.
+  const page = read('website/index.html');
+  const hero = /<figure[^>]* id="example">[\s\S]*?<\/figure>/;
+  assert.match(page, hero, 'the example of one change to mnmx itself is set apart');
+  const lines = [...page.replace(hero, '').matchAll(/<code>([\s\S]*?)<\/code>/g)].flatMap(match => decode(match[1]).split('\n')).map(line => line.trim());
+  assert.deepEqual(lines.filter(line => /^mnmx(-harness)? /.test(line)), [], 'no command is written bare');
+  for (const command of ['mnmx-harness loop ', 'mnmx init', 'mnmx project tree', 'mnmx project show']) {
+    assert.ok(lines.some(line => line.startsWith('npx --no-install ' + command)), 'the page gives ' + command.trim() + ' with the prefix');
+  }
+});
