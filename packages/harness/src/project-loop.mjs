@@ -128,9 +128,47 @@ function controlPaths(repository, settings) {
   });
 }
 
+function changedFiles(repository, from, to) {
+  return new Set(git(repository,'diff','--no-renames','--name-only','-z',from,to,'--')
+    .split('\0').filter(Boolean).map(file=>file.split('/').join(sep)));
+}
+
+// A script named on the command line can be committed separately from its
+// registration. Compare committed files, even when a checkout has local edits.
+function checkInputChanged(repository, project, before, base, spec) {
+  if (before === base) return false;
+  const changed = changedFiles(repository,before,base);
+  const runners = spec.loopCheck ? [...spec.runners,{command:spec.loopCheck}] : spec.runners;
+  return runners.some(r => {
+    const cwd = resolve(project,r.cwd ?? '.');
+    return argv(r.command,{workspace:project,node:process.execPath,item:spec.item.id}).some(arg =>
+      changed.has(relative(repository,resolve(cwd,arg))));
+  });
+}
+
+// A new check can bring its own scripts, imports and fixtures. Run it on the
+// saved work joined to the registering commit, never on a stale copy of the tool.
+function mergeCheckRevision(worktree, base, controls) {
+  if (!git(worktree,'rev-list','-1',base,'--not','HEAD')) return false;
+  try {
+    git(worktree,'-c','user.name=mnmx','-c','user.email=loop@mnmx.invalid',
+      'merge','--no-ff','--no-commit','--no-autostash',base);
+  } catch (error) {
+    // A prior configuration snapshot can conflict with today's settings.
+    // Only the controls have a known resolution. Leave other files for review.
+    const names = new Set(controls.map(([file])=>file.split(sep).join('/')));
+    const conflicts = git(worktree,'diff','--name-only','--diff-filter=U','-z').split('\0').filter(Boolean);
+    if (!conflicts.length || conflicts.some(file=>!names.has(file))) {
+      const detail = conflicts.length ? 'Files in conflict: '+conflicts.join(', ') : String(error.stderr || error.message).trim();
+      throw Error('Could not combine the saved work with the updated project check. Review the retained worktree before retrying. '+detail);
+    }
+  }
+  return true;
+}
+
 // Controls can belong to an ancestor project in the same checkout.
 // Walk from the candidate root so no directory or file symlink can redirect a write.
-function copyControls(worktree, controls) {
+function copyControls(worktree, controls, merging = false) {
   for (const [path,content] of controls) {
     let parent = worktree;
     for (const component of path.split(sep).slice(0,-1)) {
@@ -145,7 +183,9 @@ function copyControls(worktree, controls) {
     writeFileSync(target,content);
   }
   git(worktree,'--literal-pathspecs','add','--force','--',...controls.map(([path])=>path));
-  if (git(worktree,'diff','--cached','--name-only')) commit(worktree,'Snapshot mnmx loop configuration');
+  if (merging || git(worktree,'diff','--cached','--name-only')) {
+    commit(worktree,merging ? 'Recheck saved work with the updated project check' : 'Snapshot mnmx loop configuration');
+  }
 }
 
 function readControls(worktree, controls) {
@@ -452,12 +492,19 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       const resumeVerification = retained?.resumeStatus && !retained.revalidate && isDeepStrictEqual(retained.assignment.item,spec.item) &&
         isDeepStrictEqual(retained.assignment.goals,spec.goals) && isDeepStrictEqual(retained.assignment.inherited,spec.inherited) &&
         isDeepStrictEqual(retained.assignment.reviewScope,spec.reviewScope) && spec.item.evidence?.length;
-      if (!resumeVerification || spec.inherited) copyControls(worktree,controls);
-      let startControls = readControls(worktree,controls);
+      const changedChecks = retained && (!isDeepStrictEqual(retained.assignment.runners,spec.runners) ||
+        !isDeepStrictEqual(retained.assignment.loopCheck,spec.loopCheck) || checkInputChanged(repository,project,retained.base,base,spec));
+      const merging = (changedChecks || retained?.refreshChecks) && mergeCheckRevision(worktree,base,controls);
+      copyControls(worktree,controls,merging);
+      const startControls = readControls(worktree,controls);
       start = git(work,'rev-parse','HEAD');
       const verify = spec.item.evidence?.length ? (dir,prior) => verifyCandidate(root,spec,work,dir,timeout,prior,verifierEnvironment(queue.settings.config)) : undefined;
       if (resumeVerification) {
-        const prior = (retained.evidence?.checks ?? []).filter(c => c.status === 'passed' &&
+        // A second machine can supply a missing check without the hardware
+        // for earlier passes. Rerun those checks if the project files changed.
+        const updated = merging ? changedFiles(worktree,retained.candidate,start) : new Set();
+        for (const [file] of controls) updated.delete(file);
+        const prior = updated.size ? [] : (retained.evidence?.checks ?? []).filter(c => c.status === 'passed' &&
           spec.runners.some(r => hashOf(r) === c.registration));
         const dir = join(run,'resume-'+turn);
         mkdirSync(dir);
@@ -466,14 +513,9 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
         if (legacyFailure) evidence.failure = legacyFailure.reason;
         Object.assign(entry,{changed:[],...(retained.summary && {summary:retained.summary}),critique:retained.critique,resumedFrom:retained.candidate,evidence,
           resumeStatus:retained.resumeStatus,status:evidence.remaining.length ? 'pending' : retained.resumeStatus,
-          ...(evidence.remaining.length && {reason:'Awaiting evidence: '+evidence.remaining.join(', ')})});
+          ...(!evidence.failure && evidence.remaining.length && {reason:'Awaiting evidence: '+evidence.remaining.join(', ')})});
         if (evidence.failure) {
           checkWorktree(worktree,branch,start,startControls);
-          if (!spec.inherited) {
-            copyControls(worktree,controls);
-            start = git(work,'rev-parse','HEAD');
-            startControls = readControls(worktree,controls);
-          }
           Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,reviewAssignment,maxRepairs,spec,verify,evidence));
         }
       } else Object.assign(entry,await reviewItem(work,worktree,common,itemHistory,reviewAssignment,maxRepairs,spec,verify));
@@ -492,6 +534,10 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
         entry.resumeStatus ??= entry.status === 'pending' ? 'implemented' : entry.status;
         entry.status = 'pending';
         entry.revalidate = changedAssignment;
+        // Registration can precede the commit containing the program. Once a
+        // check passes, keep its evidence while waiting for another machine.
+        if ((changedChecks || retained?.refreshChecks) && entry.evidence?.remaining.length &&
+            !entry.evidence.checks.some(c=>c.status === 'passed')) entry.refreshChecks = true;
         if (changedAssignment) entry.reason = 'Claimed requirements changed. Revalidate the candidate against the updated assignment.';
         entry.retryWhen = changedAssignment ? 'Updated assignment is available' : entry.evidence.remaining.map(scope => {
           const runners = spec.runners.filter(r => r.scopes.includes(scope)).map(r => ({

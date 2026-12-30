@@ -897,6 +897,10 @@ Declare hardware or other prerequisites with a runner's `requires` array, such a
 
 `mnmx loop --status` includes pending candidate revisions, assertion results, remaining scopes and retry conditions. Parallel workers continue through the backlog. Ordered queues wait at a pending item. Adding a compatible verifier or enabling a prerequisite makes a retained candidate eligible again. An edit to a claimed item's requirements or its relevant goal definitions requests revalidation. Other queue edits can proceed concurrently. A pending queue exits with status 1.
 
+Commit a project check and its supporting files before registering a new build. On an eligible retry, the loop combines a new or changed check with the saved work in a separate worktree. It also compares committed files named directly in the command. Change the build when you update imports, fixtures or external tools, or to retry a check that failed to start. If both sides changed the same lines, the loop keeps the item open and lists the files for review.
+
+Enabling a prerequisite or adding a check uses the current configuration. The loop keeps passes from unchanged runners unless it brings in changes to project files beyond the configuration and goals. It reruns the required checks after such changes. A new configuration snapshot can change the resulting commit. The original commit is recorded in `resumedFrom` and remains in its history. Other uncommitted files stay in your checkout.
+
 ## Supervised loops
 
 Use the current session as reviewer and builder through either installed CLI. A run directory holds the stage requests, accepted responses, frozen baseline, and verification results. Each command exits after the handoff. You can return to the run from another session.

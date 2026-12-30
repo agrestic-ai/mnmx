@@ -309,6 +309,188 @@ console.log('MNMX '+JSON.stringify({scope:mode,name:'check '+item,pass:true}));
   assert.equal(readFileSync(log,'utf8').match(/^editor /gm).length,1);
 });
 
+test('a saved turn uses a changed or newly registered project check and retains both histories',async t=>{
+  for (const update of ['changed','added']) {
+    const {root,project,git,invoke,configPath}=fixture(t);
+    const commit=message=>git('-c','user.name=test','-c','user.email=test@example.invalid','commit','-qm',message);
+    const config=read(configPath);
+    delete config.loopCheck;
+    config.items=[{id:'a',goal:'project.behavior',expects:'Add the example',evidence:['example','layout']}];
+    const script=join(project,'verify.mjs');
+    const first=join(project,'layout.mjs');
+    const check=(name,scope)=>"console.log('MNMX '+JSON.stringify("+JSON.stringify({scope,name,pass:true})+"));\n";
+    writeFileSync(first,check('old layout','layout'));
+    const runner={id:'example',scopes:['example'],build:'one',requires:['display'],desktop:false,
+      cwd:'mnmx',command:['{node}','../verify.mjs']};
+    config.verification={runners:[{id:'layout',scopes:['layout'],desktop:false,build:'stable',command:['{node}','layout.mjs']}]};
+    if (update==='changed') {
+      writeFileSync(script,check('old check','example'));
+      config.verification.runners.push(runner);
+      git('add','verify.mjs');
+    }
+    writeFileSync(configPath,JSON.stringify(config));
+    git('add','layout.mjs','mnmx/loop.json','mnmx/goals.json');
+    commit('Initial checks');
+    await assert.rejects(invoke('loop'),e=>JSON.parse(e.stdout).status==='pending');
+    const [saved]=JSON.parse((await invoke('loop','--status')).stdout).pending;
+    assert.deepEqual(saved.evidence.remaining,['example']);
+    const reviewed=readFileSync(join(root,'project.behavior'),'utf8');
+    if (update==='added') config.verification.runners.push(runner);
+    runner.build='two';
+    config.verification.capabilities=['display'];
+    writeFileSync(configPath,JSON.stringify(config));
+    writeFileSync(script,check('current check','example'));
+    writeFileSync(first,check('current layout','layout'));
+    writeFileSync(join(project,'independent.txt'),'separate edit\n');
+    git('add','mnmx/loop.json','layout.mjs','verify.mjs','independent.txt');
+    commit('Register current checks');
+    const head=git('rev-parse','HEAD');
+    writeFileSync(join(project,'independent.txt'),'kept local\n');
+    const result=JSON.parse((await invoke('loop')).stdout);
+    const [turn]=result.turns;
+    assert.equal(turn.status,'implemented',turn.reason);
+    assert.equal(turn.resumedFrom,saved.candidate);
+    assert.deepEqual(turn.evidence.checks.map(c=>[c.build,c.assertions[0].name]),
+      [['stable','current layout'],['two','current check']]);
+    assert.equal(git('rev-parse','HEAD'),head);
+    assert.equal(git('merge-base',head,turn.candidate),head);
+    assert.equal(git('merge-base',saved.candidate,turn.candidate),saved.candidate);
+    assert.equal(git('diff','--name-only',head,turn.candidate),'a.txt');
+    assert.equal(readFileSync(join(project,'independent.txt'),'utf8'),'kept local\n');
+    assert.equal(readFileSync(join(root,'project.behavior'),'utf8'),reviewed);
+    assert.deepEqual(JSON.parse((await invoke('loop','--status')).stdout).pending,[]);
+  }
+});
+
+test('a saved check sees committed programs and current controls across retries',async t=>{
+  for (const change of ['split','registration','program','capability']) {
+    const {project,configPath,git,invoke}=fixture(t);
+    const commit=message=>git('-c','user.name=test','-c','user.email=test@example.invalid','commit','-qm',message);
+    const config=read(configPath);
+    delete config.loopCheck;
+    config.items=[{id:'a',goal:'project.behavior',expects:'Add example',evidence:['text']}];
+    const runner={id:'copy',desktop:false,build:'one',scopes:['text'],command:['{node}','verify.mjs'],requires:['ready']};
+    config.verification={runners:[runner]};
+    const save=()=>writeFileSync(configPath,JSON.stringify(config));
+    const program=version=>writeFileSync(join(project,'verify.mjs'),[
+      "import {readFileSync} from 'node:fs';",
+      "const {runners:[runner],capabilities=[]}=JSON.parse(readFileSync('mnmx/loop.json','utf8')).verification;",
+      "console.log('MNMX '+JSON.stringify({name:runner.build+' "+version+" '+capabilities.join(),scope:'text',pass:true}));"
+    ].join('\n'));
+    save();
+    const programChanged=change==='split' || change==='program';
+    program(programChanged?'old':'current');
+    git('add','mnmx/loop.json','mnmx/goals.json','verify.mjs');
+    commit('Original check');
+    const wait=()=>assert.rejects(invoke('loop'),e=>JSON.parse(e.stdout).status==='pending');
+    await wait();
+    if (change==='registration' || change==='split') runner.build='two';
+    if (change==='split') {
+      save();
+      git('add','mnmx/loop.json');
+      commit('Register the new check');
+      await wait();
+    }
+    if (programChanged) {
+      program('current');
+      git('add','verify.mjs');
+      commit('Update the registered program');
+    }
+    config.verification.capabilities=['ready'];
+    save();
+    const [turn]=JSON.parse((await invoke('loop')).stdout).turns;
+    assert.equal(turn.evidence.checks[0].assertions[0].name,runner.build+' current ready',change);
+    assert.equal(turn.status,'implemented',turn.reason);
+  }
+});
+
+test('a saved pass survives when the next machine enables or registers another check',async t=>{
+  for (const registration of ['local','committed','existing']) {
+    const {root,configPath,invoke,git}=fixture(t);
+    const config=read(configPath);
+    delete config.loopCheck;
+    const script=join(root,'display.mjs');
+    writeFileSync(script,"console.log('MNMX '+JSON.stringify({scope:process.argv[2],name:'passed',pass:true}));\n");
+    const check=scope=>({id:scope,build:'one',desktop:false,scopes:[scope],requires:[scope],command:['{node}',script,scope]});
+    config.items=[{id:'a',goal:'project.behavior',expects:'Add an example',evidence:['text','layout']}];
+    config.verification={runners:[]};
+    const save=()=>writeFileSync(configPath,JSON.stringify(config));
+    const wait=()=>assert.rejects(invoke('loop'),e=>JSON.parse(e.stdout).status==='pending');
+    save();
+    await wait();
+    config.verification.runners.push(check('layout'));
+    if (registration==='existing') config.verification.runners.push(check('text'));
+    config.verification.capabilities=['layout'];
+    save();
+    await wait();
+    const [pending]=JSON.parse((await invoke('loop','--status')).stdout).pending;
+    assert.deepEqual(pending.evidence.remaining,['text']);
+    if (registration!=='existing') config.verification.runners.push(check('text'));
+    config.verification.capabilities=['text'];
+    save();
+    if (registration==='committed') {
+      git('add','mnmx/loop.json');
+      git('-c','user.name=test','-c','user.email=test@example.invalid','commit','-qm','Register a text check');
+    }
+    const [turn]=JSON.parse((await invoke('loop')).stdout).turns;
+    assert.equal(turn.status,'implemented',turn.reason);
+    assert.deepEqual(turn.evidence.checks.map(c=>c.runner),['layout','text']);
+    assert.equal(turn.evidence.checks[0].directory,pending.evidence.checks[0].directory);
+  }
+});
+
+test('a competing edit stops a new check before it can close a saved turn',async t=>{
+  const {root,project,git,invoke,configPath}=fixture(t);
+  const commit=message=>git('-c','user.name=test','-c','user.email=test@example.invalid','commit','-qm',message);
+  const config=read(configPath);
+  delete config.loopCheck;
+  config.items=[{id:'a',goal:'project.behavior',expects:'Add an example',evidence:['text']}];
+  config.verification={runners:[]};
+  writeFileSync(configPath,JSON.stringify(config));
+  await assert.rejects(invoke('loop'),e=>JSON.parse(e.stdout).status==='pending');
+  const status=async()=>JSON.parse((await invoke('loop','--status')).stdout);
+  const [saved]=(await status()).pending;
+  const log=join(root,'checked.txt');
+  const adapter=join(root,'worker.mjs');
+  writeFileSync(adapter,readFileSync(adapter,'utf8').replace("'verified');","'Retry');"));
+  // The original settings are only in the saved snapshot. The registered
+  // check and the competing example are new on the project branch.
+  writeFileSync(join(project,'a.txt'),'separate example');
+  writeFileSync(join(project,'verify.mjs'),[
+    "import {appendFileSync,readFileSync} from 'node:fs';",
+    "const text=readFileSync('a.txt','utf8');",
+    "appendFileSync(process.argv[2],text+'\\n');",
+    "console.log('MNMX '+JSON.stringify({scope:'text',name:'Retry',pass:text==='Retry'}));",
+  ].join('\n'));
+  config.verification.runners=[{id:'copy',build:'two',scopes:['text'],desktop:false,command:['{node}','verify.mjs',log]}];
+  writeFileSync(configPath,JSON.stringify(config));
+  git('add','mnmx/loop.json','verify.mjs','a.txt');
+  commit('Add a check and an independent example');
+  const head=git('rev-parse','HEAD');
+  await assert.rejects(invoke('loop'),e=>{
+    const [turn]=JSON.parse(e.stdout).turns;
+    assert.equal(turn.status,'blocked');
+    assert.match(turn.reason,/saved work.*updated project check/);
+    return true;
+  });
+  assert.equal(git('rev-parse','HEAD'),head);
+  assert.equal(readFileSync(join(project,'a.txt'),'utf8'),'separate example');
+  assert.equal(git('show',saved.candidate+':a.txt'),'verified');
+  assert.equal((await status()).pending[0].candidate,saved.candidate);
+  assert.equal(existsSync(log),false);
+  git('mv','a.txt','other.txt');
+  commit('Keep the independent example separately');
+  const [turn]=JSON.parse((await invoke('loop')).stdout).turns;
+  assert.equal(turn.resumedFrom,saved.candidate);
+  assert.equal(turn.status,'implemented',turn.reason);
+  assert.equal(turn.reason,undefined);
+  assert.equal(turn.evidence.checks.at(-1).status,'passed');
+  assert.equal(git('show',turn.candidate+':a.txt'),'Retry');
+  assert.equal(git('show',turn.candidate+':other.txt'),'separate example');
+  assert.equal(readFileSync(log,'utf8'),'verified\nRetry\n');
+  assert.deepEqual((await status()).pending,[]);
+});
+
 test('completion follows the claimed item through unrelated queue edits and retains changed assignments',async t=>{
   for (const relevant of [false,true]) {
     const {root,project,configPath}=fixture(t);
