@@ -18,6 +18,8 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory website
 
 Open http://127.0.0.1:4173. The page also works directly from `index.html`.
 
+The browser job runs `node --test scripts/website/homepage-browser.mjs` with Playwright and Chromium installed. It checks the headline, navigation, keyboard path to the install command and wrapping of long examples with larger default and minimum text sizes. The check uses system fonts and works offline.
+
 ## Hosted documentation
 
 The homepage links to the [goal definition guide](docs/index.html) and its [CLI reference](docs/cli.html). From the repository root, run `npm run docs:build` to regenerate the static pages and downloadable goal bundle, or `npm run docs:check` to check freshness. Both pages work in the local preview above.
