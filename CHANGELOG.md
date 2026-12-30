@@ -55,7 +55,7 @@ Engine 0.3.0 and harness 0.7.0. Install both together.
 ### What to check when you upgrade
 
 - New branches are named `mnmx/run-…`, for example `mnmx/run-c3JMWW-1`. They used to start with `codex/mnmx-`. If your project has a branch called `mnmx`, the name starts with `mnmx-` instead. While `mnmx/…` branches exist, Git cannot create a branch called `mnmx`.
-- A settings file stops the loop if it has a name that differs from a setting only in capitals, hyphens, one letter or two swapped letters. Correct or rename it. To keep such a name as a note, begin it with `_`, for example `_loopCheck`.
+- A settings file stops the loop if it has a name that differs from a setting only in capitals, hyphens, underscores, one letter or two swapped letters. Correct or rename it. To keep such a name as a note, begin it with `_`, for example `_loopCheck`.
 - If a tool searches your whole project, such as a linter, tell it to skip `.mnmx`.
 - If you start loops from a linked worktree, look in its `.mnmx/worktrees` before you remove it. Git deletes that folder without asking. When a turn stops with unfinished edits there, MNMX also saves them as a patch in the main `.git` folder, and the summary gives the two commands that bring them back. The patch cannot hold the files of a Git repository inside the worktree, such as a submodule. The summary names those folders. In v0.2.1 the worktree itself was kept under `.git`.
 - Scripts that compare the text of a command that MNMX prints, such as `next`, need the new form, `npx --no-install mnmx loop`.
