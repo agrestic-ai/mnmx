@@ -1,7 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { queueScope } from "../claim.ts";
@@ -71,6 +71,50 @@ describe("GitStore", () => {
       assert.deepEqual(await store.records("batched", recordHash(records[offset]!)), records.slice(offset + 1));
     }
     assert.deepEqual(await store.records("batched", "missing"), records, "a missing prefix is returned for the engine to refuse");
+  });
+
+  it("reopens a long signed history in few Git calls and reads a short extension separately [code.cost#accounting]", async () => {
+    // Build the fixture in one import so the test measures reads without thousands of setup processes.
+    const goal = "long-history";
+    const records = [];
+    const commits = [];
+    let previous: string | null = null;
+    for (let i = 0; i < 1057; i++) {
+      const why = i === 700 || i === 701 ? "界".repeat(180_000) : "accepted";
+      const record = sign({ ...body(previous, `read-${i}`, goal), why }, people.ana, people.engine);
+      records.push(record);
+      previous = recordHash(record);
+      const text = JSON.stringify(record);
+      commits.push([
+        `commit refs/records/${goal}`, "committer Test <test@example.org> 1700000000 +0000",
+        "data 4", "read", "M 100644 inline record.json", `data ${Buffer.byteLength(text)}`, text, "", "",
+      ].join("\n"));
+    }
+    execFileSync("git", ["fast-import", "--quiet"], { cwd: dir, input: commits.join("") });
+
+    const trace = join(dir, "read-trace");
+    const prior = process.env.GIT_TRACE;
+    let store: GitStore;
+    try {
+      process.env.GIT_TRACE = trace;
+      store = new GitStore(dir);
+    } finally {
+      if (prior === undefined) delete process.env.GIT_TRACE;
+      else process.env.GIT_TRACE = prior;
+    }
+    const historyCalls = async () => (await readFile(trace, "utf8")).match(/built-in: git (?:rev-list|cat-file) /g)?.length ?? 0;
+    const history = await store.records(goal);
+    assert.deepEqual(history, records);
+    assert.deepEqual(verifyChain(history, people.keys.verify), { ok: true });
+    const cold = await historyCalls();
+    assert.ok(cold > 0 && cold <= 16, `${cold} history commands to reopen ${history.length} records`);
+    assert.deepEqual(await store.records(goal, recordHash(records.at(-2)!)), records.slice(-1));
+    assert.equal(await historyCalls() - cold, 2, "one small walk and one object read for an extension");
+
+    // A commit without a record must fail the entire read, even when earlier records are intact.
+    const incomplete = git("commit-tree", "main^{tree}", "-p", GitStore.recordsRef(goal), "-m", "no record");
+    git("update-ref", GitStore.recordsRef(goal), incomplete);
+    await assert.rejects(store.records(goal), /record\.json is missing/);
   });
 
   it("accepts one append per chain from its tip, and only one winner [git.truth#one-append]", async () => {

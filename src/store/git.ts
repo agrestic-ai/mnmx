@@ -22,6 +22,10 @@ import { recordHash, type Record } from "../record.ts";
 import { Contention, MergeConflict, oneAppendPerChain, type ClaimBody, type ClaimLock, type Store, type Write } from "./store.ts";
 
 const ZERO = "0".repeat(40);
+// Amortize Git startup on a full read. Extensions usually need just the newest few records.
+const FULL_WALK = 512;
+const SHORT_WALK = 32;
+const BATCH_BYTES = 1024 * 1024;
 
 export class GitError extends Error {
   override name = "GitError";
@@ -61,18 +65,48 @@ export class GitStore implements Store<Hash> {
     return commit ? recordHash(await this.#readJson<Record>(commit, "record.json")) : null;
   }
 
+  // Keep short reads to one cat-file call. Size larger requests before buffering the bodies.
+  async #recordBatches(paths: string[]): Promise<string[]> {
+    const input = paths.join("\n") + "\n";
+    if (paths.length <= SHORT_WALK) return [input];
+
+    const sizes = (await this.#git(["cat-file", "--batch-check=%(objectsize)"], input)).split("\n");
+    const batches: string[] = [];
+    let batch = "";
+    let bytes = 0;
+    for (const [i, path] of paths.entries()) {
+      const size = Number(sizes[i]);
+      if (!Number.isSafeInteger(size) || size < 0) throw new GitError(`${path} is missing from the repository`);
+      // A record larger than the target is read alone.
+      if (batch && bytes + size > BATCH_BYTES) {
+        batches.push(batch);
+        batch = "";
+        bytes = 0;
+      }
+      batch += `${path}\n`;
+      bytes += size;
+    }
+    if (batch) batches.push(batch);
+    return batches;
+  }
+
   /** Walk bounded batches from the tip, stopping at the caller's verified record. */
   async records(goal: GoalId, after?: Hash): Promise<Record[]> {
     let cursor = await this.#tip(GitStore.recordsRef(goal));
     const newestFirst: Record[] = [];
+    const limit = after === undefined ? FULL_WALK : SHORT_WALK;
     while (cursor) {
-      const rows = (await this.#git(["rev-list", "--max-count=32", "--parents", cursor])).split("\n").filter(Boolean).map((line) => line.split(" "));
+      const page = await this.#git(["rev-list", `--max-count=${limit}`, "--parents", cursor]);
+      const rows = page.split("\n").filter(Boolean).map((line) => line.split(" "));
       if (rows.some((row) => row.length > 2)) throw new GitError(`record chain for ${goal} has a merge`);
-      const out = await this.#run(["cat-file", "--batch"], rows.map(([commit]) => `${commit}:record.json\n`).join(""));
-      for (const text of parseBatch(out)) {
-        const record = JSON.parse(text) as Record;
-        if (after !== undefined && recordHash(record) === after) return newestFirst.reverse();
-        newestFirst.push(record);
+      const paths = rows.map(([commit]) => `${commit}:record.json`);
+      for (const batch of await this.#recordBatches(paths)) {
+        const out = await this.#run(["cat-file", "--batch"], batch);
+        for (const text of parseBatch(out)) {
+          const record = JSON.parse(text) as Record;
+          if (after !== undefined && recordHash(record) === after) return newestFirst.reverse();
+          newestFirst.push(record);
+        }
       }
       cursor = rows.at(-1)?.[1] ?? null;
     }
