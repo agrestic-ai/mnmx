@@ -1,5 +1,5 @@
 import {literalWarnings} from './operator.mjs';
-import {abortRequested, runControl} from './run-control.mjs';
+import {abortRequested, reconstructionRoot, runControl} from './run-control.mjs';
 import {channel} from 'node:diagnostics_channel';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,cpSync,readdirSync,realpathSync,renameSync} from 'node:fs';
 import {resolve,dirname,join,relative,basename} from 'node:path';
@@ -226,7 +226,7 @@ async function checks(root,c,n,split,frozen){
 }
 function movement(previous,current){return {repaired:current.filter(r=>previous.find(p=>p.id===r.id)?.status!=='pass'&&r.status==='pass').map(r=>r.id),regressed:current.filter(r=>previous.find(p=>p.id===r.id)?.status==='pass'&&r.status!=='pass').map(r=>r.id)};}
 export function report(output){
- const root=realpathSync(resolve(output));assertSources(root);const c=read(join(root,'config.json'));const attempts=[];
+ const root=reconstructionRoot(output);assertSources(root);const c=read(join(root,'config.json'));const attempts=[];
  for(const name of readdirSync(join(root,'attempts')).filter(x=>/^\d+$/.test(x)).sort((a,b)=>Number(a)-Number(b))){const dir=join(root,'attempts',name);if(!exists(join(dir,'result.json')))continue;const record=read(join(dir,'result.json'));const visible=read(record.visiblePath).results;const heldoutStage=completed(join(dir,'heldout'));const corpus=completed(join(dir,'corpus'));const build=completed(join(dir,'build'));const delegationFile=build&&join(build.dir,'delegation.json');attempts.push({...record,unadjudicatedVisible:visible.filter(row=>row.status==='fail'&&!record.dispositions?.some(d=>d.caseId===row.id)).map(row=>row.id),delegation:delegationFile&&exists(delegationFile)?read(delegationFile):null,visible,heldout:heldoutStage?.result.results??null,heldoutPassed:heldoutStage?.result.passed??null,...(c.reviewerProbes?{corpus:corpus?.result.results??null,corpusPassed:corpus?.result.passed??null}:{})});}
  const transitions=attempts.slice(1).map((a,i)=>({from:attempts[i].attempt,to:a.attempt,artifactUnchanged:JSON.stringify(attempts[i].artifact.files)===JSON.stringify(a.artifact.files),visible:movement(attempts[i].visible,a.visible),heldout:a.heldout&&attempts[i].heldout?movement(attempts[i].heldout,a.heldout):null,...(c.reviewerProbes?{probes:a.corpus&&attempts[i].corpus?movement(attempts[i].corpus,a.corpus):null}:{})}));
  const last=attempts.at(-1);const terminal=last&&(last.passed||last.attempt===c.maxRepairs);const heldoutComplete=!c.checks.heldout.length||attempts.every(a=>a.heldout!==null);
@@ -236,11 +236,17 @@ export function report(output){
  return withDiagnostics(root,{schemaVersion:1,output:root,status,goalsFixed:true,repairStrategy:c.repairStrategy??'targeted',repairNetworkAccess:c.repairNetworkAccess??false,visibleRepairCheckIds:(c.repairChecks??[]).map(p=>p.id),liveAccepted:!!last?.passed,heldoutComplete,totalAttempts:attempts.length,liveRepairSuccess:!!attempts.length&&!attempts[0].passed&&!!last.passed,repairSuccess:status==='pass'&&!!attempts.length&&!attempts[0].passed,transitions,attempts,...(c.scopeLedger?{scope:scopeSummary(scopeHistory(root))}:{}),...(c.reviewerProbes?{acceptancePolicy:'visible + heldout + validated persistent probes; ambiguous findings quarantined',acceptedProbes:acceptedProbes(root).map(({sourcePath,...p})=>({...p,sourcePath})),quarantineCount:attempts.reduce((sum,a)=>sum+a.quarantined.length,0)+pendingEvidence.reduce((sum,a)=>sum+a.quarantined.length,0),pendingEvidence,evidenceRetries:attempts.reduce((sum,a)=>sum+(a.evidenceRetries??0),0)+pendingEvidence.reduce((sum,a)=>sum+Math.max(0,a.rounds.length-1),0),qualification:attempts.some(a=>a.quarantined.length)?'Acceptance excludes quarantined findings; inspect quarantine before claiming complete scope.':null,corpusComplete}: {})});
 }
 export async function resume(output){
- const root=realpathSync(resolve(output));const unlock=lock(root);
- const {token}=read(join(root,'.lock','owner.json'));
- return runControl.run(join(root,'.abort-'+token),async()=>{
+ const root=reconstructionRoot(output);const unlock=lock(root);
  try{
-  assertSources(root);const c=read(join(root,'config.json'));statusWrite(root,{status:'running',pid:process.pid,token});
+  // Refusing a resume before a new execution starts must preserve the prior status.
+  assertSources(root);const c=read(join(root,'config.json'));
+  const {token}=read(join(root,'.lock','owner.json'));
+  statusWrite(root,{status:'running',pid:process.pid,token});
+  return await runControl.run(join(root,'.abort-'+token),resumeExecution,root,c);
+ }finally{unlock();}
+}
+async function resumeExecution(root,c){
+ try{
   for(let n=0;n<=c.maxRepairs;n++){
    const dir=join(root,'attempts',String(n));mkdirSync(dir,{recursive:true});
    let frozen;
@@ -282,12 +288,11 @@ export async function resume(output){
    error:error.message,...(error.code?{code:error.code}:{}),resume:retry});
   if(error.message.startsWith('Process failed:')||error.message==='Run aborted')error.message+='\nRetry the interrupted stage with npx --no-install '+retry;
   throw error;
- }finally{unlock();}
- });
+ }
 }
 export async function run(configPath,output){
  configPath=realpathSync(resolve(configPath));const c=normalize(checkSettings(read(configPath),configPath,true),dirname(configPath));let root=resolve(output);let ancestor=root;while(!exists(ancestor))ancestor=dirname(ancestor);root=resolve(realpathSync(ancestor),relative(ancestor,root));
- if(exists(root))throw Error('Output exists; use resume or a new directory');
+ if(exists(root))throw Error('Output exists. Choose a new directory or use mnmx-harness resume RUN_DIRECTORY to continue a previous reconstruction.');
  for(const input of [c.bundle,c.checks.root,c.source,c.reviewerProbes?.original].filter(Boolean)){assertPlainDirectory(input);if(inside(root,input)||inside(input,root))throw Error('Run output must be separate from inputs');}
  const warnings=literalWarnings(c);
  if(warnings.length)process.stderr.write('Unanchored quoted expectations in '+warnings.length+' case entries. See preflight.json in the run directory.\n');

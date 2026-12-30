@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,readdirSync,existsSync,rmSync,symlinkSync,chmodSync} from 'node:fs';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import {hostname,tmpdir} from 'node:os';
 import {run,resume,report} from '../src/harness.mjs';
 import {normalize} from '../src/contracts.mjs';
 import {manifest,read,hash} from '../src/storage.mjs';
@@ -18,6 +18,64 @@ function fixture(t,options={}){
  const config={version:1,bundle:'./bundle',checks:{root:'./checks',...Object.fromEntries(['visible','heldout'].map(split=>[split,[{id:split,cases:split+'.json',command:[process.execPath,'{checks}/probe.mjs','{candidate}',split]}]]))},agents:{builder:{type:'command',command:[process.execPath,adapter,'{request}']},reviewer:{type:'command',command:[process.execPath,adapter,'{request}']}},maxRepairs:1,agentTimeoutMs:5000,checkTimeoutMs:5000};
  const configPath=join(root,'config.json');writeFileSync(configPath,JSON.stringify(config));return {root,bundle,checks,config,configPath,output:join(root,'run')};
 }
+test('resume leaves the project directory and its own status untouched',async t=>{
+ const {root}=fixture(t);
+ const status=join(root,'status.json');
+ const expected='{"note":"Accepted by the project"}\n';
+ writeFileSync(status,expected);
+ const before=manifest(root);
+ await assert.rejects(resume(root));
+ assert.equal(readFileSync(status,'utf8'),expected);
+ assert.deepEqual(manifest(root),before);
+ const other=join(root,'other folder');
+ mkdirSync(other);
+ writeFileSync(join(other,'pins.json'),'{}');
+ await assert.rejects(resume(other),/--output/);
+ assert.deepEqual(readdirSync(other),['pins.json']);
+ await assert.rejects(resume(join(root,'missing')),/--output/);
+ await assert.rejects(resume(status),/--output/);
+ assert.equal(existsSync(join(root,'missing')),false);
+});
+
+test('a project with similar filenames keeps its own lock and status',async t=>{
+ const {root}=fixture(t);
+ const {requestAbort,liveStatus}=await import('../src/run-control.mjs');
+ mkdirSync(join(root,'attempts'));
+ mkdirSync(join(root,'.lock'));
+ writeFileSync(join(root,'pins.json'),'{}');
+ writeFileSync(join(root,'.lock','owner.json'),JSON.stringify({host:hostname(),pid:100000000,token:'other'}));
+ writeFileSync(join(root,'status.json'),'{"status":"other"}');
+ const before=manifest(root);
+ await assert.rejects(resume(root));
+ assert.deepEqual(manifest(root),before);
+ assert.throws(()=>liveStatus(root),/--output/);
+ assert.throws(()=>requestAbort(root),/--output/);
+ assert.throws(()=>report(root),/--output/);
+ assert.deepEqual(manifest(root),before);
+});
+
+test('only an active reconstruction accepts an abort request',async t=>{
+ const {requestAbort,liveStatus}=await import('../src/run-control.mjs');
+ const f=fixture(t,{initialPass:true});
+ await run(f.configPath,f.output);
+ const before=manifest(f.output);
+ assert.throws(()=>requestAbort(f.output),/No active reconstruction.*status RUN_DIRECTORY/);
+ assert.deepEqual(manifest(f.output),before);
+ rmSync(join(f.output,'status.json'));
+ assert.throws(()=>liveStatus(f.output),/No status.*resume RUN_DIRECTORY/);
+ assert.equal((await resume(f.output)).status,'pass');
+});
+
+test('a rejected resume preserves the last recorded status before any new work',async t=>{
+ const f=fixture(t,{initialPass:true});
+ await run(f.configPath,f.output);
+ const status=join(f.output,'status.json'), prior=readFileSync(status,'utf8');
+ writeFileSync(f.configPath,'{}');
+ await assert.rejects(resume(f.output),/Original config changed/);
+ assert.equal(readFileSync(status,'utf8'),prior);
+ assert.equal(existsSync(join(f.output,'.lock')),false);
+});
+
 test('fresh build, independent review, repair and heldout checks preserve both candidates',async t=>{
  const f=fixture(t);const result=await run(f.configPath,f.output);assert.equal(result.status,'pass');assert.equal(result.totalAttempts,2);assert.equal(result.repairSuccess,true);assert.deepEqual(result.transitions[0].visible.repaired,['visible']);assert.deepEqual(result.transitions[0].heldout.repaired,['heldout']);
  assert.equal(read(join(result.attempts[0].candidate,'value.json')).value,0);assert.equal(read(join(result.attempts[1].candidate,'value.json')).value,1);

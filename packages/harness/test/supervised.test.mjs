@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {hash} from '../src/storage.mjs';
+import {hash,manifest} from '../src/storage.mjs';
 import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
 import {hostname,tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {recheckSupervised,startSupervised,supervisedAction,supervisedCommand} from '../src/supervised.mjs';
 
@@ -30,6 +30,31 @@ const finding = {assessments:[],summary:'Missing gaps',evidence:[{path:'src/app.
 const plan = {acquire:null,summary:'Fix',plan:[{action:'Count gaps',contract:'Retained response',claim:'Four gaps survive',evidenceIds:['source:retained.json'],goals:['quality'],rationale:'Preserve facts',tradeoff:null,verify:'Replay'}],goalProposals:[]};
 const done = {summary:'Changed parser',verified:true,verification:'Run case'};
 const respond = (s,body)=>supervisedAction(s.run,{requestHash:s.token,...body});
+
+test('reconstruction commands direct a supervised review to read-only inspection',async t=>{
+  const {config}=fixture(t);
+  const {run}=await startSupervised(config);
+  const before=manifest(run);
+  const cliRun=(...args)=>spawnSync(process.execPath,[cli,...args,run],{encoding:'utf8'});
+  for(const command of ['resume','status','abort','report']){
+    const result=cliRun(command);
+    assert.equal(result.status,2);
+    assert.deepEqual(manifest(run),before,command);
+    assert.equal(result.stdout,'');
+    assert.match(result.stderr.trim(),/^Error: .*supervised.*mnmx-harness loop doctor --run RUN.*$/);
+    assert.equal(existsSync(join(run,'.lock')),false);
+  }
+  const json=cliRun('--json','resume');
+  assert.equal(json.status,2);
+  assert.equal(json.stderr,'');
+  const events=json.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(events.map(e=>e.type),['started','error']);
+  assert.match(events[1].error,/loop doctor --run RUN/);
+  const inspected=cliRun('loop','doctor','--run');
+  assert.equal(inspected.status,0);
+  assert.equal(JSON.parse(inspected.stdout).stage,'review');
+  assert.deepEqual(manifest(run),before);
+});
 
 test('supervised replay preserves early edits, validates stage responses, and verifies a disposable candidate',async t=>{
   const {config,project} = fixture(t);

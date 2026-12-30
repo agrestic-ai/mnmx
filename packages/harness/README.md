@@ -852,6 +852,8 @@ Supported statuses are `accepted`, `deferred` and `rejected`. A trusted JavaScri
 
 ### Operating reconstruction runs
 
+Use the directory you passed to `mnmx-harness run` with `--output` for these run commands. If a resume stops at the initial input checks, the saved status still describes the preceding execution. For a supervised review started with `loop start --supervised`, inspect the saved decision with `npx --no-install mnmx-harness loop doctor --run RUN`. Replace `RUN` with the review directory.
+
 - `mnmx-harness doctor CONFIG.json` validates inputs, resolves executables, and checks access to local Codex and Pi state directories. It also lists quoted scenario and expectation text missing from the bundle. Review these as possible specification gaps. A run saves the same quote warnings in `preflight.json`.
 - `mnmx-harness status RUN_DIRECTORY` includes the active execution, invocation, output byte counts and last output time. For Pi reviewers, set `agents.reviewer.repeatToolLimit` to an integer of at least two to capture structured turns and stop after that many consecutive identical reads with identical results.
 - `mnmx-harness abort RUN_DIRECTORY` asks the running harness to stop its active process tree. Once status shows the interruption, use `mnmx-harness resume RUN_DIRECTORY`.
