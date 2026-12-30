@@ -4,7 +4,7 @@ Start with a local rehearsal. The first live question is whether someone can rec
 
 ## Rehearse with a project you trust
 
-Use Git with SHA-1 repositories, Node 22.18 or later, and npm. Install the packed CLI as shown in the [README](../README.md#run-the-pilot-locally). That is the v0.3.0 release. If you are still on v0.1.0, see [Still on v0.1.0](#still-on-v010).
+Use Git with SHA-1 repositories, Node 22.18 or later, and npm. Install the packed CLI as shown in the [README](../README.md#run-the-pilot-locally). That is the v0.3.1 release. If you are still on v0.1.0, see [Still on v0.1.0](#still-on-v010).
 
 Use a separate clone outside other npm workspaces, and run the commands below one at a time from its root. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests, so the check stops if it finds any there.
 

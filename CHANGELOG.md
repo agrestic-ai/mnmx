@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.3.1
+
+Engine 0.3.1 and harness 0.7.1. The fixes are in the harness.
+
+### Check a run without changing it
+
+- If you give `resume` a project folder or a supervised review, it now leaves the files in that folder alone. Earlier versions could overwrite an unrelated `status.json` even when the command failed.
+- To inspect a supervised review, use `npx --no-install mnmx-harness loop doctor --run <folder>`. The error message includes the command for your review.
+- The loop now rejects misplaced options before starting work. For example, `loop start <profile> --supervised --check` used to start a review. Use `loop doctor <profile> --check` to test the unchanged project.
+
+### Install the pair
+
+Finish any runs started with `mnmx-harness run` and save their reports with the version that started them. Then install both files in one command.
+
+```sh
+npm install --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-harness-0.7.1.tgz
+```
+
 ## v0.3.0
 
 Engine 0.3.0 and harness 0.7.0. Install both together.
