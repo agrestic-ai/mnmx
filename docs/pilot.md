@@ -41,7 +41,7 @@ A read-only mirror includes project files and history, even from commits you onl
 As the reader, start in an empty private folder outside other npm workspaces. Set `PACKAGE` to the path or trusted release URL of the exact engine package the writer used, `AUDIT_URL` to the approved read-only URL or path to `audit.git`, and `PUBLIC_KEYS` to the path of an independently trusted copy of `public.json`.
 
 ```sh
-npm install --no-save --package-lock=false "$PACKAGE"
+npm install --prefix . --no-save --package-lock=false "$PACKAGE"
 git clone --mirror "$AUDIT_URL" reader.git
 ```
 

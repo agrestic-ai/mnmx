@@ -8,7 +8,7 @@ import {dirname, join} from 'node:path';
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 
 test('the homepage shows the release install above the loop command', () => {
-  const install = read('README.md').match(/^npm install --save-dev --save-exact https:\S+ https:\S+$/m)?.[0];
+  const install = read('README.md').match(/^npm install --prefix \. --save-dev --save-exact https:\S+ https:\S+$/m)?.[0];
   assert.ok(install, 'README.md has the release install command');
   const section = read('website/index.html').match(/<section[^>]* id="harness"[\s\S]*?<\/section>/)[0];
   const visible = section.replace(/<details[\s\S]*?<\/details>/g, '');

@@ -68,10 +68,11 @@
       <section class="text-section" id="harness" aria-labelledby="harness-title">
         <h2 id="harness-title">Try it on your project</h2>
         <div>
-          <p>You need Node.js 22.18 or later, and the Codex CLI or Claude Code signed in. Start in your project directory.</p>
-          <p>Install the MNMX engine and harness.</p>
-          <pre class="run-command wrap" tabindex="0"><code>npm install --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-harness-0.7.1.tgz</code></pre>
-          <p>npm may warn that <code>@mnmx/engine</code> has an install script. You don’t need to approve it, because the released files are already built. If your project isn’t written in JavaScript, npm creates <code>package.json</code> and <code>node_modules</code>. Add <code>node_modules</code> to your <code>.gitignore</code>.</p>
+          <p>You need Node.js 22.18 or later, and the Codex CLI or Claude Code signed in. Open your project folder. If you share tools across npm workspaces, open the workspace root.</p>
+          <p>Install the MNMX engine and harness in this folder.</p>
+          <pre class="run-command wrap" tabindex="0"><code>npm install --prefix . --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-harness-0.7.1.tgz</code></pre>
+          <p>The <code>--prefix .</code> option keeps the install here even if a parent folder has its own <code>package.json</code>. npm creates <code>package.json</code> if needed. Keep <code>package.json</code> and <code>package-lock.json</code> in Git and add <code>node_modules/</code> to <code>.gitignore</code>.</p>
+          <p>npm may warn about the install script for <code>@mnmx/engine</code>. You can skip it because the release is already built.</p>
           <p>A turn uses two agents: a reviewer that looks for a change to make and a builder that makes it. Both use Codex unless you choose another. To use Claude Code, first save the <a href="#claude-code">two files below</a>.</p>
           <p>Commit your work and these new files, so that you can tell the turn’s edits from your own. Then run one turn.</p>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx-harness loop --turns 1 --budget 1</code></pre>
@@ -116,7 +117,7 @@
 npm run build
 npm pack --ignore-scripts --pack-destination /tmp
 npm pack ./packages/harness --ignore-scripts --pack-destination /tmp</code></pre>
-            <p>In your project, run <code>npm install --save-exact</code> with the two tarball paths printed above. To use your plan’s allowance, sign in to the Codex CLI with ChatGPT or to Claude Code with your Claude plan. Use the CLI’s subscription login without an API key override.</p>
+            <p>In your project, run <code>npm install --prefix . --save-exact</code> with the two tarball paths printed above. To use your plan’s allowance, sign in to the Codex CLI with ChatGPT or to Claude Code with your Claude plan. Use the CLI’s subscription login without an API key override.</p>
           </details>
           <details class="turn-receipt" open>
             <summary id="cli-check">What one turn changed in mnmx itself</summary>

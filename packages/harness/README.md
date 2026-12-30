@@ -36,7 +36,7 @@ Then install both actual generated tarballs from another project:
 
 ```sh
 cd /path/to/your-project
-npm install --save-dev /tmp/mnmx-packages/mnmx-engine-0.3.1.tgz /tmp/mnmx-packages/mnmx-harness-0.7.1.tgz
+npm install --prefix . --save-dev /tmp/mnmx-packages/mnmx-engine-0.3.1.tgz /tmp/mnmx-packages/mnmx-harness-0.7.1.tgz
 npx --no-install mnmx-harness --help
 ```
 

@@ -1,7 +1,7 @@
 /** Test the harness as an installed consumer, without repository source imports. */
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync, readFileSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync, readFileSync, readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -22,6 +22,24 @@ try {
     }
     return join(temp, pack.filename);
   });
+  // A Git repository without a package.json can live inside another npm project.
+  // Use the published flags with the local tarballs so this check stays offline.
+  const parent = join(temp, 'parent');
+  const nested = join(parent, 'nested');
+  mkdirSync(nested, {recursive:true});
+  const original = '{"name":"parent","private":true}\n';
+  writeFileSync(join(parent, 'package.json'), original);
+  const install = readFileSync(join(root, 'README.md'), 'utf8')
+    .match(/^npm install ((?:--prefix \. )?--save-dev --save-exact) https:\S+ https:\S+$/m);
+  assert.ok(install, 'paired release install in README');
+  run(npm, ['install', ...install[1].split(' '), '--offline', '--ignore-scripts', '--no-audit', '--no-fund', ...tarballs], nested);
+  assert.equal(readFileSync(join(parent, 'package.json'), 'utf8'), original);
+  assert.deepEqual(readdirSync(parent).sort(), ['nested', 'package.json']);
+  const manifest = JSON.parse(readFileSync(join(nested, 'package.json'), 'utf8'));
+  assert.deepEqual(Object.keys(manifest.devDependencies).sort(), ['@mnmx/engine', '@mnmx/harness']);
+  for (const name of Object.keys(manifest.devDependencies))
+    assert.equal(JSON.parse(readFileSync(join(nested, 'node_modules', name, 'package.json'), 'utf8')).name, name);
+
   const consumer = join(temp, 'consumer');
   mkdirSync(consumer);
   writeFileSync(join(consumer,'package.json'), JSON.stringify({private:true,type:'module'}));

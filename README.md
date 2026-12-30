@@ -29,13 +29,15 @@ production `GitStore` requires `git`.
 
 ## Install the engine and improvement harness together
 
-In your application, install both packages from the [public release](https://github.com/agrestic-ai/mnmx/releases/tag/v0.3.1) in one command so the harness resolves the same engine as the CLI.
+Open your project folder. If you share tools across npm workspaces, open the workspace root. This command installs both [release packages](https://github.com/agrestic-ai/mnmx/releases/tag/v0.3.1) in the current folder so the harness and CLI use the same engine.
 
 ```sh
-npm install --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-harness-0.7.1.tgz
+npm install --prefix . --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-harness-0.7.1.tgz
 ```
 
-npm may warn that `@mnmx/engine` has an install script that is not covered. You do not need to approve it, because the released files are already built. In a project that is not written in JavaScript, npm creates `package.json` and `node_modules`. Add `node_modules` to your `.gitignore`.
+The `--prefix .` option keeps the install here even if a parent folder has its own `package.json`. npm creates `package.json` if needed. Keep `package.json` and `package-lock.json` in Git and add `node_modules/` to `.gitignore`.
+
+npm may warn about the install script for `@mnmx/engine`. You can skip it because the release is already built.
 
 To build from source instead, run `npm ci`, `npm run build`, `npm pack --ignore-scripts` and `npm pack ./packages/harness --ignore-scripts` in a checkout, then install the two tarballs together.
 
@@ -73,7 +75,7 @@ Choose a trusted Git project with a committed `npm test` script in its root pack
 Use a separate full clone outside other npm workspaces, and run the commands below from its root. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests, so the check stops if it finds any there.
 
 ```sh
-npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz
+npm install --prefix . --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz
 ./node_modules/.bin/mnmx init
 ./node_modules/.bin/mnmx check demo
 ```
@@ -94,7 +96,7 @@ To save a local decision, use `submit demo`. It runs the check again. Both `fail
 The packages are not on npm yet. To use the engine without the harness, install it from the public release:
 
 ```sh
-npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz
+npm install --prefix . --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.1/mnmx-engine-0.3.1.tgz
 npx --no-install mnmx --help
 ```
 
@@ -102,7 +104,7 @@ Changes made after the newest release need a build from source. You can install 
 
 ```sh
 # Replace COMMIT with the full commit SHA you want to install.
-npm install 'git+https://github.com/agrestic-ai/mnmx.git#COMMIT'
+npm install --prefix . 'git+https://github.com/agrestic-ai/mnmx.git#COMMIT'
 ```
 
 Git installation builds JavaScript and declarations through `prepare`; npm must
