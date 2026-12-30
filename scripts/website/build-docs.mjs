@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { libraryPages } from './build-library.mjs';
 import { fields } from './goal-fields.ts';
-import { engineCommands, engineNotes } from '../../src/cli-help.ts';
+import { engineCommands, engineNotes, shellAdvice } from '../../src/cli-help.ts';
 import { harnessCommands, harnessNotes } from '../../packages/harness/src/cli-help.mjs';
 import { goal, GoalGraph, resolve, evaluateAll, Inputs, KeyRing, attest, ed25519Signer } from '../../src/index.ts';
 
@@ -137,7 +137,7 @@ function goalPage() {
         <section class="reference-group" id="authoring"><h2>Goal files</h2>
           <p>An active goal needs an <code>id</code>, a <code>statement</code>, an <code>owner</code>, and a <code>nextReview</code> trigger.</p>
           <details open><summary>TypeScript</summary>${code('import { goal } from "@mnmx/engine";\n\nexport default goal({\n  id: "routes.optional",\n  statement: "The router accepts a user URL with or without an ID.",\n  owner: "team:routing",\n  nextReview: { on: "routing release" }\n});')}</details>
-          <details><summary>Harness bundle</summary><p>The bundle directory contains a <code>README.md</code> and a <code>goals.json</code> array with at least one goal. In the case registry, link each test ID to its acceptance entry.</p>
+          <details><summary>Harness bundle</summary><p><code>loop</code> needs only a <code>goals.json</code> array with at least one goal. You can add a <code>README.md</code> for people who read the folder. In the case registry, link each test ID to its acceptance entry.</p>
           ${code(JSON.stringify({id: 'matches-short-link', goalId: example.id, entryId: 'without-id'}, null, 2))}
           <p>If three visible cases cite <code>without-id</code>, all three must pass for the visible checks to demonstrate that entry. The harness applies the same rule separately to the held-out cases.</p></details>
         </section>${reference}
@@ -161,8 +161,14 @@ function cliPage() {
           const name = usage.match(/^loop doctor --run|^(?:pilot|project|loop) [a-z][a-z-]*|^\S+/)[0];
           return { name, id: bin + '-' + slug(name.replace(/^--/, '')), usage, description };
         });
+        const ids = new Set();
+        for (const row of rows) {
+          const first = row.id;
+          for (let n = 2; ids.has(row.id); n++) row.id = first + '-' + n;
+          ids.add(row.id);
+        }
         return `<section class="reference-group" id="${bin}"><div class="entry-head"><h2>${bin}</h2><span>${pkg} · Node 22.18+</span></div>
-          <p>${intro}</p>${code(example)}
+          <p>${intro}</p><p>${shellAdvice(bin)}</p>${code(example)}
           <details><summary>${bin === 'mnmx' ? 'Configuration and exit codes' : 'Agent sessions and exit codes'}</summary>${notes.map(n => `<p>${escape(n)}</p>`).join('')}</details>
           <nav class="jump" aria-label="${bin} commands">${rows.map(r => `<a href="#${r.id}"><code>${r.name}</code></a>`).join('')}</nav>
           ${rows.map(r => `<article class="entry command" id="${r.id}"><h3><a href="#${r.id}"><code>${r.name}</code></a></h3>${code(bin + ' ' + r.usage)}<p>${escape(r.description)}</p></article>`).join('\n')}

@@ -1,8 +1,8 @@
 import {admitAgent} from './pacing.mjs';
 import {piReviewProgress} from './pi-progress.mjs';
 import {channel} from 'node:diagnostics_channel';
-import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {dirname,join} from 'node:path';
 import {execute, argv} from './process.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {read, save} from './storage.mjs';
@@ -27,7 +27,37 @@ export async function runAgent(adapter, request, schema, prompt, options) {
  }
 }
 
-async function invokeAgent(adapter, request, schema, prompt, {cwd, dir, timeoutMs, onUsage}) {
+// Claude Code may read outside its folder only where a rule allows it. The rules are patterns,
+// so escape every character with a meaning of its own.
+function evidenceRules({goalCatalog, artifactManifest, captures = {}}) {
+ const files = [goalCatalog, artifactManifest, ...Object.values(captures).map(c => c.path)].filter(Boolean);
+ return [...new Set(files.map(file => dirname(file)))].map(folder => 'Read(/' + folder.replace(/[\\()*?[\]!#]/g, '\\$&') + '/**)');
+}
+
+// modelUsage also counts the subagents. inputTokens includes the cached ones, as with Codex.
+function claudeUsage({usage, modelUsage}) {
+ const rows = Object.values(modelUsage ?? {}).map(m => [m?.inputTokens, m?.cacheReadInputTokens, m?.cacheCreationInputTokens, m?.outputTokens]);
+ if (!rows.length) rows.push([usage?.input_tokens, usage?.cache_read_input_tokens, usage?.cache_creation_input_tokens, usage?.output_tokens]);
+ if (rows.flat().some(n => !Number.isSafeInteger(n) || n < 0)) return null;
+ const [fresh, cached, written, outputTokens] = [0,1,2,3].map(i => rows.reduce((sum, row) => sum + row[i], 0));
+ return {inputTokens:fresh + cached + written, cachedInputTokens:cached, outputTokens};
+}
+
+function claudeRefusals({permission_denials: denials}) {
+ return !Array.isArray(denials) ? [] : denials.map(denial => {
+  const {tool_name: tool, tool_input: input} = denial ?? {};
+  const target = input?.file_path ?? input?.notebook_path ?? input?.path ?? input?.command;
+  return tool + (target ? ' on ' + String(target).slice(0, 500) : '');
+ });
+}
+
+// The line to add to the reason of a blocked turn.
+export function refusedTools(refused) {
+ if (!refused.length) return '';
+ return '\nClaude Code refused ' + [...new Set(refused)].join('; ') + '. If the change needs this, allow it in your Claude Code settings (~/.claude/settings.json) and run the loop again.';
+}
+
+async function invokeAgent(adapter, request, schema, prompt, {cwd, dir, timeoutMs, onUsage, onRefused}) {
  const {kind, workspace, bundle, responsePath} = request;
  if (kind.startsWith('critique-')) {
    channel('mnmx.cli.progress').publish({stage: kind, turn: request.turn, attempt: request.attempt, directory: dir});
@@ -73,9 +103,13 @@ async function invokeAgent(adapter, request, schema, prompt, {cwd, dir, timeoutM
    if (subagents) input = 'Use the Agent tool with general-purpose workers to implement artifact changes. Each worker uses the configured implementor model.\n\n'+input;
    const tools = writable ? 'Read,Glob,Grep,Write,Edit,Bash' : 'Read,Glob,Grep';
    const target = request.probes ? 'probes' : 'artifact';
+   const reads = evidenceRules(request);
+   // The rules go into the settings because the CLI rejects an --allowedTools value with a space in the path.
+   const settings = {...(subagents && {env:{CLAUDE_CODE_SUBAGENT_MODEL:request.implementor.model, CLAUDE_CODE_SUBAGENT_MODEL_FORCE:'1'}}),
+    ...(reads.length && {permissions:{allow:reads}})};
    command = [adapter.executable, '--print', '--no-session-persistence', '--output-format', 'json',
     '--json-schema', JSON.stringify(schema), ...model,
-    ...(subagents ? ['--settings', JSON.stringify({env:{CLAUDE_CODE_SUBAGENT_MODEL:request.implementor.model, CLAUDE_CODE_SUBAGENT_MODEL_FORCE:'1'}})] : []),
+    ...(Object.keys(settings).length ? ['--settings', JSON.stringify(settings)] : []),
     '--strict-mcp-config', '--disable-slash-commands',
     '--setting-sources', 'user', '--permission-mode', 'dontAsk', '--tools', subagents ? tools + ',Agent' : tools,
     '--allowedTools', 'Read(./**)', 'Glob', 'Grep', 'StructuredOutput',
@@ -94,14 +128,28 @@ async function invokeAgent(adapter, request, schema, prompt, {cwd, dir, timeoutM
 
  writeFileSync(join(dir, 'prompt.txt'), input || prompt, {flag:'wx'});
  timeoutMs = await admitAgent(request,dir,cwd,timeoutMs);
- const output = await execute(command, {cwd, dir, timeoutMs, input, observe:progress?.observe});
+ let output, failure;
+ try { output = await execute(command, {cwd, dir, timeoutMs, input, observe:progress?.observe}); }
+ catch (error) {
+  // Claude Code prints a result also when it fails and exits with 1.
+  const printed = join(dir, 'stdout.log');
+  if (adapter.type !== 'claude' || !existsSync(printed)) throw error;
+  failure = error;
+  output = readFileSync(printed, 'utf8');
+ }
  if (adapter.type === 'pi') {
   saveResponse(responsePath, progress ? progress.response() : JSON.parse(output));
  } else if (adapter.type === 'claude') {
-  const result = JSON.parse(output);
-  if (result?.subtype !== 'success' || result.is_error || !result.structured_output) {
+  let result;
+  try { result = JSON.parse(output); } catch (error) { throw failure ?? error; }
+  onUsage?.(claudeUsage(result ?? {}));
+  const refused = claudeRefusals(result ?? {});
+  onRefused?.(refused);
+  if (failure || result?.subtype !== 'success' || result.is_error || !result.structured_output) {
    const said = typeof result?.result === 'string' ? result.result.trim().slice(0, 300) : '';
-   throw Error('Claude Code returned no successful structured response' + (said ? ': ' + said : '') + '; see ' + join(dir, 'stdout.log'));
+   const message = failure ? failure.message + (said && '\nClaude Code said: ' + said)
+    : 'Claude Code returned no successful structured response' + (said && ': ' + said) + '; see ' + join(dir, 'stdout.log');
+   throw Error(message + refusedTools(refused));
   }
   saveResponse(responsePath, result.structured_output);
   return typeof result.session_id === 'string' ? [result.session_id] : [];

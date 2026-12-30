@@ -17,5 +17,5 @@ test('--help after any command prints the help', () => {
 test('an unknown option prints one plain line instead of a stack trace', () => {
   const result = run('loop','--bogus');
   assert.equal(result.status,2);
-  assert.equal(result.stderr.trim(),"Unknown option '--bogus'. See mnmx-harness --help.");
+  assert.equal(result.stderr.trim(),"Unknown option '--bogus'. See npx --no-install mnmx-harness --help.");
 });

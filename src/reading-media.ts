@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, writeFileSync} from 'node:fs';
 import {basename, extname, join, resolve} from 'node:path';
-import {setupModel} from './cli-help.ts';
+import {mnmxCommand, setupModel} from './cli-help.ts';
 import {nonempty, object, question, readerSession, string, textFile} from './reading-session.ts';
 import {audioEndpoint, listen, localReply} from './reading-audio.ts';
 import {playbackPage} from './reading-playback.ts';
@@ -133,7 +133,7 @@ export async function readMedia(path: string, kind: Kind, intent: string, opts: 
     if (input.method === 'playback') {
       const page = join(pub, 'index.html');
       writeFileSync(page, playbackPage(kind,file,input.title,input.original,question));
-      return {run, status:'awaiting-viewer', original:input.original, publicDirectory:pub, page, next:'Give only the public directory to a fresh viewer. Open index.html and save the response. Then run mnmx reading --record RUN --response FILE.'};
+      return {run, status:'awaiting-viewer', original:input.original, publicDirectory:pub, page, next:'Give only the public directory to a fresh viewer. Open index.html and save the response. Then run ' + mnmxCommand + ' reading --record RUN --response FILE.'};
     }
     const {images, delivery} = kind === 'audio' ? {images:[], delivery:{visual:'none'}} : visualSurface(kind, pinned, run, opts.ffmpeg ?? 'ffmpeg');
     const manifest = { ...delivery, attachments:images.map(image=>({file:basename(image),sha256:digest(image)})) };
@@ -150,7 +150,7 @@ export async function readMedia(path: string, kind: Kind, intent: string, opts: 
     validateObservation(observation);
     return await compare(state, input, observation, manifest, opts.codex);
   } catch (e) {
-    const retry = listener && existsSync(join(run,'first-reading.json')) ? ' Retry just the comparison with mnmx reading --compare ' + JSON.stringify(run) : '';
+    const retry = listener && existsSync(join(run,'first-reading.json')) ? ' Retry just the comparison with ' + mnmxCommand + ' reading --compare ' + JSON.stringify(run) : '';
     throw Error(String(e) + '. Reading evidence: ' + run + retry);
   }
 }

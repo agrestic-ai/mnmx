@@ -35,7 +35,7 @@ export const fields = {
     details: [
       ['Entry ID', 'Use lowercase letters and digits, with hyphens between words. Tests refer to an entry by goal ID and entry ID, as in `routes.optional#without-id`. Keep the key when editing its description.'],
       ['Entry text', 'Give each entry a distinct, nonempty description of the input and expected result.'],
-      ['Evidence', 'The engine allows an empty acceptance map. To require a passing test for every entry, use `measure: { demonstrated: true }` and `hold: { max: 0 }`. In a harness bundle, each non-guidance goal needs entries. The visible checks and any configured held-out checks must each cover every entry.'],
+      ['Evidence', 'The engine allows an empty acceptance map. To require a passing test for every entry, use `measure: { demonstrated: true }` and `hold: { max: 0 }`. `mnmx-harness run` needs entries for each non-guidance goal. For `loop` they are optional. The visible checks and any configured held-out checks must each cover every entry.'],
     ],
   },
   critique: {

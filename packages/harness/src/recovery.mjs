@@ -1,3 +1,5 @@
+import {existsSync} from 'node:fs'
+
 // Advisory only. A hold is a record of effort, never evidence of integration.
 // The subject identifies work across checkouts, workers and providers.
 const hour = 3600000
@@ -50,7 +52,7 @@ export function reviewRetries({asOf, since, attempts, threshold=2, delayHours=6,
       if (row.checked===true) item.checked=artifact
       else item.partial=artifact
     } else if (row.baseline===true) item.baseline=row.id
-    if (row.retained===true) item.worktree=row.id
+    if (row.retained===true) item.worktree=row.worktree??row.id
   }
   return [...groups.values()].map(item=>{
     const expensive=costLimit!==undefined && item.cost>=costLimit
@@ -65,7 +67,8 @@ export function reviewRetries({asOf, since, attempts, threshold=2, delayHours=6,
 }
 
 // Runs are observations from the project's own store. Do not include private
-// prompts, raw error text or untrusted file paths in the work selector.
+// prompts, raw error text or untrusted file paths in the work selector. It
+// reduces the worktree's path to the folder name.
 export function loopRetries(runs,now=Date.now()) {
   const attempts=[]
   for (const run of runs) {
@@ -74,7 +77,9 @@ export function loopRetries(runs,now=Date.now()) {
       if (!turn.item?.id || !['blocked','failed','implemented','no-action'].includes(turn.status)) continue
       const result=['blocked','failed'].includes(turn.status) ? 'held' : 'resolved'
       attempts.push({id:run.run.split('/').at(-1)+'-'+index,project:'queue',subject:turn.item.id,
-        at:run.started,result,candidate:turn.candidate,base:turn.base,retained:!!turn.retained})
+        at:run.started,result,candidate:turn.candidate,base:turn.base,
+        // The person may have deleted the worktree since.
+        retained:!!turn.retained && existsSync(turn.worktree),worktree:turn.worktree})
     }
   }
   return reviewRetries({asOf:new Date(now).toISOString(),since:new Date(now-7*24*hour).toISOString(),attempts})

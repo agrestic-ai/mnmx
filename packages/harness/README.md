@@ -36,7 +36,7 @@ Then install both actual generated tarballs from another project:
 
 ```sh
 cd /path/to/your-project
-npm install --save-dev /tmp/mnmx-packages/mnmx-engine-0.2.1.tgz /tmp/mnmx-packages/mnmx-harness-0.6.1.tgz
+npm install --save-dev /tmp/mnmx-packages/mnmx-engine-0.3.0.tgz /tmp/mnmx-packages/mnmx-harness-0.7.0.tgz
 npx --no-install mnmx-harness --help
 ```
 
@@ -68,6 +68,9 @@ Use a version 1 config with the goal bundle, project directory, and reviewer. Pa
 }
 ```
 
+After an install in your project, type `npx --no-install mnmx-harness` where these
+examples say `mnmx-harness`.
+
 ```sh
 mnmx-harness critique config.json --budget 3
 mnmx-harness critique config.json --goal onboarding --budget 1
@@ -75,7 +78,7 @@ mnmx-harness critique config.json --goal onboarding --budget 1
 
 The first command lets the reviewer choose from all goals with a critique question. The second investigates only `onboarding`. With a larger budget, automatic selection continues after the named goal. Each goal gets at most one investigation per run. The reviewer can end the run early when another investigation is unlikely to change the plan.
 
-Each completed critique reports `usage.stages` and `usage.total`. For Codex these count input, cached input (already included in input), and output tokens across completed turns. Other adapters and stages without complete counters report `null`. A total requires counts for every stage.
+Each completed critique reports `usage.stages` and `usage.total`. For Codex and Claude Code these count input, cached input (already included in input), and output tokens across completed turns. Other adapters and stages without complete counters report `null`. A total requires counts for every stage.
 
 A standalone caller can set `--plan-input-token-limit 100000`, or set `"planInputTokenLimit": 100000` in a recurring review profile. After investigation, the harness starts synthesis only if measured input across selection and investigation is below that threshold. Reserve room for synthesis when choosing the threshold. Investigation and synthesis can each consume more than the threshold. A deferred run returns `synthesis: "deferred"`, its reason, usage, and the completed reviews in `review.json`. It advances review history and ends there. A subsequent invocation starts a fresh review.
 
@@ -101,7 +104,9 @@ If the builder reports failed verification or the configured project check fails
 
 The working directory is the edit target. Use `--project DIRECTORY` to select another. The loop looks for `critique.config.mjs`, `critique.json`, `scripts/critique.config.mjs`, then `mnmx-harness.json` there, or you can pass a config path. With no config it uses `goals/goals.json` if present. With neither it starts with a built-in question about a gap between documented behavior, implementation, and tests.
 
-`--turns` counts critique-and-implementation cycles. `--budget` controls how many goals each critique may investigate (default 3). `--goal ID` picks the first goal of the first turn. Review history and the every-third-selection rule carry forward. The JSON report lists each turn’s critique directory, selected action, verification outcome, and changed files. Reports live under `.mnmx/loops/`.
+`--turns` counts critique-and-implementation cycles. `--budget` controls how many goals each critique may investigate (default 3). `--goal ID` picks the first goal of the first turn. Review history and the every-third-selection rule carry forward. The JSON report lists each turn’s critique directory, selected action, verification outcome, and changed files. Reports live under `.mnmx/loops/`. The harness writes a `.gitignore` into `.mnmx/loops` and `.mnmx/critiques` so that Git leaves them out. A project that already tracks files there keeps its own rules.
+
+A turn usually takes 2 to 20 minutes. In a terminal the loop lists each step as it starts and prints a summary at the end.
 
 Use `agents.reviewer` and `agents.builder` to select adapters. Both default to Codex. Verification uses the builder’s reported checks. To also require an independently executed project command after the builder reports success, set `"loopCheck": ["npm", "test"]` in the config. Its output and exit status are saved under the turn’s `implementation/check/` directory. Repairs keep their own requests, responses, and check logs under `implementation/repair-1/`, `implementation/repair-2/`, and so on.
 
@@ -434,7 +439,10 @@ and [Claude Code CLI](https://code.claude.com/docs/en/cli-reference).
 Planners and ordinary reviewers get file-reading tools. Builders and probe-writing
 reviewers also get editing tools and a shell. Pi runs with the invoking user’s
 permissions. Claude Code runs unattended with writes preapproved for the artifact
-or probes directory and uses its configured permissions for shell commands.
+or probes directory and uses its configured permissions for shell commands. In a
+loop, the builder can edit the project and run any shell command. In critiques
+and loops, Claude Code may also read the folders that hold the request's goal
+list, evidence list and captures.
 `repairNetworkAccess` controls the built-in Codex sandbox only.
 
 To integrate another runtime, configure any role as:
@@ -1433,5 +1441,5 @@ including on a selector fallback. Ordered queues, explicit goals, manual
 recovery and the engine's claim checks keep their existing authority.
 For interrupted implementations with a retained checkout, a blocked turn
 can include counts of tracked changes and untracked files. Inspect that
-worktree privately before starting again. Counts may include setup files.
+worktree privately before starting again. The loop's own commit of its settings is not counted.
 The harness does not commit these files or send their contents to selection.

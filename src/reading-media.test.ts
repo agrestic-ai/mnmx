@@ -64,6 +64,7 @@ test('audio handoff keeps the packet public and rejects a mismatched delivery be
   const packet=cmd('demo.wav','--intent','private.txt','--title','Track');
   assert.equal(packet.status,0,packet.error);
   assert.equal(packet.output.status,'awaiting-viewer');
+  assert.match(packet.output.next,/run npx --no-install mnmx reading --record/);
   const pub=packet.output.publicDirectory;
   assert.deepEqual(readdirSync(pub).sort(),['artifact.wav','index.html']);
   assert.doesNotMatch(readFileSync(packet.output.page,'utf8'),/confidential|private.txt|media-test-/);

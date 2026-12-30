@@ -5,16 +5,18 @@ import {isDeepStrictEqual} from 'node:util';
 import {hashOf} from '@mnmx/engine';
 import {assignment, projectDirection, ready, verifyCandidate} from './project-verification.mjs';
 import {execFileSync} from 'node:child_process';
-import {readFileSync, readdirSync, writeFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync} from 'node:fs';
-import {basename, isAbsolute, join, relative, resolve, sep} from 'node:path';
+import {channel} from 'node:diagnostics_channel';
+import {appendFileSync, copyFileSync, readFileSync, readdirSync, writeFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync} from 'node:fs';
+import {basename, dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {projectQueue, projectSettings, queueGoal, repairHookGitEnv} from '@mnmx/engine/project';
-import {normalizeAgent} from './contracts.mjs';
+import {checkSettings,normalizeAgent} from './contracts.mjs';
 import {balanceInstruction, critiqueSettings, runCritique} from './critique.mjs';
 import {runAgent} from './agents.mjs';
 import {responseContract,validate} from './critique-contracts.mjs';
-import {checkProject, implement} from './critique-loop.mjs';
+import {checkProject, implement, requireCheckProgram} from './critique-loop.mjs';
+import {firstSentence, oneLine, shorten} from './plain-text.mjs';
 import {argv} from './process.mjs';
 import {alive, hash, read, save} from './storage.mjs';
 
@@ -57,6 +59,60 @@ function commit(work, message) {
   delete env.GIT_COMMITTER_DATE;
   execFileSync('git', ['-C',work,'-c','user.name=mnmx','-c','user.email=loop@mnmx.invalid','commit','-qm',message], {env, encoding:'utf8', stdio:['ignore','pipe','pipe'], maxBuffer:1 << 30});
   return git(work, 'rev-parse', 'HEAD');
+}
+
+// The first sentence of the builder's summary tells a reader of the history more than an ID does.
+function commitMessage({summary, item}) {
+  const sentence = firstSentence(summary ?? '');
+  const subject = shorten(sentence.replace(/\.$/,''),72);
+  return [/\p{L}/u.test(subject) ? subject : 'Implement queue item '+oneLine(item.id),
+    ...(subject.endsWith('...') ? [shorten(sentence,1000)] : []),
+    'Queue item: '+oneLine(item.id)+'\nGoal: '+oneLine(item.goal)].join('\n\n');
+}
+
+// Save all edits since start, except ignored files, for git apply. A copy of the index leaves the real one as it is.
+// Returns the nested repositories, because a patch holds only a reference to their commit.
+function saveEdits(worktree, start, patch) {
+  const index = patch+'.index';
+  const run = (...args) => execFileSync('git',['-C',worktree,'-c','core.safecrlf=false',...args],{env:{...process.env,GIT_INDEX_FILE:index}, stdio:['ignore','pipe','pipe'], maxBuffer:1 << 30});
+  try {
+    copyFileSync(resolve(worktree,git(worktree,'rev-parse','--git-path','index')),index);
+    run('add','--all');
+    run('diff-index','--cached','--binary','--no-ext-diff','--no-textconv','--output='+patch,start);
+    const rows = run('diff-index','--raw','--no-renames','--ignore-submodules=none','-z',start).toString().split('\0');
+    return rows.filter((_, i) => i % 2 && /^:\d+ 160000 /.test(rows[i-1]));
+  } catch (error) {
+    rmSync(patch,{force:true});
+    throw error;
+  } finally { rmSync(index,{force:true}); }
+}
+
+// Worktrees stay below the checkout so that tools find its node_modules, and outside .git, where
+// Claude Code refuses to edit. The folder ignores itself, so Git never lists or adds what is in it.
+function worktreeFolder(repository) {
+  let folder = repository;
+  for (const name of ['.mnmx','worktrees']) {
+    folder = join(folder,name);
+    if (!lstatSync(folder,{throwIfNoEntry:false})) mkdirSync(folder,{recursive:true});
+    if (!lstatSync(folder).isDirectory()) throw Error(folder+' is a link or a file. The loop keeps its working copies there and needs an ordinary folder. Move the link or file away and run the loop again.');
+  }
+  // The rename also replaces a link, so the text cannot land in a file outside the folder.
+  const temporary = join(folder,'.gitignore-'+randomUUID());
+  writeFileSync(temporary,'*\n',{flag:'wx'});
+  renameSync(temporary,join(folder,'.gitignore'));
+  // git clean -x deletes that file but keeps the worktrees, so list the folder inside .git as well.
+  const exclude = resolve(repository,git(repository,'rev-parse','--git-path','info/exclude'));
+  const text = existsSync(exclude) ? readFileSync(exclude,'utf8') : '';
+  if (!text.split(/\r?\n/).includes('/.mnmx/worktrees/')) {
+    mkdirSync(dirname(exclude),{recursive:true});
+    appendFileSync(exclude,(text && !text.endsWith('\n') ? '\n' : '')+'/.mnmx/worktrees/\n');
+  }
+}
+
+// Git cannot keep a branch mnmx/x beside a branch called mnmx, or MNMX on a disk that ignores case.
+function branchName(project, worker) {
+  const taken = git(project,'for-each-ref','--format=%(refname)','refs/heads').toLowerCase().split('\n');
+  return (taken.includes('refs/heads/mnmx') ? 'mnmx-' : 'mnmx/')+worker;
 }
 
 function controlPaths(repository, settings) {
@@ -243,7 +299,8 @@ async function preferProjectWork(queue, request, root, run, turn, timeoutMs) {
         candidate:row.candidate,observation:String(row.summary ?? row.reason ?? '').slice(0,500)});
     }
   }
-  const recovery = loopRetries(runs).filter(r=>options.some(item=>item.id===r.subject));
+  const recovery = loopRetries(runs).filter(r=>options.some(item=>item.id===r.subject))
+    .map(r=>r.worktree ? {...r,worktree:basename(r.worktree)} : r);
   const fresh = options.filter(item=>!recovery.some(r=>r.subject===item.id && r.defer));
   if (fresh.length && fresh.length<options.length) {
     // Preserve claim ordering among equally eligible items and keep deferred
@@ -296,18 +353,24 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
   const root = join(coordinator.state,'loops');
   const prefix = git(project,'rev-parse','--show-prefix');
   const initial = coordinator.settings;
+  checkSettings(initial.config,'mnmx/loop.json');
   if (goal && initial.mode === 'ordered') throw Error('An ordered project queue chooses its own next item');
   if (goal && !initial.items.some(item => item.goal === goal)) throw Error('No eligible queue item for goal '+goal);
   mkdirSync(root,{recursive:true});
   const run = mkdtempSync(join(root,'run-'));
   save(join(run,'owner.json'),{pid:process.pid,host:hostname(),started:new Date().toISOString()});
   const recovered = await recoverInterrupted(coordinator,root);
-  const report = {run, project, status:'completed', turns:[], ...(recovered.length && {recovered})};
+  const report = {run, project, goalsFile:initial.goalsPath, status:'completed', turns:[], ...(recovered.length && {recovered})};
   for (let turn=1; turn<=turns; turn++) {
     const base = git(project,'rev-parse','HEAD');
     const queue = projectQueue(project,base);
-    let shallow; // held, so an empty queue or a retained candidate is decided as before
+    let shallow, badSettings; // held, so an empty queue or a retained candidate is decided as before
     try { queue.refuseShallow?.(); } catch (error) { shallow = error; }
+    // A person may have edited the settings during the last turn.
+    try {
+      checkSettings(queue.settings.config,'mnmx/loop.json');
+      requireCheckProgram(queue.settings.config,project,'mnmx/loop.json');
+    } catch (error) { badSettings = error; }
     const request = queue.queue(queueGoal);
     if (goal) {
       if (request.mode === 'ordered') throw Error('An ordered project queue chooses its own next item');
@@ -322,7 +385,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     const timeout = queue.settings.config.agentTimeoutMs ?? 1200000;
     if (!Number.isSafeInteger(repairs) || repairs < 0 || !Number.isSafeInteger(timeout) || timeout < 1) throw Error('Invalid loop timeout or repair limit');
     const ttlHours = Math.max(24,Math.ceil((5 + 2 * repairs) * timeout / 3600000) + 2);
-    const selection = goal || shallow ? undefined : await preferProjectWork(queue,request,root,run,turn,timeout);
+    const selection = goal || shallow || badSettings ? undefined : await preferProjectWork(queue,request,root,run,turn,timeout);
     const claim = await queue.engine.claimNext({...request, worker, ttlHours});
     if (claim.status !== 'claimed') {
       if (claim.status === 'empty' && waiting.length) {
@@ -332,17 +395,23 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       }
       report.queue = claim;
       if (!report.turns.length) report.status = claim.status;
+      const {config, items, goals, lineage, active} = queue.settings;
+      // With "items" set, a goal gets no work until an item names it.
+      if (claim.status === 'empty' && config.items) report.goalsWithoutItem = goals.filter(g => active && g.state === 'active' &&
+        lineage.at(-1).goalIds.includes(g.id) && ![...config.items,...items].some(item => item.goal === g.id)).map(g => g.id);
       break;
     }
-    if (shallow && !checkpointEntry(root,claim.checkpoint)) {
-      // New agent work needs the full history. Leave no claim, branch, worktree or turn entry.
-      await queue.engine.release({...request, scope:claim.scope, token:claim.token, why:'Shallow clone refused before new agent work'});
-      Object.assign(report,{status:'blocked',reason:shallow.message});
-      process.stderr.write(JSON.stringify({error:shallow.message})+'\n');
+    const refusal = badSettings ?? (checkpointEntry(root,claim.checkpoint) ? undefined : shallow);
+    if (refusal) {
+      // New agent work needs the full history, and every turn needs its settings and check. Leave no claim, branch, worktree or turn entry.
+      await queue.engine.release({...request, scope:claim.scope, token:claim.token, why:(badSettings ? 'Unusable settings or check program' : 'Shallow clone')+' refused before new agent work'});
+      Object.assign(report,{status:'blocked',reason:refusal.message});
+      // When standard error is a terminal, the summary there gives the reason.
+      if (!(process.stderr.isTTY && channel('mnmx.loop.check').hasSubscribers)) process.stderr.write(JSON.stringify({error:refusal.message})+'\n');
       break;
     }
-    const branch = 'codex/mnmx-'+randomUUID();
-    const worktree = join(run,'work-'+turn);
+    const branch = branchName(project,worker);
+    const worktree = join(repository,'.mnmx','worktrees',worker);
     const work = join(worktree,prefix);
     const entry = {turn, item:claim.item, base, worktree, branch, ...(focus && {focus}), ...(selection && {selection})};
     // Advice travels with the review. The signed assignment and verification stay unchanged.
@@ -350,7 +419,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
     if (selection?.source==='model' && selection.item===claim.item.id) reviewAssignment.projectTradeoff = {
       limitingGoal:selection.limitingGoal,reason:selection.reason,alternative:selection.alternative,
       regressionCheck:selection.regressionCheck};
-    let completed = false;
+    let completed = false, start = base;
     try {
       const spec = assignment(queue.settings,claim.item.id,repository);
       entry.assignment = spec;
@@ -364,6 +433,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       const historyKey = history !== undefined && prefix ? JSON.stringify([prefix,claim.item.id]) : claim.item.id;
       const itemHistory = resolve(history ?? join(root,'history'),hash(historyKey));
       save(join(run,'claim-'+turn+'.json'),{...entry, history:itemHistory, scope:claim.scope, token:claim.token, expires:claim.expires});
+      worktreeFolder(repository);
       git(project,'worktree','add','-b',branch,worktree,retained?.candidate ?? base);
       let redirected = true;
       try { redirected = git(worktree,'rev-parse','--absolute-git-dir') === git(project,'rev-parse','--absolute-git-dir') || realpathSync.native(git(worktree,'rev-parse','--show-toplevel')) !== realpathSync.native(worktree); } catch { /* Git does not find the new worktree. */ }
@@ -384,7 +454,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
         isDeepStrictEqual(retained.assignment.reviewScope,spec.reviewScope) && spec.item.evidence?.length;
       if (!resumeVerification || spec.inherited) copyControls(worktree,controls);
       let startControls = readControls(worktree,controls);
-      let start = git(work,'rev-parse','HEAD');
+      start = git(work,'rev-parse','HEAD');
       const verify = spec.item.evidence?.length ? (dir,prior) => verifyCandidate(root,spec,work,dir,timeout,prior,verifierEnvironment(queue.settings.config)) : undefined;
       if (resumeVerification) {
         const prior = (retained.evidence?.checks ?? []).filter(c => c.status === 'passed' &&
@@ -394,7 +464,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
         const legacyFailure = spec.loopCheck && await checkProject(argv(spec.loopCheck,{workspace:work,node:process.execPath}),work,dir,timeout);
         const evidence = await verify(dir,prior);
         if (legacyFailure) evidence.failure = legacyFailure.reason;
-        Object.assign(entry,{changed:[],critique:retained.critique,resumedFrom:retained.candidate,evidence,
+        Object.assign(entry,{changed:[],...(retained.summary && {summary:retained.summary}),critique:retained.critique,resumedFrom:retained.candidate,evidence,
           resumeStatus:retained.resumeStatus,status:evidence.remaining.length ? 'pending' : retained.resumeStatus,
           ...(evidence.remaining.length && {reason:'Awaiting evidence: '+evidence.remaining.join(', ')})});
         if (evidence.failure) {
@@ -412,7 +482,7 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
       if (entry.changed.length) {
         gitPaths(work,['--literal-pathspecs','add','-A'],entry.changed);
         if (!git(work,'diff','--cached','--name-only')) throw Error('Verified edits produced no committable change');
-        commit(work,'Implement queue item '+claim.item.id);
+        commit(work,commitMessage(entry));
       }
       if (git(worktree,'status','--porcelain=v1','--untracked-files=all')) throw Error('Worker left changes outside the verified candidate. Inspect its retained worktree.');
       entry.candidate = git(work,'rev-parse','HEAD');
@@ -454,9 +524,18 @@ async function runProjectLoop(directory, {turns=1, goal, focus, hostCheck, maxRe
         if (!entry.candidate && existsSync(join(worktree,'.git')) &&
             realpathSync(git(worktree,'rev-parse','--show-toplevel'))===realpathSync(worktree)) {
           const count = (...args)=>git(worktree,...args).split('\0').filter(Boolean).length;
-          const tracked = count('diff','--name-only','-z',base,'--');
+          const tracked = count('diff','--name-only','-z',start,'--');
           const untracked = count('ls-files','--others','--exclude-standard','-z');
           if (tracked || untracked) entry.retained = {tracked,untracked};
+          // Git removes a linked checkout with the loop's worktrees in it and does not ask. The run's folder stays.
+          if (entry.retained && realpathSync(git(project,'rev-parse','--absolute-git-dir')) !== common) {
+            const patch = join(run,'turn-'+turn+'.patch');
+            try {
+              const nested = saveEdits(worktree,start,patch);
+              Object.assign(entry.retained,{patch,base:start,...(nested.length && {nested})});
+            }
+            catch (failure) { entry.retained.unsaved = String(failure.stderr ?? '').trim() || failure.message; }
+          }
         }
       } catch { /* Worktree may already be unavailable. */ }
       report.status = 'blocked';

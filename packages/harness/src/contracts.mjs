@@ -2,8 +2,74 @@ import {readFileSync,existsSync,realpathSync} from 'node:fs';
 import {resolve,join,relative,isAbsolute} from 'node:path';
 import {goal,GoalGraph,Engine,MemoryStore,KeyRing,ed25519Signer,attest,acceptanceInput} from '@mnmx/engine';
 import {read,hash,manifest} from './storage.mjs';
+import {misnamedGoals} from '@mnmx/engine/project';
 import {argv} from './process.mjs';
 import {emptyScope,validateScope,assertScopeGates} from './scope.mjs';
+// Files and folders a person names or writes. Say what is wrong and what to do instead of passing on a raw read error.
+export function existing(path,what){
+ try{return realpathSync(path);}
+ catch(error){if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;throw Error('Cannot find the '+what+' '+resolve(path)+'. Check the path and run the command again.');}
+}
+export function readSetup(path,advice,example=''){
+ let text;
+ try{text=readFileSync(path,'utf8');}
+ catch(error){
+  if(error.code==='EISDIR')throw Error(path+' is a folder, not a file. '+advice+example);
+  if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;
+  throw Error('Cannot find '+path+'. '+advice+example);
+ }
+ if(!text.trim())throw Error(path+' is empty. '+advice+example);
+ try{return JSON.parse(text);}
+ catch(error){throw Error(path+' is not valid JSON ('+error.message+'). '+advice);}
+}
+// Every top-level setting that a loop or a review reads from its settings file, and those that only mnmx-harness run reads. Add new ones here, so that a name close to them is caught.
+export const settingNames=['version','source','bundle','goals','goal','agents','loopCheck','maxRepairs','agentTimeoutMs','limits','budget','history','scope','outcome',
+ 'parent','items','queueMode','capturePolicy','verification',
+ 'engine','direction','localGoalIds','job','planInputTokenLimit','coverageEvery','claimPlans','dailyAttemptLimit','measurements','trackFindings','findingDecisions',
+ 'candidate','replayCases','smokeCheck','acceptanceReview','evidence','verifierEnv','verifierEnvKeys'];
+const runNames=['checks','checkTimeoutMs','repairStrategy','repairNetworkAccess','repairChecks','reviewDispositions','reviewerProbes','scopeLedger'];
+// The names that are read under "agents", and those that are read for each agent.
+export const agentRoles=['builder','reviewer','orchestrator','feedbackConsumer'];
+const agentNames=['type','executable','model','command','repeatToolLimit','subagents','subagentPrompt'];
+const plain=name=>name.toLowerCase().replace(/[-_]/g,'');
+// Also true for two neighbouring letters that are swapped.
+function oneLetterApart(a,b){
+ let i=0;while(i<a.length&&a[i]===b[i])i++;
+ return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||
+  a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
+}
+const isObject=value=>value&&typeof value==='object'&&!Array.isArray(value);
+// A misspelled setting would do nothing, so stop. Any other unknown name can be a person's note, and one that starts with "_" always is.
+function checkNames(object,place,all,used=all,check){
+ for(const name of Object.keys(object).filter(name=>!all.includes(name)&&!name.startsWith('_'))){
+  const near=check&&plain(name)==='check'?[check]:[(a,b)=>a===b,oneLetterApart].flatMap(same=>used.filter(known=>same(plain(name),plain(known))));
+  const meant=near.find(known=>object[known]==null);
+  if(meant)throw Error(JSON.stringify(name)+place+' is not a setting. Did you mean '+JSON.stringify(meant)+'?');
+ }
+}
+export function checkSettings(config,path,forRun=false){
+ if(!config||typeof config!=='object')return config;
+ const all=[...settingNames,...runNames];
+ // The loop does not use "checks", so a person who writes "check" there means "loopCheck".
+ checkNames(config,' in '+path,all,forRun?all:settingNames,forRun?undefined:'loopCheck');
+ if(isObject(config.agents)){
+  checkNames(config.agents,' under "agents" in '+path,agentRoles);
+  for(const role of agentRoles)if(isObject(config.agents[role]))checkNames(config.agents[role],' for the '+JSON.stringify(role)+' agent in '+path,agentNames);
+ }
+ if(config.loopCheck!=null)argv(config.loopCheck,{},'"loopCheck" in '+path);
+ return config;
+}
+export function readSettings(path){
+ return checkSettings(readSetup(path,'It holds the loop settings.',' A short one that works:\n{"version": 1, "source": ".", "bundle": "goals"}'),path);
+}
+const exampleGoals='[{"id": "errors.helpful", "statement": "Error messages say what to do next.", "owner": "role:maintainer", "nextReview": {"on": "change"}, "critique": "Which mistake leaves a person stuck?"}]';
+export function readGoals(path,settingsPath){
+ const advice=misnamedGoals(path)+'The "bundle" setting in '+settingsPath+' names the folder that holds goals.json. A short goals.json that works:\n'+exampleGoals;
+ const specs=readSetup(path,advice);
+ if(!Array.isArray(specs)||specs.some(spec=>!spec||typeof spec!=='object'))throw Error(path+' must hold a list of goals in square brackets, with each goal in curly braces. '+advice);
+ if(!specs.length)throw Error(path+' has no goals. '+advice);
+ return specs;
+}
 export function loadGoals(bundle){
  const specs=read(join(bundle,'goals.json'));if(!Array.isArray(specs)||!specs.length)throw Error('Nonempty goals.json array required');
  const goals=specs.map(s=>goal(s));const graph=new GoalGraph(goals);

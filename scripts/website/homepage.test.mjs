@@ -8,7 +8,7 @@ import {dirname, join} from 'node:path';
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 
 test('the homepage shows the release install above the loop command', () => {
-  const install = read('README.md').match(/^npm install --save-exact https:\S+ https:\S+$/m)?.[0];
+  const install = read('README.md').match(/^npm install --save-dev --save-exact https:\S+ https:\S+$/m)?.[0];
   assert.ok(install, 'README.md has the release install command');
   const section = read('website/index.html').match(/<section[^>]* id="harness"[\s\S]*?<\/section>/)[0];
   const visible = section.replace(/<details[\s\S]*?<\/details>/g, '');
@@ -16,6 +16,22 @@ test('the homepage shows the release install above the loop command', () => {
   const loopAt = visible.indexOf('<code>npx --no-install mnmx-harness loop ');
   assert.ok(installAt >= 0, 'install command is visible on the page');
   assert.ok(loopAt > installAt, 'install comes before the loop command');
+});
+
+test('the command reference says what to type when the shell does not find a command', () => {
+  const sections = read('website/docs/cli.html').split('<section ').slice(1);
+  for (const [i, bin] of ['mnmx', 'mnmx-harness'].entries())
+    assert.ok(sections[i].split('<nav')[0].includes(`<p>If your shell does not find ${bin}, type npx --no-install ${bin} in its place.</p>`), bin);
+});
+
+test('each entry of the command reference has its own link', () => {
+  const page = read('website/docs/cli.html');
+  const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  const links = [...page.matchAll(/<nav class="jump"[^]*?<\/nav>/g)].flatMap(nav => [...nav[0].matchAll(/href="#([^"]+)"/g)]).map(match => match[1]);
+  assert.equal(new Set(links).size, links.length);
+  assert.deepEqual(links.filter(link => !ids.includes(link)), []);
+  assert.ok(links.includes('mnmx-harness-loop-doctor') && links.includes('mnmx-harness-loop-doctor-2'));
 });
 
 test('the recorded CLI check has a stable link into an open block', () => {
@@ -84,6 +100,11 @@ test('the review date, owners and project check named beside the examples are ac
   const {settings} = await loadAsTheLoopDoes(t, JSON.stringify(config), JSON.stringify(goals));
   assert.deepEqual(settings.config.loopCheck, config.loopCheck);
   assert.equal(settings.eligible.length, goals.length);
+  const acceptance = section.match(/<code>((?:"|&quot;)acceptance(?:"|&quot;): \{[^<]*\})<\/code>/)?.[1];
+  assert.ok(acceptance, 'the page shows acceptance points');
+  const points = JSON.parse('{' + decode(acceptance) + '}');
+  const withPoints = await loadAsTheLoopDoes(t, JSON.stringify(config), JSON.stringify([{...goals[0], ...points}]));
+  assert.deepEqual(withPoints.settings.eligible[0].acceptance, points.acceptance);
   const owners = [...section.matchAll(/<code>((?:op|team|role):[^<]+)<\/code>/g)].map(match => match[1]);
   assert.deepEqual(owners.map(owner => owner.split(':')[0]).sort(), ['op', 'role', 'team'], 'the page shows a person, a team and a role as owner');
   for (const owner of owners) {
@@ -166,11 +187,13 @@ test('the project instructions distinguish a committed turn from edits left afte
   }
 });
 
-test('the three local project commands can wrap without changing the command someone copies', () => {
+test('the local project commands can wrap without changing the command someone copies', () => {
   const section = read('website/index.html').match(/<section[^>]* aria-labelledby="subproject-title"[\s\S]*?<\/section>/)[0];
   const blocks = [...section.matchAll(/<pre class="run-command wrap" tabindex="0"><code>([^<]+)<\/code><\/pre>/g)];
   assert.deepEqual(blocks.map(block => block[1]), [
     'npx --no-install mnmx init',
+    'npx --no-install mnmx loop',
+    'npx --no-install mnmx project create guide --outcome guide.fix --statement "The guide explains how to fix each error."',
     'npx --no-install mnmx project tree',
     'npx --no-install mnmx project show',
   ]);

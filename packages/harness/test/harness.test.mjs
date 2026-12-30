@@ -36,6 +36,12 @@ test('heldout regression prevents acceptance despite green visible checks and re
 test('resume rejects requirement changes before launching another agent',async t=>{
  const f=fixture(t,{interrupt:true});await assert.rejects(run(f.configPath,f.output));writeFileSync(join(f.bundle,'README.md'),'changed');const calls=readFileSync(join(f.root,'calls'),'utf8');await assert.rejects(resume(f.output),/Frozen files changed/);assert.equal(readFileSync(join(f.root,'calls'),'utf8'),calls);
 });
+test('report and resume say that a run needs the harness version that made it',async t=>{
+ const f=fixture(t,{initialPass:true});await run(f.configPath,f.output);
+ const path=join(f.output,'pins.json'),pins=read(path);pins.harness['cli.mjs']='0'.repeat(64);writeFileSync(path,JSON.stringify(pins));
+ const needs=/Frozen files changed: .*src.*\. This run was made with another version of @mnmx\/harness, and report and resume need that version\.$/;
+ assert.throws(()=>report(f.output),needs);await assert.rejects(resume(f.output),needs);
+});
 test('report rejects modified attempt summaries and completed-stage pointers',async t=>{
  const f=fixture(t,{initialPass:true});await run(f.configPath,f.output);
  const path=join(f.output,'attempts/0/result.json'),bytes=readFileSync(path);const changed=JSON.parse(bytes);changed.passed=false;writeFileSync(path,JSON.stringify(changed));assert.throws(()=>report(f.output),/Attempt result changed/);writeFileSync(path,bytes);
@@ -421,7 +427,7 @@ test('abort interrupts the active invocation and resume uses a new execution',as
  const adapter=join(f.root,'adapter.mjs');
  const original=readFileSync(adapter,'utf8');
  writeFileSync(adapter,'console.error("waiting for operator");setInterval(()=>{},1000)');
- const running=assert.rejects(run(f.configPath,f.output),/aborted[\s\S]*mnmx-harness resume/);
+ const running=assert.rejects(run(f.configPath,f.output),/aborted[\s\S]*with npx --no-install mnmx-harness resume/);
  const deadline=Date.now()+5000;
  while(Date.now()<deadline && (!existsSync(join(f.output,'status.json')) || !liveStatus(f.output).activity?.stderrBytes))await new Promise(r=>setTimeout(r,25));
  assert.ok(liveStatus(f.output).activity.stderrBytes);
@@ -442,6 +448,13 @@ test('doctor reports missing executables and unanchored quotes without dispatch'
  writeFileSync(f.configPath,JSON.stringify(f.config));
  const result=doctor(f.configPath);
  assert.equal(result.ok,false);
+ // Other names under "agents" are a person's notes.
+ Object.assign(f.config.agents,{_builder:'old one',note:{type:'later'}});
+ writeFileSync(f.configPath,JSON.stringify(f.config));
+ assert.deepEqual(doctor(f.configPath),result);
+ f.config.agents.feedbackConsumer={type:'claude'};
+ writeFileSync(f.configPath,JSON.stringify(f.config));
+ assert.equal(doctor(f.configPath).checks.find(c=>c.role==='feedbackConsumer').executable,'claude');
  assert.deepEqual(result.unanchoredQuotes,[{split:'visible',caseId:'visible',literal:'exact phrase'}]);
  assert.equal(existsSync(f.output),false);
 });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -285,6 +285,9 @@ test('a profile with a planning threshold preserves the review when usage is una
   assert.deepEqual(result.usage.stages, [{stage:'1-review', kind:'critique-review', tokens:null}]);
   assert.equal(existsSync(join(result.run, 'plan')), false);
   assert.equal(f.records().length, 1);
+  writeFileSync(join(profiles, 'failing.json'), JSON.stringify({version:1, bundle:'../../../bundle', agents:{reviewer:{type:'command', command:[process.execPath, '-e', 'process.exit(1)', '{request}']}}}));
+  const failed = spawnSync(process.execPath, [cli, 'review', '--profile', 'failing'], {cwd:f.project, encoding:'utf8'});
+  assert.match(failed.stderr, /\nRetry with npx --no-install mnmx-harness review --profile failing\n$/);
 });
 
 test('measurements report snapshot counts and distinguish unavailable evidence', async t => {

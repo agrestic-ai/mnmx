@@ -3,6 +3,7 @@ import {harnessCommands, harnessNotes, help} from './cli-help.mjs';
 import {run, resume, report, compare, exportScope, critique, critiqueLoop,recheckCommand,jobsCommand} from './harness.mjs';
 import {criterionHistory, reviewProfile} from './critique.mjs';
 import {doctor, summary} from './operator.mjs';
+import {summaryOnly, watchLoop} from './loop-progress.mjs';
 import {liveStatus, requestAbort} from './run-control.mjs';
 import {parseArgs} from 'node:util';
 import {attachDiagnostics, withDiagnostics} from './diagnostics.mjs';
@@ -50,13 +51,13 @@ async function execute([command, ...args]) {
     }});
     if (values.budget !== undefined) values.budget = Number(values.budget);
     if (command === 'loop') {
-      if (positionals.length > 1) throw Error('Expected at most one loop config. See mnmx-harness --help.');
+      if (positionals.length > 1) throw Error('Expected at most one loop config. See npx --no-install mnmx-harness --help.');
       const {'max-repairs': repairs, ...options} = values;
-      const loop = await critiqueLoop(positionals[0], {...options, turns: Number(values.turns),
-        ...(repairs !== undefined && {maxRepairs: repairs.trim() ? Number(repairs) : NaN})});
-      return {result: loop, exitCode: loop.status === 'completed' ? 0 : 1};
+      const loop = await watchLoop(() => critiqueLoop(positionals[0], {...options, turns: Number(values.turns),
+        ...(repairs !== undefined && {maxRepairs: repairs.trim() ? Number(repairs) : NaN})}));
+      return {result: loop, exitCode: loop.status === 'completed' ? 0 : 1, ...(summaryOnly() && {text: ''})};
     }
-    if (positionals.length !== 1) throw Error('Expected one critique config. See mnmx-harness --help.');
+    if (positionals.length !== 1) throw Error('Expected one critique config. See npx --no-install mnmx-harness --help.');
     const {'plan-input-token-limit': limit, ...options} = values;
     if (limit !== undefined) options.planInputTokenLimit = limit.trim() ? Number(limit) : NaN;
     return {result: await critique(positionals[0], options)};
@@ -125,10 +126,12 @@ try {
     process.exitCode = await runJson(args.slice(1), execute);
   } else {
     const {result, text, exitCode = 0} = await execute(args);
-    console.log(text ?? JSON.stringify(result, null, args[0] === 'scope-revise' ? undefined : 2));
+    if (text !== '') console.log(text ?? JSON.stringify(result, null, args[0] === 'scope-revise' ? undefined : 2));
     process.exitCode = exitCode;
   }
 } catch (error) {
-  console.error(String(error.code).startsWith('ERR_PARSE_ARGS') ? error.message.split('. ')[0].replace(/\.$/, '') + '. See mnmx-harness --help.' : error.stack ?? String(error));
+  // Messages thrown as Error or GoalError are written for the reader. Any other kind is a fault, where the stack helps.
+  const written = !error.code && ['Error', 'GoalError'].includes(error.name);
+  console.error(String(error.code).startsWith('ERR_PARSE_ARGS') ? error.message.split('. ')[0].replace(/\.$/, '') + '. See npx --no-install mnmx-harness --help.' : written ? 'Error: ' + error.message : error.stack ?? String(error));
   process.exitCode = 2;
 }

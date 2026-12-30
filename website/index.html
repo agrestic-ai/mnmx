@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <title>mnmx — Goal-driven project improvement</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=homepage-improvement">
+  <link rel="stylesheet" href="./style.css?v=first-turn">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -56,7 +56,7 @@
           <p class="map-eval"><strong>One change to the command line</strong> Someone tries <code>mnmx --colour</code>.</p>
           <dl class="eval-result">
             <div><dt>Before</dt><dd>Unknown option: --colour</dd></div>
-            <div><dt>After</dt><dd>Unknown option: --colour. Run <code>mnmx --help</code> to see the supported options.</dd></div>
+            <div><dt>After</dt><dd>Unknown option: --colour. Run <code>npx --no-install mnmx --help</code> to see the supported options.</dd></div>
           </dl>
           <p class="map-eval">Try the advice. Can you find a supported option and run the command successfully? Use that same check the next time someone gets stuck.</p>
           <div class="example-links">
@@ -68,11 +68,17 @@
       <section class="text-section" id="harness" aria-labelledby="harness-title">
         <h2 id="harness-title">Try it on your project</h2>
         <div>
-          <p>Start in your project directory with Node.js 22.18 or later and the Codex CLI signed in. The harness uses Codex by default. In a standalone project, <code>--turns 1</code> stops after one review and implementation cycle. <code>--budget 1</code> lets the reviewer investigate one goal during that cycle. Without it, <code>--budget</code> defaults to 3.</p>
-          <p>Install the MNMX engine and harness, then run one turn.</p>
-          <pre class="run-command wrap" tabindex="0"><code>npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-engine-0.2.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-harness-0.6.1.tgz</code></pre>
+          <p>You need Node.js 22.18 or later, and the Codex CLI or Claude Code signed in. Start in your project directory.</p>
+          <p>Install the MNMX engine and harness.</p>
+          <pre class="run-command wrap" tabindex="0"><code>npm install --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-engine-0.3.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-harness-0.7.0.tgz</code></pre>
+          <p>npm may warn that <code>@mnmx/engine</code> has an install script. You don’t need to approve it, because the released files are already built. If your project isn’t written in JavaScript, npm creates <code>package.json</code> and <code>node_modules</code>. Add <code>node_modules</code> to your <code>.gitignore</code>.</p>
+          <p>A turn uses two agents: a reviewer that looks for a change to make and a builder that makes it. Both use Codex unless you choose another. To use Claude Code, first save the <a href="#claude-code">two files below</a>.</p>
+          <p>Commit your work and these new files, so that you can tell the turn’s edits from your own. Then run one turn.</p>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx-harness loop --turns 1 --budget 1</code></pre>
-          <p>To run the turn with Claude Code instead, save this as <code>mnmx-harness.json</code> in the project root. The loop finds it there, and paths in it resolve from the file.</p>
+          <p>A turn usually takes 2 to 20 minutes. Your terminal shows each step as it starts. At the end it says what changed, whether your check passed, what to do next and where the full report is.</p>
+          <p><code>--turns 1</code> stops after one review and one change. <code>--budget 1</code> lets the reviewer investigate one goal. Without it, the reviewer can investigate up to three.</p>
+          <h3 id="claude-code">Use Claude Code</h3>
+          <p>Save this as <code>mnmx-harness.json</code> in the project root. The loop finds it there, and paths in it resolve from the file.</p>
           <pre class="run-command wrap" tabindex="0"><code>{
   "version": 1,
   "source": ".",
@@ -82,21 +88,26 @@
     "builder": {"type": "claude"}
   }
 }</code></pre>
-          <p>A config file must name your goals. Here, <code>goals/goals.json</code> needs at least one goal with a <code>critique</code> question. Save this example as that file, then run the loop command again.</p>
+          <p>A config file must name your goals. Here, <code>goals/goals.json</code> needs at least one goal with a <code>critique</code> question. Save this example as that file. Then commit both files and run the loop command above.</p>
           <pre class="run-command wrap" tabindex="0"><code>[
   {
     "id": "errors.recovery",
     "statement": "When something goes wrong, the message tells the person what to do next.",
     "owner": "role:maintainer",
     "nextReview": {"on": "next release"},
-    "critique": "Make a common mistake, such as a mistyped option or a missing file. Which message leaves the person stuck, and what small change would fix it?"
+    "critique": "Think of common mistakes, such as a mistyped option or a missing file. Which message leaves the person stuck, and what small change would fix it?"
   }
 ]</code></pre>
           <p>Every goal needs <code>id</code>, <code>statement</code>, <code>owner</code> and <code>nextReview</code>. <code>id</code> is a short name: letters and numbers, with single dots or hyphens between them. The run’s report uses it. <code>statement</code> says what should be true. <code>owner</code> is the one person, team or role who answers for the goal, written as <code>op:ana</code>, <code>team:docs</code> or <code>role:maintainer</code>. <code>nextReview</code> says when to look at the goal again: <code>on</code> an event you name, or <code>at</code> a date, as in <code>{"at": "2027-03-01"}</code>.</p>
           <p><code>critique</code> is the question the reviewer investigates in your project. The reviewer writes a plan, and the builder makes the first change in it. The loop skips a goal that has no <code>critique</code>.</p>
+          <p>You can also say how to tell that the goal is met. Add <code>acceptance</code> to the goal, with a short name for each point.</p>
+          <pre class="run-command wrap" tabindex="0"><code>"acceptance": {"missing-file": "The message names the path and says what to do."}</code></pre>
+          <p>The reviewer checks each point and may suggest new ones.</p>
+          <h3>What the turn does</h3>
+          <p>The reviewer only reads your files. The builder edits them and can run shell commands.</p>
           <p>If you have neither a config file nor <code>goals/goals.json</code>, mnmx looks for a gap between the documentation, the code and the tests.</p>
-          <p>Either way, a turn that finds something to change edits your working tree. Review the diff and the run’s <code>result.json</code> under <code>.mnmx/loops/</code>.</p>
-          <p>The builder runs the checks the reviewer’s plan calls for and reports whether they passed. By default the harness accepts that report. To have the harness run a check of your own as well, add <code>"loopCheck": ["npm", "test"]</code> to <code>mnmx-harness.json</code>. The harness runs that command after the builder reports success.</p>
+          <p>Either way, a turn that finds something to change edits your working tree. Review the diff and the run’s <code>result.json</code> under <code>.mnmx/loops/</code>. In that file, a claim marked <code>"observed": "before the change"</code> is what the reviewer found before the edit.</p>
+          <p>The builder runs the checks the reviewer’s plan calls for and reports whether they passed. By default the harness accepts that report. To have the harness run a check of your own as well, add <code>"loopCheck": ["npm", "test"]</code> to <code>mnmx-harness.json</code>. The harness runs that command after the builder reports success. Any command works, such as <code>["python3", "-m", "unittest"]</code>.</p>
           <p>When a check fails, the builder gets two repair attempts per turn by default. Change that with <code>--max-repairs</code> or <code>maxRepairs</code>. To cap model sessions and elapsed time, set <code>limits.sessions</code> and <code>limits.elapsedMs</code> (milliseconds) in the config.</p>
           <details class="turn-receipt">
             <summary>Set up the engine and harness from source</summary>
@@ -124,9 +135,15 @@ npm pack ./packages/harness --ignore-scripts --pack-destination /tmp</code></pre
           <p>This homepage is a subproject. It inherits Agrestic’s principle that visitors should see real work. Its own goal is more specific: a developer should be able to start one improvement turn. The error-message example lets visitors try the advice for themselves.</p>
           <p>Each subproject keeps its own queue and review history. To use subprojects, commit your work to Git and initialize the project.</p>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx init</code></pre>
-          <p>The loop now reads <code>mnmx/loop.json</code>. Before your next turn, copy any <code>limits</code> and <code>maxRepairs</code> settings from <code>mnmx-harness.json</code> into that file. If you chose agents such as Claude Code, copy the <code>agents</code> block too.</p>
+          <p>The loop now reads <code>mnmx/loop.json</code>. Before your next turn, copy any <code>limits</code> and <code>maxRepairs</code> settings from <code>mnmx-harness.json</code> into that file. If you chose agents such as Claude Code, copy the <code>agents</code> block too. The output of <code>init</code> names the settings that differ.</p>
           <p>If you set <code>loopCheck</code>, copy it unless the new file already has a check. In that case, compare the commands and choose which to keep.</p>
-          <p>The loop now edits a separate copy of your project. Open <code>result.json</code> in the folder shown as <code>run</code>. If the turn says <code>implemented</code>, review its Git <code>branch</code> before merging. If a check leaves it <code>blocked</code>, look in its <code>worktree</code> folder for uncommitted edits.</p>
+          <p>Commit the files that <code>init</code> names. Git needs them in a commit before it can merge a finished branch. Do the same after each later edit to <code>mnmx/loop.json</code> or your goals. Then run a turn.</p>
+          <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx loop</code></pre>
+          <p>The loop now edits a separate copy of your project, under <code>.mnmx/worktrees</code>. The summary at the end shows how to see the change and merge it. The full report, <code>result.json</code>, is in the folder named there. Its <code>run</code> field gives the same folder. If the turn says <code>implemented</code>, review its Git <code>branch</code> before merging. If a check leaves it <code>blocked</code>, look in its <code>worktree</code> folder for uncommitted edits.</p>
+          <p>A finished turn closes its item in the queue, even if there is more to do for the goal. To work on that goal again, add an item with a new ID to <code>mnmx/loop.json</code>. The summary shows how.</p>
+          <p>Now give one deliverable its own folder and goal. This example adds a guide.</p>
+          <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx project create guide --outcome guide.fix --statement "The guide explains how to fix each error."</code></pre>
+          <p><code>guide</code> is the new folder. <code>guide.fix</code> is a name you choose for its goal. A new subproject starts with its parent’s agents and limits. Set its own <code>loopCheck</code> in its <code>mnmx/loop.json</code>. The reviewer sees only the files in the subproject’s folder, so put what it needs to know there. Commit the new files, then run the loop from that folder.</p>
           <p>To see the project and its subprojects, run this from the project folder.</p>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx project tree</code></pre>
           <p>Inside a subproject, run this to see which goals it inherits.</p>

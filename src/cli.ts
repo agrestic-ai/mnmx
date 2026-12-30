@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 /** Optional local harness adapter. Importing the library never loads this module. */
-import {engineCommands, engineNotes, help} from './cli-help.ts';
+import {engineCommands, engineNotes, help, mnmxCommand} from './cli-help.ts';
 import {runJson, type CommandResult} from './cli-json.ts';
 import {createRequire} from 'node:module';
 import {parseArgs} from 'node:util';
-import {createStarterFile, initializeGoals, loopConfig, projectQueue} from './project.ts';
+import {createStarterFile, finishedItems, initializeGoals, loopConfig, projectQueue, projectSettings} from './project.ts';
 import {channel} from 'node:diagnostics_channel';
 import {readFileSync,writeFileSync,realpathSync,existsSync,lstatSync} from 'node:fs';
 import {basename,dirname,resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import * as mnmx from './index.ts';
 import type {ClaimNextRequest,ClaimNextResult,Submission,Preview,Outcome} from './index.ts';
-import {firstCommit,localPilot,pilotCommand} from './pilot.ts';
+import {firstCommit,localPilot,pilotCommand,starterGap} from './pilot.ts';
 import {align} from './align.ts';
 import {setup} from './setup.ts';
 import {reading} from './reading.ts';
 import {repairHookGitEnv} from './store/gitenv.ts';
-import {projectCommand, rootScaffold, pilotGuidance} from './project-command.ts';
+import {commitNote, movedSettings, printable, projectCommand, rootScaffold, pilotGuidance, terminalText} from './project-command.ts';
 
 export interface CliAdapter {
   engine: {
@@ -66,14 +66,16 @@ async function execute(args: string[]): Promise<CommandResult> {
         return {result,exitCode:result.ok === false || result.status === 'blocked' ? 1 : 0};
       }
       const {values} = parseArgs({args:args.slice(1), options:{turns:{type:'string'}, goal:{type:'string'},focus:{type:'string'},'host-check':{type:'string'},workers:{type:'string'},status:{type:'boolean'}}});
-      if(!existsSync(loopConfig)) throw Error('Run mnmx init --goals from the project root first.');
+      if(!existsSync(loopConfig)) throw Error(`Run ${mnmxCommand} init --goals from the project root first.`);
       if(typeof harness.projectLoops!=='function') throw Error('Update @mnmx/harness to a version supporting initialized loops.');
       if(values.status){
-        if(values.turns!==undefined || values.goal!==undefined || values.focus!==undefined || values['host-check']!==undefined || values.workers!==undefined) throw Error('Use mnmx loop --status on its own');
+        if(values.turns!==undefined || values.goal!==undefined || values.focus!==undefined || values['host-check']!==undefined || values.workers!==undefined) throw Error(`Use ${mnmxCommand} loop --status on its own`);
         return {result:await harness.projectLoopStatus(process.cwd())};
       }
-      const result=await harness.projectLoops(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,focus:values.focus,hostCheck:values['host-check'],workers:Number(values.workers ?? 1)});
-      return {result, exitCode:result.status==='blocked' ? 2 : ['held','pending'].includes(result.status) ? 1 : 0};
+      const result=await (harness.watchProjectLoops ?? harness.projectLoops)(process.cwd(), {turns:Number(values.turns ?? 1), goal:values.goal,focus:values.focus,hostCheck:values['host-check'],workers:Number(values.workers ?? 1)});
+      // In a terminal the harness prints a summary that names the full report.
+      const summaryOnly=harness.watchProjectLoops && process.stdout.isTTY && process.stderr.isTTY;
+      return {result, exitCode:result.status==='blocked' ? 2 : ['held','pending'].includes(result.status) ? 1 : 0,...(summaryOnly && {text:''})};
     }
     if(typeof harness.reviewProfile!=='function') throw Error('Update @mnmx/harness to a version that supports review profiles.');
     return {result: await harness.reviewProfile(args[2])};
@@ -103,7 +105,7 @@ async function execute(args: string[]): Promise<CommandResult> {
       if(arg==='--item' && item===undefined) item=value;
       else if(arg==='--claim-token' && claimToken===undefined) claimToken=value;
       else throw Error('Repeated option '+arg);
-    }else if(arg.startsWith('-'))throw Error(`Unknown option: ${arg}. Run mnmx --help to see the supported options.`);
+    }else if(arg.startsWith('-'))throw Error(`Unknown option: ${arg}. Run ${mnmxCommand} --help to see the supported options.`);
     else positional.push(arg);
   }
   const [command,id]=positional;
@@ -115,15 +117,25 @@ async function execute(args: string[]): Promise<CommandResult> {
     if(positional.length!==1)throw Error('Usage: mnmx init [--config PATH]');
     const path=resolve(config);
     if(existsSync(path) && !goalsOnly) throw Error('Config already exists: '+path);
-    firstCommit(dirname(path),'rerun mnmx init');
+    const head=firstCommit(dirname(path),`rerun ${mnmxCommand} init`);
     const project=initializeGoals(dirname(path));
     const created=createStarterFile(path,rootScaffold);
     if(!created && !goalsOnly) throw Error('Config already exists: '+path);
     if(!created && lstatSync(path).isFile() && readFileSync(path,'utf8')===pilotScaffold) writeFileSync(path,rootScaffold);
     const guidance=pilotGuidance(path, dirname(path));
     // A loop reads its controls from the current directory, regardless of --config.
-    const next=project.configPath===resolve(loopConfig) && harnessEntry() ? 'mnmx loop' : guidance.pilot?.check ?? 'mnmx --help';
-    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,next,...guidance}};
+    const next=project.configPath===resolve(loopConfig) && harnessEntry() ? mnmxCommand+' loop' : guidance.pilot?.check ?? mnmxCommand+' --help';
+    const finished=await finishedItems(dirname(path)).catch(()=>new Set<string>()); // The loop and project show report history that cannot be read.
+    const eligible=project.eligible.filter(item=>!finished.has(item));
+    const settings=projectSettings(dirname(path));
+    const gap=guidance.pilot && starterGap(dirname(path),head);
+    const notes=[
+      ...movedSettings(realpathSync(dirname(path)),settings),
+      ...commitNote(process.cwd(),settings,path),
+      // The loop runs without it, so it comes last.
+      ...(gap ? ['Optional: '+gap+(settings.config.loopCheck ? '' : ' The loop does not use the starter check. To have the loop run your tests, set "loopCheck" in mnmx/loop.json to your test command, for example ["python3", "-m", "unittest"].')] : []),
+    ];
+    return {result: {...(created && {created:path}), config:path,mode:'git-pilot',...project,eligible,...guidance,...(notes.length && {notes}),next}, ...terminalText({...project,notes},next)};
   }
   const inspect = command==='explain' || command==='outcome';
   if (inspect && positional.length!==3 && !(command==='explain' && positional.length===2)) throw Error('Usage: mnmx '+command+' GOAL '+(command==='explain'?'JOB.json':'DECISION_HASH')+' [--config PATH]');
@@ -134,7 +146,7 @@ async function execute(args: string[]): Promise<CommandResult> {
     if (error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND" &&
         "url" in error && error.url === configUrl) {
       if (configured) throw Error(`Cannot find the config "${config}". Check the path passed to --config.`);
-      throw Error("Cannot find mnmx.config.mjs. Run from the project directory or pass --config PATH. For a new setup, run mnmx init in a Git project with a commit.");
+      throw Error(`Cannot find mnmx.config.mjs. Run from the project directory or pass --config PATH. For a new setup, run ${mnmxCommand} init in a Git project with a commit.`);
     }
     const selected=safeLabel(basename(config)) ?? 'selected config';
     let dependency: string | undefined;
@@ -203,6 +215,7 @@ export async function main(args: string[]): Promise<number> {
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
   repairHookGitEnv();
   main(process.argv.slice(2)).then(code=>{process.exitCode=code;}).catch((error: unknown)=>{
-    process.stderr.write(JSON.stringify({error:error instanceof Error?error.message:String(error)})+'\n');process.exitCode=2;
+    const message=error instanceof Error?error.message:String(error);
+    process.stderr.write(process.stderr.isTTY ? 'Error: '+printable(message)+'\n' : JSON.stringify({error:message})+'\n');process.exitCode=2;
   });
 }

@@ -1,9 +1,10 @@
 /** A single-policy pilot. Project and audit repositories have separate refs. */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { accessSync, constants, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
+import { mnmxCommand } from './cli-help.ts';
 import { repositoryEnv } from './store/gitenv.ts';
 import {
   Engine, GitStore, GoalGraph, Inputs, KeyRing, attest, canonical, ed25519Signer, evaluateAll, hashOf,
@@ -170,7 +171,7 @@ const notSaved = (message: string) => Object.assign(Error(message, {cause: Objec
 /** Reads need a complete folder. An absent or unfinished one is refused with init advice for the project directory. */
 export function requireState(state: string, project: string) {
   if (refuseDamaged(state).kind === 'complete') return;
-  throw notSaved('This checkout has no saved history here. Running mnmx init --goals starts new history and does not bring back earlier decisions; ' +
+  throw notSaved('This checkout has no saved history here. Running ' + mnmxCommand + ' init --goals starts new history and does not bring back earlier decisions; ' +
     'run it in the project directory ' + resolve(project));
 }
 
@@ -234,7 +235,7 @@ function identity(sha: string, run: string) {
 function identities(state: string) {
   // A writer runs only over a complete folder, so a claim or decision can never land anywhere else.
   if (refuseDamaged(state).kind !== 'complete') throw notSaved(`There is no complete saved history in ${state}, so nothing was written. ` +
-    'Record into a folder made by mnmx pilot init.');
+    `Record into a folder made by ${mnmxCommand} pilot init.`);
   const directory = join(state, 'audit.git');
   const store = new GitStore(directory, { exactRepository: true });
   const trust = publicTrust(join(state, 'public.json'));
@@ -283,7 +284,14 @@ function checkoutRuns(rows: readonly Record[], commit: string) {
 
 function writer(state: string, id: PilotGoal, sha: string) {
   const {directory, store, trust, signer, actor, runner} = identities(state);
+  let reason: string | undefined; // Why the last submission's result is unknown, in words for a person.
   class StarterEngine extends Engine {
+    override async check(submission: Submission<string>) {
+      return { ...(reason && { reason }), ...await super.check(submission) };
+    }
+    override async submit(submission: Submission<string>) {
+      return { ...(reason && { reason }), ...await super.submit(submission) };
+    }
     override async read(goal: GoalId) {
       const view = await super.read(goal);
       const rows = await this.records(goal);
@@ -295,7 +303,8 @@ function writer(state: string, id: PilotGoal, sha: string) {
   }
   const PilotEngine = id === 'demo' ? StarterEngine : Engine;
   const engine = new PilotEngine({ store, trust, signer: signer(engineId), goals: policy(id, sha) });
-  function submission(run: string, result: Verdict): Submission<string> {
+  function submission(run: string, result: Verdict, unknown?: string): Submission<string> {
+    reason = unknown;
     return {
       requestId: identity(sha, run), goal: id, base: sha, change: sha, actor,
       why: 'Pilot CI result for ' + sha + ' (run ' + run + ')',
@@ -362,10 +371,46 @@ function toolDirectory(path: string) {
   catch { return resolve(path); }
 }
 
+const isPackageBin = (dir: string) => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(dir);
+
+/**
+ * Point `link` at what to run in place of a `node` command, and return the Node behind it, or nothing when it cannot be confirmed. The command
+ * can be a script that adds packages, such as the ones that pnpm writes. `path` is the PATH that the commit's test will get.
+ */
+function linkNode(command: string, link: string, path: string, cwd: string, env: NodeJS.ProcessEnv) {
+  const { NODE_OPTIONS: _, NODE_COMPILE_CACHE: __, NODE_PATH: ___, ...plain } = env; // They can load other code or write into the checkout.
+  const ask = (file: string, given: NodeJS.ProcessEnv) => {
+    // The shell also runs a script without a #! line. The marks find the answer among other output.
+    const answer = spawnSync('/bin/sh', ['-c', 'exec "$0" -p "$1"', file, '`\\nmnmx-node=${process.execPath}=mnmx-node\\nmnmx-set=${JSON.stringify([process.execArgv.length,Object.entries(process.env).filter(([name])=>/^(NODE_|npm_config_|PATH$)/i.test(name))])}=mnmx-set\\n`'],
+      { cwd, env: given, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'] });
+    const program = /mnmx-node=([^]*)=mnmx-node/.exec(answer.stdout ?? '')?.[1];
+    if (!program || !isAbsolute(program) || !existsSync(program)) return undefined;
+    const [options, set] = JSON.parse(/mnmx-set=(.*)=mnmx-set/.exec(answer.stdout)?.[1] ?? '[2,[]]') as [number, [string, string][]];
+    // -p and its text are two options. Any more, a new folder on PATH or another setting for Node or npm can bring in packages from outside the commit.
+    const adds = options > 2 || set.some(([name, value]) => name === 'PATH' ? value.split(delimiter).some(dir => !path.split(delimiter).includes(dir)) : value !== given[name]);
+    return { program: toolDirectory(program), adds };
+  };
+  const program = ask(command, plain)?.program, real = toolDirectory(command);
+  if (!program) return undefined;
+  // A link to a place outside node_modules, such as a version manager, can choose its Node per folder, so try that first. Ask through the link,
+  // because a script can look for its files beside its own name, and some programs are a Node only with a variable that the script sets.
+  for (const file of real.split(sep).includes('node_modules') ? [program] : [real, program]) {
+    rmSync(link, { force: true });
+    symlinkSync(file, link);
+    const answer = ask(link, { ...plain, PATH: path });
+    if (answer?.program === program && !answer.adds) return program;
+  }
+  rmSync(link);
+  return undefined;
+}
+
 // Local rehearsal trusts the project's code. The CI recorder never invokes this runner.
 function testCommit(source: string, sha: string, project: string): Verdict {
   const work = mkdtempSync(join(tmpdir(), 'mnmx-candidate-'));
-  const env = repositoryEnv(), git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] }); // A hook's GIT_DIR must not reach init, fetch, checkout or the project's tests.
+  let nodes: string | undefined; // A second temporary folder, only for a Node from a tool folder. Inside the checkout, a test could find or remove it.
+  // Without these settings, Git tidies the checkout in the background and can write there while it is being removed.
+  const quiet = ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0'];
+  const env = repositoryEnv(), git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...quiet, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] }); // A hook's GIT_DIR must not reach init, fetch, checkout or the project's tests.
   try {
     git(work, 'init', '--quiet');
     git(work, 'fetch', '--no-tags', '--', source, sha);
@@ -377,24 +422,49 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     // A shell started through npm or npx puts that project's node_modules/.bin on PATH, and NODE_PATH can name packages from there.
     // Drop every such folder, by its written or real path. The project's own node_modules can link to a folder with any name.
     const own = new Set([process.cwd(), project].flatMap(dir => [...packageBins(toolDirectory(dir))].map(toolDirectory)));
-    const isToolFolder = (dir: string) => own.has(toolDirectory(dir)) || [dir, toolDirectory(dir)].some(path => /(^|[\\/])node_modules[\\/]\.bin[\\/]*$/.test(path));
+    const isToolFolder = (dir: string) => own.has(toolDirectory(dir)) || [dir, toolDirectory(dir)].some(isPackageBin);
     const path = (env.PATH ?? '').split(delimiter), dropped = path.filter(dir => dir && isToolFolder(dir));
-    // npx -p node@24 puts that Node in another folder's node_modules/.bin. Replace such a folder with the Node's own folder, at the same place
-    // on PATH, so the shell picks the same Node without the other tools. The project's own Node is left out, because the commit may not declare it.
-    const nodeFile = process.platform === 'win32' ? 'node.exe' : 'node';
-    const runsNode = (dir: string) => {
-      try { accessSync(join(dir, nodeFile), constants.X_OK); return statSync(join(dir, nodeFile)).isFile(); }
-      catch { return false; }
+    // npx -p node@24 puts that Node in another folder's node_modules/.bin. At the same place on PATH, put a folder that holds only that Node. The
+    // shell then picks the same Node without the tools beside it. The project's own Node is left out, because the commit may not declare it.
+    // On Windows, .bin holds node.cmd, which is not looked up here, so a tool folder's Node is not used there.
+    const nodeFile = (dir: string) => {
+      const file = resolve(dir, 'node');
+      try { accessSync(file, constants.X_OK); return process.platform !== 'win32' && statSync(file).isFile() ? file : undefined; }
+      catch { return undefined; }
     };
-    const usable = (dir: string) => runsNode(dir) && !isToolFolder(dir) && ![...own].some(bin => dir.startsWith(dirname(bin) + sep));
-    const first = path.find(dir => dir && runsNode(dir) && !own.has(toolDirectory(dir)));
-    const nodeFolder = (dir: string) => {
-      if (own.has(toolDirectory(dir)) || !runsNode(dir)) return [];
-      // A script in .bin can start a Node from elsewhere. If it comes first, that is the Node running mnmx.
-      const folders = [toolDirectory(join(dir, nodeFile)), ...(dir === first ? [toolDirectory(process.execPath)] : [])].map(file => dirname(file));
-      return folders.filter(usable).slice(0, 1);
+    // Below the project's own node_modules, only an npx cache can hold a chosen Node.
+    const undeclared = (file: string) => [...own].some(bin => file.startsWith(dirname(bin) + sep) && !relative(dirname(bin), file).split(sep).includes('_npx'));
+    const kept: string[] = [], hasNode = () => kept.some(dir => dir && nodeFile(dir));
+    const newFolder = (name: string) => {
+      nodes ??= realpathSync(mkdtempSync(join(tmpdir(), 'mnmx-node-')));
+      if (nodes.includes(delimiter)) throw Error(`The temporary folder ${nodes} contains "${delimiter}", which separates folders on PATH. Set TMPDIR to another folder and try again.`);
+      const folder = join(nodes, name);
+      mkdirSync(folder);
+      return folder;
     };
-    if (env.PATH) env.PATH = path.flatMap(dir => isToolFolder(dir) ? nodeFolder(dir) : [dir]).join(delimiter);
+    const running = toolDirectory(process.execPath);
+    const runningNode = (folder: string) => {
+      if (undeclared(running)) return [];
+      symlinkSync(running, join(folder, 'node'));
+      return [folder];
+    };
+    let left = false; // Another project's Node was left out.
+    const nodeFolder = (dir: string, index: number) => {
+      const command = own.has(toolDirectory(dir)) ? undefined : nodeFile(dir);
+      if (!command) return [];
+      left = true;
+      if ([dir, command].some(path => undeclared(toolDirectory(path)))) return [];
+      const folder = newFolder(String(index)), after = path.slice(index + 1).filter(dir => !isToolFolder(dir));
+      const program = linkNode(command, join(folder, 'node'), [...kept, folder, ...after].join(delimiter), work, env);
+      if (program) return undeclared(program) ? [] : [folder];
+      // A script that cannot be confirmed could add packages from outside the commit, so it never runs. Where it would be the first Node, use the one running mnmx.
+      return hasNode() ? [] : runningNode(folder);
+    };
+    if (env.PATH) {
+      for (const [index, dir] of path.entries()) kept.push(...(isToolFolder(dir) ? nodeFolder(dir, index) : [dir]));
+      if (left && !hasNode()) kept.push(...runningNode(newFolder('last')));
+      env.PATH = kept.join(delimiter);
+    }
     const removed = [...new Set(dropped)].filter(dir => existsSync(dir));
     // A relative NODE_PATH entry inside the checkout is part of the commit.
     const nodePath = (env.NODE_PATH ?? '').split(delimiter).filter(Boolean);
@@ -432,7 +502,31 @@ function testCommit(source: string, sha: string, project: string): Verdict {
     }
     const status = npm(['test']);
     return status === null ? 'unknown' : status === 0 ? 'pass' : 'fail';
-  } finally { rmSync(work, { recursive: true, force: true }); }
+  } finally {
+    try { if (nodes) rmSync(nodes, { recursive: true, force: true }); }
+    finally { rmSync(work, { recursive: true, force: true }); }
+  }
+}
+
+/** What the committed files lack for the starter check, and what to do about it. */
+export function starterGap(directory: string, sha: string) {
+  const files = git(directory, 'ls-tree', '--full-tree', '--name-only', sha).split('\n');
+  let pkg;
+  try { pkg = files.includes('package.json') ? JSON.parse(git(directory, 'show', sha + ':package.json')) : {}; }
+  catch { return 'The starter check cannot read package.json in the last commit. Correct the file and commit it.'; }
+  if (!pkg?.scripts?.test) {
+    let local;
+    try { local = JSON.parse(readFileSync(join(git(directory, 'rev-parse', '--show-toplevel'), 'package.json'), 'utf8')); }
+    catch { /* No package.json to commit. */ }
+    return 'The starter check runs npm test on the last commit, and ' + (local?.scripts?.test
+      ? 'the test script in package.json is not in that commit. Commit package.json.'
+      : 'this project has no npm test script there. Add one to package.json in the top folder of the repository, for example "scripts": {"test": "python3 -m unittest"}, and commit it.');
+  }
+  if (!files.includes('package-lock.json') && !files.includes('npm-shrinkwrap.json') &&
+      Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.optionalDependencies }).length) {
+    return 'The starter check installs packages with npm ci, and the last commit has no package-lock.json. Run npm install and commit package-lock.json.';
+  }
+  return undefined;
 }
 
 export function localPilot(directory: string) {
@@ -444,7 +538,8 @@ export function localPilot(directory: string) {
     if (id !== 'demo') throw Error('The starter supplies goal demo');
     importCommit(pilot.directory, git(directory, 'rev-parse', '--absolute-git-dir'), sha);
     const result = testCommit(pilot.directory, sha, directory);
-    return pilot.submission('local-' + result, result);
+    return pilot.submission('local-' + result, result, result === 'unknown' ? starterGap(directory, sha) ??
+      'npm ci or npm test did not finish, so there is no result. Read the messages from npm that this command printed, correct the problem and try again.' : undefined);
   } };
 }
 

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {enqueueFeedbackWork, loopConfig} from '@mnmx/engine/project';
 import {runAgent, saveResponse} from './agents.mjs';
-import {normalizeAgent} from './contracts.mjs';
+import {checkSettings, normalizeAgent} from './contracts.mjs';
 import {configuredGoals} from './critique.mjs';
 import {responseContract, validate} from './critique-contracts.mjs';
 import {snapshotProject} from './critique-project.mjs';
@@ -60,7 +60,7 @@ async function reviewSubmission(context, {adapter, timeoutMs, workspace, manifes
 }
 
 async function triage(configFile, projectOption, currentVersion) {
-  const config = configFile.endsWith('.json') ? read(configFile) : (await import(pathToFileURL(configFile).href)).default;
+  const config = checkSettings(configFile.endsWith('.json') ? read(configFile) : (await import(pathToFileURL(configFile).href)).default, configFile);
   const goals = configuredGoals(configFile, config).map(({id, statement, acceptance, state}) => ({id, statement, acceptance, state}));
   const configDirectory = dirname(configFile);
   const project = projectOption ?? resolve(configDirectory, config.source ?? (configFile === resolve(configDirectory, '..', loopConfig) ? '..' : '.'));

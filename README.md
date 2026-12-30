@@ -29,22 +29,31 @@ production `GitStore` requires `git`.
 
 ## Install the engine and improvement harness together
 
-In your application, install both packages from the [public release](https://github.com/agrestic-ai/mnmx/releases/tag/v0.2.1) in one command so the harness resolves the same engine as the CLI.
+In your application, install both packages from the [public release](https://github.com/agrestic-ai/mnmx/releases/tag/v0.3.0) in one command so the harness resolves the same engine as the CLI.
 
 ```sh
-npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-engine-0.2.1.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-harness-0.6.1.tgz
+npm install --save-dev --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-engine-0.3.0.tgz https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-harness-0.7.0.tgz
 ```
+
+npm may warn that `@mnmx/engine` has an install script that is not covered. You do not need to approve it, because the released files are already built. In a project that is not written in JavaScript, npm creates `package.json` and `node_modules`. Add `node_modules` to your `.gitignore`.
 
 To build from source instead, run `npm ci`, `npm run build`, `npm pack --ignore-scripts` and `npm pack ./packages/harness --ignore-scripts` in a checkout, then install the two tarballs together.
 
 ## Run one improvement turn
 
-From the application you want to improve, with the harness installed and Codex
-authenticated, run one turn. It edits the working tree when it finds an action.
+The harness uses the Codex CLI unless you choose another agent, so sign in to
+Codex. To use Claude Code, first save the
+[two example files on the homepage](https://mnmx.ai/#claude-code). Commit your work
+and the new files, so that you can tell the turn's edits from your own. Then run
+one turn from the application you want to improve. It edits the working tree when
+it finds an action.
 
 ```sh
 npx --no-install mnmx-harness loop --turns 1
 ```
+
+A turn usually takes 2 to 20 minutes. In a terminal you see each step as it
+starts and a short summary at the end.
 
 The harness uses your configured goals and critique questions. In a project
 without a configuration or goals file, it starts by looking for a gap between
@@ -64,7 +73,7 @@ Choose a trusted Git project with a committed `npm test` script in its root pack
 Use a separate full clone outside other npm workspaces, and run the commands below from its root. Keep your temporary directory outside npm projects too. npm can pick up tools from a parent folder when it runs the tests, so the check stops if it finds any there.
 
 ```sh
-npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-engine-0.2.1.tgz
+npm install --no-save --package-lock=false https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-engine-0.3.0.tgz
 ./node_modules/.bin/mnmx init
 ./node_modules/.bin/mnmx check demo
 ```
@@ -85,7 +94,7 @@ To save a local decision, use `submit demo`. It runs the check again. Both `fail
 The packages are not on npm yet. To use the engine without the harness, install it from the public release:
 
 ```sh
-npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.2.1/mnmx-engine-0.2.1.tgz
+npm install --save-exact https://github.com/agrestic-ai/mnmx/releases/download/v0.3.0/mnmx-engine-0.3.0.tgz
 npx --no-install mnmx --help
 ```
 
@@ -104,7 +113,8 @@ and needs no TypeScript build tool. The source repository is
 ## Command line
 
 The package's `mnmx` bin loads a project `mnmx.config.mjs` and calls
-its engine. It supports `setup`, `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
+its engine. After an install in your project, type `npx --no-install mnmx` where
+these examples say `mnmx`. It supports `setup`, `init`, `read GOAL`, `check GOAL`, and `submit GOAL`.
 Run `mnmx setup [DIRECTORY]` to have Astra inspect a project and create or revise
 its `AGENTS.md` for goal-driven development and harness use, preserving existing
 project conventions. It requires an authenticated Codex CLI; `--dry-run` previews
@@ -113,7 +123,7 @@ the revision, and `--model` overrides the default `gpt-6.3-astra`.
 `pilot replay` operate the separate CI audit repository. See the [pilot guide](docs/pilot.md)
 and [CLI configuration](docs/cli.md).
 
-To dispatch simultaneous workers, install both the engine and harness in your Git project. Run `mnmx init` once, then `mnmx loop --workers 2` or `mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops)
+To dispatch simultaneous workers, install both the engine and harness in your Git project. Run `npx --no-install mnmx init` once and commit the files it names. Then run `npx --no-install mnmx loop --workers 2`, or `npx --no-install mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `npx --no-install mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops)
 
 A Git hook that runs `mnmx loop` needs a guard variable, because the loop's own commits run the hook again:
 
@@ -124,7 +134,7 @@ MNMX_IN_HOOK=1 npx --no-install mnmx loop
 
 Use `post-commit`, because a loop that ends blocked in `pre-commit` refuses the commit. A hook runs at the top of the checkout, so MNMX must be installed there, or the hook must change to the project folder first; linked worktrees share hooks.
 
-Give a department, campaign, or single deliverable its own project with `mnmx project create PATH --outcome ID --statement TEXT`. Run `mnmx project tree` at the company or product level to see the branches. From a child, `mnmx project show` traces the parent goals and criteria that guide its local work. [Walk through an AntFarm trailer project](docs/cli.md#give-a-subproject-its-own-outcome)
+Give a department, campaign, or single deliverable its own project with `npx --no-install mnmx project create PATH --outcome ID --statement TEXT`. Run `npx --no-install mnmx project tree` at the company or product level to see the branches. From a child, `npx --no-install mnmx project show` traces the parent goals and criteria that guide its local work. [Walk through an AntFarm trailer project](docs/cli.md#give-a-subproject-its-own-outcome)
 
 Manual and scheduled workers can use `mnmx claim-next GOAL` to acquire the next project queue item before dispatch. A successful submission closes the item using its acquisition token. [Queue configuration](docs/cli.md#claim-the-next-queue-item)
 

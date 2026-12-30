@@ -450,6 +450,16 @@ test('a check that cannot run on the unchanged project blocks the run without sp
   assert.match(doctor.verificationReason,/fails on the unchanged project/);
 });
 
+test('doctor names a check program that it cannot find',async t=>{
+  const {config} = fixture(t,{replayCases:[],loopCheck:['mnmx-no-such-program','-q']});
+  const file = realpathSync(config);
+  for (const options of [[],['--check']]) {
+    const doctor = await supervisedCommand(['doctor',config,...options]);
+    assert.deepEqual([doctor.ok,doctor.checks.verification],[false,false]);
+    assert.equal(doctor.verificationReason,'The program "mnmx-no-such-program" in "loopCheck" was not found or cannot run. Install it, or correct "loopCheck" in '+file+'.');
+  }
+});
+
 test('a failing check that works on the unchanged project still sends the builder to repair',async t=>{
   const {config} = fixture(t,{replayCases:[],loopCheck:['{node}','-e',"process.exit(require('fs').readFileSync('src/app.mjs','utf8').includes('good') ? 0 : 1)"]});
   writeFileSync(join(config,'../src/app.mjs'),'// gaps:1 good');
@@ -1281,7 +1291,7 @@ test('a project whose tracked file list is longer than one megabyte is read',asy
 test('outside Git the profile is told to declare its files',async t=>{
   const {project,start} = trackedProfile(t);
   withEnv(t,{GIT_CEILING_DIRECTORIES:join(project,'..')});
-  await assert.rejects(start(),/Declare candidate\.include/);
+  await assert.rejects(start(),/not in a Git repository.*candidate\.include/);
 });
 
 test('a Git failure other than a missing repository is passed on',async t=>{
@@ -1291,7 +1301,7 @@ test('a Git failure other than a missing repository is passed on',async t=>{
   t.after(()=>rmSync(bin,{recursive:true,force:true}));
   writeFileSync(join(bin,'git'),'#!/bin/sh\necho "fatal: index file corrupt" >&2\nexit 128\n',{mode:0o755});
   withEnv(t,{PATH:bin+':'+process.env.PATH});
-  await assert.rejects(start(),error => /index file corrupt/.test(error.message) && !/Declare candidate\.include/.test(error.message));
+  await assert.rejects(start(),error => /index file corrupt/.test(error.message) && !/not in a Git repository.*candidate\.include/.test(error.message));
 });
 
 test('doctor gives only the linked retry when the profile has no check of its own to rerun',async t=>{

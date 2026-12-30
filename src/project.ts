@@ -5,8 +5,10 @@ import {execFileSync} from "node:child_process";
 import {hashOf} from "./hash.ts";
 import {queueScope, type QueueItem} from "./claim.ts";
 import {goal, type GoalSpec} from "./goal.ts";
+import {landed} from "./record.ts";
 import {dependencyReadiness} from "./dependencies.ts";
 import {classifyState, firstCommit, ensurePilot, localPilotState, queueWriter, refuseDamaged, requireState} from "./pilot.ts";
+import {mnmxCommand} from "./cli-help.ts";
 import {composeProjectGoals} from "./project-hierarchy.ts";
 
 export {composeProjectGoals, type ProjectGoalLayer, type ProjectLineageEntry} from "./project-hierarchy.ts";
@@ -45,11 +47,36 @@ function inside(project: string, path: string) {
   return path;
 }
 
+function readControl(project: string, path: string, advice: string) {
+  let real, text;
+  try {
+    real = inside(project, realpathSync(path));
+    text = readFileSync(real, "utf8");
+  } catch (cause) {
+    const code = (cause as NodeJS.ErrnoException).code ?? "";
+    if (!["ENOENT", "ENOTDIR", "EISDIR"].includes(code)) throw cause;
+    throw Error((code === "EISDIR" ? path + " is a folder, not a file. " : "Cannot find " + path + ". ") + advice, {cause});
+  }
+  try { return {path:real, text, value:JSON.parse(text)}; }
+  catch (cause) { throw Error(path + " is not valid JSON (" + (cause as Error).message + "). " + advice, {cause}); }
+}
+
+/** When goals.json is missing, name another file in its folder that can hold the goals. */
+export function misnamedGoals(file: string) {
+  const folder = dirname(file);
+  let names: string[];
+  try { names = existsSync(file) ? [] : readdirSync(folder); }
+  catch { return ""; } // No such folder, or not a folder: the error that follows names the path.
+  const found = names.filter(name => name.endsWith(".json")).find(name => {
+    try { return /goal/i.test(name) || readFileSync(join(folder, name), "utf8").trimStart().startsWith("["); }
+    catch { return false; }
+  });
+  return found ? `Found ${found} there. Rename it to goals.json if it holds your goals. ` : "";
+}
+
 export function readProjectConfig(directory: string) {
   const project = realpathSync(directory);
-  const configPath = inside(project, realpathSync(join(project, loopConfig)));
-  const configText = readFileSync(configPath, "utf8");
-  const config = JSON.parse(configText);
+  const {path:configPath, text:configText, value:config} = readControl(project, join(project, loopConfig), `It holds the loop settings. If you have none, run ${mnmxCommand} init --goals in the project folder.`);
   if (config?.version !== 1 || typeof config.bundle !== "string" || !config.bundle) throw Error("Expected version 1 and a goal bundle in mnmx/loop.json");
   if (config.parent !== undefined && (typeof config.parent !== "string" || !config.parent.trim() || isAbsolute(config.parent))) {
     throw Error("Project parent must be a relative path to an initialized ancestor project");
@@ -68,10 +95,11 @@ export function readProjectConfig(directory: string) {
 export function readProjectDefinition(source: string | ReturnType<typeof readProjectConfig>) {
   const definition = typeof source === 'string' ? readProjectConfig(source) : source;
   const {project, config, configPath} = definition;
-  const goalsPath = inside(project, realpathSync(resolve(dirname(configPath), config.bundle, "goals.json")));
-  const goalsText = readFileSync(goalsPath, "utf8");
-  const specs: GoalSpec[] = JSON.parse(goalsText);
-  if (!Array.isArray(specs) || !specs.length) throw Error("Expected a nonempty goals.json array");
+  const file = resolve(dirname(configPath), config.bundle, "goals.json");
+  const advice = misnamedGoals(file) + 'The "bundle" setting in ' + configPath + " names the folder that holds goals.json. A short goals.json that works:\n" + JSON.stringify([starter[0]]);
+  const {path:goalsPath, text:goalsText, value} = readControl(project, file, advice);
+  if (!Array.isArray(value) || !value.length || value.some(spec => !spec || typeof spec !== "object")) throw Error(file + " must hold a list with at least one goal. " + advice);
+  const specs: GoalSpec[] = value;
   const goals = specs.map(spec => goal({...spec, critique:spec.critique ?? "What evidence verifies this goal, and what material gap remains?"}));
   if (goals.some(g => g.id === queueGoal)) throw Error("project.queue is reserved for loop ownership");
   return {...definition, goals, goalsPath, goalsText};
@@ -213,7 +241,7 @@ export function defaultCheck(project: string) {
 
 export function initializeGoals(directory: string) {
   const project = realpathSync(directory);
-  firstCommit(project, "rerun mnmx init");
+  firstCommit(project, `rerun ${mnmxCommand} init`);
   const root = localPilotState(project), state = queueState(project, root);
   refuseDamaged(state); // Nothing is written for a project whose own folder is damaged.
   const found = state === root ? undefined : classifyState(root); // Root damage is reported and a child carries on.
@@ -233,6 +261,13 @@ export function initializeGoals(directory: string) {
   const {goalsPath, items} = projectSettings(project);
   ensurePilot(state);
   return {state:root, identity, ...(damage && {warning:damage}), goalsPath, configPath, eligible:items.map(item => item.id)};
+}
+
+/** IDs of finished items. The loop never gives out a finished item again. */
+export async function finishedItems(directory: string) {
+  if (refuseDamaged(queueState(directory)).kind !== "complete") return new Set<string>(); // Nothing is saved in this checkout yet.
+  const records = await projectQueue(directory).engine.records(queueGoal);
+  return new Set(records.filter(landed).flatMap(record => record.queueItem ?? []));
 }
 
 export function projectQueue(directory: string, revision = firstCommit(directory, "start a project loop")) {

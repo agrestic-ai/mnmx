@@ -12,9 +12,10 @@ import {runAgent} from './agents.mjs';
 export {critique, reviewProfile} from './critique.mjs';
 export {projectLoop,projectLoops,projectLoopStatus} from './project-loop.mjs';
 export {critiqueLoop} from './critique-loop.mjs';
+export {watchProjectLoops} from './loop-progress.mjs';
 import {delegationEvidence} from './delegation-evidence.mjs';
 import {runWorkerLoop} from './delegation.mjs';
-import {loadGoals,normalize,responseSchema,validateResponse,validateResults,measure} from './contracts.mjs';
+import {checkSettings,loadGoals,normalize,responseSchema,validateResponse,validateResults,measure} from './contracts.mjs';
 import {compareReports} from './comparison.mjs';
 import {withDiagnostics} from './diagnostics.mjs';
 import {acceptedProbes,validateProposals,runCorpus,validationRounds,quarantinedFindings,probeSource} from './probes.mjs';
@@ -33,7 +34,8 @@ function assertSources(root){
  if(pin.reference){verify(pin.reference.path,pin.reference.files);verify(join(root,'reference'),pin.reference.files);}
  if(pin.source){verify(pin.source.path,pin.source.files);verify(join(root,'initial-source'),pin.source.files);}
  if(pin.scope){if(hash(readFileSync(join(root,'scope-input.json')))!==pin.scope.sha256)throw Error('Frozen scope ledger changed');if(pin.scope.path&&hash(readFileSync(pin.scope.path))!==pin.scope.sha256)throw Error('Imported scope ledger changed');}
- verify(sourceRoot,pin.harness);verify(engineRoot,pin.engine);
+ if(JSON.stringify(manifest(sourceRoot))!==JSON.stringify(pin.harness))throw Error('Frozen files changed: '+sourceRoot+'. This run was made with another version of @mnmx/harness, and report and resume need that version.');
+ verify(engineRoot,pin.engine);
  // Only harness-owned execution directories are seals, never files in candidate projects.
  for(const name of readdirSync(join(root,'attempts')))for(const phase of readdirSync(join(root,'attempts',name)).filter(x=>['plan','build','freeze','visible','regressions','review','validation','evidence','corpus','heldout'].includes(x)||/^evidence-(?:review|validation)-[1-9]\d*$/.test(x))){const path=join(root,'attempts',name,phase);if(!exists(path))continue;for(const execution of readdirSync(path).filter(x=>/^execution-\d+$/.test(x))){const dir=join(path,execution);if(exists(join(dir,'seal.json')))verifySeal(dir);}if(exists(join(path,'complete.json')))completed(path);}
  for(const name of readdirSync(join(root,'attempts'))){const dir=join(root,'attempts',name);if(!exists(join(dir,'result.json')))continue;const expected=attemptRecord(dir,Number(name));if(JSON.stringify(read(join(dir,'result.json')))!==JSON.stringify(expected))throw Error('Attempt result changed: '+dir);if(JSON.stringify(read(join(dir,'visible.json')))!==JSON.stringify(completed(join(dir,'visible')).result))throw Error('Visible feedback changed: '+dir);}
@@ -278,13 +280,13 @@ export async function resume(output){
   const retry='mnmx-harness resume '+ "'"+root.replaceAll("'", "'\\''")+"'";
   statusWrite(root,{status:error.code==='EVIDENCE_INCOMPLETE'?'evidence-incomplete':'interrupted',
    error:error.message,...(error.code?{code:error.code}:{}),resume:retry});
-  if(error.message.startsWith('Process failed:')||error.message==='Run aborted')error.message+='\nRetry the interrupted stage with '+retry;
+  if(error.message.startsWith('Process failed:')||error.message==='Run aborted')error.message+='\nRetry the interrupted stage with npx --no-install '+retry;
   throw error;
  }finally{unlock();}
  });
 }
 export async function run(configPath,output){
- configPath=realpathSync(resolve(configPath));const c=normalize(read(configPath),dirname(configPath));let root=resolve(output);let ancestor=root;while(!exists(ancestor))ancestor=dirname(ancestor);root=resolve(realpathSync(ancestor),relative(ancestor,root));
+ configPath=realpathSync(resolve(configPath));const c=normalize(checkSettings(read(configPath),configPath,true),dirname(configPath));let root=resolve(output);let ancestor=root;while(!exists(ancestor))ancestor=dirname(ancestor);root=resolve(realpathSync(ancestor),relative(ancestor,root));
  if(exists(root))throw Error('Output exists; use resume or a new directory');
  for(const input of [c.bundle,c.checks.root,c.source,c.reviewerProbes?.original].filter(Boolean)){assertPlainDirectory(input);if(inside(root,input)||inside(input,root))throw Error('Run output must be separate from inputs');}
  const warnings=literalWarnings(c);
