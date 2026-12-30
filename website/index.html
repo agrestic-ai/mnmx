@@ -77,7 +77,8 @@
           <p>Commit your work and these new files, so that you can tell the turn’s edits from your own. Then run one turn.</p>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx-harness loop --turns 1 --budget 1</code></pre>
           <p>A turn usually takes 2 to 20 minutes. Your terminal shows each step as it starts. At the end it says what changed, whether your check passed, what to do next and where the full report is.</p>
-          <p><code>--turns 1</code> stops after one review and one change. <code>--budget 1</code> lets the reviewer investigate one goal. Without it, the reviewer can investigate up to three.</p>
+          <p><code>--turns 1</code> limits the run to one turn. <code>--budget 1</code> lets the reviewer investigate one goal. Without it, the reviewer can investigate up to three.</p>
+          <p>A standalone turn edits this checkout. Use <code>git status</code> to find changed files. If you’ve already initialized the project with MNMX, <a href="#saved-turn">find your saved turn</a> in the project history.</p>
           <h3 id="claude-code">Use Claude Code</h3>
           <p>Save this as <code>mnmx-harness.json</code> in the project root. The loop finds it there, and paths in it resolve from the file.</p>
           <pre class="run-command wrap" tabindex="0"><code>{
@@ -140,9 +141,16 @@ npm pack ./packages/harness --ignore-scripts --pack-destination /tmp</code></pre
           <p>If you set <code>loopCheck</code>, copy it unless the new file already has a check. In that case, compare the commands and choose which to keep.</p>
           <p>Commit the files that <code>init</code> names. Git needs them in a commit before it can merge a finished branch. Do the same after each later edit to <code>mnmx/loop.json</code> or your goals. Then run a turn.</p>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx loop</code></pre>
-          <p>The loop now edits a separate copy of your project, under <code>.mnmx/worktrees</code>. The summary at the end shows how to see the change and merge it. The full report, <code>result.json</code>, is in the folder named there. Its <code>run</code> field gives the same folder. If the turn says <code>implemented</code>, review its Git <code>branch</code> before merging. If a check leaves it <code>blocked</code>, look in its <code>worktree</code> folder for uncommitted edits.</p>
+          <p>The loop now edits a separate copy under <code>.mnmx/worktrees</code>. The summary shows how to review and merge a change. The full report, <code>result.json</code>, is in the folder named by <code>run</code>.</p>
+          <h3 id="saved-turn">Find a saved turn</h3>
+          <p>In the project where you started the turn, read its history without starting a worker.</p>
+          <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx loop --status</code></pre>
+          <p>Under <code>runs</code>, find your attempt by its <code>started</code> time. Look in <code>turns</code> for your <code>item.id</code>. If a retry says <code>held</code>, look for the earlier run.</p>
+          <p>An <code>interrupted</code> run or a <code>blocked</code> turn can leave edits in the <code>worktree</code> folder. Check it before running the loop again. A retry can start in a fresh copy.</p>
+          <p>If the turn says <code>implemented</code>, review the commit on the worker’s <code>branch</code>. Copy the full <code>candidate</code> ID. In your usual checkout, replace HASH in <code>git branch --contains HASH</code> with that ID.</p>
+          <p>Git lists the local branches that include the commit. Look for <code>*</code> beside your current branch. Later edits can undo the change, so run your checks there.</p>
           <p>A finished turn closes its item in the queue, even if there is more to do for the goal. To work on that goal again, add an item with a new ID to <code>mnmx/loop.json</code>. The summary shows how.</p>
-          <p>Now give one deliverable its own folder and goal. This example adds a guide.</p>
+          <h3>Add a guide as a subproject</h3>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx project create guide --outcome guide.fix --statement "The guide explains how to fix each error."</code></pre>
           <p><code>guide</code> is the new folder. <code>guide.fix</code> is a name you choose for its goal. A new subproject starts with its parent’s agents and limits. Set its own <code>loopCheck</code> in its <code>mnmx/loop.json</code>. The reviewer sees only the files in the subproject’s folder, so put what it needs to know there. Commit the new files, then run the loop from that folder.</p>
           <p>To see the project and its subprojects, run this from the project folder.</p>

@@ -125,7 +125,7 @@ the revision, and `--model` overrides the default `gpt-6.3-astra`.
 `pilot replay` operate the separate CI audit repository. See the [pilot guide](docs/pilot.md)
 and [CLI configuration](docs/cli.md).
 
-To dispatch simultaneous workers, install both the engine and harness in your Git project. Run `npx --no-install mnmx init` once and commit the files it names. Then run `npx --no-install mnmx loop --workers 2`, or `npx --no-install mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `npx --no-install mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops)
+To dispatch simultaneous workers, install both the engine and harness in your Git project. Run `npx --no-install mnmx init` once and commit the files it names. Then run `npx --no-install mnmx loop --workers 2`, or `npx --no-install mnmx loop` in each terminal. Workers share an item queue and create isolated candidate branches. Inspect their owners and results with `npx --no-install mnmx loop --status`. [Parallel loop workflow](docs/cli.md#initialize-a-project-and-run-parallel-loops) · [Find a saved turn and check your branch](docs/cli.md#find-a-saved-turn-and-check-your-branch)
 
 A Git hook that runs `mnmx loop` needs a guard variable, because the loop's own commits run the hook again:
 

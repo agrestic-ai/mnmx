@@ -174,6 +174,26 @@ A successful turn closes its stable item ID even when the item is still listed. 
 
 `mnmx loop` defaults to one turn. `--turns N` sets a maximum per worker. Ordered queues allow one worker at a time, including when more workers are requested. Exit 0 means completed or empty, exit 1 means held or pending verification, and a blocked implementation exits 2. Projects can register scoped verifiers, declare hardware requirements, and disable desktop checks across workers. See the [shared verification configuration](../packages/harness/README.md#shared-verification-for-initialized-queues). The initialized workflow also runs through `mnmx-harness loop --turns N` with automatic config discovery. Projects without initialized loop configuration retain their standalone single-checkout workflow. An initialized project directs older loop invocations to its shared config before dispatch.
 
+### Find a saved turn and check your branch
+
+After `mnmx init`, run this in the project where you started the turn. It reads the history without starting a worker.
+
+```sh
+npx --no-install mnmx loop --status
+```
+
+Find the attempt by `started` under `runs`. Within that run, look in `turns` for your `item.id`. A later attempt marked `held` can have no turns of its own. If the run was `interrupted` or a check left the turn `blocked`, inspect its `worktree` for unfinished edits. Keep that folder until you have saved what you need. Running `mnmx loop` again can start a new turn in another worktree.
+
+For an `implemented` turn, review the change on its `branch` and the checks in the report. Copy the full `candidate` commit ID. In your usual checkout, replace HASH with that ID.
+
+```sh
+git branch --contains HASH
+```
+
+Git lists local branches that include the commit. A `*` beside your branch means the commit is in its history. If your branch is absent, check that your clone has the complete history. A squash merge can bring in the same edits under a different ID. If Git cannot find the commit, confirm the ID and the repository before drawing a conclusion.
+
+Later edits can undo a change. Run your checks on the branch you intend to ship and confirm publication separately.
+
 ### Supervised loop commands
 
 `mnmx-harness loop start PROFILE --supervised` issues one stage at a time. Answer it with `loop respond RUN --from FILE`, or let `loop continue RUN --driver HANDLER` call a handler for each stage. After a run ends `implemented`, `loop apply RUN [--to DIR]` copies the candidate into the project if its files still match the run's baseline, and `loop land RUN --commit SHA` records whether that commit matches the candidate. `loop next-goal [PROFILE] [--project DIR]` prints the order in which a start without `--goal` takes goals: never reviewed, then longest since review. Handoffs carry the goal's open items from earlier runs as `history`, and a profile's `evidence` commands run at start and register as `evidence:ID` artifacts. `loop template RUN` prints a blank answer for the open stage. `loop prune [--keep-days N]` removes the bulky copies of finished runs older than N days (default 7). `loop doctor PROFILE --driver HANDLER` probes a handler. `mnmx-harness loop doctor mnmx-harness.json` checks the settings file of an ordinary loop, and `mnmx-harness doctor` is for `mnmx-harness run`. After independent checks pass, a read-only `acceptance` stage has a reviewer read the candidate against the goal's criteria and the plan action. Findings go to the builder as a repair, and the run ends `blocked` if repairs run out. Set `"acceptanceReview": false` in the profile to skip it. A plan action may carry a `check` command that must fail on the unchanged project and pass on the candidate. The receipt records each result under `planChecks`. See the [harness README](../packages/harness/README.md) for the handler contract, usage reporting and receipt fields.

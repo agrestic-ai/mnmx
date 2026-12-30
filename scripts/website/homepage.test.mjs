@@ -187,12 +187,27 @@ test('the project instructions distinguish a committed turn from edits left afte
   }
 });
 
+test('the first turn links to the saved attempt and a check of the exact commit', () => {
+  const page = read('website/index.html');
+  assert.ok(harnessSection().includes('href="#saved-turn"'));
+  const start = page.indexOf('<h3 id="saved-turn">');
+  assert.ok(start > page.indexOf('<code>npx --no-install mnmx init</code>'));
+  const guide = page.slice(start).split('</section>')[0];
+  const commands = [...guide.matchAll(/<code>([^<]+)<\/code>/g)].map(match => match[1]);
+  const status = commands.indexOf('npx --no-install mnmx loop --status');
+  assert.ok(status >= 0, 'inspect without starting a worker');
+  for (const key of ['runs', 'turns', 'item.id', 'worktree', 'candidate'])
+    assert.ok(commands.indexOf(key) > status, 'show where to find ' + key);
+  assert.ok(commands.indexOf('git branch --contains HASH') > commands.indexOf('candidate'));
+});
+
 test('the local project commands can wrap without changing the command someone copies', () => {
   const section = read('website/index.html').match(/<section[^>]* aria-labelledby="subproject-title"[\s\S]*?<\/section>/)[0];
   const blocks = [...section.matchAll(/<pre class="run-command wrap" tabindex="0"><code>([^<]+)<\/code><\/pre>/g)];
   assert.deepEqual(blocks.map(block => block[1]), [
     'npx --no-install mnmx init',
     'npx --no-install mnmx loop',
+    'npx --no-install mnmx loop --status',
     'npx --no-install mnmx project create guide --outcome guide.fix --statement "The guide explains how to fix each error."',
     'npx --no-install mnmx project tree',
     'npx --no-install mnmx project show',
