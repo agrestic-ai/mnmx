@@ -50,7 +50,7 @@ writeFileSync(request.responsePath, JSON.stringify({requestHash: request.request
   return {root, project, config, git, loop};
 }
 
-test('mnmx loop shows its steps in a terminal and names the branch to merge', t => {
+test('mnmx loop shows its steps in a terminal and names the commit to merge', t => {
   const {project, git, loop} = fixture(t);
   const {stdout, stderr} = loop(terminal);
   const [turn] = JSON.parse(stdout).turns;
@@ -63,8 +63,8 @@ test('mnmx loop shows its steps in a terminal and names the branch to merge', t 
   assert.match(JSON.parse(readFileSync(join(turn.critique, 'implementation/request.json'))).instruction, /MNMX commits the work itself afterwards\. In the summary, say what the change does and do not mention staging or committing\./);
   assert.equal(stderr.match(/such as \{/g).length, 1);
   // The advice works as printed.
-  const commands = /Next: To keep the change, run these commands in this order:\n((?: {2}git .*\n)+)/.exec(stderr)[1].trim().split(/\n */);
-  assert.deepEqual(commands.map(line => line.split(' ').slice(0, 3).join(' ')), ['git merge ' + turn.branch, 'git worktree remove', 'git branch -d']);
+  const commands = stderr.split('\n').filter(line => line.startsWith('  git ')).map(line => line.trim());
+  assert.deepEqual(commands.map(line => line.split(' ').slice(0, 3).join(' ')), ['git merge ' + turn.candidate, 'git worktree remove', 'git branch -d']);
   for (const line of commands) execFileSync(line, {cwd: project, shell: true, stdio: 'pipe'});
   assert.equal(readFileSync(join(project, 'example.txt'), 'utf8'), 'example');
   assert.equal(git('worktree', 'list').trim().split('\n').length, 1);
@@ -73,6 +73,26 @@ test('mnmx loop shows its steps in a terminal and names the branch to merge', t 
   const next = loop();
   assert.equal(JSON.parse(next.stdout).status, 'empty');
   assert.equal(next.stderr, '');
+});
+
+test('a saved summary reviews and merges only its candidate after the worker branch advances', t => {
+  const {git, loop} = fixture(t);
+  const {stdout, stderr} = loop(terminal);
+  const [turn] = JSON.parse(stdout).turns;
+  assert.equal(turn.status, 'implemented', turn.reason);
+  // A colleague has already integrated this turn and started the next change.
+  git('merge', '--ff-only', turn.candidate);
+  writeFileSync(join(turn.worktree, 'later.txt'), 'Awaiting review');
+  git('-C', turn.worktree, 'add', 'later.txt');
+  git('-C', turn.worktree, 'commit', '-qm', 'Separate work');
+  const later = git('rev-parse', turn.branch);
+  const diff = /See it: git (diff \S+)\n/.exec(stderr)[1];
+  const merge = /\n  git (merge \S+)\n/.exec(stderr)[1];
+  const shown = git(...diff.split(' '));
+  git(...merge.split(' '));
+  assert.equal(git('rev-parse', 'HEAD').trim(), turn.candidate);
+  assert.equal(shown, git('diff', turn.base + '...' + turn.candidate));
+  assert.equal(git('rev-parse', turn.branch), later);
 });
 
 test('after a suggested goal change, the next step starts a new turn', t => {

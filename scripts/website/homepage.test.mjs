@@ -196,9 +196,11 @@ test('the first turn links to the saved attempt and a check of the exact commit'
   const commands = [...guide.matchAll(/<code>([^<]+)<\/code>/g)].map(match => match[1]);
   const status = commands.indexOf('npx --no-install mnmx loop --status');
   assert.ok(status >= 0, 'inspect without starting a worker');
-  for (const key of ['runs', 'turns', 'item.id', 'worktree', 'candidate'])
+  for (const key of ['runs', 'turns', 'item.id', 'worktree', 'base', 'candidate'])
     assert.ok(commands.indexOf(key) > status, 'show where to find ' + key);
-  assert.ok(commands.indexOf('git branch --contains HASH') > commands.indexOf('candidate'));
+  const review = 'git diff BASE...HASH\ngit branch --contains HASH';
+  assert.ok(commands.indexOf(review) > commands.indexOf('candidate'));
+  assert.ok(read('docs/cli.md').includes(review));
 });
 
 test('the local project commands can wrap without changing the command someone copies', () => {
@@ -208,6 +210,7 @@ test('the local project commands can wrap without changing the command someone c
     'npx --no-install mnmx init',
     'npx --no-install mnmx loop',
     'npx --no-install mnmx loop --status',
+    'git diff BASE...HASH\ngit branch --contains HASH',
     'npx --no-install mnmx project create guide --outcome guide.fix --statement "The guide explains how to fix each error."',
     'npx --no-install mnmx project tree',
     'npx --no-install mnmx project show',

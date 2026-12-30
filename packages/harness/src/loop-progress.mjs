@@ -127,7 +127,12 @@ function unfinishedEdits({changed, worktree, retained, branch}, inProject) {
 // The first line of the advice, then any commands.
 function nextStep(entry, inProject, goalsFile, settings) {
   const {status, branch, worktree, reason} = entry;
-  if (status === 'implemented') return inProject ? ['To keep the change, run these commands in this order:','git merge '+branch,'git worktree remove '+shellWord(worktree),'git branch -d '+branch]
+  // The worker branch may have moved by the time someone follows this advice.
+  if (status === 'implemented') return inProject ? [
+    'To keep the change, merge this commit on the intended branch and run your checks.',
+    'git merge '+entry.candidate,
+    'Remove the worker copy only if it still has '+branch+' checked out at that commit with no new edits.',
+    'git worktree remove '+shellWord(worktree),'git branch -d '+branch]
     : ['Read the change and commit it if you want to keep it. Then run the loop again for the next one.'];
   if (status === 'pending') return ['Deal with the reason above and run the loop again. It continues from the saved result.'];
   if (status === 'proposed') return ['If you agree with the suggestion, '+acceptAdvice(goalsFile,inProject)+'.'+(inProject ? '' : ' Then run the loop again.')];
@@ -162,7 +167,7 @@ function summarizeRun({run, project, status, reason, goalsFile, settingsFile, tu
       lines.push('  Your check: '+(check ?? 'none is set. Add "loopCheck" to '+settings+(inProject || settingsFile ? '' : ',')+' to run one after each change.'));
       if (!check && entry.verification && !entry.reason) lines.push('  The builder\'s own report, not a check: '+shorten(entry.verification,300));
     }
-    if (candidate && ['implemented','pending','blocked'].includes(entry.status)) lines.push('  See it: git diff '+base.slice(0,12)+'...'+branch);
+    if (candidate && ['implemented','pending','blocked'].includes(entry.status)) lines.push('  See it: git diff '+base+'...'+candidate);
     else if (changed.length && !inProject) {
       lines.push('  See it: '+(prefix.status === 0 ? 'run git status and git diff. The edits are in your project folder, not committed.' : 'the edits are in your project folder.'));
     }

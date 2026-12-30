@@ -320,9 +320,11 @@ test('the summary of parallel workers names each branch, and a stopped queue say
     status: 'implemented', changed: ['index.html'], receipt: {independentTest: null}, goalProposals: [{action: 'Add criteria'}]};
   const text = loopSummary({status: 'completed', workers: [{run: '/r', status: 'completed', turns: [turn]}, {status: 'empty'}]});
   assert.match(text, /Your check: none is set\. Add "loopCheck" to mnmx\/loop\.json/);
-  assert.match(text, /See it: git diff aaaaaaaaaaaa\.\.\.mnmx\/run-a-1\n {2}Also: the reviewer suggests a change to your goals/);
+  const inspect = 'See it: git diff ' + turn.base + '...' + turn.candidate;
+  assert(text.includes(inspect + '\n  Also: the reviewer suggests a change to your goals'));
   const copy = process.platform === 'win32' ? '"/my app/.mnmx/worktrees/run-a-1"' : "'/my app/.mnmx/worktrees/run-a-1'";
-  assert(text.includes('Next: To keep the change, run these commands in this order:\n  git merge mnmx/run-a-1\n  git worktree remove ' + copy + '\n  git branch -d mnmx/run-a-1\n\nNo turn ran (empty)'), text);
+  assert(text.includes('  git merge ' + turn.candidate + '\n  Remove the worker copy only if it still has ' + turn.branch +
+    ' checked out at that commit with no new edits.\n  git worktree remove ' + copy + '\n  git branch -d mnmx/run-a-1\n\nNo turn ran (empty)'), text);
   assert.equal(text.match(/such as \{/g).length, 1, 'one example for all workers');
   assert.match(text, /\n\nNext: To work on a goal again, add an item .*"visit-2"[^\n]*$/);
   assert.match(loopSummary({status: 'blocked', turns: [{turn: 1, status: 'blocked', reason: 'Process failed: spawn codex ENOENT; evidence: /x'}]}),
@@ -331,7 +333,7 @@ test('the summary of parallel workers names each branch, and a stopped queue say
     /\nThe loop stopped before the next turn\.\n {2}Reason: No check\nNext: To keep the change[^]*\nNext: Deal with the reason above and run the loop again\.\n/);
   const stopped = {...turn, status: 'blocked', candidate: undefined, worktree: '/w', retained: {tracked: 1, untracked: 0}, reason: 'Edit refused'};
   assert.doesNotMatch(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: []}]}), /unfinished edits|See it/);
-  assert.match(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, candidate: turn.candidate}]}), /\n {2}See it: git diff aaaaaaaaaaaa\.\.\.mnmx\/run-a-1\n/);
+  assert(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, candidate: turn.candidate}]}).includes(inspect + '\n'));
   assert.match(loopSummary({status: 'blocked', run: '/r', turns: [{...stopped, changed: undefined}]}), /Next: Any unfinished edits are in \/w\. Deal with the reason/);
 });
 

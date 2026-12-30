@@ -147,8 +147,10 @@ npm pack ./packages/harness --ignore-scripts --pack-destination /tmp</code></pre
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx loop --status</code></pre>
           <p>Under <code>runs</code>, find your attempt by its <code>started</code> time. Look in <code>turns</code> for your <code>item.id</code>. If a retry says <code>held</code>, look for the earlier run.</p>
           <p>An <code>interrupted</code> run or a <code>blocked</code> turn can leave edits in the <code>worktree</code> folder. Check it before running the loop again. A retry can start in a fresh copy.</p>
-          <p>If the turn says <code>implemented</code>, review the commit on the worker’s <code>branch</code>. Copy the full <code>candidate</code> ID. In your usual checkout, replace HASH in <code>git branch --contains HASH</code> with that ID.</p>
-          <p>Git lists the local branches that include the commit. Look for <code>*</code> beside your current branch. Later edits can undo the change, so run your checks there.</p>
+          <p>For an <code>implemented</code> turn, the worker’s <code>branch</code> may include later changes. To review the saved change in your checkout, replace BASE with the full <code>base</code> ID and HASH with the full <code>candidate</code> ID.</p>
+          <pre class="run-command wrap" tabindex="0"><code>git diff BASE...HASH
+git branch --contains HASH</code></pre>
+          <p>The first command shows what changed. The second lists local branches that include the commit. Look for <code>*</code> beside your branch. Later edits can undo the change, so run your checks there.</p>
           <p>A finished turn closes its item in the queue, even if there is more to do for the goal. To work on that goal again, add an item with a new ID to <code>mnmx/loop.json</code>. The summary shows how.</p>
           <h3>Add a guide as a subproject</h3>
           <pre class="run-command wrap" tabindex="0"><code>npx --no-install mnmx project create guide --outcome guide.fix --statement "The guide explains how to fix each error."</code></pre>

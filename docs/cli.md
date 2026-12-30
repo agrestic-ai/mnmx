@@ -168,7 +168,7 @@ By default each active, dependency-ready goal supplies one queue item with the g
 ]
 ```
 
-A loop starts from committed HEAD and snapshots the current loop config and goal bundle. Other uncommitted changes stay in the invoking checkout. Each worker edits a separate Git worktree, reviews only its assigned item, and saves its result on a local `mnmx/…` branch. Worktrees are in `.mnmx/worktrees` at the top of the checkout. Git ignores that folder. If a tool searches your whole project, such as a linter, tell it to skip `.mnmx`. Review and merge candidate branches through the project's usual process, including verification after integration. After you merge a branch, delete its worktree with `git worktree remove .mnmx/worktrees/NAME`, then the branch with `git branch -d BRANCH`. The summary gives these commands with the names filled in. If you start loops from a linked worktree, look in its `.mnmx/worktrees` before you remove it, because Git deletes that folder without asking. Unfinished edits of a stopped turn there are also saved as a patch. The summary gives the commands that bring them back. Files in a nested Git repository are not in the patch. The signed queue completion records a finished review turn. Goal proposals, no-action findings, and implemented changes have distinct outcomes.
+A loop starts from committed HEAD and snapshots the current loop config and goal bundle. Other uncommitted changes stay in the invoking checkout. Each worker edits a separate Git worktree, reviews only its assigned item, and saves its result on a local `mnmx/…` branch. Worktrees are in `.mnmx/worktrees` at the top of the checkout. Git ignores that folder. If a tool searches your whole project, such as a linter, tell it to skip `.mnmx`. Review and merge the saved commit through the project's usual process, then verify the result. Before cleanup, check that the worker's branch is still checked out in its worktree at the saved commit with no new edits. If so, remove the worktree with `git worktree remove .mnmx/worktrees/NAME`, then the branch with `git branch -d BRANCH`. The summary gives these commands with the names filled in. If you start loops from a linked worktree, look in its `.mnmx/worktrees` before you remove it, because Git deletes that folder without asking. Unfinished edits of a stopped turn there are also saved as a patch. The summary gives the commands that bring them back. Files in a nested Git repository are not in the patch. The signed queue completion records a finished review turn. Goal proposals, no-action findings, and implemented changes have distinct outcomes.
 
 A successful turn closes its stable item ID even when the item is still listed. To review a goal again, add an item with a new ID under `items` in `mnmx/loop.json` and commit the file, for example `{"id": "new-id", "goal": "goal-id", "expects": "What should be true"}`. When `items` is set, the loop works only on the items in that list. Failed verification preserves the worker's files and releases its claim for retry. After a local worker crash, a new loop checks its saved claim and process evidence. It reclaims the item once the owner and recorded child processes have exited. Lease expiry permits takeover when liveness cannot be established. The old token is fenced. Linked worktrees share the project queue through their common Git directory. Independent clones have independent stores.
 
@@ -184,15 +184,16 @@ npx --no-install mnmx loop --status
 
 Find the attempt by `started` under `runs`. Within that run, look in `turns` for your `item.id`. A later attempt marked `held` can have no turns of its own. If the run was `interrupted` or a check left the turn `blocked`, inspect its `worktree` for unfinished edits. Keep that folder until you have saved what you need. Running `mnmx loop` again can start a new turn in another worktree.
 
-For an `implemented` turn, review the change on its `branch` and the checks in the report. Copy the full `candidate` commit ID. In your usual checkout, replace HASH with that ID.
+For an `implemented` turn, read the checks in the report. The worker's branch can move. To review the saved change in your usual checkout, replace BASE with the full `base` ID and HASH with the full `candidate` ID from that turn.
 
 ```sh
+git diff BASE...HASH
 git branch --contains HASH
 ```
 
 Git lists local branches that include the commit. A `*` beside your branch means the commit is in its history. If your branch is absent, check that your clone has the complete history. A squash merge can bring in the same edits under a different ID. If Git cannot find the commit, confirm the ID and the repository before drawing a conclusion.
 
-Later edits can undo a change. Run your checks on the branch you intend to ship and confirm publication separately.
+If you choose to merge that commit, give `git merge` the same candidate ID. Later edits can undo a change. Run your checks on the branch you intend to ship and confirm publication separately.
 
 ### Supervised loop commands
 
