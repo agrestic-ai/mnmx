@@ -1730,3 +1730,30 @@ test('after a recheck really failed, doctor no longer speaks of an interruption 
   assert.equal((await recheckSupervised(blocked.run)).status,'blocked');
   assert.match(await advice(),/^Inspect the failed checks/);
 });
+
+test('loop commands reject unrelated options before reading a profile or changing a run', async t => {
+  const {config, project} = fixture(t, {loopCheck:['{node}', '-e', 'process.exit(1)']});
+  const wrongStart = ['start',config,'--supervised','--check'];
+  await assert.rejects(supervisedCommand(wrongStart), /--check.*loop doctor/);
+  assert.equal(existsSync(join(project,'.mnmx')),false);
+  await assert.rejects(supervisedCommand(['doctor',config,'--goal','absent']), /--goal.*loop start/);
+  await assert.rejects(supervisedCommand(['next-goal',config,'--retry','absent']), /--retry.*loop start/);
+  assert.equal((await supervisedCommand(['doctor',config,'--check'])).checks.verification,false);
+
+  const first = await supervisedCommand(['start',config,'--supervised','--goal','quality']);
+  const state = join(first.run,'state.json'), before = readFileSync(state);
+  for (const [action,flag,...values] of [
+    ['next','--from','unused'], ['continue','--smoke'], ['apply','--check'],
+    ['land','--to','elsewhere'], ['respond','--project',project],
+    ['template','--file','unused'], ['apply-early','--live'],
+    ['request-data','--file','unused'], ['supply-data','--usage','unused'],
+    ['series','--keep-days','0'], ['link-outcome','--commit','123'],
+  ]) {
+    await assert.rejects(supervisedCommand([action,first.run,flag,...values]), new RegExp(flag));
+  }
+  await assert.rejects(supervisedCommand(['prune','--project',project,'--check']), /--check/);
+  await assert.rejects(supervisedCommand(['doctor','--run',first.run,'--check']), /doctor --run/);
+  await assert.rejects(supervisedCommand(['continue',first.run,'--driver=']), /--driver/);
+  assert.equal((await supervisedCommand(['doctor','--run',first.run])).stage, 'review');
+  assert.deepEqual(readFileSync(state),before);
+});

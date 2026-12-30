@@ -974,17 +974,36 @@ function answerTemplate(path) {
   return blank(schema);
 }
 
+// Validate before opening a profile, creating a run or touching a candidate.
+// A familiar option on a different command can otherwise look like a check
+// that succeeded or a destination the caller actually chose.
+const optionActions = {
+  supervised:['start'], key:['start'], goal:['start'], retry:['start'],
+  project:['start','doctor','next-goal','prune'],
+  check:['doctor'], smoke:['doctor'], run:['doctor'], driver:['continue','doctor'],
+  from:['respond','request-data','supply-data'], usage:['respond'], file:['supply-data'],
+  config:['link-outcome'], live:['series'], to:['apply'], commit:['land'], 'keep-days':['prune'],
+};
+const loopOptions = Object.fromEntries(Object.keys(optionActions).map(name =>
+  [name, {type:['supervised','check','smoke','live'].includes(name) ? 'boolean' : 'string'}]));
+
 export async function supervisedCommand([action,...args]) {
-  const {positionals,values} = parseArgs({args,allowPositionals:true,options:{
-    run:{type:'string'},key:{type:'string'},driver:{type:'string'},usage:{type:'string'},file:{type:'string'},config:{type:'string'},supervised:{type:'boolean'},from:{type:'string'},project:{type:'string'},goal:{type:'string'},retry:{type:'string'},smoke:{type:'boolean'},check:{type:'boolean'},live:{type:'boolean'},to:{type:'string'},commit:{type:'string'},'keep-days':{type:'string'},
-  }});
+  const {positionals,values} = parseArgs({args,allowPositionals:true,options:loopOptions});
   const [path] = positionals;
+  for (const [name,value] of Object.entries(values)) {
+    const actions = optionActions[name];
+    if (!actions.includes(action)) {
+      if (name === 'check') throw Error('--check requires loop doctor. Run npx --no-install mnmx-harness loop doctor PROFILE --check to test the unchanged project.');
+      const commands = actions.map(a => 'loop '+a).join(' or ');
+      throw Error('--'+name+' requires '+commands+'. Remove it from loop '+action+'.');
+    }
+    if (typeof value === 'string' && !value.trim()) throw Error('Provide a value for --'+name+'.');
+  }
   if (values.run !== undefined) {
-    if (action !== 'doctor' || positionals.length || Object.keys(values).length !== 1) throw Error('Expected loop doctor --run RUN');
+    if (positionals.length || Object.keys(values).length !== 1) throw Error('Use loop doctor --run RUN on its own to inspect a saved run.');
     return diagnoseRun(values.run);
   }
-  if (values.key !== undefined && (action !== 'start' || !values.supervised)) throw Error('--key requires loop start --supervised');
-  if (values.driver !== undefined && !['continue','doctor'].includes(action)) throw Error('--driver requires loop continue or loop doctor');
+  if (values.key !== undefined && !values.supervised) throw Error('--key requires loop start --supervised.');
   if (action === 'prune' && !positionals.length) return pruneRuns(values.project ?? process.cwd(),Number(values['keep-days'] ?? 7));
   if (action === 'continue' && positionals.length === 1) return continueSupervised(path,values.driver);
   if (action === 'series' && path) return seriesReport(positionals,values.live);

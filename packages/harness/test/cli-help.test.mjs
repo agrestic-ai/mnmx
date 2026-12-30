@@ -19,3 +19,17 @@ test('an unknown option prints one plain line instead of a stack trace', () => {
   assert.equal(result.status,2);
   assert.equal(result.stderr.trim(),"Unknown option '--bogus'. See npx --no-install mnmx-harness --help.");
 });
+
+test('a misplaced check explains which command to use in both terminal and JSON output', () => {
+  const args = ['loop','start','missing.json','--supervised','--check'];
+  const plain = run(...args);
+  assert.equal(plain.status,2);
+  assert.equal(plain.stdout,'');
+  assert.match(plain.stderr.trim(), /^Error: --check.*loop doctor.*$/);
+  const json = run('--json',...args);
+  assert.equal(json.status,2);
+  assert.equal(json.stderr,'');
+  const events = json.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(events.map(e => e.type),['started','error']);
+  assert.equal('Error: '+events[1].error,plain.stderr.trim());
+});
