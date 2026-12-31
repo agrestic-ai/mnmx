@@ -1024,17 +1024,18 @@ on stderr. The template does not validate until you fill it in.
 
 When a run ends `implemented` or `implemented-unverified`, `mnmx loop apply RUN [--to DIR]`
 copies the submitted files into the project (or into the checkout at DIR) and deletes
-the files the candidate removed. Before writing, it checks all affected files
-against the run's baseline and checks the directories needed to reach them.
+the files the candidate removed. Before writing, it checks the contents and permissions
+of every affected file against the run's baseline and checks the directories needed
+to reach them. Applying executable changes requires a filesystem that supports Unix permissions.
 If local work conflicts or a path uses a symbolic link, it lists the conflicting
 paths and leaves the checkout unchanged. For example, a local file named
 `src/messages` blocks the addition of `src/messages/en.mjs`. Move that file
 aside and retry the same run. Once the change is in place, another apply
 reports `alreadyApplied`. The run records `landed: {at, files, project}`
 in its state, report and receipt. After committing, `mnmx loop land RUN --commit SHA`
-compares each candidate file with its content in that commit and records
-`landed.commit`, `landed.matches` and `landed.amended` (the files whose committed
-content differs from the sealed candidate). It works whether or not `loop apply` was used.
+compares file contents and the executable bit in that commit with the sealed candidate.
+It records `landed.commit`, `landed.matches` and `landed.amended` (the files that differ).
+Git does not track other Unix permissions. The command works whether or not `loop apply` was used.
 
 Each run keeps several copies of the project. The harness clones them with
 copy-on-write where the filesystem supports it. From a project, `mnmx loop prune

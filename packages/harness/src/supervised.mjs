@@ -883,7 +883,9 @@ function finished(s, run) {
   if (s.run !== run || !['implemented','implemented-unverified'].includes(s.status) || !s.submitted) throw Error('Expected a finished run with a submitted candidate');
   const sealed = candidateIdentity(s.submitted);
   if (sealed.digest !== s.candidateDigest) throw Error('Retained candidate changed since verification');
-  return {files:sealed.files, names:[...new Set([...Object.keys(s.files),...Object.keys(sealed.files)])].filter(f => s.files[f] !== sealed.files[f]).sort()};
+  const {files,modes} = sealed;
+  const names = [...new Set([...Object.keys(s.files),...Object.keys(files)])];
+  return {files,modes,names:names.filter(f => s.files[f] !== files[f] || s.modes[f] !== modes[f]).sort()};
 }
 
 function landed(s, fields) {
@@ -897,30 +899,34 @@ function landed(s, fields) {
 
 // A missing leaf may be under a file. Inspect each component before copying
 // anything, without following links in place of project files or directories.
-function checkApplyPaths(project, names, baseline, files) {
+function checkApplyPaths(project, baseline, candidate) {
+  const {names} = candidate;
   const conflicts = new Set(), replaced = new Set();
   // A file the patch removes can become a directory. Its own entry checks
-  // the original bytes on first apply and the directory on a retry.
+  // the original file on first apply and the directory on a retry.
   for (const f of names) {
     for (let dir = dirname(f); dir !== '.'; dir = dirname(dir)) {
-      if (baseline[dir] && !files[dir]) replaced.add(dir);
+      if (baseline.files[dir] && !candidate.files[dir]) replaced.add(dir);
     }
   }
   let alreadyApplied = true;
   for (const f of names) {
-    let path = project, digest, blocked;
+    let path = project, digest, mode, blocked;
     for (const part of f.split(sep)) {
       path = join(path,part);
       const entry = lstatSync(path,{throwIfNoEntry:false});
       if (!entry) break;
       const name = relative(project,path);
       if (entry.isDirectory() && name !== f) continue;
-      if (entry.isFile() && name === f) digest = hash(readFileSync(path));
-      else if (!replaced.has(name) || !(entry.isFile() || entry.isDirectory())) blocked = name;
+      if (entry.isFile() && name === f) {
+        digest = hash(readFileSync(path));
+        mode = entry.mode & 0o777;
+      } else if (!replaced.has(name) || !(entry.isFile() || entry.isDirectory())) blocked = name;
       break;
     }
-    if (blocked || digest !== files[f]) alreadyApplied = false;
-    if (blocked || digest !== baseline[f]) conflicts.add(blocked ?? f);
+    const matches = snapshot => !blocked && digest === snapshot.files[f] && mode === snapshot.modes[f];
+    if (!matches(candidate)) alreadyApplied = false;
+    if (!matches(baseline)) conflicts.add(blocked ?? f);
   }
   return {alreadyApplied,differing:[...conflicts].sort()};
 }
@@ -930,34 +936,41 @@ function applyRun(path, to) {
   const run = realpathSync(path), release = lock(run);
   try {
     const s = read(join(run,'state.json'));
-    const {files, names} = finished(s,run);
+    const candidate = finished(s,run);
+    const {files,modes,names} = candidate;
     const project = realpathSync(to ?? s.project);
-    const {alreadyApplied,differing} = checkApplyPaths(project,names,s.files,files);
+    const {alreadyApplied,differing} = checkApplyPaths(project,s,candidate);
     if (alreadyApplied) return {ok:true,run,project,alreadyApplied,files:names,landed:s.landed};
     if (differing.length) return {ok:false,run,project,reason:'These project files differ from the run baseline. Nothing was changed.',differing};
     for (const f of names) {
       const target = join(project,f);
       if (files[f] === undefined) { rmSync(target,{force:true}); continue; }
-      mkdirSync(dirname(target),{recursive:true});
-      copyFileSync(join(s.submitted,f),target);
-      chmodSync(target,statSync(join(s.submitted,f)).mode & 0o777);
+      if (s.files[f] !== files[f]) {
+        mkdirSync(dirname(target),{recursive:true});
+        copyFileSync(join(s.submitted,f),target);
+      }
+      chmodSync(target,modes[f]);
     }
     return {ok:true,run,project,applied:{added:names.filter(f => s.files[f] === undefined),modified:names.filter(f => s.files[f] !== undefined && files[f] !== undefined),deleted:names.filter(f => files[f] === undefined)},
       landed:landed(s,{at:new Date().toISOString(),files:names,project})};
   } finally {release();}
 }
 
-// Compare each candidate file with its content in the commit that carried it.
+// Git records file content and the owner executable bit, not other Unix permissions.
 function landRun(path, commit) {
   const run = realpathSync(path), release = lock(run);
   try {
     if (!/^[0-9a-f]{7,64}$/i.test(commit)) throw Error('Expected a commit SHA');
     const s = read(join(run,'state.json'));
-    const {files, names} = finished(s,run);
+    const {files,modes,names} = finished(s,run);
     const git = (...a) => execFileSync('git',['-C',s.project,...a],{stdio:['ignore','pipe','ignore'],maxBuffer:1<<30});
     const full = String(git('rev-parse','--verify',commit+'^{commit}')).trim();
-    const blob = f => { try { return hash(git('show',full+':./'+f)); } catch { return undefined; } };
-    const amended = names.filter(f => blob(f) !== files[f]);
+    const amended = names.filter(f => {
+      const entry = String(git('--literal-pathspecs','ls-tree','-z',full,'--',f));
+      if (files[f] === undefined) return entry !== '' && !entry.startsWith('040000 tree ');
+      const mode = modes[f] & 0o100 ? '100755' : '100644';
+      return !entry.startsWith(mode+' blob ') || hash(git('show',full+':./'+f)) !== files[f];
+    });
     return {ok:true,run,commit:full,matches:!amended.length,amended,landed:landed(s,{commit:full,matches:!amended.length,amended})};
   } finally {release();}
 }

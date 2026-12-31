@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {hash,manifest} from '../src/storage.mjs';
-import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync} from 'node:fs';
+import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {hostname,tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
@@ -663,6 +663,54 @@ test('apply can replace an unchanged file with a directory and recognize the res
   assert.equal((await apply()).ok,true);
   assert.equal(readFileSync(join(parent,'en.txt'),'utf8'),'English');
   assert.equal((await apply()).alreadyApplied,true);
+});
+
+test('apply refuses a local mode change before any write and rechecks modes on retry', {skip:process.platform === 'win32'}, async t=>{
+  const {project,config}=fixture(t,{replayCases:[],loopCheck:['{node}','src/app.mjs']});
+  const file='src/app.mjs', app=join(project,file), extra=join(project,'src/added.txt');
+  chmodSync(app,0o644);
+  const stage=await respond(await respond(await startSupervised(config),finding),plan);
+  writeFileSync(join(stage.workspace,'src/added.txt'),'added first');
+  writeFileSync(join(stage.workspace,file),fixedApp);
+  chmodSync(join(stage.workspace,file),0o750);
+  const result=await respond(stage,done);
+  const apply=()=>supervisedCommand(['apply',result.run]);
+  chmodSync(app,0o755);
+  assert.deepEqual((await apply()).differing,[file]);
+  assert.equal(existsSync(extra),false);
+  assert.equal(state(result.run).landed,undefined);
+  assert.match(readFileSync(app,'utf8'),/gaps:1/);
+  assert.equal(statSync(app).mode & 0o777,0o755);
+  chmodSync(app,0o644);
+  const {landed}=await apply();
+  assert.equal(readFileSync(app,'utf8'),fixedApp);
+  assert.equal(statSync(app).mode & 0o777,0o750);
+  assert.equal((await apply()).alreadyApplied,true);
+  chmodSync(app,0o700);
+  const retry=await apply();
+  assert.equal(retry.ok,false);
+  assert.ok(retry.differing.includes(file));
+  assert.deepEqual(state(result.run).landed,landed);
+  assert.equal(statSync(app).mode & 0o777,0o700);
+});
+
+test('land checks the Git executable bit on a mode-only candidate', {skip:process.platform === 'win32'}, async t=>{
+  const {project,config}=fixture(t,{replayCases:[],loopCheck:['{node}','src/app.mjs']},true);
+  const file='src/app.mjs';
+  chmodSync(join(project,file),0o644);
+  const stage=await respond(await respond(await startSupervised(config),finding),plan);
+  chmodSync(join(stage.workspace,file),0o750);
+  const result=await respond(stage,done);
+  const git=(...args)=>execFileSync('git',args,{cwd:project,encoding:'utf8'}).trim();
+  const check=async flag=>{
+    git('add','--chmod='+flag,file);
+    const sha=git('-c','user.name=t','-c','user.email=t@example.invalid','commit-tree',git('write-tree'),'-m','Check mode');
+    return supervisedCommand(['land',result.run,'--commit',sha]);
+  };
+  const wrong=await check('-x');
+  assert.deepEqual([wrong.matches,wrong.amended],[false,[file]]);
+  const exact=await check('+x');
+  assert.deepEqual([exact.matches,exact.amended],[true,[]]);
 });
 
 test('apply lands the candidate once over the baseline, and land records whether the commit matches it',async t=>{
@@ -1569,7 +1617,9 @@ test('doctor offers no recheck after a failed plan check when the builder did no
 });
 
 test('doctor keeps the recheck for a change of mode only that the session limit stopped',async t=>{
-  const {config} = fixture(t,{acceptanceReview:true,maxRepairs:0,limits:{sessions:3},replayCases:[],loopCheck:['{node}','-e','process.exit(0)']});
+  const {config,project} = fixture(t,{acceptanceReview:true,maxRepairs:0,limits:{sessions:3},replayCases:[],loopCheck:['{node}','-e','process.exit(0)']});
+  const app = join(project,'src/app.mjs');
+  chmodSync(app,0o644);
   const stage = await respond(await respond(await startSupervised(config),finding),plan);
   chmodSync(join(stage.workspace,'src/app.mjs'),0o755);
   const stopped = await respond(stage,done);
@@ -1579,6 +1629,17 @@ test('doctor keeps the recheck for a change of mode only that the session limit 
   assert.doesNotMatch(doctor.action,/changed nothing/);
   const rechecked = await recheckSupervised(stopped.run);
   assert.equal(rechecked.status,'implemented');
+  if (process.platform === 'win32') return;
+  const apply = () => supervisedCommand(['apply',stopped.run]);
+  chmodSync(app,0o600);
+  assert.deepEqual((await apply()).differing,['src/app.mjs']);
+  chmodSync(app,0o644);
+  const result = await apply();
+  assert.deepEqual(result.applied.modified,['src/app.mjs']);
+  assert.equal(statSync(app).mode & 0o777,0o755);
+  const repeated = await apply();
+  assert.equal(repeated.alreadyApplied,true);
+  assert.deepEqual(repeated.landed,result.landed);
 });
 
 test('a check whose own error output has a line about an interruption is a failure, not an interruption',async t=>{
