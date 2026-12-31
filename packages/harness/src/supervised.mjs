@@ -895,6 +895,36 @@ function landed(s, fields) {
   return s.landed;
 }
 
+// A missing leaf may be under a file. Inspect each component before copying
+// anything, without following links in place of project files or directories.
+function checkApplyPaths(project, names, baseline, files) {
+  const conflicts = new Set(), replaced = new Set();
+  // A file the patch removes can become a directory. Its own entry checks
+  // the original bytes on first apply and the directory on a retry.
+  for (const f of names) {
+    for (let dir = dirname(f); dir !== '.'; dir = dirname(dir)) {
+      if (baseline[dir] && !files[dir]) replaced.add(dir);
+    }
+  }
+  let alreadyApplied = true;
+  for (const f of names) {
+    let path = project, digest, blocked;
+    for (const part of f.split(sep)) {
+      path = join(path,part);
+      const entry = lstatSync(path,{throwIfNoEntry:false});
+      if (!entry) break;
+      const name = relative(project,path);
+      if (entry.isDirectory() && name !== f) continue;
+      if (entry.isFile() && name === f) digest = hash(readFileSync(path));
+      else if (!replaced.has(name) || !(entry.isFile() || entry.isDirectory())) blocked = name;
+      break;
+    }
+    if (blocked || digest !== files[f]) alreadyApplied = false;
+    if (blocked || digest !== baseline[f]) conflicts.add(blocked ?? f);
+  }
+  return {alreadyApplied,differing:[...conflicts].sort()};
+}
+
 // Copy a finished run's submitted files into the live project, but only over the baseline versions.
 function applyRun(path, to) {
   const run = realpathSync(path), release = lock(run);
@@ -902,9 +932,8 @@ function applyRun(path, to) {
     const s = read(join(run,'state.json'));
     const {files, names} = finished(s,run);
     const project = realpathSync(to ?? s.project);
-    const live = f => existsSync(join(project,f)) ? hash(readFileSync(join(project,f))) : undefined;
-    if (names.every(f => live(f) === files[f])) return {ok:true,run,project,alreadyApplied:true,files:names,landed:s.landed};
-    const differing = names.filter(f => live(f) !== s.files[f]);
+    const {alreadyApplied,differing} = checkApplyPaths(project,names,s.files,files);
+    if (alreadyApplied) return {ok:true,run,project,alreadyApplied,files:names,landed:s.landed};
     if (differing.length) return {ok:false,run,project,reason:'These project files differ from the run baseline. Nothing was changed.',differing};
     for (const f of names) {
       const target = join(project,f);

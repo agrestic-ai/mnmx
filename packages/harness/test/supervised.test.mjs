@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {hash,manifest} from '../src/storage.mjs';
-import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
+import {chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {hostname,tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
@@ -587,6 +587,82 @@ test('a second rejected driver answer fails the stage, and a session-answered ru
   const result = await respond(build,done);
   assert.equal(result.report.receipt.independence,'unseparated');
   assert.ok(result.report.unresolved.includes('Review and build may have been answered by the same agent.'));
+});
+
+test('apply checks the whole path before changing another file, then retries the same candidate',async t=>{
+  const {config,project}=fixture(t,{replayCases:[],loopCheck:['{node}','src/app.mjs']});
+  const review=await startSupervised(config);
+  const stage=await respond(await respond(review,finding),plan);
+  const module='src/messages/en.mjs';
+  mkdirSync(join(stage.workspace,'src/messages'));
+  writeFileSync(join(stage.workspace,module),'export default 4');
+  mkdirSync(join(stage.workspace,'src/messages/labels'));
+  writeFileSync(join(stage.workspace,'src/messages/labels/en.txt'),'Ready');
+  writeFileSync(join(stage.workspace,'src/app.mjs'),"import gaps from './messages/en.mjs'; console.log(gaps)");
+  const result=await respond(stage,done);
+  assert.equal(result.status,'implemented');
+  const apply=()=>supervisedCommand(['apply',result.run]);
+  const app=join(project,'src/app.mjs'), parent=join(project,'src/messages');
+  const original=readFileSync(app,'utf8');
+  const refused=async path=>{
+    const result=await apply();
+    assert.deepEqual([result.ok,result.differing],[false,[path]]);
+    assert.equal(readFileSync(app,'utf8'),original);
+    assert.equal(state(result.run).landed,undefined);
+  };
+  writeFileSync(parent,'local notes');
+  await refused('src/messages');
+  assert.equal(readFileSync(parent,'utf8'),'local notes');
+  rmSync(parent);
+  mkdirSync(parent);
+  writeFileSync(join(project,module),'local edit');
+  await refused(module);
+  rmSync(join(project,module));
+  writeFileSync(join(parent,'notes.txt'),'keep');
+  assert.equal((await apply()).ok,true);
+  assert.equal((await apply()).alreadyApplied,true);
+  assert.equal(readFileSync(join(parent,'notes.txt'),'utf8'),'keep');
+  assert.equal(readFileSync(join(project,module),'utf8'),'export default 4');
+  assert.equal(readFileSync(join(project,'src/messages/labels/en.txt'),'utf8'),'Ready');
+});
+
+test('apply refuses links at the destination or its parent even when the content matches',async t=>{
+  const {config,project}=fixture(t,{replayCases:[]});
+  const result=await build(config,'// changed');
+  const app=join(project,'src/app.mjs'), local=join(project,'local');
+  mkdirSync(local);
+  const other=join(local,'app.mjs');
+  writeFileSync(other,readFileSync(app));
+  rmSync(app);
+  for (const [link,target,name] of [[app,other,'src/app.mjs'],[join(project,'src'),local,'src']]) {
+    rmSync(link,{force:true,recursive:true});
+    symlinkSync(target,link);
+    const rejected=await supervisedCommand(['apply',result.run]);
+    assert.deepEqual([rejected.ok,rejected.differing],[false,[name]]);
+    assert.match(readFileSync(other,'utf8'),/gaps:1/);
+    assert.equal(state(result.run).landed,undefined);
+  }
+});
+
+test('apply can replace an unchanged file with a directory and recognize the result on retry',async t=>{
+  const {config,project}=fixture(t,{replayCases:[]});
+  const parent=join(project,'src/messages');
+  writeFileSync(parent,'one language');
+  const review=await startSupervised(config);
+  const stage=await respond(await respond(review,finding),plan);
+  const dir=join(stage.workspace,'src/messages');
+  rmSync(dir);
+  mkdirSync(dir);
+  writeFileSync(join(dir,'en.txt'),'English');
+  const result=await respond(stage,done);
+  const apply=()=>supervisedCommand(['apply',result.run]);
+  writeFileSync(parent,'local notes');
+  assert.deepEqual((await apply()).differing,['src/messages']);
+  assert.equal(readFileSync(parent,'utf8'),'local notes');
+  writeFileSync(parent,'one language');
+  assert.equal((await apply()).ok,true);
+  assert.equal(readFileSync(join(parent,'en.txt'),'utf8'),'English');
+  assert.equal((await apply()).alreadyApplied,true);
 });
 
 test('apply lands the candidate once over the baseline, and land records whether the commit matches it',async t=>{
